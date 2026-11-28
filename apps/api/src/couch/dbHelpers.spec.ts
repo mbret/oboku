@@ -16,6 +16,7 @@ type StoredDoc = {
   rx_model: "book" | "tag"
   tags?: string[]
   books?: string[]
+  _deleted?: true
 }
 
 const createFakeDb = (docs: StoredDoc[]) => {
@@ -25,7 +26,7 @@ const createFakeDb = (docs: StoredDoc[]) => {
   const fakeDb = {
     get: async (id: string) => {
       const doc = store.get(id)
-      if (!doc) throw new Error(`missing doc ${id}`)
+      if (!doc || doc._deleted) throw new Error(`missing doc ${id}`)
       return { ...doc }
     },
     insert: async (doc: StoredDoc) => {
@@ -33,8 +34,21 @@ const createFakeDb = (docs: StoredDoc[]) => {
       store.set(doc._id, doc)
       return { ok: true, id: doc._id, rev: `${doc._rev}-next` }
     },
-    // Only get/insert are exercised by atomicUpdate; nano's full
-    // DocumentScope surface is irrelevant to these tests.
+    fetchRevs: async ({ keys }: { keys: string[] }) => ({
+      rows: keys.map(function toRevsRow(key) {
+        const doc = store.get(key)
+
+        if (!doc) return { key, error: "not_found" }
+
+        return {
+          key,
+          id: key,
+          value: { rev: doc._rev, ...(doc._deleted && { deleted: true }) },
+        }
+      }),
+    }),
+    // Only get, insert and fetchRevs are exercised by addTagsToBookIfNotExist;
+    // nano's full DocumentScope surface is irrelevant to these tests.
   } as unknown as createNano.DocumentScope<unknown>
 
   return { fakeDb, inserted, store }
@@ -72,12 +86,63 @@ describe("addTagsToBookIfNotExist", () => {
       { _id: "tag-b", _rev: "1", rx_model: "tag", books: ["book-1"] },
     ])
 
-    const [bookUpdate] = await addTagsToBookIfNotExist(fakeDb, "book-1", [
+    const { bookUpdated } = await addTagsToBookIfNotExist(fakeDb, "book-1", [
       "tag-a",
       "tag-b",
     ])
 
-    expect(bookUpdate).toBeNull()
+    expect(bookUpdated).toBeNull()
+    expect(inserted).toHaveLength(0)
+  })
+
+  it("adds only the live tags, without a deleted tag or one CouchDB never received", async () => {
+    const { fakeDb, inserted, store } = createFakeDb([
+      { _id: "book-1", _rev: "1", rx_model: "book", tags: [] },
+      { _id: "tag-live", _rev: "1", rx_model: "tag", books: [] },
+      {
+        _id: "tag-deleted",
+        _rev: "2",
+        rx_model: "tag",
+        books: [],
+        _deleted: true,
+      },
+    ])
+
+    const { appliedTagIds } = await addTagsToBookIfNotExist(fakeDb, "book-1", [
+      "tag-live",
+      "tag-deleted",
+      "tag-unknown",
+    ])
+
+    expect(appliedTagIds).toEqual(["tag-live"])
+    expect(store.get("book-1")?.tags).toEqual(["tag-live"])
+    expect(store.get("tag-live")?.books).toEqual(["book-1"])
+    expect(inserted.map((doc) => doc._id).sort()).toEqual([
+      "book-1",
+      "tag-live",
+    ])
+  })
+
+  it("writes nothing when none of the tags is live", async () => {
+    const { fakeDb, inserted } = createFakeDb([
+      { _id: "book-1", _rev: "1", rx_model: "book", tags: [] },
+      {
+        _id: "tag-deleted",
+        _rev: "2",
+        rx_model: "tag",
+        books: [],
+        _deleted: true,
+      },
+    ])
+
+    const { appliedTagIds, bookUpdated } = await addTagsToBookIfNotExist(
+      fakeDb,
+      "book-1",
+      ["tag-deleted"],
+    )
+
+    expect(appliedTagIds).toEqual([])
+    expect(bookUpdated).toBeNull()
     expect(inserted).toHaveLength(0)
   })
 

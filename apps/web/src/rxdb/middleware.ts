@@ -160,6 +160,28 @@ export const applyHooks = (db: Database) => {
         })
       }),
     )
+
+    const librarySyncsFromWhichToRemoveTag = await db.datasource
+      .find({
+        selector: {
+          tags: {
+            $in: [data._id],
+          },
+        },
+      })
+      .exec()
+
+    await Promise.all(
+      librarySyncsFromWhichToRemoveTag.map(
+        function removeTagFromLibrarySync(librarySync) {
+          return librarySync.incrementalUpdate({
+            $pullAll: {
+              tags: [data._id],
+            },
+          })
+        },
+      ),
+    )
   }, false)
 
   db.obokucollection.postRemove(async (data) => {
