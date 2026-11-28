@@ -68,9 +68,7 @@ export function HomeContent() {
       <FeatureOverviewSection />
       <FaqSection />
       <LastWords />
-      <Container sx={{ pt: { xs: 8, md: 12 } }}>
-        <GetStartedBanner />
-      </Container>
+      <GetStartedBanner />
     </Box>
   )
 }
