@@ -1,5 +1,5 @@
 import { act, cleanup, render, waitFor } from "@testing-library/react"
-import { StrictMode, useState } from "react"
+import { StrictMode, useEffect, useState } from "react"
 import { MemoryRouter, useLocation, useNavigate } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { ModalHistoryProvider } from "./ModalHistory"
@@ -44,6 +44,8 @@ type Harness = {
   onClose: ReturnType<typeof vi.fn>
   /** Open the overlay and wait until its history entry is reserved. */
   open: () => Promise<void>
+  /** Open the overlay without waiting for its history entry to show. */
+  openWithoutWaiting: () => void
   /** Press the browser/mobile back button (pops the entry directly). */
   back: () => Promise<void>
   /** Dismiss through the hook's returned `close` (optionally with a callback). */
@@ -54,7 +56,32 @@ type Harness = {
   atBase: () => boolean
 }
 
-const setup = (): Harness => {
+/**
+ * Its effect runs after the overlay's, in the same flush, so `run` acts after
+ * the overlay reserves its entry and before the router renders that entry.
+ */
+const RightAfterReserve = ({
+  open,
+  run,
+}: {
+  open: boolean
+  run: (() => void) | undefined
+}) => {
+  useEffect(
+    function runRightAfterReserve() {
+      if (open) run?.()
+    },
+    [open, run],
+  )
+
+  return null
+}
+
+const setup = ({
+  rightAfterReserve,
+}: {
+  rightAfterReserve?: () => void
+} = {}): Harness => {
   const onClose = vi.fn()
   let setOpen!: (value: boolean) => void
 
@@ -74,6 +101,7 @@ const setup = (): Harness => {
               setOpenState(false)
             }}
           />
+          <RightAfterReserve open={open} run={rightAfterReserve} />
         </ModalHistoryProvider>
       </MemoryRouter>
     )
@@ -84,6 +112,9 @@ const setup = (): Harness => {
 
   return {
     onClose,
+    openWithoutWaiting: () => {
+      act(() => setOpen(true))
+    },
     open: async () => {
       act(() => setOpen(true))
       await waitFor(() => expect(modalToken()).toBeTruthy())
@@ -181,6 +212,37 @@ describe("useDismissibleOverlay", () => {
 
       expect(onClose).toHaveBeenCalledTimes(1)
       expect(afterClose).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe("dismissing via close() when the overlay's entry is not the current one", () => {
+    it("runs onClose and afterClose without going back when the entry was replaced before it synced", async () => {
+      const { openWithoutWaiting, onClose, atBase } = setup({
+        rightAfterReserve: () => latestNavigate("/", { replace: true }),
+      })
+      const afterClose = vi.fn()
+
+      openWithoutWaiting()
+      expect(modalToken()).toBeUndefined()
+      expect(atBase()).toBe(false)
+      const keyBeforeClose = currentLocation.key
+      act(() => latestClose(afterClose))
+
+      await waitFor(() => expect(afterClose).toHaveBeenCalledTimes(1))
+      expect(onClose).toHaveBeenCalledTimes(1)
+      expect(currentLocation.key).toBe(keyBeforeClose)
+    })
+
+    it("runs onClose and afterClose when close comes before the router renders the entry", async () => {
+      const afterClose = vi.fn()
+      const { openWithoutWaiting, onClose } = setup({
+        rightAfterReserve: () => latestClose(afterClose),
+      })
+
+      openWithoutWaiting()
+
+      await waitFor(() => expect(afterClose).toHaveBeenCalledTimes(1))
+      expect(onClose).toHaveBeenCalledTimes(1)
     })
   })
 
