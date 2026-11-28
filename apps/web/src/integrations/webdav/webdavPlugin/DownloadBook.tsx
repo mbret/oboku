@@ -11,7 +11,6 @@ import { useLiveRef, useMutation$ } from "reactjrx"
 import type { DownloadBookComponentProps } from "../../plugins/types"
 import { ObokuErrorCode } from "@oboku/shared"
 import { isProxiedThroughServer } from "../../../connectors/connectorDetails"
-import { downloadThroughServerProxy } from "../../../download/downloadThroughServerProxy"
 import { useExtractConnectorData } from "../../../connectors/useExtractConnectorData"
 import { useHttpClientApi } from "../../../http"
 import { CancelError } from "../../../errors/errors.shared"
@@ -20,7 +19,10 @@ import { fromAbortSignal } from "../../../common/rxjs/fromAbortSignal"
 import { useEffectWithUnmount$ } from "../../../common/rxjs/useEffectWithUnmount$"
 import { scheduleDelayedEffect } from "../../../common/useDelayEffect"
 import { resolveWebdavUrl } from "./auth/connect"
-import { downloadFromWebdavServer } from "./download"
+import {
+  downloadFromWebdavServer,
+  downloadWebdavFileThroughServer,
+} from "./download"
 import type { WebdavBackedType } from "./constants"
 
 type WebdavDownloadBookProps = DownloadBookComponentProps & {
@@ -51,7 +53,6 @@ export const WebdavDownloadBook = memo(function WebdavDownloadBook({
     { meta: { suppressGlobalErrorToast: true } },
   )
   const httpClientApi = useHttpClientApi()
-  const fileName = filePath.split("/").pop() ?? filePath
   const onErrorRef = useLiveRef(onError)
   const { mutate: download } = useMutation$({
     mutationFn: function downloadWithConnector({
@@ -65,11 +66,11 @@ export const WebdavDownloadBook = memo(function WebdavDownloadBook({
         mergeMap(function downloadFile({ data }) {
           return fromAbortable(function downloadUntilCancelled(downloadSignal) {
             return isProxiedThroughServer(data)
-              ? downloadThroughServerProxy({
+              ? downloadWebdavFileThroughServer({
+                  filePath,
                   httpClientApi,
                   linkId: link._id,
                   password: data.password,
-                  fallbackFileName: fileName,
                   onDownloadProgress,
                   signal: downloadSignal,
                 })
@@ -79,8 +80,6 @@ export const WebdavDownloadBook = memo(function WebdavDownloadBook({
                   password: data.password,
                   filePath,
                   signal: downloadSignal,
-                }).then(function nameAfterFilePath(file) {
-                  return { data: file, fileName }
                 })
           })
         }),

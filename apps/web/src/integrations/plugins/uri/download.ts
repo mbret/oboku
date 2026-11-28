@@ -1,10 +1,15 @@
-import {
-  getFileNameFromContentDisposition,
-  getFileNameFromUrl,
-} from "@oboku/shared"
+import { resolveDownloadFileName } from "@oboku/shared"
+import { downloadThroughServerProxy } from "../../../download/downloadThroughServerProxy"
+import type { HttpApiClientWeb } from "../../../http"
 import type { Download } from "../../../http/useDownload"
 
-export const toUrlFileName = (url: string) => getFileNameFromUrl(url) ?? url
+const toWebAddressFileName = ({
+  url,
+  contentDisposition,
+}: {
+  url: string
+  contentDisposition?: string
+}) => resolveDownloadFileName({ contentDisposition, url }) ?? url
 
 export const downloadFromWebAddress = async ({
   url,
@@ -28,9 +33,38 @@ export const downloadFromWebAddress = async ({
 
   return {
     data: response.data,
-    fileName:
-      getFileNameFromContentDisposition(
-        response.headers["content-disposition"],
-      ) ?? toUrlFileName(url),
+    fileName: toWebAddressFileName({
+      url,
+      contentDisposition: response.headers["content-disposition"],
+    }),
+  }
+}
+
+export const downloadWebAddressThroughServer = async ({
+  url,
+  httpClientApi,
+  linkId,
+  onDownloadProgress,
+  signal,
+}: {
+  url: string
+  httpClientApi: HttpApiClientWeb
+  linkId: string
+  onDownloadProgress: (progress: number) => void
+  signal: AbortSignal
+}) => {
+  const { data, headers } = await downloadThroughServerProxy({
+    httpClientApi,
+    linkId,
+    onDownloadProgress,
+    signal,
+  })
+
+  return {
+    data,
+    fileName: toWebAddressFileName({
+      url,
+      contentDisposition: headers.get("Content-Disposition") ?? undefined,
+    }),
   }
 }

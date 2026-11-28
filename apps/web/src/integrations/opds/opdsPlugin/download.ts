@@ -5,6 +5,8 @@ import {
   READER_ACCEPTED_FILE_TYPES,
   type SettingsResolvedConnectorData,
 } from "@oboku/shared"
+import { downloadThroughServerProxy } from "../../../download/downloadThroughServerProxy"
+import type { HttpApiClientWeb } from "../../../http"
 import type { Download } from "../../../http/useDownload"
 
 type ReaderAcceptedType = keyof typeof READER_ACCEPTED_FILE_TYPES
@@ -25,11 +27,21 @@ const toFileExtension = (type: string) => {
   )
 }
 
-export const toTitleFileName = ({
+const toTitleFileName = ({
   title,
   acquisition,
 }: Pick<OpdsBookLinkData, "title" | "acquisition">) =>
   `${title}${toFileExtension(acquisition.type)}`
+
+const toOpdsFileName = ({
+  title,
+  acquisition,
+  contentDisposition,
+}: Pick<OpdsBookLinkData, "title" | "acquisition"> & {
+  contentDisposition?: string
+}) =>
+  getFileNameFromContentDisposition(contentDisposition) ??
+  toTitleFileName({ title, acquisition })
 
 export const downloadOpdsBook = async ({
   acquisition,
@@ -62,9 +74,45 @@ export const downloadOpdsBook = async ({
 
   return {
     data: response.data,
-    fileName:
-      getFileNameFromContentDisposition(
-        response.headers["content-disposition"],
-      ) ?? toTitleFileName({ title, acquisition }),
+    fileName: toOpdsFileName({
+      title,
+      acquisition,
+      contentDisposition: response.headers["content-disposition"],
+    }),
+  }
+}
+
+export const downloadOpdsBookThroughServer = async ({
+  httpClientApi,
+  linkId,
+  password,
+  acquisition,
+  title,
+  onDownloadProgress,
+  signal,
+}: {
+  httpClientApi: HttpApiClientWeb
+  linkId: string
+  password: string
+  acquisition: OpdsBookLinkData["acquisition"]
+  title: string
+  onDownloadProgress: (progress: number) => void
+  signal: AbortSignal
+}) => {
+  const { data, headers } = await downloadThroughServerProxy({
+    httpClientApi,
+    linkId,
+    password,
+    onDownloadProgress,
+    signal,
+  })
+
+  return {
+    data,
+    fileName: toOpdsFileName({
+      title,
+      acquisition,
+      contentDisposition: headers.get("Content-Disposition") ?? undefined,
+    }),
   }
 }

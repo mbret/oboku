@@ -2,7 +2,6 @@ import { memo } from "react"
 import { merge, takeUntil, throwIfEmpty, type Observable } from "rxjs"
 import { useMutation$ } from "reactjrx"
 import type { DownloadBookComponentProps } from "../types"
-import { downloadThroughServerProxy } from "../../../download/downloadThroughServerProxy"
 import { CancelError } from "../../../errors/errors.shared"
 import { useHttpClientApi } from "../../../http"
 import { useDownload } from "../../../http/useDownload"
@@ -10,7 +9,10 @@ import { fromAbortable } from "../../../common/rxjs/fromAbortable"
 import { fromAbortSignal } from "../../../common/rxjs/fromAbortSignal"
 import { useEffectWithUnmount$ } from "../../../common/rxjs/useEffectWithUnmount$"
 import { scheduleDelayedEffect } from "../../../common/useDelayEffect"
-import { downloadFromWebAddress, toUrlFileName } from "./download"
+import {
+  downloadFromWebAddress,
+  downloadWebAddressThroughServer,
+} from "./download"
 
 export const DownloadBook = memo(function DownloadBook({
   link,
@@ -33,10 +35,10 @@ export const DownloadBook = memo(function DownloadBook({
 
       return fromAbortable(function downloadUntilCancelled(downloadSignal) {
         return proxyThroughServer
-          ? downloadThroughServerProxy({
+          ? downloadWebAddressThroughServer({
+              url,
               httpClientApi,
               linkId: link._id,
-              fallbackFileName: toUrlFileName(url),
               onDownloadProgress,
               signal: downloadSignal,
             })
