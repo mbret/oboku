@@ -20,7 +20,9 @@ const resolve = (
     ),
   )
   const request = { path, headers: { origin } }
-  let resolved: { origin: boolean; credentials: boolean } | undefined
+  let resolved:
+    | { origin: boolean; credentials: boolean; exposedHeaders?: string[] }
+    | undefined
 
   delegate(
     // Request test double limited to the path and origin the delegate reads.
@@ -45,6 +47,7 @@ describe("resolveCorsOptions", () => {
       expect(resolve({ path: "/books", origin: ADMIN_PORT_ORIGIN })).toEqual({
         origin: true,
         credentials: true,
+        exposedHeaders: ["Content-Disposition"],
       })
     })
 
@@ -57,7 +60,11 @@ describe("resolveCorsOptions", () => {
     it("does not mistake a route merely prefixed with admin", () => {
       expect(
         resolve({ path: "/administration", origin: APP_PUBLIC_URL }),
-      ).toEqual({ origin: true, credentials: true })
+      ).toEqual({
+        origin: true,
+        credentials: true,
+        exposedHeaders: ["Content-Disposition"],
+      })
     })
   })
 
@@ -76,7 +83,11 @@ describe("resolveCorsOptions", () => {
     it("refuses the admin origin on the cookie routes", () => {
       expect(
         resolve({ path: "/books", origin: adminPublicUrl }, adminPublicUrl),
-      ).toEqual({ origin: false, credentials: true })
+      ).toEqual({
+        origin: false,
+        credentials: true,
+        exposedHeaders: ["Content-Disposition"],
+      })
     })
 
     it("refuses the app origin on /admin once the admin has its own", () => {
@@ -91,7 +102,11 @@ describe("resolveCorsOptions", () => {
     it("allows the web app on the cookie routes", () => {
       expect(
         resolve({ path: "/books", origin: APP_PUBLIC_URL }, adminPublicUrl),
-      ).toEqual({ origin: true, credentials: true })
+      ).toEqual({
+        origin: true,
+        credentials: true,
+        exposedHeaders: ["Content-Disposition"],
+      })
     })
 
     it("refuses an untrusted origin everywhere", () => {
@@ -99,7 +114,11 @@ describe("resolveCorsOptions", () => {
 
       expect(
         resolve({ path: "/books", origin: untrusted }, adminPublicUrl),
-      ).toEqual({ origin: false, credentials: true })
+      ).toEqual({
+        origin: false,
+        credentials: true,
+        exposedHeaders: ["Content-Disposition"],
+      })
       expect(
         resolve({ path: "/admin/settings", origin: untrusted }, adminPublicUrl),
       ).toEqual({ origin: false, credentials: false })
@@ -109,6 +128,7 @@ describe("resolveCorsOptions", () => {
       expect(resolve({ path: "/books" }, adminPublicUrl)).toEqual({
         origin: false,
         credentials: true,
+        exposedHeaders: ["Content-Disposition"],
       })
     })
   })
