@@ -70,9 +70,7 @@ export function FeaturesContent() {
           />
         )
       })}
-      <Container>
-        <GetStartedBanner />
-      </Container>
+      <GetStartedBanner />
     </Box>
   )
 }

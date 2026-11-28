@@ -1,6 +1,17 @@
 "use client"
 
-import { Button, Stack, styled } from "@mui/material"
+import { Button, Container, Stack, styled } from "@mui/material"
+
+export const CallToActionContainer = styled(Container)(
+  function styleCallToActionContainer({ theme }) {
+    return {
+      paddingTop: theme.spacing(8),
+      [theme.breakpoints.up("md")]: {
+        paddingTop: theme.spacing(12),
+      },
+    }
+  },
+)
 
 export const CallToActionStack = styled(Stack)(function styleCallToActionStack({
   theme,
