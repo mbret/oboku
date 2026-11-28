@@ -7,6 +7,7 @@ import {
   useRef,
 } from "react"
 import { useLocation, useNavigate } from "react-router"
+import { useLiveRef } from "reactjrx"
 
 /**
  * One overlay's stake in the browser history. The provider owns the lifecycle;
@@ -29,6 +30,21 @@ type ModalHistoryContextValue = {
 const ModalHistoryContext = createContext<ModalHistoryContextValue | undefined>(
   undefined,
 )
+
+/**
+ * Resets the controller before notifying, so it reads as closed inside its
+ * callbacks and the reconcile effect skips it when StrictMode runs it again.
+ */
+const dismissController = (
+  controller: ModalController,
+  afterClose: (() => void) | undefined,
+) => {
+  controller.hash = undefined
+  controller.synced = false
+  controller.afterClose = undefined
+  controller.onExit()
+  afterClose?.()
+}
 
 /**
  * Single owner of modal browser-history entries.
@@ -54,6 +70,7 @@ export const ModalHistoryProvider = ({ children }: { children: ReactNode }) => {
   const navigate = useNavigate()
   const state = useLocation().state as { __oboku_modal?: string } | null
   const modalHash = state?.__oboku_modal
+  const committedModalHashRef = useLiveRef(modalHash)
 
   const controllersRef = useRef<Set<ModalController>>(new Set())
   // True once the app has rested on a real (non-ghost) entry. We only discard
@@ -90,13 +107,23 @@ export const ModalHistoryProvider = ({ children }: { children: ReactNode }) => {
         )
       },
       close: (controller, afterClose) => {
+        const isControllerEntryCurrent =
+          !!controller.hash && controller.hash === committedModalHashRef.current
+
+        // The router renders a location inside a transition, so an entry
+        // replaced, popped, or not rendered yet may never show up as current.
+        if (!isControllerEntryCurrent) {
+          dismissController(controller, afterClose)
+          return
+        }
+
         controller.afterClose = afterClose
         // Navigate first so any heavy work in the callback never delays the
         // overlay's closing animation.
         navigate(-1)
       },
     }),
-    [navigate],
+    [navigate, committedModalHashRef],
   )
 
   useEffect(
@@ -111,14 +138,8 @@ export const ModalHistoryProvider = ({ children }: { children: ReactNode }) => {
           controller.synced = true
         } else if (controller.synced) {
           // Our entry was the current one and no longer is: it was popped by
-          // navigation. Reset before notifying so the controller reads as
-          // closed (idempotent under StrictMode's double invoke).
-          const afterClose = controller.afterClose
-          controller.hash = undefined
-          controller.synced = false
-          controller.afterClose = undefined
-          controller.onExit()
-          afterClose?.()
+          // navigation.
+          dismissController(controller, controller.afterClose)
         }
       }
 
