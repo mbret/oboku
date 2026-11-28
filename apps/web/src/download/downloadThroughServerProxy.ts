@@ -61,5 +61,8 @@ export const downloadThroughServerProxy = async ({
     signal,
   })
 
-  return readBlobReportingProgress({ response, onDownloadProgress })
+  return {
+    data: await readBlobReportingProgress({ response, onDownloadProgress }),
+    headers: response.headers,
+  }
 }

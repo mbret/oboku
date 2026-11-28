@@ -33,6 +33,16 @@ const toTitleFileName = ({
 }: Pick<OpdsBookLinkData, "title" | "acquisition">) =>
   `${title}${toFileExtension(acquisition.type)}`
 
+const toOpdsFileName = ({
+  title,
+  acquisition,
+  contentDisposition,
+}: Pick<OpdsBookLinkData, "title" | "acquisition"> & {
+  contentDisposition?: string
+}) =>
+  getFileNameFromContentDisposition(contentDisposition) ??
+  toTitleFileName({ title, acquisition })
+
 export const downloadOpdsBook = async ({
   acquisition,
   title,
@@ -64,14 +74,14 @@ export const downloadOpdsBook = async ({
 
   return {
     data: response.data,
-    fileName:
-      getFileNameFromContentDisposition(
-        response.headers["content-disposition"],
-      ) ?? toTitleFileName({ title, acquisition }),
+    fileName: toOpdsFileName({
+      title,
+      acquisition,
+      contentDisposition: response.headers["content-disposition"],
+    }),
   }
 }
 
-/** Names the file after the book's title: CORS keeps the browser from reading the `Content-Disposition` of oboku's answer. */
 export const downloadOpdsBookThroughServer = async ({
   httpClientApi,
   linkId,
@@ -88,13 +98,21 @@ export const downloadOpdsBookThroughServer = async ({
   title: string
   onDownloadProgress: (progress: number) => void
   signal: AbortSignal
-}) => ({
-  data: await downloadThroughServerProxy({
+}) => {
+  const { data, headers } = await downloadThroughServerProxy({
     httpClientApi,
     linkId,
     password,
     onDownloadProgress,
     signal,
-  }),
-  fileName: toTitleFileName({ title, acquisition }),
-})
+  })
+
+  return {
+    data,
+    fileName: toOpdsFileName({
+      title,
+      acquisition,
+      contentDisposition: headers.get("Content-Disposition") ?? undefined,
+    }),
+  }
+}

@@ -2,6 +2,7 @@ import type { Request } from "express"
 import type { TrustedOriginsService } from "./trusted-origin.service.js"
 
 const ADMIN_PATH_PREFIX = "/admin"
+const PROXIED_FILE_NAME_HEADER = "Content-Disposition"
 
 // Express routes case-insensitively by default, so `/Admin/settings` reaches
 // the admin controller and has to be classified the same way here.
@@ -14,11 +15,11 @@ const isAdminRequest = (request: Request) => {
 /**
  * Structural shape of the `cors` package's options callback. `@nestjs/common`
  * declares it but does not export it from its public barrel, and deep-importing
- * its internals to name a two-field object is the worse trade.
+ * its internals to name a three-field object is the worse trade.
  */
 type CorsOptionsCallback = (
   error: Error | null,
-  options: { origin: boolean; credentials: boolean },
+  options: { origin: boolean; credentials: boolean; exposedHeaders?: string[] },
 ) => void
 
 /**
@@ -51,5 +52,6 @@ export const createCorsOptionsDelegate = (
     callback(null, {
       origin: trustedOrigins.isAppOrigin(origin),
       credentials: true,
+      exposedHeaders: [PROXIED_FILE_NAME_HEADER],
     })
   }
