@@ -104,13 +104,16 @@ describe("DownloadBook (WebDAV)", () => {
     vi.clearAllMocks()
   })
 
-  it("downloads the book through oboku's server when the connector uses it as a proxy", async () => {
+  it("downloads the book through oboku's server, with the server's file name, when the connector uses it as a proxy", async () => {
     mocks.extractConnectorData.mockResolvedValue({
       data: proxiedKoofrConnectorData,
     })
     const api = vi.fn<typeof fetch>(async function serveBookFile() {
       return new Response(BOOK_BYTES, {
-        headers: { "Content-Type": "application/octet-stream" },
+        headers: {
+          "Content-Type": "application/octet-stream",
+          "Content-Disposition": 'attachment; filename="Dune (1965).epub"',
+        },
       })
     })
 
@@ -118,7 +121,7 @@ describe("DownloadBook (WebDAV)", () => {
 
     await expect.poll(() => onResolve.mock.calls).toHaveLength(1)
     const result = onResolve.mock.lastCall?.[0]
-    expect(result?.fileName).toBe("Dune.epub")
+    expect(result?.fileName).toBe("Dune (1965).epub")
     expect(await result?.data.text()).toBe(BOOK_BYTES)
     const apiRequest = api.mock.lastCall?.[0]
     expect(apiRequest).toBeInstanceOf(Request)
@@ -131,6 +134,22 @@ describe("DownloadBook (WebDAV)", () => {
     })
     expect(mocks.createWebdavClient).not.toHaveBeenCalled()
     expect(onError).not.toHaveBeenCalled()
+  })
+
+  it("names the book after its path when oboku's server gives no file name", async () => {
+    mocks.extractConnectorData.mockResolvedValue({
+      data: proxiedKoofrConnectorData,
+    })
+    const api = vi.fn<typeof fetch>(async function serveUnnamedBookFile() {
+      return new Response(BOOK_BYTES, {
+        headers: { "Content-Type": "application/octet-stream" },
+      })
+    })
+
+    const { onResolve } = renderDownloadBook(api)
+
+    await expect.poll(() => onResolve.mock.calls).toHaveLength(1)
+    expect(onResolve.mock.lastCall?.[0]?.fileName).toBe("Dune.epub")
   })
 
   it("reports the progress of a download through oboku's server", async () => {

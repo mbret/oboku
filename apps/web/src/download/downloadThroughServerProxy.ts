@@ -1,4 +1,4 @@
-import { linksDownload } from "@oboku/shared"
+import { getFileNameFromContentDisposition, linksDownload } from "@oboku/shared"
 import type { HttpApiClientWeb } from "../http"
 
 const createProgressReporter = ({
@@ -37,17 +37,22 @@ const readBlobReportingProgress = ({
   return new Response(body, { headers: response.headers }).blob()
 }
 
-/** @param password the connector's, for a WebDAV or OPDS link. */
+/**
+ * @param password the connector's, for a WebDAV or OPDS link.
+ * @param fallbackFileName the file's name when the source's answer gives none.
+ */
 export const downloadThroughServerProxy = async ({
   httpClientApi,
   linkId,
   password,
+  fallbackFileName,
   onDownloadProgress,
   signal,
 }: {
   httpClientApi: HttpApiClientWeb
   linkId: string
   password?: string
+  fallbackFileName: string
   onDownloadProgress: (progress: number) => void
   signal: AbortSignal
 }) => {
@@ -61,5 +66,13 @@ export const downloadThroughServerProxy = async ({
     signal,
   })
 
-  return readBlobReportingProgress({ response, onDownloadProgress })
+  const fileName =
+    getFileNameFromContentDisposition(
+      response.headers.get("Content-Disposition") ?? undefined,
+    ) ?? fallbackFileName
+
+  return {
+    data: await readBlobReportingProgress({ response, onDownloadProgress }),
+    fileName,
+  }
 }
