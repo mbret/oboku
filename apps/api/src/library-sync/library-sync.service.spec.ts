@@ -1,0 +1,217 @@
+import { EventEmitter2 } from "@nestjs/event-emitter"
+import { Test } from "@nestjs/testing"
+import { ObokuErrorCode } from "@oboku/shared"
+import type createNano from "nano"
+import { firstValueFrom, Subject } from "rxjs"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import type { AuthUser } from "../auth/auth.guard.js"
+import { CouchService } from "../couch/couch.service.js"
+import { CoversService } from "../covers/covers.service.js"
+import { SyncReportPostgresService } from "../features/postgres/SyncReportPostgresService.js"
+import { NotificationsService } from "../notifications/notifications.service.js"
+import type { SynchronizeAbleItem } from "../plugins/types.js"
+import { InMemoryTaskQueueService } from "../queue/in-memory-task-queue.service.js"
+
+const { readSource, lookUpLinks } = vi.hoisted(function createPluginSpies() {
+  return { readSource: vi.fn(), lookUpLinks: vi.fn() }
+})
+
+vi.mock("../plugins/plugins.js", function mockPlugins() {
+  return {
+    getPlugin: () => ({
+      type: "URI",
+      sync: readSource,
+      getLinkCandidatesForItem: lookUpLinks,
+    }),
+  }
+})
+
+import { LibrarySyncService } from "./library-sync.service.js"
+
+const READER: AuthUser = {
+  name: "reader@example.com",
+  sub: "reader@example.com",
+  userId: 1,
+  email: "reader@example.com",
+  "couchdb.roles": [],
+}
+
+const OTHER_READER: AuthUser = {
+  name: "other-reader@example.com",
+  sub: "other-reader@example.com",
+  userId: 2,
+  email: "other-reader@example.com",
+  "couchdb.roles": [],
+}
+
+const librarySyncNamed = (_id: string) => ({
+  _id,
+  _rev: "1-a",
+  rx_model: "datasource",
+  type: "URI",
+  tags: [],
+})
+
+const saveDocument = vi.fn(async function saveDocument(doc: { _id: string }) {
+  return { ok: true, id: doc._id, rev: "2-b" }
+})
+
+const userDatabase = {
+  find: async (query: createNano.MangoQuery) => ({
+    docs: [librarySyncNamed(String(query.selector._id))],
+  }),
+  get: async (id: string) => librarySyncNamed(id),
+  insert: saveDocument,
+}
+
+const folderOfOneBook = (bookName: string): SynchronizeAbleItem => ({
+  type: "folder",
+  name: "Fantasy [oboku~no_collection]",
+  modifiedAt: "2026-11-01T10:00:00.000Z",
+  linkData: { fileId: "fantasy" },
+  items: [
+    {
+      type: "file",
+      name: bookName,
+      modifiedAt: "2026-11-01T10:00:00.000Z",
+      linkData: { fileId: bookName },
+    },
+  ],
+})
+
+const createService = async () => {
+  const module = await Test.createTestingModule({
+    providers: [
+      LibrarySyncService,
+      InMemoryTaskQueueService,
+      { provide: CoversService, useValue: {} },
+      { provide: EventEmitter2, useValue: {} },
+      {
+        provide: SyncReportPostgresService,
+        useValue: { save: async () => {} },
+      },
+      {
+        provide: NotificationsService,
+        useValue: { sendSyncFinishedNotification: async () => {} },
+      },
+      {
+        provide: CouchService,
+        useValue: { createNanoInstanceForUser: async () => userDatabase },
+      },
+    ],
+  }).compile()
+  await module.init()
+
+  return module.get(LibrarySyncService)
+}
+
+describe("LibrarySyncService", () => {
+  beforeEach(() => {
+    readSource.mockReset()
+    lookUpLinks.mockReset()
+    saveDocument.mockClear()
+    readSource.mockImplementation(async function listOneBook({
+      dataSourceId,
+    }: {
+      dataSourceId: string
+    }) {
+      return { items: [folderOfOneBook(`${dataSourceId}.epub`)] }
+    })
+  })
+
+  it("reads the source of a library sync while another one of the user writes, and writes after it", async () => {
+    const firstFailure = new Error("The first lookup failed")
+    const secondFailure = new Error("The second lookup failed")
+    const firstLookup = new Subject<never>()
+    lookUpLinks.mockImplementation(function lookUpLinksOf(
+      item: SynchronizeAbleItem,
+    ) {
+      return item.name === "library-sync-a.epub"
+        ? firstValueFrom(firstLookup)
+        : Promise.reject(secondFailure)
+    })
+    const service = await createService()
+    const recordFailure = vi.fn<(error: unknown) => void>()
+
+    const firstSync = service
+      .sync({
+        dataSourceId: "library-sync-a",
+        providerCredentials: {},
+        user: READER,
+      })
+      .catch(recordFailure)
+    await vi.waitFor(function expectFirstSyncWrites() {
+      expect(lookUpLinks).toHaveBeenCalledTimes(1)
+    })
+
+    const secondSync = service
+      .sync({
+        dataSourceId: "library-sync-b",
+        providerCredentials: {},
+        user: READER,
+      })
+      .catch(recordFailure)
+    await vi.waitFor(function expectSecondSyncReadItsSource() {
+      expect(readSource).toHaveBeenCalledTimes(2)
+    })
+    await new Promise(setImmediate)
+
+    expect(lookUpLinks).toHaveBeenCalledTimes(1)
+
+    firstLookup.error(firstFailure)
+    await firstSync
+    await secondSync
+
+    expect(lookUpLinks).toHaveBeenLastCalledWith(
+      expect.objectContaining({ name: "library-sync-b.epub" }),
+      expect.anything(),
+    )
+    expect(recordFailure.mock.calls).toEqual([[firstFailure], [secondFailure]])
+    expect(saveDocument).toHaveBeenCalledWith(
+      expect.objectContaining({
+        _id: "library-sync-a",
+        lastSyncErrorCode: ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+      }),
+    )
+  })
+
+  it("lets a library sync of another user write at the same time", async () => {
+    const heldLookup = new Subject<never>()
+    lookUpLinks.mockImplementation(function lookUpLinksOf(
+      item: SynchronizeAbleItem,
+    ) {
+      return item.name === "library-sync-a.epub"
+        ? firstValueFrom(heldLookup)
+        : Promise.reject(new Error("The other reader's lookup failed"))
+    })
+    const service = await createService()
+    const ignoreFailure = () => {}
+
+    const readerSync = service
+      .sync({
+        dataSourceId: "library-sync-a",
+        providerCredentials: {},
+        user: READER,
+      })
+      .catch(ignoreFailure)
+    await vi.waitFor(function expectReaderSyncWrites() {
+      expect(lookUpLinks).toHaveBeenCalledTimes(1)
+    })
+
+    await service
+      .sync({
+        dataSourceId: "library-sync-c",
+        providerCredentials: {},
+        user: OTHER_READER,
+      })
+      .catch(ignoreFailure)
+
+    expect(lookUpLinks).toHaveBeenLastCalledWith(
+      expect.objectContaining({ name: "library-sync-c.epub" }),
+      expect.anything(),
+    )
+
+    heldLookup.error(new Error("The reader's lookup failed"))
+    await readerSync
+  })
+})
