@@ -244,6 +244,33 @@ describe("useDismissibleOverlay", () => {
       await waitFor(() => expect(afterClose).toHaveBeenCalledTimes(1))
       expect(onClose).toHaveBeenCalledTimes(1)
     })
+
+    it("pops the entry once the router renders it when close comes before", async () => {
+      const { openWithoutWaiting, atBase } = setup({
+        rightAfterReserve: () => latestClose(),
+      })
+
+      openWithoutWaiting()
+
+      await waitFor(() => expect(atBase()).toBe(true))
+      expect(modalToken()).toBeUndefined()
+    })
+
+    it("goes back past the entry when afterClose navigated before the router rendered it", async () => {
+      const { openWithoutWaiting, atBase } = setup({
+        rightAfterReserve: () =>
+          latestClose(function goToDetails() {
+            latestNavigate("/details")
+          }),
+      })
+
+      openWithoutWaiting()
+      await waitFor(() => expect(currentLocation.pathname).toBe("/details"))
+      act(() => latestNavigate(-1))
+
+      await waitFor(() => expect(atBase()).toBe(true))
+      expect(modalToken()).toBeUndefined()
+    })
   })
 
   describe("external close (open flipped to false, bypassing close)", () => {

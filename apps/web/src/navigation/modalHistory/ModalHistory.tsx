@@ -81,6 +81,7 @@ export const ModalHistoryProvider = ({ children }: { children: ReactNode }) => {
   // so without this React StrictMode (double-invoked mount effects) would fire
   // two `go(-1)` calls for one hash and skip the page beneath the modal too.
   const pendingGhostPopRef = useRef<string | undefined>(undefined)
+  const abandonedHashesRef = useRef<Set<string>>(new Set())
 
   const value = useMemo<ModalHistoryContextValue>(
     () => ({
@@ -112,7 +113,10 @@ export const ModalHistoryProvider = ({ children }: { children: ReactNode }) => {
 
         // The router renders a location inside a transition, so an entry
         // replaced, popped, or not rendered yet may never show up as current.
+        // An entry not rendered yet is already in the browser history: the
+        // reconcile effect pops it when it shows.
         if (!isControllerEntryCurrent) {
+          if (controller.hash) abandonedHashesRef.current.add(controller.hash)
           dismissController(controller, afterClose)
           return
         }
@@ -144,19 +148,21 @@ export const ModalHistoryProvider = ({ children }: { children: ReactNode }) => {
       }
 
       if (modalHash && !someControllerOwnsCurrent) {
-        // A modal hash no mounted controller backs: a ghost. We discard it only
+        // A modal hash no mounted controller backs: a ghost. We discard it
         // while booting (before resting on any real entry) — that is the entry
         // that survived a page reload, and popping it keeps the back button
         // from being blank. Cascades through stacked boot-time ghosts (distinct
-        // hashes); the pending ref absorbs StrictMode's double invoke.
+        // hashes); the pending ref absorbs StrictMode's double invoke. We also
+        // discard, once, an entry whose overlay closed before it showed.
         //
-        // Ghosts reached *later* via forward navigation are deliberately left
-        // alone: landing on a stale modal entry is harmless and not worth the
-        // complexity of preventing.
-        if (
-          !hasSettledRef.current &&
-          pendingGhostPopRef.current !== modalHash
-        ) {
+        // Other ghosts reached *later* via forward navigation are deliberately
+        // left alone: landing on a stale modal entry is harmless and not worth
+        // the complexity of preventing.
+        const wasAbandoned = abandonedHashesRef.current.delete(modalHash)
+        const isBootGhost =
+          !hasSettledRef.current && pendingGhostPopRef.current !== modalHash
+
+        if (wasAbandoned || isBootGhost) {
           pendingGhostPopRef.current = modalHash
           navigate(-1)
         }
