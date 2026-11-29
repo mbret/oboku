@@ -16,6 +16,7 @@ import { normalizeEmail } from "../features/postgres/user-postgres.service.js"
 import { User } from "./couchDbEntities.js"
 import { generatePassword } from "./generatePassword.js"
 import { findOne } from "./findOne.js"
+import { fetchDocumentStates } from "./fetchDocumentStates.js"
 import { isRecord } from "../http/isRecord.js"
 
 const waitForRandomTime = (min: number, max: number) =>
@@ -365,18 +366,31 @@ export const createBook = async (
   return insert(db, "book", { ...insertData, ...data })
 }
 
+/**
+ * Adds to the book the tags of `tagIds` that CouchDB holds as live, and
+ * resolves with their ids as `appliedTagIds`. A library sync can still hold
+ * the id of a tag the user deleted.
+ */
 export const addTagsToBookIfNotExist = async (
   db: createNano.DocumentScope<unknown>,
   bookId: string,
   tagIds: readonly string[],
 ) => {
-  if (tagIds.length === 0) return [null, null] as const
+  const { liveIds } = await fetchDocumentStates(db, tagIds)
+  const appliedTagIds = tagIds.filter((tagId) => liveIds.has(tagId))
 
-  const [bookUpdate, tagUpdate] = await waitForAll([
+  if (appliedTagIds.length === 0) {
+    return { appliedTagIds, bookUpdated: null, tagsUpdated: [] }
+  }
+
+  const [bookUpdated, tagsUpdated] = await waitForAll([
     atomicUpdate(db, "book", bookId, (old) => {
-      const tags = tagIds.every((tagId) => old.tags.includes(tagId))
+      const tags = appliedTagIds.every((tagId) => old.tags.includes(tagId))
         ? old.tags
-        : [...old.tags.filter((tag) => !tagIds.includes(tag)), ...tagIds]
+        : [
+            ...old.tags.filter((tag) => !appliedTagIds.includes(tag)),
+            ...appliedTagIds,
+          ]
 
       return {
         ...old,
@@ -384,7 +398,7 @@ export const addTagsToBookIfNotExist = async (
       }
     }),
     waitForAll(
-      tagIds.map((tagId) =>
+      appliedTagIds.map((tagId) =>
         atomicUpdate(db, "tag", tagId, (old) => {
           const books = old.books.find((id) => id === bookId)
             ? old.books
@@ -399,7 +413,7 @@ export const addTagsToBookIfNotExist = async (
     ),
   ])
 
-  return [bookUpdate, tagUpdate] as const
+  return { appliedTagIds, bookUpdated, tagsUpdated }
 }
 
 export const getOrCreateTagFromName = (

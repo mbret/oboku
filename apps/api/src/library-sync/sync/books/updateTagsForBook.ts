@@ -44,20 +44,17 @@ export const updateTagsForBook = async (
     )
 
     if (someNewTagsDoesNotExistYet) {
-      const [bookUpdated, tagsUpdated] = await addTagsToBookIfNotExist(
-        db,
-        book._id,
-        tagIds,
-      )
+      const { appliedTagIds, bookUpdated, tagsUpdated } =
+        await addTagsToBookIfNotExist(db, book._id, tagIds)
 
       if (bookUpdated) {
         syncReport.addOrUpdateTagsToBook({
-          tags: tagIds?.map((_id) => ({ _id })) ?? [],
+          tags: appliedTagIds.map((_id) => ({ _id })),
           book,
         })
       }
 
-      tagsUpdated?.forEach((tagUpdated) => {
+      tagsUpdated.forEach((tagUpdated) => {
         if (tagUpdated) {
           syncReport.addOrUpdateBookToTag({
             tag: { _id: tagUpdated.id },

@@ -39,18 +39,13 @@ export const ControlledSelect = <
       name={name}
       rules={rules}
       render={({ field: { ref, value, ...rest }, fieldState }) => {
-        const valueAsArray = Array.isArray(value) ? value : [value]
-        const valuesNotInOptions = valueAsArray.filter(
-          (v) => !options.some((o) => o.id === v),
-        )
-        const optionsWithMissingValues = [
-          ...options,
-          ...valuesNotInOptions.map((v) => ({
-            label: v,
-            value: v,
-            id: v,
-          })),
-        ]
+        const isOptionValue = (candidate: unknown) =>
+          options.some((option) => option.value === candidate)
+        const valueInOptions = Array.isArray(value)
+          ? value.filter(isOptionValue)
+          : isOptionValue(value)
+            ? value
+            : ""
 
         return (
           <FormControl>
@@ -58,11 +53,11 @@ export const ControlledSelect = <
             <Select
               {...rest}
               {...selectProps}
-              value={value}
+              value={valueInOptions}
               inputRef={ref}
               error={fieldState.invalid}
             >
-              {optionsWithMissingValues.map((option) => (
+              {options.map((option) => (
                 <MenuItem key={option.id} value={option.value}>
                   {option.label}
                 </MenuItem>
