@@ -3,7 +3,10 @@ import { StrictMode, useEffect, useState } from "react"
 import { MemoryRouter, useLocation, useNavigate } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { ModalHistoryProvider } from "./ModalHistory"
-import { useDismissibleOverlay } from "./useDismissibleOverlay"
+import {
+  type OverlayCloseFn,
+  useDismissibleOverlay,
+} from "./useDismissibleOverlay"
 
 /**
  * The provider + hook keep an overlay's lifecycle in sync with a browser
@@ -243,6 +246,86 @@ describe("useDismissibleOverlay", () => {
 
       await waitFor(() => expect(afterClose).toHaveBeenCalledTimes(1))
       expect(onClose).toHaveBeenCalledTimes(1)
+    })
+
+    it("goes back over the entry when the router renders it after the overlay closed", async () => {
+      const { openWithoutWaiting, atBase } = setup({
+        rightAfterReserve: () => latestClose(),
+      })
+
+      openWithoutWaiting()
+
+      await waitFor(() => expect(atBase()).toBe(true))
+      expect(modalToken()).toBeUndefined()
+    })
+
+    it("skips the entry on back when the callback opened another page", async () => {
+      const { openWithoutWaiting, atBase } = setup({
+        rightAfterReserve: () => latestClose(() => latestNavigate("/details")),
+      })
+
+      openWithoutWaiting()
+      await waitFor(() => expect(currentLocation.pathname).toBe("/details"))
+      act(() => latestNavigate(-1))
+
+      await waitFor(() => expect(atBase()).toBe(true))
+      expect(modalToken()).toBeUndefined()
+    })
+
+    it("keeps the page that a callback opens when the entry sits beneath another overlay", async () => {
+      let closeFirst!: OverlayCloseFn
+      let closeSecond!: OverlayCloseFn
+      let openFirst!: () => void
+
+      const FirstOverlay = (props: { open: boolean; onClose: () => void }) => {
+        closeFirst = useDismissibleOverlay(props).close
+        return null
+      }
+
+      const SecondOverlay = (props: { open: boolean; onClose: () => void }) => {
+        closeSecond = useDismissibleOverlay(props).close
+        return null
+      }
+
+      const Host = () => {
+        const [isFirstOpen, setFirstOpen] = useState(false)
+        const [isSecondOpen, setSecondOpen] = useState(false)
+        openFirst = () => setFirstOpen(true)
+
+        return (
+          <MemoryRouter initialEntries={["/"]}>
+            <ModalHistoryProvider>
+              <Probe />
+              <FirstOverlay
+                open={isFirstOpen}
+                onClose={() => setFirstOpen(false)}
+              />
+              <SecondOverlay
+                open={isSecondOpen}
+                onClose={() => setSecondOpen(false)}
+              />
+              <RightAfterReserve
+                open={isFirstOpen}
+                run={function closeFirstAndOpenSecond() {
+                  closeFirst()
+                  setSecondOpen(true)
+                }}
+              />
+            </ModalHistoryProvider>
+          </MemoryRouter>
+        )
+      }
+
+      render(<Host />)
+      const baseKey = currentLocation.key
+
+      act(() => openFirst())
+      await waitFor(() => expect(modalToken()).toBeTruthy())
+      act(() => closeSecond(() => latestNavigate("/details")))
+
+      await waitFor(() => expect(currentLocation.pathname).toBe("/details"))
+      act(() => latestNavigate(-1))
+      await waitFor(() => expect(currentLocation.key).toBe(baseKey))
     })
   })
 

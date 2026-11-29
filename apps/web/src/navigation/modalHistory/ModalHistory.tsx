@@ -58,7 +58,9 @@ const dismissController = (
  * - the single `useLocation` subscription that drives dismissal events,
  * - all navigation (push on reserve, pop on close),
  * - discarding "ghost" entries (a hash no mounted controller backs — e.g. one
- *   that survived a page reload, or whose overlay unmounted without dismissing).
+ *   that survived a page reload, or whose overlay unmounted without dismissing),
+ * - going back over an entry whose overlay closed before the entry became
+ *   current.
  *
  * Mount once inside the router, above any overlay consumer.
  */
@@ -81,6 +83,7 @@ export const ModalHistoryProvider = ({ children }: { children: ReactNode }) => {
   // so without this React StrictMode (double-invoked mount effects) would fire
   // two `go(-1)` calls for one hash and skip the page beneath the modal too.
   const pendingGhostPopRef = useRef<string | undefined>(undefined)
+  const closedBeforeCurrentHashesRef = useRef<Set<string>>(new Set())
 
   const value = useMemo<ModalHistoryContextValue>(
     () => ({
@@ -113,6 +116,9 @@ export const ModalHistoryProvider = ({ children }: { children: ReactNode }) => {
         // The router renders a location inside a transition, so an entry
         // replaced, popped, or not rendered yet may never show up as current.
         if (!isControllerEntryCurrent) {
+          if (controller.hash) {
+            closedBeforeCurrentHashesRef.current.add(controller.hash)
+          }
           dismissController(controller, afterClose)
           return
         }
@@ -129,6 +135,7 @@ export const ModalHistoryProvider = ({ children }: { children: ReactNode }) => {
   useEffect(
     function reconcileControllersWithLocation() {
       let someControllerOwnsCurrent = false
+      let isAfterCloseRunning = false
 
       for (const controller of controllersRef.current) {
         if (!controller.hash) continue
@@ -139,11 +146,26 @@ export const ModalHistoryProvider = ({ children }: { children: ReactNode }) => {
         } else if (controller.synced) {
           // Our entry was the current one and no longer is: it was popped by
           // navigation.
+          isAfterCloseRunning ||= controller.afterClose !== undefined
           dismissController(controller, controller.afterClose)
         }
       }
 
       if (modalHash && !someControllerOwnsCurrent) {
+        const isClosedBeforeCurrent =
+          closedBeforeCurrentHashesRef.current.has(modalHash)
+
+        if (isClosedBeforeCurrent) {
+          // A callback that opens a page adds it at once, and going back now
+          // would undo it. The hash stays recorded, so the entry is popped
+          // the next time it becomes current.
+          if (!isAfterCloseRunning) {
+            closedBeforeCurrentHashesRef.current.delete(modalHash)
+            navigate(-1)
+          }
+          return
+        }
+
         // A modal hash no mounted controller backs: a ghost. We discard it only
         // while booting (before resting on any real entry) — that is the entry
         // that survived a page reload, and popping it keeps the back button
