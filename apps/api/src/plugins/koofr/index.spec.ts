@@ -379,13 +379,13 @@ describe("Koofr source plugin", () => {
     expect(result.items).toEqual([])
   })
 
-  it("finds a pick whose parent folder was renamed by case only, since Koofr ignores the case of paths", async () => {
+  it("finds a pick whose parent folder was renamed by case only, and spells it as Koofr now does", async () => {
     serveKoofr(fetchMock, {
       places: () => Response.json({ places }),
       [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
       [`list ${MOUNT_ID} /`]: () =>
         Response.json({ files: [toFile("books", "dir")] }),
-      [`list ${MOUNT_ID} /Books`]: () =>
+      [`list ${MOUNT_ID} /books`]: () =>
         Response.json({
           files: [toFile("Dune.epub", "file", "application/epub+zip")],
         }),
@@ -401,8 +401,9 @@ describe("Koofr source plugin", () => {
         name: "Koofr",
         items: [
           {
-            name: "Books",
-            items: [{ linkData: { filePath: "/Books/Dune.epub" } }],
+            name: "books",
+            linkData: { filePath: "/books" },
+            items: [{ linkData: { filePath: "/books/Dune.epub" } }],
           },
         ],
       },
