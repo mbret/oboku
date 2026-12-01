@@ -16,7 +16,6 @@ import {
   toKoofrLocation,
   toKoofrNodeId,
   isKoofrDirectiveInEffect,
-  toKoofrAncestorIds,
   toKoofrLooseNodeKey,
   toLocationsTreeNodes,
   toPlaceNodes,
@@ -102,7 +101,6 @@ export function LibrarySyncLocations({
                     .map(function toEntry({ directives, ...location }) {
                       return { id: toKoofrNodeId(location), directives }
                     }),
-                  toAncestorIds: toKoofrAncestorIds,
                   toLooseKey: toKoofrLooseNodeKey,
                   onChange: function setDirectives(entries) {
                     onDirectivesChange([

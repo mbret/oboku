@@ -137,18 +137,14 @@ const syncTags = async ({
 }
 
 /**
- * The folders whose collection a book under them joins: all of them, except a
- * root and the folders above a root.
+ * The folders above a book that are collections now. A folder that became a
+ * collection in an earlier sync keeps its books, but gets no new ones once it
+ * is no longer a collection.
  */
 const toCollectionParents = (
   parents: ReadonlyArray<SynchronizeAbleItem>,
   roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>,
-) =>
-  parents.filter(function isCollectionOrFolder(parent) {
-    const role = roles.get(parent)
-
-    return role === "collection" || role === "folder"
-  })
+) => parents.filter((parent) => roles.get(parent) === "collection")
 
 const syncItem = async ({
   ctx,

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest"
 import {
   isKoofrDirectiveInEffect,
   toFileNodes,
-  toKoofrAncestorIds,
   toKoofrLocation,
   toKoofrNodeId,
   toPlaceNodes,
@@ -78,25 +77,11 @@ describe("Koofr browsing", () => {
     expect(toKoofrLocation(node?.id ?? "").path).toBe("/Dune.epub")
   })
 
-  it("lists the folders above a node, from the root of its place", () => {
-    expect(
-      toKoofrAncestorIds(
-        toKoofrNodeId({ mountId: MOUNT_ID, path: "/Books/Sci-Fi" }),
-      ),
-    ).toEqual([
-      toKoofrNodeId({ mountId: MOUNT_ID, path: "/" }),
-      toKoofrNodeId({ mountId: MOUNT_ID, path: "/Books" }),
-    ])
-    expect(
-      toKoofrAncestorIds(toKoofrNodeId({ mountId: MOUNT_ID, path: "/" })),
-    ).toEqual([])
-  })
-
   it("puts out of effect the directives of an item at or under an ignored item", () => {
     const stored = (path: string) => ({
       mountId: MOUNT_ID,
       path,
-      directives: ["root"],
+      directives: ["no_collection"],
     })
 
     expect(isKoofrDirectiveInEffect(stored("/Books/Sci-Fi"))).toBe(true)

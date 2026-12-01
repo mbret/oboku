@@ -112,19 +112,9 @@ my folder [oboku~no_collection]/
 
 When using `no_collection` on a folder, oboku will then use the default behavior for all children which means every folder directly under this folder will be treated as collection. Use this directive again if you need to ignore deeper folder.
 
-## `root`
+A book joins only the folders above it that are collections. A folder that became a collection in an earlier sync keeps its books once you mark it `no_collection`, but gets no new ones.
 
-```
-my folder [oboku~root]/
-```
-
-**Only usable on folders**. Use this directive to start your library at this folder: each folder directly inside it becomes a collection.
-
-- The root folder is not a collection, and neither are the folders above it.
-- The books directly inside the root folder join no collection.
-- A book under the root joins only the collections inside it. A folder above the root that became a collection in an earlier sync keeps its books, but gets no new ones.
-
-You can also set a folder as the root in the tree view of a [Koofr](/sources/koofr#sync-behavior) library sync, without renaming it. The tree view shows a lock on the roots set by a folder name. Until you open the folder that holds such a root, the tree view shows the folders above it as collections. The sync itself always sees the root.
+You can also mark a folder as **Not a collection** in the tree view of a [Koofr](/sources/koofr#sync-behavior) library sync, without renaming it. The tree view shows a lock on the folders whose name holds the directive.
 
 ## `ignore`
 

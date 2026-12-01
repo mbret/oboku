@@ -1,7 +1,7 @@
 const BASE_DETECTION_REGEX = `\\[oboku\\~[^\\]]*\\]`
 
-/** The directive that makes a folder the root of a library: `[oboku~root]`. */
-export const ROOT_DIRECTIVE = "root"
+/** The directive that keeps a folder from being a collection: `[oboku~no_collection]`. */
+export const NO_COLLECTION_DIRECTIVE = "no_collection"
 
 /**
  * The directives in a name, without their `[oboku~` and `]`:
@@ -30,7 +30,6 @@ export const extractDirectivesFromName = (name: string) =>
 export const extractDirectives = (
   directives: ReadonlyArray<string>,
 ): {
-  isRoot: boolean
   isNotACollection: boolean
   tags: string[]
   isIgnored: boolean
@@ -45,7 +44,6 @@ export const extractDirectives = (
   googleVolumeId?: string | undefined
   metadataProviderOnly?: string | undefined
 } => {
-  let isRoot = false
   let isNotACollection = false
   let tags: string[] = []
   let isIgnored = false
@@ -61,11 +59,7 @@ export const extractDirectives = (
   let metadataProviderOnly: string | undefined
 
   directives.forEach((directive) => {
-    if (directive === ROOT_DIRECTIVE) {
-      isRoot = true
-    }
-
-    if (directive === "no_collection") {
+    if (directive === NO_COLLECTION_DIRECTIVE) {
       isNotACollection = true
     }
 
@@ -134,7 +128,6 @@ export const extractDirectives = (
 
   return {
     series,
-    isRoot,
     isNotACollection,
     tags,
     isIgnored,

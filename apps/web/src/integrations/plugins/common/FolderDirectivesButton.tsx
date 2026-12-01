@@ -23,14 +23,14 @@ function stopAtMenu(event: SyntheticEvent) {
 /** The button and the menu that set the directives of a folder in a tree view. */
 export function FolderDirectivesButton({
   folderName,
-  isRoot,
-  isRootInName,
-  onToggleRoot,
+  isNotACollection,
+  isNotACollectionInName,
+  onToggleNotACollection,
 }: {
   folderName: string
-  isRoot: boolean
-  isRootInName: boolean
-  onToggleRoot: () => void
+  isNotACollection: boolean
+  isNotACollectionInName: boolean
+  onToggleNotACollection: () => void
 }) {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | undefined>(undefined)
 
@@ -68,18 +68,18 @@ export function FolderDirectivesButton({
         onKeyDown={stopAtMenu}
       >
         <MenuItem
-          disabled={isRootInName}
-          onClick={function toggleRoot() {
-            onToggleRoot()
+          disabled={isNotACollectionInName}
+          onClick={function toggleNotACollection() {
+            onToggleNotACollection()
             setAnchorEl(undefined)
           }}
         >
           <ListItemIcon>
-            {isRoot ? <CheckRounded fontSize="small" /> : null}
+            {isNotACollection ? <CheckRounded fontSize="small" /> : null}
           </ListItemIcon>
           <ListItemText
-            primary="Root"
-            secondary="The folders inside it become collections"
+            primary="Not a collection"
+            secondary="The folders inside it can become collections"
           />
         </MenuItem>
       </Menu>

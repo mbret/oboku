@@ -83,19 +83,6 @@ export const toLocationsTreeNodes = (
   ...params: Parameters<typeof toKoofrPickedTree>
 ): TreeNode[] => toKoofrPickedTree(...params).map(toTreeNode)
 
-/** The ids of the folders above a node, from the root of its place. */
-export const toKoofrAncestorIds = (nodeId: string) => {
-  const { mountId, path } = toKoofrLocation(nodeId)
-  const segments = path.split("/").filter(Boolean)
-
-  return segments.map(function toAncestorId(_segment, index) {
-    return toKoofrNodeId({
-      mountId,
-      path: `/${segments.slice(0, index).join("/")}`,
-    })
-  })
-}
-
 const isAtOrUnderIgnoredItem = ({ path }: KoofrLocation) =>
   path
     .split("/")

@@ -8,7 +8,6 @@ import {
 } from "@oboku/shared"
 import { useState } from "react"
 import {
-  isFolderNotLoaded,
   LazyTreeView,
   type LazyTreeViewProps,
   type TreeNode,
@@ -21,8 +20,6 @@ const RoleChip = styled(Chip)(function styleRoleChip({ theme }) {
 })
 
 const ROLE_LABELS: Record<LibrarySyncItemRole, string | undefined> = {
-  root: "Root",
-  aboveRoot: undefined,
   collection: "Collection",
   folder: undefined,
   book: undefined,
@@ -46,8 +43,6 @@ const toSameKey = (id: string) => id
 export type LocationsTreeViewDirectives = {
   /** The directives that the library sync stores, for the items it covers. */
   entries: ReadonlyArray<DirectivesEntry>
-  /** The ids of the folders above an item, from the top of the tree. */
-  toAncestorIds: (id: string) => string[]
   /** The key of an id that names the same item in any spelling, such as a path in any case. */
   toLooseKey?: (id: string) => string
   onChange: (entries: DirectivesEntry[]) => void
@@ -55,12 +50,11 @@ export type LocationsTreeViewDirectives = {
 
 /**
  * Shows each item that a library sync covers as it will be in the library: a
- * root, a collection, or ignored. The folders that come with their children,
- * such as the parents of a pick, start open. The others load their children
- * when opened.
+ * collection, not a collection, or ignored. The folders that come with their
+ * children, such as the parents of a pick, start open. The others load their
+ * children when opened.
  * - With `removal`, the user can tick the picks and remove them.
- * - With `directives`, the user can set a folder as the root. A stored root
- *   in a folder not loaded yet counts for the folders above it.
+ * - With `directives`, the user can mark a folder as not a collection.
  */
 export function LocationsTreeView({
   roots,
@@ -84,13 +78,6 @@ export function LocationsTreeView({
     itemKeys: toNodeIds(tree),
     toLooseKey: directives?.toLooseKey ?? toSameKey,
   })
-  const idsAboveStoredRoot = new Set(
-    directives?.entries
-      .filter(
-        (entry) => directiveParser.extractDirectives(entry.directives).isRoot,
-      )
-      .flatMap((entry) => directives.toAncestorIds(entry.id)),
-  )
   const rolesById = new Map(
     Array.from(
       toLibrarySyncItemRoles(tree, function toTreeItem(node) {
@@ -98,8 +85,6 @@ export function LocationsTreeView({
           name: node.label,
           type: node.type ?? "file",
           directives: findStoredEntry(node.id)?.directives,
-          isAboveRoot:
-            isFolderNotLoaded(node) && idsAboveStoredRoot.has(node.id),
           children: node.children,
         }
       }),
@@ -107,16 +92,19 @@ export function LocationsTreeView({
     ),
   )
 
-  const toggleRootOf = (id: string, isRoot: boolean) => {
+  const toggleNotACollectionOf = (id: string) => {
     if (!directives) return
 
     const storedEntry = findStoredEntry(id)
-    const otherDirectives = (storedEntry?.directives ?? []).filter(
-      (directive) => directive !== directiveParser.ROOT_DIRECTIVE,
+    const storedDirectives = storedEntry?.directives ?? []
+    const otherDirectives = storedDirectives.filter(
+      (directive) => directive !== directiveParser.NO_COLLECTION_DIRECTIVE,
     )
-    const nextDirectives = isRoot
+    const isStoredAsNotACollection =
+      otherDirectives.length < storedDirectives.length
+    const nextDirectives = isStoredAsNotACollection
       ? otherDirectives
-      : [...otherDirectives, directiveParser.ROOT_DIRECTIVE]
+      : [...otherDirectives, directiveParser.NO_COLLECTION_DIRECTIVE]
     const otherEntries = directives.entries.filter(
       (entry) => entry !== storedEntry,
     )
@@ -144,15 +132,23 @@ export function LocationsTreeView({
       }}
       renderItemEnd={function renderRoleAndDirectives(item) {
         const role = rolesById.get(item.id)
-        const label = role && ROLE_LABELS[role]
         const nameDirectives = directiveParser.extractDirectivesFromName(
           item.label,
         )
-        const isRoleFromName =
-          (role === "root" && nameDirectives.isRoot) ||
-          (role === "ignored" && nameDirectives.isIgnored)
+        const isNotACollection =
+          nameDirectives.isNotACollection ||
+          directiveParser.extractDirectives(
+            findStoredEntry(item.id)?.directives ?? [],
+          ).isNotACollection
         const isSyncedFolder =
           item.type === "folder" && role !== undefined && role !== "ignored"
+        const label =
+          isSyncedFolder && isNotACollection
+            ? "Not a collection"
+            : role && ROLE_LABELS[role]
+        const isLabelFromName =
+          (role === "ignored" && nameDirectives.isIgnored) ||
+          (isSyncedFolder && nameDirectives.isNotACollection)
 
         return (
           <>
@@ -160,16 +156,16 @@ export function LocationsTreeView({
               <RoleChip
                 size="small"
                 label={label}
-                icon={isRoleFromName ? <LockRounded /> : undefined}
+                icon={isLabelFromName ? <LockRounded /> : undefined}
               />
             ) : null}
             {directives && isSyncedFolder ? (
               <FolderDirectivesButton
                 folderName={item.label}
-                isRoot={role === "root"}
-                isRootInName={nameDirectives.isRoot}
-                onToggleRoot={function toggleRoot() {
-                  toggleRootOf(item.id, role === "root")
+                isNotACollection={isNotACollection}
+                isNotACollectionInName={nameDirectives.isNotACollection}
+                onToggleNotACollection={function toggleNotACollection() {
+                  toggleNotACollectionOf(item.id)
                 }}
               />
             ) : null}

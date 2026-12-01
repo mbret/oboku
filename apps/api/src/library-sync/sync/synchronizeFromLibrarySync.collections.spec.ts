@@ -59,24 +59,8 @@ const collectionParentNamesOf = (bookName: string) =>
     .find(([{ item }]) => item.name === bookName)?.[0]
     .collectionParents.map((parent: SynchronizeAbleItem) => parent.name)
 
-describe("synchronizeFromLibrarySync with a root", () => {
-  it("makes collections of the folders inside a root, and joins its books to them only", async () => {
-    mocks.createOrUpdateBook.mockReset()
-    mocks.syncCollection.mockReset()
-
-    await syncTree([
-      folder("Koofr", [
-        folder("Books", [folder("Dune", [file("Dune.epub")])], ["root"]),
-        folder("Comics", [file("Watchmen.cbz")]),
-      ]),
-    ])
-
-    expect(collectionNames()).toEqual(["Comics", "Dune"])
-    expect(collectionParentNamesOf("Dune.epub")).toEqual(["Dune"])
-    expect(collectionParentNamesOf("Watchmen.cbz")).toEqual(["Comics"])
-  })
-
-  it("joins a book to every folder above it when no root is set", async () => {
+describe("synchronizeFromLibrarySync collections", () => {
+  it("joins a book only to the folders above it that are collections", async () => {
     mocks.createOrUpdateBook.mockReset()
     mocks.syncCollection.mockReset()
 
@@ -86,29 +70,32 @@ describe("synchronizeFromLibrarySync with a root", () => {
     ])
 
     expect(collectionNames()).toEqual(["A"])
-    expect(collectionParentNamesOf("x.epub")).toEqual(["A", "B", "C"])
+    expect(collectionParentNamesOf("x.epub")).toEqual(["A"])
     expect(collectionParentNamesOf("top.epub")).toEqual([])
   })
 
-  it("joins the loose books of a root to no collection, and handles a root inside a root", async () => {
+  it("makes collections of the folders inside the folders stored as not a collection, and joins their books to them only", async () => {
     mocks.createOrUpdateBook.mockReset()
     mocks.syncCollection.mockReset()
 
     await syncTree([
       folder(
-        "R1",
+        "Koofr",
         [
-          file("loose.epub"),
-          folder("C", [
-            folder("R2", [folder("D", [file("x.epub")])], ["root"]),
-          ]),
+          folder(
+            "My Books",
+            [folder("Dune", [file("Dune.epub")]), file("loose.epub")],
+            ["no_collection"],
+          ),
+          folder("Comics", [file("Watchmen.cbz")]),
         ],
-        ["root"],
+        ["no_collection"],
       ),
     ])
 
-    expect(collectionNames()).toEqual(["D"])
+    expect(collectionNames()).toEqual(["Comics", "Dune"])
+    expect(collectionParentNamesOf("Dune.epub")).toEqual(["Dune"])
     expect(collectionParentNamesOf("loose.epub")).toEqual([])
-    expect(collectionParentNamesOf("x.epub")).toEqual(["D"])
+    expect(collectionParentNamesOf("Watchmen.cbz")).toEqual(["Comics"])
   })
 })

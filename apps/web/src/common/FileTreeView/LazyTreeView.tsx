@@ -49,21 +49,13 @@ function isFolderOrUnsupportedFile(item: TreeNode): boolean {
   )
 }
 
-function hasNoChildrenYet(node: TreeNode): boolean {
+/** True if the folder has no real children yet (only placeholder or none) */
+function needsLoad(node: TreeNode): boolean {
+  if (node.type !== "folder" || node.isLoading) return false
   const c = node.children ?? []
   if (c.length === 0) return true
   if (c.length === 1 && isPlaceholderId(c[0]?.id ?? "")) return true
   return false
-}
-
-/** Whether the children of a folder are not loaded yet. */
-export function isFolderNotLoaded(node: TreeNode): boolean {
-  return node.type === "folder" && !node.isLoaded && hasNoChildrenYet(node)
-}
-
-/** A folder with no children loads them again when opened, so a failed load can be retried. */
-function needsLoad(node: TreeNode): boolean {
-  return node.type === "folder" && !node.isLoading && hasNoChildrenYet(node)
 }
 
 function updateNode(
@@ -180,7 +172,6 @@ export const LazyTreeView = ({
             ...n,
             children: childrenWithExpandableFolders,
             isLoading: false,
-            isLoaded: true,
           })),
         )
       } catch {

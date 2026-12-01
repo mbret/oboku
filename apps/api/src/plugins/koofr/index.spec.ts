@@ -491,7 +491,9 @@ describe("Koofr source plugin", () => {
     const result = await syncLibrary({
       connectorId: "connector",
       items: [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
-      directives: [{ mountId: MOUNT_ID, path: "/books", directives: ["root"] }],
+      directives: [
+        { mountId: MOUNT_ID, path: "/books", directives: ["no_collection"] },
+      ],
     })
 
     expect(result.items).toMatchObject([
@@ -500,7 +502,7 @@ describe("Koofr source plugin", () => {
         items: [
           {
             name: "Books",
-            directives: ["root"],
+            directives: ["no_collection"],
             items: [{ name: "Dune" }],
           },
         ],
@@ -529,11 +531,13 @@ describe("Koofr source plugin", () => {
     const result = await syncLibrary({
       connectorId: "connector",
       items: [{ mountId: MOUNT_ID, path: "/", type: "folder" }],
-      directives: [{ mountId: MOUNT_ID, path: "/Books", directives: ["root"] }],
+      directives: [
+        { mountId: MOUNT_ID, path: "/Books", directives: ["no_collection"] },
+      ],
     })
 
     expect(result.items[0]?.items).toMatchObject([
-      { name: "Books", directives: ["root"] },
+      { name: "Books", directives: ["no_collection"] },
       { name: "books" },
     ])
     expect(result.items[0]?.items?.[1]).not.toHaveProperty("directives")

@@ -5,19 +5,17 @@ type Node = {
   name: string
   type: "file" | "folder"
   directives?: string[]
-  isAboveRoot?: boolean
   children?: Node[]
 }
 
-const toRolesByName = (roots: Node[]) =>
+const toRolesByName = (topLevelItems: Node[]) =>
   Object.fromEntries(
     Array.from(
-      toLibrarySyncItemRoles(roots, function toTreeItem(node) {
+      toLibrarySyncItemRoles(topLevelItems, function toTreeItem(node) {
         return {
           name: node.name,
           type: node.type,
           directives: node.directives,
-          isAboveRoot: node.isAboveRoot,
           children: node.children ?? [],
         }
       }),
@@ -34,7 +32,7 @@ const folder = (
 const file = (name: string): Node => ({ name, type: "file" })
 
 describe("toLibrarySyncItemRoles", () => {
-  it("makes the root folders collections, the folders inside them plain folders and the files books", () => {
+  it("makes the top-level folders collections, the folders inside them plain folders and the files books", () => {
     expect(
       toRolesByName([
         folder("Dune", [folder("Volume 1", [file("Dune 1.epub")])]),
@@ -48,7 +46,7 @@ describe("toLibrarySyncItemRoles", () => {
     })
   })
 
-  it("makes the folders inside a root folder named with no_collection collections", () => {
+  it("makes the folders inside a top-level folder named with no_collection collections", () => {
     expect(
       toRolesByName([
         folder("Books [oboku~no_collection]", [folder("Dune"), folder("Emma")]),
@@ -75,73 +73,24 @@ describe("toLibrarySyncItemRoles", () => {
     })
   })
 
-  it("makes the folders directly inside a root collections, and neither the root nor the folders above it", () => {
-    expect(
-      toRolesByName([
-        folder("Koofr", [
-          folder("Books [oboku~root]", [
-            folder("Dune", [folder("Volume 1")]),
-            file("Emma.epub"),
-          ]),
-          folder("Comics"),
-        ]),
-      ]),
-    ).toEqual({
-      Koofr: "aboveRoot",
-      "Books [oboku~root]": "root",
-      Dune: "collection",
-      "Volume 1": "folder",
-      "Emma.epub": "book",
-      Comics: "collection",
-    })
-  })
-
   it("reads the directives that the library sync stores for an item", () => {
     expect(
       toRolesByName([
-        folder("Koofr", [
-          folder("Books", [folder("Dune")], { directives: ["root"] }),
-        ]),
-      ]),
-    ).toEqual({
-      Koofr: "aboveRoot",
-      Books: "root",
-      Dune: "collection",
-    })
-  })
-
-  it("trusts a folder that is above a root it does not show, and skips a root in an ignored folder", () => {
-    expect(
-      toRolesByName([
-        folder("Koofr", [], { isAboveRoot: true }),
-        folder("Drafts [oboku~ignore]", [folder("Old [oboku~root]")]),
-      ]),
-    ).toEqual({
-      Koofr: "aboveRoot",
-      "Drafts [oboku~ignore]": "ignored",
-    })
-  })
-
-  it("makes a root inside a root and the folders between them no collection", () => {
-    expect(
-      toRolesByName([
         folder(
-          "R1",
+          "Koofr",
           [
-            folder("C", [
-              folder("R2", [folder("D")], { directives: ["root"] }),
-            ]),
+            folder("My Books", [folder("Dune"), folder("Emma")], {
+              directives: ["no_collection"],
+            }),
           ],
-          {
-            directives: ["root"],
-          },
+          { directives: ["no_collection"] },
         ),
       ]),
     ).toEqual({
-      R1: "root",
-      C: "aboveRoot",
-      R2: "root",
-      D: "collection",
+      Koofr: "folder",
+      "My Books": "folder",
+      Dune: "collection",
+      Emma: "collection",
     })
   })
 })
