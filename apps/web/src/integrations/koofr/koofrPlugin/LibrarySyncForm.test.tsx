@@ -1,4 +1,7 @@
-import type { KoofrConnectorDocType } from "@oboku/shared"
+import type {
+  KoofrConnectorDocType,
+  KoofrLibrarySyncLocation,
+} from "@oboku/shared"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
   cleanup,
@@ -104,7 +107,7 @@ const serveKoofr = () =>
       })
     })
 
-const renderForm = () => {
+const renderForm = (items: ReadonlyArray<KoofrLibrarySyncLocation> = []) => {
   const onSubmit = vi.fn()
 
   render(
@@ -119,7 +122,7 @@ const renderForm = () => {
           modifiedAt: null,
           lastSyncedAt: null,
           syncStatus: null,
-          data_v2: { connectorId: koofrConnector.id },
+          data_v2: { connectorId: koofrConnector.id, items },
         }}
         onSubmit={onSubmit}
         submitLabel="Save"
@@ -137,7 +140,7 @@ describe("LibrarySyncForm (Koofr)", () => {
     vi.restoreAllMocks()
   })
 
-  it("saves Everything without asking for a pick", async () => {
+  it("saves Everything without a pick", async () => {
     const { onSubmit } = renderForm()
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
@@ -154,6 +157,37 @@ describe("LibrarySyncForm (Koofr)", () => {
         }),
       )
     })
+  })
+
+  it("keeps the picks under Everything, so that they come back when it is unchecked", async () => {
+    const pick: KoofrLibrarySyncLocation = {
+      mountId: MOUNT_ID,
+      path: "/Books",
+      type: "folder",
+    }
+    const { onSubmit } = renderForm([pick])
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
+
+    expect(screen.queryByText("You picked 1 location(s)")).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    await waitFor(function expectSubmitted() {
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data_v2: {
+            connectorId: koofrConnector.id,
+            everything: true,
+            items: [pick],
+          },
+        }),
+      )
+    })
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
+
+    expect(screen.getByText("You picked 1 location(s)")).toBeTruthy()
   })
 
   it("asks for a pick or Everything", async () => {

@@ -71,7 +71,7 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
         const data_v2: KoofrLibrarySyncData = {
           connectorId: data.connectorId,
           everything: data.everything,
-          items: data.everything ? [] : data.locations,
+          items: data.locations,
         }
 
         onSubmit(buildLibrarySyncSubmitPayload(data, data_v2))
