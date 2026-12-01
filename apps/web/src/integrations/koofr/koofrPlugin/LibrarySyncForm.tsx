@@ -48,6 +48,7 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
   const { field: everythingField } = useController({
     control,
     name: "everything",
+    rules: { deps: ["locations"] },
   })
   const { field: locationsField, fieldState: locationsFieldState } =
     useController({
@@ -98,9 +99,7 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
         onEverythingChange={everythingField.onChange}
         locations={locationsField.value}
         onLocationsChange={locationsField.onChange}
-        error={
-          everythingField.value ? undefined : locationsFieldState.error?.message
-        }
+        error={locationsFieldState.error?.message}
       />
     </LibrarySyncFormLayout>
   )

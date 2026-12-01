@@ -82,7 +82,11 @@ const toFile = (name: string, type: "file" | "dir", contentType = "") => ({
 })
 
 const FILES_BY_PATH: Record<string, unknown[]> = {
-  "/": [toFile("Books", "dir")],
+  "/": [
+    toFile("Books", "dir"),
+    toFile("Comics", "dir"),
+    toFile("Drafts [oboku~ignore]", "dir"),
+  ],
   "/Books": [
     toFile("Sci-Fi", "dir"),
     toFile("Emma.pdf", "file", "application/pdf"),
@@ -202,6 +206,16 @@ describe("LibrarySyncForm (Koofr)", () => {
       ),
     ).toBeTruthy()
     expect(onSubmit).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
+
+    await waitFor(function expectErrorCleared() {
+      expect(
+        screen.queryByText(
+          "Pick at least one folder or file, or check Everything.",
+        ),
+      ).toBeNull()
+    })
   })
 
   it("saves the picks and shows them under their place, as the library will hold them", async () => {
@@ -261,5 +275,69 @@ describe("LibrarySyncForm (Koofr)", () => {
         }),
       )
     })
+  })
+
+  it("keeps the stored picks that the picker never loads, and shows the picks it ignores", async () => {
+    mocks.extractConnectorData.mockResolvedValue({
+      data: { ...koofrConnector, password: "koofr-app-password" },
+    })
+    serveKoofr()
+    const storedPick: KoofrLibrarySyncLocation = {
+      mountId: MOUNT_ID,
+      path: "/Books/Sci-Fi",
+      type: "folder",
+    }
+    const { onSubmit } = renderForm([storedPick])
+
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }))
+    const pickButton = await screen.findByRole("button", {
+      name: "Pick folders and files",
+    })
+    await waitFor(function waitForConnection() {
+      expect(pickButton.hasAttribute("disabled")).toBe(false)
+    })
+    fireEvent.click(pickButton)
+
+    const dialog = await screen.findByRole("dialog")
+    fireEvent.click(await within(dialog).findByText("Koofr"))
+    for (const name of ["Comics", "Drafts [oboku~ignore]"]) {
+      const item = (
+        await within(dialog).findAllByRole("treeitem", {
+          name: new RegExp(`^${name.replace(/[[\]]/g, "\\$&")}`),
+        })
+      ).at(-1)
+
+      if (!item) throw new Error(`${name} is not in the picker`)
+
+      fireEvent.click(within(item).getByRole("checkbox", { hidden: true }))
+    }
+    fireEvent.click(within(dialog).getByRole("button", { name: "Pick" }))
+
+    await waitFor(function waitForPickerClosed() {
+      expect(screen.queryByRole("dialog")).toBeNull()
+    })
+    const [draftsItem] = await screen.findAllByRole("treeitem", {
+      name: /^Drafts/,
+    })
+
+    if (!draftsItem) throw new Error("Drafts is not in the tree view")
+
+    expect(within(draftsItem).getByText("Ignored")).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    await waitFor(function expectSubmitted() {
+      expect(onSubmit).toHaveBeenCalledTimes(1)
+    })
+    const savedItems = onSubmit.mock.lastCall?.[0]?.data_v2?.items
+
+    expect(savedItems).toHaveLength(3)
+    expect(savedItems).toEqual(
+      expect.arrayContaining([
+        storedPick,
+        { mountId: MOUNT_ID, path: "/Comics", type: "folder" },
+        { mountId: MOUNT_ID, path: "/Drafts [oboku~ignore]", type: "folder" },
+      ]),
+    )
   })
 })

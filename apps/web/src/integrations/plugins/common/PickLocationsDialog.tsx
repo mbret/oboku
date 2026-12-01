@@ -5,18 +5,20 @@ import {
   DialogContent,
   DialogTitle,
 } from "@mui/material"
-import { memo, useState } from "react"
-import { LazyTreeView, type TreeNode } from "../../../common/FileTreeView"
+import { useState } from "react"
+import {
+  collectSelectedNodes,
+  LazyTreeView,
+  type TreeNode,
+} from "../../../common/FileTreeView"
 import { CancelButton } from "../../../common/forms/CancelButton"
 
 export type PickedLocation = { id: string; type: "file" | "folder" }
 
-const toNodesById = (nodes: ReadonlyArray<TreeNode>): Map<string, TreeNode> =>
-  new Map(
-    nodes.flatMap(function toNodeEntries(node) {
-      return [[node.id, node], ...toNodesById(node.children)]
-    }),
-  )
+const toTypeEntry = ({
+  id,
+  type,
+}: Pick<TreeNode, "id" | "type">): [string, TreeNode["type"]] => [id, type]
 
 function isNeverSelectionDisabled() {
   return false
@@ -26,7 +28,7 @@ function isNeverSelectionDisabled() {
  * Lets the user pick the folders and files that a library sync covers. A pick
  * that is not in the loaded tree stays picked.
  */
-export const PickLocationsDialog = memo(function PickLocationsDialog({
+export function PickLocationsDialog({
   initialItems,
   onLoadChildren,
   picks,
@@ -45,12 +47,14 @@ export const PickLocationsDialog = memo(function PickLocationsDialog({
   )
 
   const confirmPicks = () => {
-    const nodesById = toNodesById(tree)
-    const typesOfPicks = new Map(picks.map((pick) => [pick.id, pick.type]))
+    const typesById = new Map([
+      ...picks.map(toTypeEntry),
+      ...collectSelectedNodes(tree, selectedIds).map(toTypeEntry),
+    ])
 
     onConfirm(
       selectedIds.flatMap(function toPickedLocation(id) {
-        const type = nodesById.get(id)?.type ?? typesOfPicks.get(id)
+        const type = typesById.get(id)
 
         return type ? [{ id, type }] : []
       }),
@@ -80,4 +84,4 @@ export const PickLocationsDialog = memo(function PickLocationsDialog({
       </DialogActions>
     </Dialog>
   )
-})
+}

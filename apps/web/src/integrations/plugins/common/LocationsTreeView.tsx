@@ -1,7 +1,11 @@
 import { Chip, styled } from "@mui/material"
 import { type LibrarySyncItemRole, toLibrarySyncItemRoles } from "@oboku/shared"
-import { memo, useState } from "react"
-import { LazyTreeView, type TreeNode } from "../../../common/FileTreeView"
+import { useState } from "react"
+import {
+  LazyTreeView,
+  type LazyTreeViewProps,
+  type TreeNode,
+} from "../../../common/FileTreeView"
 
 const RoleChip = styled(Chip)(function styleRoleChip({ theme }) {
   return { marginLeft: theme.spacing(1) }
@@ -21,18 +25,14 @@ const toFolderIdsWithChildren = (nodes: ReadonlyArray<TreeNode>): string[] =>
       : []
   })
 
-/**
- * Shows each item that a library sync covers as it will be in the library: a
- * collection, or ignored. The folders that come with their children, such as
- * the parents of a pick, start open. The others load their children when
- * opened.
- */
-export const LocationsTreeView = memo(function LocationsTreeView({
+function RolesTreeView({
   roots,
+  initialExpandedItems,
   onLoadChildren,
 }: {
   roots: TreeNode[]
-  onLoadChildren: (nodeId: string) => Promise<TreeNode[]>
+  initialExpandedItems: string[]
+  onLoadChildren: LazyTreeViewProps["onLoadChildren"]
 }) {
   const [tree, setTree] = useState(roots)
   const rolesById = new Map(
@@ -51,7 +51,7 @@ export const LocationsTreeView = memo(function LocationsTreeView({
   return (
     <LazyTreeView
       initialItems={roots}
-      initialExpandedItems={toFolderIdsWithChildren(roots)}
+      initialExpandedItems={initialExpandedItems}
       onLoadChildren={onLoadChildren}
       onTreeChange={setTree}
       checkboxSelection={false}
@@ -63,4 +63,29 @@ export const LocationsTreeView = memo(function LocationsTreeView({
       }}
     />
   )
-})
+}
+
+/**
+ * Shows each item that a library sync covers as it will be in the library: a
+ * collection, or ignored. The folders that come with their children, such as
+ * the parents of a pick, start open. The others load their children when
+ * opened.
+ */
+export function LocationsTreeView({
+  roots,
+  onLoadChildren,
+}: {
+  roots: TreeNode[]
+  onLoadChildren: LazyTreeViewProps["onLoadChildren"]
+}) {
+  // LazyTreeView starts over when `initialExpandedItems` changes, and
+  // RolesTreeView renders again on each tree change: the open folders are
+  // listed here, where a tree change does not render again.
+  return (
+    <RolesTreeView
+      roots={roots}
+      initialExpandedItems={toFolderIdsWithChildren(roots)}
+      onLoadChildren={onLoadChildren}
+    />
+  )
+}

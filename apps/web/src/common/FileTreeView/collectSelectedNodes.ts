@@ -1,19 +1,16 @@
 import type { TreeNode } from "./types"
 
-/**
- * Collects tree nodes that are files and whose id is in selectedIds.
- * Used by add-book flows to resolve selected ids to full nodes for payload building.
- */
-export function collectSelectedFileNodes(
+/** The loaded nodes whose id is in `selectedIds`, in the order of the tree. */
+export function collectSelectedNodes(
   items: TreeNode[],
-  selectedIds: string[],
+  selectedIds: ReadonlyArray<string>,
 ): TreeNode[] {
   const set = new Set(selectedIds)
   const out: TreeNode[] = []
   for (const item of items) {
-    if (item.type === "file" && set.has(item.id)) out.push(item)
+    if (set.has(item.id)) out.push(item)
     if (item.children?.length) {
-      out.push(...collectSelectedFileNodes(item.children, selectedIds))
+      out.push(...collectSelectedNodes(item.children, selectedIds))
     }
   }
   return out

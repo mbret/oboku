@@ -1,5 +1,5 @@
 export { buildTree } from "./buildTree"
-export { collectSelectedFileNodes } from "./collectSelectedFileNodes"
+export { collectSelectedNodes } from "./collectSelectedNodes"
 export {
   LazyTreeView,
   type LazyTreeViewProps,
