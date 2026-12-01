@@ -44,6 +44,16 @@ const koofrErrorSchema = z.object({ code: z.string(), message: z.string() })
 
 const koofrErrorBodySchema = z.object({ error: koofrErrorSchema })
 
+/** A line of a recursive listing. `path` is relative to the listed folder and starts with `/`. The listed folder itself is `/`. */
+const koofrRecursiveListLineSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("file"),
+    path: z.string(),
+    file: koofrFileSchema,
+  }),
+  z.object({ type: z.literal("error"), error: koofrErrorSchema }),
+])
+
 export class KoofrApiError extends Error {
   constructor(
     public readonly status: number,
@@ -77,13 +87,17 @@ export const getKoofrAuthorizationHeaders = ({
 
 const toMountFilesUrl = (
   api: "api" | "content/api",
-  operation: "list" | "info" | "get",
+  operation: "list" | "info" | "get" | "listrecursive",
   { mountId, path }: KoofrLocation,
 ) =>
   `${KOOFR_URL}/${api}/v2.1/mounts/${encodeURIComponent(mountId)}/files/${operation}?${new URLSearchParams({ path })}`
 
 export const buildKoofrFileContentUrl = (location: KoofrLocation) =>
   toMountFilesUrl("content/api", "get", location)
+
+/** The path a user enters for a folder, as a path of its place: `Books/` gives `/Books`. */
+export const toKoofrFolderPath = (folder: string | undefined) =>
+  `/${(folder ?? "").split("/").filter(Boolean).join("/")}`
 
 export const joinKoofrPath = (folderPath: string, name: string) =>
   folderPath === "/" ? `/${name}` : `${folderPath}/${name}`
@@ -123,6 +137,9 @@ export const listKoofrPlaces = async (credentials: KoofrCredentials) => {
   return places
 }
 
+export const findKoofrPrimaryPlace = async (credentials: KoofrCredentials) =>
+  (await listKoofrPlaces(credentials)).find((place) => place.isPrimary)
+
 export const listKoofrFiles = async (
   credentials: KoofrCredentials,
   folder: KoofrLocation,
@@ -145,3 +162,30 @@ export const getKoofrFileInfo = (
     toMountFilesUrl("api", "info", location),
     koofrFileSchema,
   )
+
+/** Every file and folder under `folder`, at any depth. Each path starts at the place's root. */
+export const listKoofrFilesRecursively = async (
+  credentials: KoofrCredentials,
+  folder: KoofrLocation,
+) => {
+  const response = await fetchKoofr(
+    credentials,
+    toMountFilesUrl("content/api", "listrecursive", folder),
+  )
+  const lines = (await response.text())
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => koofrRecursiveListLineSchema.parse(JSON.parse(line)))
+
+  return lines.flatMap(function toFileUnderFolder(line) {
+    if (line.type === "error") throw new Error(line.error.message)
+
+    const isListedFolder = line.path === "/"
+
+    if (isListedFolder) return []
+
+    const path = folder.path === "/" ? line.path : `${folder.path}${line.path}`
+
+    return [{ path, file: line.file }]
+  })
+}
