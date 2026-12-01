@@ -195,9 +195,15 @@ export const LazyTreeView = ({
   )
 
   useEffect(() => {
-    expandedItems.forEach((itemId) => {
-      void loadChildrenIfNeeded(itemId)
-    })
+    // The tree may have started over in this same commit, before this state
+    // follows it: the ref already holds the items open in the new tree.
+    expandedItems
+      .filter(function isOpenInCurrentTree(itemId) {
+        return expandedRef.current.includes(itemId)
+      })
+      .forEach((itemId) => {
+        void loadChildrenIfNeeded(itemId)
+      })
   }, [expandedItems, loadChildrenIfNeeded])
 
   const isItemSelectionDisabled = useMemo(() => {

@@ -19,7 +19,7 @@ export function LibrarySyncLocationsSection({
   everything,
   locationsCount,
   onPick,
-  isPickDisabled = false,
+  isPickDisabled,
   error,
   tree,
   children,
@@ -27,7 +27,7 @@ export function LibrarySyncLocationsSection({
   everything?: { isChecked: boolean; onChange: (isChecked: boolean) => void }
   locationsCount: number
   onPick: () => void
-  isPickDisabled?: boolean
+  isPickDisabled: boolean
   error?: string
   tree?: {
     roots: TreeNode[]
