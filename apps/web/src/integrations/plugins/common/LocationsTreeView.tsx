@@ -25,13 +25,17 @@ const toFolderIdsWithChildren = (nodes: ReadonlyArray<TreeNode>): string[] =>
       : []
   })
 
-function RolesTreeView({
+/**
+ * Shows each item that a library sync covers as it will be in the library: a
+ * collection, or ignored. The folders that come with their children, such as
+ * the parents of a pick, start open. The others load their children when
+ * opened.
+ */
+export function LocationsTreeView({
   roots,
-  initialExpandedItems,
   onLoadChildren,
 }: {
   roots: TreeNode[]
-  initialExpandedItems: string[]
   onLoadChildren: LazyTreeViewProps["onLoadChildren"]
 }) {
   const [tree, setTree] = useState(roots)
@@ -51,7 +55,7 @@ function RolesTreeView({
   return (
     <LazyTreeView
       initialItems={roots}
-      initialExpandedItems={initialExpandedItems}
+      initialExpandedItems={toFolderIdsWithChildren(roots)}
       onLoadChildren={onLoadChildren}
       onTreeChange={setTree}
       checkboxSelection={false}
@@ -61,31 +65,6 @@ function RolesTreeView({
 
         return label ? <RoleChip size="small" label={label} /> : null
       }}
-    />
-  )
-}
-
-/**
- * Shows each item that a library sync covers as it will be in the library: a
- * collection, or ignored. The folders that come with their children, such as
- * the parents of a pick, start open. The others load their children when
- * opened.
- */
-export function LocationsTreeView({
-  roots,
-  onLoadChildren,
-}: {
-  roots: TreeNode[]
-  onLoadChildren: LazyTreeViewProps["onLoadChildren"]
-}) {
-  // LazyTreeView starts over when `initialExpandedItems` changes, and
-  // RolesTreeView renders again on each tree change: the open folders are
-  // listed here, where a tree change does not render again.
-  return (
-    <RolesTreeView
-      roots={roots}
-      initialExpandedItems={toFolderIdsWithChildren(roots)}
-      onLoadChildren={onLoadChildren}
     />
   )
 }
