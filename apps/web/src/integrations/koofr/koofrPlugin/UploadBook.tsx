@@ -1,28 +1,18 @@
 import { Dialog, DialogTitle } from "@mui/material"
-import {
-  type KoofrCredentials,
-  type KoofrPlace,
-  listKoofrFiles,
-  listKoofrPlaces,
-} from "@oboku/shared"
 import { memo, useState } from "react"
 import type { TreeNode } from "../../../common/FileTreeView"
-import { useExtractConnectorData } from "../../../connectors/useExtractConnectorData"
-import { notifyError } from "../../../notifications/toasts"
 import { AddBookFileBrowseStep } from "../../../upload/AddBookFileBrowseStep"
 import { UploadConnectorSelectionStep } from "../../../upload/UploadConnectorSelectionStep"
 import type {
   UploadBookComponentProps,
   UploadBookToAddPayload,
 } from "../../plugins/types"
-import { toFileNodes, toKoofrLocation, toPlaceNodes } from "./browse"
-import { toKoofrUserError } from "./errors"
-
-type KoofrAuthResult = {
-  connectorId: string
-  credentials: KoofrCredentials
-  places: KoofrPlace[]
-}
+import { toKoofrLocation, toPlaceNodes } from "./browse"
+import {
+  createKoofrFolderLoader,
+  type KoofrSession,
+  useConnectKoofr,
+} from "./connect"
 
 function FileBrowseStep({
   authResult: { connectorId, credentials, places },
@@ -30,22 +20,11 @@ function FileBrowseStep({
   onBack,
   onClose,
 }: {
-  authResult: KoofrAuthResult
+  authResult: KoofrSession
   onCancel: () => void
   onBack: () => void
   onClose: (booksToAdd: ReadonlyArray<UploadBookToAddPayload<"koofr">>) => void
 }) {
-  const loadFolderChildren = async (nodeId: string) => {
-    const folder = toKoofrLocation(nodeId)
-
-    try {
-      return toFileNodes(folder, await listKoofrFiles(credentials, folder))
-    } catch (error) {
-      notifyError(toKoofrUserError(error))
-      return []
-    }
-  }
-
   const addSelectedBooks = (selectedFiles: TreeNode[]) => {
     onClose(
       selectedFiles.map(function toBookToAdd(file) {
@@ -65,7 +44,7 @@ function FileBrowseStep({
   return (
     <AddBookFileBrowseStep
       initialItems={toPlaceNodes(places)}
-      onLoadChildren={loadFolderChildren}
+      onLoadChildren={createKoofrFolderLoader(credentials)}
       headerSubtitle={`Connected as ${credentials.username}`}
       onCancel={onCancel}
       onBack={onBack}
@@ -78,27 +57,10 @@ export const UploadBook = memo(function UploadBook({
   onClose,
   title,
 }: UploadBookComponentProps<"koofr">) {
-  const [authResult, setAuthResult] = useState<KoofrAuthResult | undefined>(
+  const [authResult, setAuthResult] = useState<KoofrSession | undefined>(
     undefined,
   )
-  const { mutateAsync: extractConnectorData } = useExtractConnectorData({
-    type: "koofr",
-  })
-
-  const authenticate = async (
-    connectorId: string,
-  ): Promise<KoofrAuthResult> => {
-    const { data } = await extractConnectorData({ connectorId })
-    const credentials = { username: data.username, password: data.password }
-
-    const places = await listKoofrPlaces(credentials).catch(
-      function throwUserError(error: unknown) {
-        throw toKoofrUserError(error)
-      },
-    )
-
-    return { connectorId, credentials, places }
-  }
+  const connectKoofr = useConnectKoofr()
 
   const closeWithoutBooks = () => {
     onClose()
@@ -119,9 +81,9 @@ export const UploadBook = memo(function UploadBook({
           onClose={onClose}
         />
       ) : (
-        <UploadConnectorSelectionStep<KoofrAuthResult>
+        <UploadConnectorSelectionStep<KoofrSession>
           connectorType="koofr"
-          authenticate={authenticate}
+          authenticate={connectKoofr}
           onAuthenticated={setAuthResult}
           onClose={closeWithoutBooks}
         />

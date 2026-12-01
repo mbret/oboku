@@ -1,6 +1,6 @@
 import { isFileSupported } from "@oboku/shared"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import type { SyntheticEvent } from "react"
+import type { ComponentProps, SyntheticEvent } from "react"
 import { TreeView } from "./TreeView"
 import type { TreeNode } from "./types"
 
@@ -39,6 +39,14 @@ function ensureFolderExpandable(items: TreeNode[]): TreeNode[] {
     }
     return item
   })
+}
+
+function isFolderOrUnsupportedFile(item: TreeNode): boolean {
+  return (
+    item.type === "folder" ||
+    (item.type === "file" &&
+      !isFileSupported({ name: item.label, mimeType: item.fileType }))
+  )
 }
 
 /** True if the folder has no real children yet (only placeholder or none) */
@@ -94,7 +102,14 @@ export type LazyTreeViewProps = {
     event: SyntheticEvent | null,
     itemIds: string[],
   ) => void
+  /**
+   * The items that cannot be selected: by default, folders and unsupported
+   * files. The placeholder of a folder not loaded yet never can.
+   */
   isItemSelectionDisabled?: (item: TreeNode) => boolean
+  /** Shows a checkbox on each item. Without them, no item can be selected. */
+  checkboxSelection?: boolean
+  renderItemEnd?: ComponentProps<typeof TreeView>["renderItemEnd"]
 }
 
 /**
@@ -110,6 +125,8 @@ export const LazyTreeView = ({
   selectedItems = EMPTY_ITEM_IDS,
   onSelectedItemsChange,
   isItemSelectionDisabled: isItemSelectionDisabledProp,
+  checkboxSelection = true,
+  renderItemEnd,
 }: LazyTreeViewProps) => {
   const [tree, setTree] = useState<TreeNode[]>(() =>
     ensureFolderExpandable(initialItems),
@@ -178,21 +195,23 @@ export const LazyTreeView = ({
   )
 
   useEffect(() => {
-    expandedItems.forEach((itemId) => {
-      void loadChildrenIfNeeded(itemId)
-    })
+    // The tree may have started over in this same commit, before this state
+    // follows it: the ref already holds the items open in the new tree.
+    expandedItems
+      .filter(function isOpenInCurrentTree(itemId) {
+        return expandedRef.current.includes(itemId)
+      })
+      .forEach((itemId) => {
+        void loadChildrenIfNeeded(itemId)
+      })
   }, [expandedItems, loadChildrenIfNeeded])
 
   const isItemSelectionDisabled = useMemo(() => {
-    if (isItemSelectionDisabledProp) {
-      return isItemSelectionDisabledProp
-    }
+    const isDisabledForCaller =
+      isItemSelectionDisabledProp ?? isFolderOrUnsupportedFile
 
     return (item: TreeNode) =>
-      isPlaceholderId(item.id) ||
-      item.type === "folder" ||
-      (item.type === "file" &&
-        !isFileSupported({ name: item.label, mimeType: item.fileType }))
+      isPlaceholderId(item.id) || isDisabledForCaller(item)
   }, [isItemSelectionDisabledProp])
 
   return (
@@ -203,7 +222,9 @@ export const LazyTreeView = ({
       selectedItems={selectedItems}
       onSelectedItemsChange={onSelectedItemsChange}
       isItemSelectionDisabled={isItemSelectionDisabled}
-      checkboxSelection
+      checkboxSelection={checkboxSelection}
+      disableSelection={!checkboxSelection}
+      renderItemEnd={renderItemEnd}
       multiSelect
     />
   )

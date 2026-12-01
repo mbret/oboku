@@ -1,6 +1,8 @@
 import { z } from "zod"
 import { toBasicAuthorization } from "../utils/basicAuthorization"
 
+export * from "./pickedTree"
+
 /** Base URL of Koofr's REST API, documented at https://app.koofr.net/developers and specified at https://app.koofr.net/api/v2/swagger.json. */
 const KOOFR_URL = "https://app.koofr.net"
 
@@ -44,6 +46,16 @@ const koofrErrorSchema = z.object({ code: z.string(), message: z.string() })
 
 const koofrErrorBodySchema = z.object({ error: koofrErrorSchema })
 
+/** A line of a recursive listing. `path` is relative to the listed folder and starts with `/`. The listed folder itself is `/`. */
+const koofrRecursiveListLineSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("file"),
+    path: z.string(),
+    file: koofrFileSchema,
+  }),
+  z.object({ type: z.literal("error"), error: koofrErrorSchema }),
+])
+
 export class KoofrApiError extends Error {
   constructor(
     public readonly status: number,
@@ -77,7 +89,7 @@ export const getKoofrAuthorizationHeaders = ({
 
 const toMountFilesUrl = (
   api: "api" | "content/api",
-  operation: "list" | "info" | "get",
+  operation: "list" | "info" | "get" | "listrecursive",
   { mountId, path }: KoofrLocation,
 ) =>
   `${KOOFR_URL}/${api}/v2.1/mounts/${encodeURIComponent(mountId)}/files/${operation}?${new URLSearchParams({ path })}`
@@ -145,3 +157,30 @@ export const getKoofrFileInfo = (
     toMountFilesUrl("api", "info", location),
     koofrFileSchema,
   )
+
+/** Every file and folder under `folder`, at any depth. Each path starts at the place's root. */
+export const listKoofrFilesRecursively = async (
+  credentials: KoofrCredentials,
+  folder: KoofrLocation,
+) => {
+  const response = await fetchKoofr(
+    credentials,
+    toMountFilesUrl("content/api", "listrecursive", folder),
+  )
+  const lines = (await response.text())
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => koofrRecursiveListLineSchema.parse(JSON.parse(line)))
+
+  return lines.flatMap(function toFileUnderFolder(line) {
+    if (line.type === "error") throw new Error(line.error.message)
+
+    const isListedFolder = line.path === "/"
+
+    if (isListedFolder) return []
+
+    return [
+      { path: joinKoofrPath(folder.path, line.path.slice(1)), file: line.file },
+    ]
+  })
+}

@@ -2,20 +2,25 @@ import { Readable } from "node:stream"
 import type { ReadableStream as NodeReadableStream } from "node:stream/web"
 import {
   fetchKoofrFile,
+  getDataFromLibrarySync,
   getKoofrFileInfo,
   type KoofrApiCredentials,
   type KoofrCredentials,
   type KoofrLinkData,
+  type KoofrLocation,
+  listKoofrPlaces,
   PLUGIN_KOOFR_TYPE,
   toKoofrModifiedAt,
+  toKoofrPickedTree,
 } from "@oboku/shared"
 import type createNano from "nano"
 import { toDecodedContentLength } from "../../http/contentLength.js"
 import { findConnector } from "../connectorHelpers.js"
 import { findConnectorCandidates } from "../helpers.js"
 import type { SourcePlugin } from "../types.js"
+import { listKoofrPickedTree } from "./listKoofrPickedTree.js"
 
-const resolveCredentials = async ({
+const resolveConnection = async ({
   connectorId,
   providerCredentials,
   db,
@@ -23,7 +28,7 @@ const resolveCredentials = async ({
   connectorId: string | undefined
   providerCredentials: KoofrApiCredentials
   db: createNano.DocumentScope<unknown> | undefined
-}): Promise<KoofrCredentials> => {
+}) => {
   if (!db) throw new Error("Koofr needs the user's database for its connector")
 
   const connector = await findConnector({
@@ -31,11 +36,28 @@ const resolveCredentials = async ({
     connectorId,
     type: PLUGIN_KOOFR_TYPE,
   })
-
-  return {
+  const credentials: KoofrCredentials = {
     username: connector.username,
     password: providerCredentials.password,
   }
+
+  return { connector, credentials }
+}
+
+/** Koofr gives the root of a place no name: it takes the name of the place. */
+const getKoofrFileInfoOrPlaceRoot = async (
+  credentials: KoofrCredentials,
+  location: KoofrLocation,
+) => {
+  const file = await getKoofrFileInfo(credentials, location)
+  const isPlaceRoot = location.path === "/"
+
+  if (!isPlaceRoot) return file
+
+  const places = await listKoofrPlaces(credentials)
+  const place = places.find(({ id }) => id === location.mountId)
+
+  return { ...file, name: place?.name ?? file.name }
 }
 
 const toLocation = ({ mountId, filePath }: KoofrLinkData) => ({
@@ -66,7 +88,7 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
     }),
   }),
   getFileMetadata: async ({ link, providerCredentials, db }) => {
-    const credentials = await resolveCredentials({
+    const { credentials } = await resolveConnection({
       connectorId: link.data.connectorId,
       providerCredentials,
       db,
@@ -85,17 +107,20 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
     }
   },
   getFolderMetadata: async ({ link, providerCredentials, db }) => {
-    const credentials = await resolveCredentials({
+    const { credentials } = await resolveConnection({
       connectorId: link.data.connectorId,
       providerCredentials,
       db,
     })
-    const folder = await getKoofrFileInfo(credentials, toLocation(link.data))
+    const folder = await getKoofrFileInfoOrPlaceRoot(
+      credentials,
+      toLocation(link.data),
+    )
 
     return { name: folder.name, modifiedAt: toKoofrModifiedAt(folder) }
   },
   download: async (link, providerCredentials, db) => {
-    const credentials = await resolveCredentials({
+    const { credentials } = await resolveConnection({
       connectorId: link.data.connectorId,
       providerCredentials,
       db,
@@ -111,7 +136,30 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
       size: toDecodedContentLength(response.headers),
     }
   },
-  sync: async () => {
-    throw new Error("Koofr library syncs are not supported yet")
+  sync: async ({ providerCredentials, librarySync, db }) => {
+    const {
+      connectorId,
+      everything = false,
+      items = [],
+    } = getDataFromLibrarySync<"koofr">(librarySync) ?? {}
+
+    if (!everything && items.length === 0) {
+      throw new Error("The Koofr library sync has no item to sync")
+    }
+
+    const { connector, credentials } = await resolveConnection({
+      connectorId,
+      providerCredentials,
+      db,
+    })
+    const places = await listKoofrPlaces(credentials)
+
+    return {
+      items: await listKoofrPickedTree({
+        credentials,
+        connectorId: connector.id,
+        tree: toKoofrPickedTree(places, { everything, items }),
+      }),
+    }
   },
 }
