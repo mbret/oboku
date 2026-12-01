@@ -500,35 +500,99 @@ describe("LibrarySyncForm (Koofr)", () => {
     })
   })
 
-  it("stops trusting a stored root once the folder that should hold it shows it is gone", async () => {
+  const ownChipsOf = (treeItem: HTMLElement) =>
+    within(treeItem)
+      .queryAllByText(/^(Root|Collection|Ignored)$/)
+      .filter((chip) => chip.closest('[role="treeitem"]') === treeItem)
+
+  it("stops trusting a stored root once the folder that should hold it loads without it", async () => {
     renderForm(
-      [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
-      [{ mountId: MOUNT_ID, path: "/Books/Gone", directives: ["root"] }],
+      [{ mountId: MOUNT_ID, path: "/Empty", type: "folder" }],
+      [{ mountId: MOUNT_ID, path: "/Empty/Gone", directives: ["root"] }],
     )
 
     await connectWithKoofr()
     const placeItem = await findTreeViewItem(/^Koofr/)
 
-    expect(within(placeItem).queryByText("Collection")).toBeNull()
+    expect(ownChipsOf(placeItem)).toEqual([])
 
-    fireEvent.click(within(await findTreeViewItem(/^Books/)).getByText("Books"))
+    fireEvent.click(within(await findTreeViewItem(/^Empty/)).getByText("Empty"))
 
     await waitFor(function expectPlaceAsCollection() {
-      expect(within(placeItem).getAllByText("Collection").length).toBe(1)
+      expect(ownChipsOf(placeItem).map((chip) => chip.textContent)).toEqual([
+        "Collection",
+      ])
     })
   })
 
-  it("ignores a stored root outside the picks", async () => {
+  it("keeps a stored root outside the picks when another root changes", async () => {
+    const outsideRoot: KoofrLibrarySyncDirectives = {
+      mountId: MOUNT_ID,
+      path: "/Comics",
+      directives: ["root"],
+    }
+    const { onSubmit } = renderForm(
+      [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
+      [outsideRoot],
+    )
+
+    await connectWithKoofr()
+    fireEvent.click(screen.getByRole("button", { name: "Directives of Books" }))
+    fireEvent.click(await screen.findByRole("menuitem", { name: /^Root/ }))
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    await waitFor(function expectSubmitted() {
+      expect(onSubmit).toHaveBeenCalledTimes(1)
+    })
+    expect(onSubmit.mock.lastCall?.[0]?.data_v2?.directives).toEqual(
+      expect.arrayContaining([
+        outsideRoot,
+        { mountId: MOUNT_ID, path: "/Books", directives: ["root"] },
+      ]),
+    )
+  })
+
+  it("shows a place with a stored root inside as no collection with Everything, before it opens", async () => {
     renderForm(
-      [{ mountId: MOUNT_ID, path: "/Comics", type: "folder" }],
+      [],
       [{ mountId: MOUNT_ID, path: "/Books", directives: ["root"] }],
     )
 
     await connectWithKoofr()
+    fireEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
+
+    expect(ownChipsOf(await findTreeViewItem(/^Koofr/))).toEqual([])
+  })
+
+  it("finds a stored root after its folder was renamed by case only", async () => {
+    renderForm(
+      [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
+      [{ mountId: MOUNT_ID, path: "/Books/sci-fi", directives: ["root"] }],
+    )
+
+    await connectWithKoofr()
+    fireEvent.click(within(await findTreeViewItem(/^Books/)).getByText("Books"))
 
     expect(
-      within(await findTreeViewItem(/^Koofr/)).getAllByText("Collection"),
-    ).toHaveLength(1)
+      ownChipsOf(await findTreeViewItem(/^Sci-Fi/)).map(
+        (chip) => chip.textContent,
+      ),
+    ).toEqual(["Root"])
+  })
+
+  it("leaves the folder closed when its directives change", async () => {
+    renderForm([{ mountId: MOUNT_ID, path: "/Books", type: "folder" }])
+
+    await connectWithKoofr()
+    const booksItem = await findTreeViewItem(/^Books/)
+
+    fireEvent.click(screen.getByRole("button", { name: "Directives of Books" }))
+    fireEvent.click(await screen.findByRole("menuitem", { name: /^Root/ }))
+
+    await waitFor(function expectRoot() {
+      expect(within(booksItem).getByText("Root")).toBeTruthy()
+    })
+    expect(booksItem.getAttribute("aria-expanded")).toBe("false")
   })
 
   it("opens the directives of a folder with the Enter key", async () => {

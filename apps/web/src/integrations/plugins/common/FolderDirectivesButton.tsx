@@ -44,10 +44,13 @@ export function FolderDirectivesButton({
             event.stopPropagation()
             setAnchorEl(event.currentTarget)
           }}
-          onKeyDown={function keepKeysOnButton(event) {
+          onKeyDown={function keepActivationKeysOnButton(event) {
             // The tree item would take Enter to open the folder and Space to
-            // tick it, and cancel the click of the button.
-            event.stopPropagation()
+            // tick it, and cancel the click of the button. The other keys
+            // still move through the tree.
+            const isActivationKey = event.key === "Enter" || event.key === " "
+
+            if (isActivationKey) event.stopPropagation()
           }}
         >
           <TuneRounded fontSize="small" />

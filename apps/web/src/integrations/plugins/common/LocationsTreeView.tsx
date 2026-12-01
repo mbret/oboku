@@ -1,6 +1,7 @@
 import { LockRounded } from "@mui/icons-material"
 import { Chip, styled } from "@mui/material"
 import {
+  createStoredEntryFinder,
   directives as directiveParser,
   type LibrarySyncItemRole,
   toLibrarySyncItemRoles,
@@ -37,11 +38,18 @@ const toFolderIdsWithChildren = (nodes: ReadonlyArray<TreeNode>): string[] =>
 
 type DirectivesEntry = { id: string; directives: ReadonlyArray<string> }
 
+const toNodeIds = (nodes: ReadonlyArray<TreeNode>): string[] =>
+  nodes.flatMap((node) => [node.id, ...toNodeIds(node.children)])
+
+const toSameKey = (id: string) => id
+
 export type LocationsTreeViewDirectives = {
   /** The directives that the library sync stores, for the items it covers. */
   entries: ReadonlyArray<DirectivesEntry>
   /** The ids of the folders above an item, from the top of the tree. */
   toAncestorIds: (id: string) => string[]
+  /** The key of an id that names the same item in any spelling, such as a path in any case. */
+  toLooseKey?: (id: string) => string
   onChange: (entries: DirectivesEntry[]) => void
 }
 
@@ -70,9 +78,12 @@ export function LocationsTreeView({
 }) {
   const [tree, setTree] = useState(roots)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
-  const storedDirectivesById = new Map(
-    directives?.entries.map((entry) => [entry.id, entry.directives]),
-  )
+  const findStoredEntry = createStoredEntryFinder({
+    entries: directives?.entries ?? [],
+    toKey: (entry) => entry.id,
+    itemKeys: toNodeIds(tree),
+    toLooseKey: directives?.toLooseKey ?? toSameKey,
+  })
   const idsAboveStoredRoot = new Set(
     directives?.entries
       .filter(
@@ -86,7 +97,7 @@ export function LocationsTreeView({
         return {
           name: node.label,
           type: node.type ?? "file",
-          directives: storedDirectivesById.get(node.id),
+          directives: findStoredEntry(node.id)?.directives,
           isAboveRoot:
             isFolderNotLoaded(node) && idsAboveStoredRoot.has(node.id),
           children: node.children,
@@ -99,13 +110,16 @@ export function LocationsTreeView({
   const toggleRootOf = (id: string, isRoot: boolean) => {
     if (!directives) return
 
-    const otherDirectives = (storedDirectivesById.get(id) ?? []).filter(
+    const storedEntry = findStoredEntry(id)
+    const otherDirectives = (storedEntry?.directives ?? []).filter(
       (directive) => directive !== directiveParser.ROOT_DIRECTIVE,
     )
     const nextDirectives = isRoot
       ? otherDirectives
       : [...otherDirectives, directiveParser.ROOT_DIRECTIVE]
-    const otherEntries = directives.entries.filter((entry) => entry.id !== id)
+    const otherEntries = directives.entries.filter(
+      (entry) => entry !== storedEntry,
+    )
 
     directives.onChange(
       nextDirectives.length > 0

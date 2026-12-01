@@ -1,7 +1,9 @@
 import type { KoofrFile } from "@oboku/shared"
 import { describe, expect, it } from "vitest"
 import {
+  isKoofrDirectiveInEffect,
   toFileNodes,
+  toKoofrAncestorIds,
   toKoofrLocation,
   toKoofrNodeId,
   toPlaceNodes,
@@ -74,5 +76,33 @@ describe("Koofr browsing", () => {
     ])
 
     expect(toKoofrLocation(node?.id ?? "").path).toBe("/Dune.epub")
+  })
+
+  it("lists the folders above a node, from the root of its place", () => {
+    expect(
+      toKoofrAncestorIds(
+        toKoofrNodeId({ mountId: MOUNT_ID, path: "/Books/Sci-Fi" }),
+      ),
+    ).toEqual([
+      toKoofrNodeId({ mountId: MOUNT_ID, path: "/" }),
+      toKoofrNodeId({ mountId: MOUNT_ID, path: "/Books" }),
+    ])
+    expect(
+      toKoofrAncestorIds(toKoofrNodeId({ mountId: MOUNT_ID, path: "/" })),
+    ).toEqual([])
+  })
+
+  it("puts out of effect the directives of an item at or under an ignored item", () => {
+    const stored = (path: string) => ({
+      mountId: MOUNT_ID,
+      path,
+      directives: ["root"],
+    })
+
+    expect(isKoofrDirectiveInEffect(stored("/Books/Sci-Fi"))).toBe(true)
+    expect(
+      isKoofrDirectiveInEffect(stored("/Drafts [oboku~ignore]/Sci-Fi")),
+    ).toBe(false)
+    expect(isKoofrDirectiveInEffect(stored("/Old [oboku~ignore]"))).toBe(false)
   })
 })

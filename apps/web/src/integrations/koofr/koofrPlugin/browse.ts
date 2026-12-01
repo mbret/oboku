@@ -15,6 +15,9 @@ import type { TreeNode } from "../../../common/FileTreeView"
 export const toKoofrNodeId = ({ mountId, path }: KoofrLocation) =>
   `${mountId}:${path}`
 
+/** Koofr ignores the case of paths, so two ids in another case name one item. */
+export const toKoofrLooseNodeKey = (nodeId: string) => nodeId.toLowerCase()
+
 export const toKoofrLocation = (nodeId: string): KoofrLocation => {
   const separatorIndex = nodeId.indexOf(":")
 
@@ -93,16 +96,7 @@ export const toKoofrAncestorIds = (nodeId: string) => {
   })
 }
 
-const isInsideOrSameKoofrLocation = (
-  location: KoofrLocation,
-  folder: KoofrLocation,
-) =>
-  location.mountId === folder.mountId &&
-  (folder.path === "/" ||
-    location.path === folder.path ||
-    location.path.startsWith(`${folder.path}/`))
-
-const isUnderIgnoredFolder = ({ path }: KoofrLocation) =>
+const isAtOrUnderIgnoredItem = ({ path }: KoofrLocation) =>
   path
     .split("/")
     .some(
@@ -110,25 +104,9 @@ const isUnderIgnoredFolder = ({ path }: KoofrLocation) =>
     )
 
 /**
- * The stored directives of the items that a library sync covers: those in,
- * at or above a pick, or anywhere with Everything, and not under an ignored
- * folder. The others stay stored, but count for nothing.
+ * Whether the stored directives of an item count: not when the item, or a
+ * folder above it, has the ignore directive in its name, since the sync skips
+ * everything under an ignored item.
  */
-export const toCoveredKoofrDirectives = (
-  storedDirectives: ReadonlyArray<KoofrLibrarySyncDirectives>,
-  {
-    everything,
-    picks,
-  }: { everything: boolean; picks: ReadonlyArray<KoofrLocation> },
-) =>
-  storedDirectives.filter(function isCovered(stored) {
-    const isPickedOrNearPick =
-      everything ||
-      picks.some(
-        (pick) =>
-          isInsideOrSameKoofrLocation(stored, pick) ||
-          isInsideOrSameKoofrLocation(pick, stored),
-      )
-
-    return isPickedOrNearPick && !isUnderIgnoredFolder(stored)
-  })
+export const isKoofrDirectiveInEffect = (stored: KoofrLibrarySyncDirectives) =>
+  !isAtOrUnderIgnoredItem(stored)

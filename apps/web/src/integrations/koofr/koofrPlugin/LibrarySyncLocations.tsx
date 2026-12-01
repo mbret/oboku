@@ -15,8 +15,9 @@ import {
 import {
   toKoofrLocation,
   toKoofrNodeId,
-  toCoveredKoofrDirectives,
+  isKoofrDirectiveInEffect,
   toKoofrAncestorIds,
+  toKoofrLooseNodeKey,
   toLocationsTreeNodes,
   toPlaceNodes,
 } from "./browse"
@@ -96,22 +97,25 @@ export function LibrarySyncLocations({
                 onLoadChildren: browser.loadFolder,
                 locationIds: locations.map(toKoofrNodeId),
                 directives: {
-                  entries: toCoveredKoofrDirectives(directives, {
-                    everything,
-                    picks: locations,
-                  }).map(function toEntry({ directives, ...location }) {
-                    return { id: toKoofrNodeId(location), directives }
-                  }),
+                  entries: directives
+                    .filter(isKoofrDirectiveInEffect)
+                    .map(function toEntry({ directives, ...location }) {
+                      return { id: toKoofrNodeId(location), directives }
+                    }),
                   toAncestorIds: toKoofrAncestorIds,
+                  toLooseKey: toKoofrLooseNodeKey,
                   onChange: function setDirectives(entries) {
-                    onDirectivesChange(
-                      entries.map(function toStoredDirectives({
+                    onDirectivesChange([
+                      ...directives.filter(
+                        (stored) => !isKoofrDirectiveInEffect(stored),
+                      ),
+                      ...entries.map(function toStoredDirectives({
                         id,
                         directives,
                       }) {
                         return { ...toKoofrLocation(id), directives }
                       }),
-                    )
+                    ])
                   },
                 },
                 onRemoveLocations: function removeLocations(locationIds) {

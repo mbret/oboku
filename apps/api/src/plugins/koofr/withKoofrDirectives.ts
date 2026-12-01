@@ -1,10 +1,14 @@
-import type { KoofrLibrarySyncDirectives, KoofrLocation } from "@oboku/shared"
+import {
+  createStoredEntryFinder,
+  type KoofrLibrarySyncDirectives,
+  type KoofrLocation,
+} from "@oboku/shared"
 import type { SynchronizeAbleItem } from "../types.js"
 
-const toExactKey = ({ mountId, path }: KoofrLocation) => `${mountId}:${path}`
+const toKey = ({ mountId, path }: KoofrLocation) => `${mountId}:${path}`
 
-const toKeyInAnyCase = (location: KoofrLocation) =>
-  toExactKey(location).toLowerCase()
+/** Koofr ignores the case of paths. */
+const toLooseKey = (key: string) => key.toLowerCase()
 
 const toItemLocation = ({
   linkData,
@@ -13,44 +17,30 @@ const toItemLocation = ({
   path: linkData.filePath,
 })
 
-const toExactKeys = (
+const toItemKeys = (
   items: ReadonlyArray<SynchronizeAbleItem<"koofr">>,
 ): string[] =>
   items.flatMap(function toItemAndChildrenKeys(item) {
-    return [toExactKey(toItemLocation(item)), ...toExactKeys(item.items ?? [])]
+    return [toKey(toItemLocation(item)), ...toItemKeys(item.items ?? [])]
   })
 
-/**
- * Koofr ignores the case of paths, so a stored path that matches no item
- * exactly, such as after a rename by case only, matches an item in any case.
- * A device that Koofr connects can hold two names that differ by case only,
- * so a stored path that matches an item exactly matches only that one.
- */
 export const withKoofrDirectives = (
   items: ReadonlyArray<SynchronizeAbleItem<"koofr">>,
   storedDirectives: ReadonlyArray<KoofrLibrarySyncDirectives>,
 ): SynchronizeAbleItem<"koofr">[] => {
-  const itemExactKeys = new Set(toExactKeys(items))
-  const directivesByExactKey = new Map(
-    storedDirectives.map(function toExactEntry({ directives, ...location }) {
-      return [toExactKey(location), directives]
-    }),
-  )
-  const directivesOfUnmatchedPathsInAnyCase = new Map(
-    storedDirectives
-      .filter((stored) => !itemExactKeys.has(toExactKey(stored)))
-      .map(function toEntryInAnyCase({ directives, ...location }) {
-        return [toKeyInAnyCase(location), directives]
-      }),
-  )
+  const findStoredDirectives = createStoredEntryFinder({
+    entries: storedDirectives,
+    toKey,
+    itemKeys: toItemKeys(items),
+    toLooseKey,
+  })
 
   const withItemDirectives = (
     item: SynchronizeAbleItem<"koofr">,
   ): SynchronizeAbleItem<"koofr"> => {
-    const location = toItemLocation(item)
-    const directives =
-      directivesByExactKey.get(toExactKey(location)) ??
-      directivesOfUnmatchedPathsInAnyCase.get(toKeyInAnyCase(location))
+    const directives = findStoredDirectives(
+      toKey(toItemLocation(item)),
+    )?.directives
 
     return {
       ...item,
