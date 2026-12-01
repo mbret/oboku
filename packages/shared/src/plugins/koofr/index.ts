@@ -7,7 +7,7 @@ export const PLUGIN_KOOFR_TYPE = "koofr"
 /**
  * Koofr library sync config: a connector, and either `everything`, which
  * covers every place of the account, or the folders and files picked in
- * `items`.
+ * `items`. A pick keeps its type, so the form shows it without asking Koofr.
  */
 export type KoofrLibrarySyncDocType = Omit<
   BaseLibrarySyncDocType,
@@ -17,7 +17,7 @@ export type KoofrLibrarySyncDocType = Omit<
   data_v2?: {
     connectorId?: string
     everything?: boolean
-    items?: ReadonlyArray<KoofrLocation>
+    items?: ReadonlyArray<KoofrLocation & { type: "file" | "folder" }>
   }
 }
 

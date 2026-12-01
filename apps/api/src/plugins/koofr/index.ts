@@ -16,8 +16,8 @@ import type createNano from "nano"
 import { toDecodedContentLength } from "../../http/contentLength.js"
 import { findConnector } from "../connectorHelpers.js"
 import { findConnectorCandidates } from "../helpers.js"
-import type { SourcePlugin, SynchronizeAbleItem } from "../types.js"
-import { listKoofrTree } from "./listKoofrTree.js"
+import type { SourcePlugin } from "../types.js"
+import { listKoofrPickedTree } from "./listKoofrPickedTree.js"
 
 const resolveConnection = async ({
   connectorId,
@@ -56,40 +56,6 @@ const getKoofrFileInfoOrPlaceRoot = async (
   const place = places.find(({ id }) => id === location.mountId)
 
   return { ...file, name: place?.name ?? file.name }
-}
-
-/** A picked folder or file, with everything under a folder, as one sync item. */
-const toKoofrSyncItem = async ({
-  credentials,
-  connectorId,
-  location,
-}: {
-  credentials: KoofrCredentials
-  connectorId: string
-  location: KoofrLocation
-}): Promise<SynchronizeAbleItem<"koofr">> => {
-  const file = await getKoofrFileInfoOrPlaceRoot(credentials, location)
-  const item = {
-    name: file.name,
-    modifiedAt: toKoofrModifiedAt(file),
-    linkData: {
-      connectorId,
-      mountId: location.mountId,
-      filePath: location.path,
-    },
-  }
-
-  if (file.type === "file") return { ...item, type: "file" }
-
-  return {
-    ...item,
-    type: "folder",
-    items: await listKoofrTree({
-      credentials,
-      connectorId,
-      directory: location,
-    }),
-  }
 }
 
 const toLocation = ({ mountId, filePath }: KoofrLinkData) => ({
@@ -174,27 +140,30 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
       everything = false,
       items = [],
     } = getDataFromLibrarySync<"koofr">(librarySync) ?? {}
+
+    if (!everything && items.length === 0) {
+      throw new Error("The Koofr library sync has no item to sync")
+    }
+
     const { connector, credentials } = await resolveConnection({
       connectorId,
       providerCredentials,
       db,
     })
-    const locations = everything
-      ? (await listKoofrPlaces(credentials)).map(function toPlaceRoot(place) {
+    const places = await listKoofrPlaces(credentials)
+    const picks = everything
+      ? places.map(function toPlaceRoot(place) {
           return { mountId: place.id, path: "/" }
         })
       : items
 
     return {
-      items: await Promise.all(
-        locations.map(function toSyncItem(location) {
-          return toKoofrSyncItem({
-            credentials,
-            connectorId: connector.id,
-            location,
-          })
-        }),
-      ),
+      items: await listKoofrPickedTree({
+        credentials,
+        connectorId: connector.id,
+        places,
+        picks,
+      }),
     }
   },
 }

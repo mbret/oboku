@@ -1,4 +1,9 @@
-import { directives, toLibrarySyncItemRole, waitForAll } from "@oboku/shared"
+import {
+  directives,
+  type LibrarySyncItemRole,
+  toLibrarySyncItemRoles,
+  waitForAll,
+} from "@oboku/shared"
 import { syncCollection } from "./collections/syncCollection.js"
 import { createOrUpdateBook } from "./books/createOrUpdateBook.js"
 import type { Context } from "./types.js"
@@ -75,12 +80,22 @@ export const synchronizeFromLibrarySync = async (
    *   `isCollectionProtected` sees the true picture.
    */
   const collectionRefreshQueue = createCollectionRefreshQueue()
+  const roles = toLibrarySyncItemRoles(
+    synchronizeAble.items,
+    function toTreeItem(item) {
+      return {
+        name: item.name,
+        type: item.type,
+        children: item.items ?? [],
+      }
+    },
+  )
 
   for (const item of synchronizeAble.items) {
     await syncItem({
       ctx,
       item,
-      hasCollectionAsParent: false,
+      roles,
       parents: [],
       coversService,
       collectionRefreshQueue,
@@ -134,14 +149,14 @@ const syncTags = async ({
 
 const syncItem = async ({
   ctx,
-  hasCollectionAsParent,
+  roles,
   item,
   parents,
   coversService,
   collectionRefreshQueue,
 }: {
   ctx: Context
-  hasCollectionAsParent: boolean
+  roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>
   item: SynchronizeAbleItem
   parents: SynchronizeAbleItem[]
   coversService: CoversService
@@ -150,11 +165,7 @@ const syncItem = async ({
   const metadataForFolder = directives.extractDirectivesFromName(item.name)
   logger.log(`syncItem ${item.name}: metadata `)
 
-  const role = toLibrarySyncItemRole({
-    name: item.name,
-    type: item.type,
-    hasCollectionAsParent,
-  })
+  const role = roles.get(item)
   const isCollection = role === "collection"
 
   if (role === "ignored") {
@@ -173,7 +184,7 @@ const syncItem = async ({
   if (isFolder(item)) {
     await waitForAll(
       (item.items || []).map(async (subItem) => {
-        if (isFile(subItem)) {
+        if (isFile(subItem) && roles.get(subItem) === "book") {
           await createOrUpdateBook({
             ctx,
             item: subItem,
@@ -183,7 +194,7 @@ const syncItem = async ({
         } else if (isFolder(subItem)) {
           await syncItem({
             ctx,
-            hasCollectionAsParent: isCollection || hasCollectionAsParent,
+            roles,
             item: subItem,
             parents: [...parents, item],
             coversService,

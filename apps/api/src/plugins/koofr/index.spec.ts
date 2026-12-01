@@ -220,7 +220,7 @@ describe("Koofr source plugin", () => {
     ).resolves.toEqual({ name: "Google Drive", modifiedAt })
   })
 
-  it("syncs every place of the account as a folder named after the place when Everything is on", async () => {
+  it("syncs every place of the account, named after the place, when Everything is on", async () => {
     serveKoofr(fetchMock, {
       places: () => Response.json({ places }),
       [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
@@ -274,11 +274,14 @@ describe("Koofr source plugin", () => {
     })
   })
 
-  it("syncs each picked folder, with its supported books at any depth, and each picked file", async () => {
+  it("syncs each pick under the folders that lead to it, and everything under a picked folder", async () => {
     serveKoofr(fetchMock, {
+      places: () => Response.json({ places }),
+      [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
+      [`info ${MOUNT_ID} /Books`]: () => Response.json(toFile("Books", "dir")),
       [`info ${MOUNT_ID} /Books/Series`]: () =>
         Response.json(toFile("Series", "dir")),
-      [`info ${MOUNT_ID} /Dune.epub`]: () =>
+      [`info ${MOUNT_ID} /Books/Dune.epub`]: () =>
         Response.json(toFile("Dune.epub", "file", "application/epub+zip")),
       [`listrecursive ${MOUNT_ID} /Books/Series`]: () =>
         new Response(
@@ -286,12 +289,7 @@ describe("Koofr source plugin", () => {
             { type: "file", path: "/", file: toFile("Series", "dir") },
             {
               type: "file",
-              path: "/Volume 1",
-              file: toFile("Volume 1", "dir"),
-            },
-            {
-              type: "file",
-              path: "/Volume 1/Emma.pdf",
+              path: "/Emma.pdf",
               file: toFile("Emma.pdf", "file", "application/pdf"),
             },
             {
@@ -306,8 +304,9 @@ describe("Koofr source plugin", () => {
     const result = await syncLibrary({
       connectorId: "connector",
       items: [
-        { mountId: MOUNT_ID, path: "/Books/Series" },
-        { mountId: MOUNT_ID, path: "/Dune.epub" },
+        { mountId: MOUNT_ID, path: "/Books/Series", type: "folder" },
+        { mountId: MOUNT_ID, path: "/Books/Series/Emma.pdf", type: "file" },
+        { mountId: MOUNT_ID, path: "/Books/Dune.epub", type: "file" },
       ],
     })
 
@@ -315,41 +314,67 @@ describe("Koofr source plugin", () => {
       items: [
         {
           type: "folder",
-          name: "Series",
+          name: "Koofr",
           modifiedAt,
-          linkData: toLinkData(MOUNT_ID, "/Books/Series"),
+          linkData: toLinkData(MOUNT_ID, "/"),
           items: [
             {
               type: "folder",
-              name: "Volume 1",
+              name: "Books",
               modifiedAt,
-              linkData: toLinkData(MOUNT_ID, "/Books/Series/Volume 1"),
+              linkData: toLinkData(MOUNT_ID, "/Books"),
               items: [
                 {
-                  type: "file",
-                  name: "Emma.pdf",
+                  type: "folder",
+                  name: "Series",
                   modifiedAt,
-                  linkData: toLinkData(
-                    MOUNT_ID,
-                    "/Books/Series/Volume 1/Emma.pdf",
-                  ),
+                  linkData: toLinkData(MOUNT_ID, "/Books/Series"),
+                  items: [
+                    {
+                      type: "file",
+                      name: "Emma.pdf",
+                      modifiedAt,
+                      linkData: toLinkData(MOUNT_ID, "/Books/Series/Emma.pdf"),
+                    },
+                  ],
+                },
+                {
+                  type: "file",
+                  name: "Dune.epub",
+                  modifiedAt,
+                  linkData: toLinkData(MOUNT_ID, "/Books/Dune.epub"),
                 },
               ],
             },
           ],
         },
-        {
-          type: "file",
-          name: "Dune.epub",
-          modifiedAt,
-          linkData: toLinkData(MOUNT_ID, "/Dune.epub"),
-        },
       ],
     })
   })
 
+  it("leaves out a pick that Koofr no longer finds", async () => {
+    serveKoofr(fetchMock, {
+      places: () => Response.json({ places }),
+      [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
+      [`info ${MOUNT_ID} /Gone`]: () =>
+        Response.json(
+          { error: { code: "NotFound", message: "File not found" } },
+          { status: 404 },
+        ),
+    })
+
+    const result = await syncLibrary({
+      connectorId: "connector",
+      items: [{ mountId: MOUNT_ID, path: "/Gone", type: "folder" }],
+    })
+
+    expect(result.items).toMatchObject([{ name: "Koofr", items: [] }])
+  })
+
   it("fails a sync when Koofr cannot list part of a picked folder", async () => {
     serveKoofr(fetchMock, {
+      places: () => Response.json({ places }),
+      [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
       [`info ${MOUNT_ID} /Books`]: () => Response.json(toFile("Books", "dir")),
       [`listrecursive ${MOUNT_ID} /Books`]: () =>
         new Response(
@@ -367,25 +392,14 @@ describe("Koofr source plugin", () => {
     await expect(
       syncLibrary({
         connectorId: "connector",
-        items: [{ mountId: MOUNT_ID, path: "/Books" }],
+        items: [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
       }),
     ).rejects.toThrow("Access denied")
   })
 
-  it("fails a sync when a picked item no longer exists", async () => {
-    serveKoofr(fetchMock, {
-      [`info ${MOUNT_ID} /Gone`]: () =>
-        Response.json(
-          { error: { code: "NotFound", message: "File not found" } },
-          { status: 404 },
-        ),
-    })
-
-    const error = await syncLibrary({
-      connectorId: "connector",
-      items: [{ mountId: MOUNT_ID, path: "/Gone" }],
-    }).catch((error: unknown) => error)
-
-    expect(toAnsweredStatus(error)).toBe(404)
+  it("fails a sync that has neither Everything nor a pick", async () => {
+    await expect(syncLibrary({ connectorId: "connector" })).rejects.toThrow(
+      "The Koofr library sync has no item to sync",
+    )
   })
 })
