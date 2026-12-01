@@ -184,8 +184,8 @@ export const listKoofrFilesRecursively = async (
 
     if (isListedFolder) return []
 
-    const path = folder.path === "/" ? line.path : `${folder.path}${line.path}`
-
-    return [{ path, file: line.file }]
+    return [
+      { path: joinKoofrPath(folder.path, line.path.slice(1)), file: line.file },
+    ]
   })
 }

@@ -49,14 +49,14 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
   return (
     <LibrarySyncFormLayout
       control={control}
-      onSubmit={handleSubmit((data) =>
+      onSubmit={handleSubmit(function submitKoofrLibrarySync(data) {
         onSubmit(
           buildLibrarySyncSubmitPayload(data, {
             connectorId: data.connectorId,
             directory: data.directory,
           }),
-        ),
-      )}
+        )
+      })}
       submitLabel={submitLabel}
     >
       <ControlledTextField
