@@ -1,15 +1,24 @@
 import { z } from "zod"
 import type { BaseLibrarySyncDocType } from "../../db/docTypes"
+import type { KoofrLocation } from "../../koofr"
 
 export const PLUGIN_KOOFR_TYPE = "koofr"
 
-/** Koofr library sync config: connector reference plus a directory of the account's primary place. */
+/**
+ * Koofr library sync config: a connector, and either `everything`, which
+ * covers every place of the account, or the folders and files picked in
+ * `items`.
+ */
 export type KoofrLibrarySyncDocType = Omit<
   BaseLibrarySyncDocType,
   "data_v2"
 > & {
   type: "koofr"
-  data_v2?: { connectorId?: string; directory?: string }
+  data_v2?: {
+    connectorId?: string
+    everything?: boolean
+    items?: ReadonlyArray<KoofrLocation>
+  }
 }
 
 /** `username` is the email of the Koofr account and the password secret holds one of its app passwords. */
