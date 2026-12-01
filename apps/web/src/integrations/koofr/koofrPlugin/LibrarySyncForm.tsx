@@ -1,5 +1,6 @@
 import { memo } from "react"
 import type {
+  KoofrLibrarySyncDirectives,
   KoofrLibrarySyncDocType,
   KoofrLibrarySyncLocation,
 } from "@oboku/shared"
@@ -23,6 +24,7 @@ type KoofrFormData = LibrarySyncFormData<{
   connectorId: string
   everything: boolean
   locations: KoofrLibrarySyncLocation[]
+  directives: KoofrLibrarySyncDirectives[]
 }>
 
 export const LibrarySyncForm = memo(function LibrarySyncForm({
@@ -41,10 +43,15 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
       connectorId: librarySync?.data_v2?.connectorId ?? "",
       everything: librarySync?.data_v2?.everything ?? false,
       locations: [...(librarySync?.data_v2?.items ?? [])],
+      directives: [...(librarySync?.data_v2?.directives ?? [])],
     },
   })
   const { field: connectorField, fieldState: connectorFieldState } =
     useController({ control, name: "connectorId", rules: { required: true } })
+  const { field: directivesField } = useController({
+    control,
+    name: "directives",
+  })
   const { field: everythingField } = useController({
     control,
     name: "everything",
@@ -73,6 +80,7 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
           connectorId: data.connectorId,
           everything: data.everything,
           items: data.locations,
+          directives: data.directives,
         }
 
         onSubmit(buildLibrarySyncSubmitPayload(data, data_v2))
@@ -84,6 +92,7 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
         connectorType="koofr"
         onChange={function selectConnector(event) {
           locationsField.onChange([])
+          directivesField.onChange([])
           connectorField.onChange(event)
         }}
         helperText={
@@ -99,6 +108,8 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
         onEverythingChange={everythingField.onChange}
         locations={locationsField.value}
         onLocationsChange={locationsField.onChange}
+        directives={directivesField.value}
+        onDirectivesChange={directivesField.onChange}
         error={locationsFieldState.error?.message}
       />
     </LibrarySyncFormLayout>

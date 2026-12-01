@@ -1,6 +1,8 @@
 import {
+  directives as directiveParser,
   isFileSupported,
   joinKoofrPath,
+  type KoofrLibrarySyncDirectives,
   type KoofrFile,
   type KoofrLocation,
   type KoofrPickedTreeNode,
@@ -77,3 +79,33 @@ const toTreeNode = (node: KoofrPickedTreeNode): TreeNode => ({
 export const toLocationsTreeNodes = (
   ...params: Parameters<typeof toKoofrPickedTree>
 ): TreeNode[] => toKoofrPickedTree(...params).map(toTreeNode)
+
+const toAncestorLocations = ({ mountId, path }: KoofrLocation) => {
+  const segments = path.split("/").filter(Boolean)
+
+  return segments.map(function toAncestorLocation(_segment, index) {
+    return { mountId, path: `/${segments.slice(0, index).join("/")}` }
+  })
+}
+
+/** The directives that a Koofr library sync stores, as its tree view reads them. */
+export const toTreeViewDirectives = (
+  storedDirectives: ReadonlyArray<KoofrLibrarySyncDirectives>,
+) => ({
+  byId: new Map(
+    storedDirectives.map(function toDirectivesEntry({
+      directives,
+      ...location
+    }) {
+      return [toKoofrNodeId(location), directives]
+    }),
+  ),
+  idsHoldingRoot: new Set(
+    storedDirectives
+      .filter(
+        ({ directives }) =>
+          directiveParser.extractDirectives(directives).isRoot,
+      )
+      .flatMap((location) => toAncestorLocations(location).map(toKoofrNodeId)),
+  ),
+})

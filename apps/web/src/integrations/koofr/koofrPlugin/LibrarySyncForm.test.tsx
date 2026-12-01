@@ -1,5 +1,6 @@
 import type {
   KoofrConnectorDocType,
+  KoofrLibrarySyncDirectives,
   KoofrLibrarySyncLocation,
 } from "@oboku/shared"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
@@ -89,6 +90,7 @@ const FILES_BY_PATH: Record<string, unknown[]> = {
   ],
   "/Books": [
     toFile("Sci-Fi", "dir"),
+    toFile("Manga [oboku~root]", "dir"),
     toFile("Emma.pdf", "file", "application/pdf"),
   ],
   "/Books/Sci-Fi": [toFile("Dune.epub", "file", "application/epub+zip")],
@@ -111,7 +113,10 @@ const serveKoofr = () =>
       })
     })
 
-const renderForm = (items: ReadonlyArray<KoofrLibrarySyncLocation> = []) => {
+const renderForm = (
+  items: ReadonlyArray<KoofrLibrarySyncLocation> = [],
+  directives: ReadonlyArray<KoofrLibrarySyncDirectives> = [],
+) => {
   const onSubmit = vi.fn()
 
   render(
@@ -127,7 +132,7 @@ const renderForm = (items: ReadonlyArray<KoofrLibrarySyncLocation> = []) => {
           modifiedAt: null,
           lastSyncedAt: null,
           syncStatus: null,
-          data_v2: { connectorId: koofrConnector.id, items },
+          data_v2: { connectorId: koofrConnector.id, items, directives },
         }}
         onSubmit={onSubmit}
         submitLabel="Save"
@@ -158,6 +163,7 @@ describe("LibrarySyncForm (Koofr)", () => {
             connectorId: koofrConnector.id,
             everything: true,
             items: [],
+            directives: [],
           },
         }),
       )
@@ -185,6 +191,7 @@ describe("LibrarySyncForm (Koofr)", () => {
             connectorId: koofrConnector.id,
             everything: true,
             items: [pick],
+            directives: [],
           },
         }),
       )
@@ -271,6 +278,7 @@ describe("LibrarySyncForm (Koofr)", () => {
             items: [
               { mountId: MOUNT_ID, path: "/Books/Sci-Fi", type: "folder" },
             ],
+            directives: [],
           },
         }),
       )
@@ -380,9 +388,94 @@ describe("LibrarySyncForm (Koofr)", () => {
             connectorId: koofrConnector.id,
             everything: false,
             items: [kept],
+            directives: [],
           },
         }),
       )
     })
+  })
+
+  const connectWithKoofr = async () => {
+    mocks.extractConnectorData.mockResolvedValue({
+      data: { ...koofrConnector, password: "koofr-app-password" },
+    })
+    serveKoofr()
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }))
+    await screen.findByRole("button", { name: "Reconnect" })
+  }
+
+  const findTreeViewItem = async (name: RegExp) => {
+    const [item] = await screen.findAllByRole("treeitem", { name })
+
+    if (!item) throw new Error(`${name} is not in the tree view`)
+
+    return item
+  }
+
+  it("sets a folder as the root, so that the folders above it are no collection", async () => {
+    const { onSubmit } = renderForm([
+      { mountId: MOUNT_ID, path: "/Books", type: "folder" },
+    ])
+
+    await connectWithKoofr()
+    const placeItem = await findTreeViewItem(/^Koofr/)
+
+    expect(within(placeItem).getAllByText("Collection")).toHaveLength(1)
+
+    fireEvent.click(screen.getByRole("button", { name: "Directives of Books" }))
+    fireEvent.click(await screen.findByRole("menuitem", { name: /^Root/ }))
+
+    await waitFor(function expectBooksAsRoot() {
+      expect(within(placeItem).queryByText("Collection")).toBeNull()
+    })
+    expect(within(placeItem).getByText("Root")).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    await waitFor(function expectSubmitted() {
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data_v2: expect.objectContaining({
+            directives: [
+              { mountId: MOUNT_ID, path: "/Books", directives: ["root"] },
+            ],
+          }),
+        }),
+      )
+    })
+  })
+
+  it("knows a stored root in a folder that the tree view has not loaded", async () => {
+    renderForm(
+      [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
+      [{ mountId: MOUNT_ID, path: "/Books/Sci-Fi", directives: ["root"] }],
+    )
+
+    await connectWithKoofr()
+    const placeItem = await findTreeViewItem(/^Koofr/)
+
+    expect(within(placeItem).queryByText("Collection")).toBeNull()
+  })
+
+  it("locks the root of a folder whose name holds the root directive", async () => {
+    renderForm([{ mountId: MOUNT_ID, path: "/Books", type: "folder" }])
+
+    await connectWithKoofr()
+    fireEvent.click(within(await findTreeViewItem(/^Books/)).getByText("Books"))
+    const mangaItem = await findTreeViewItem(/^Manga/)
+
+    expect(within(mangaItem).getByTestId("LockRoundedIcon")).toBeTruthy()
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Directives of Manga [oboku~root]",
+      }),
+    )
+
+    expect(
+      (await screen.findByRole("menuitem", { name: /^Root/ })).getAttribute(
+        "aria-disabled",
+      ),
+    ).toBe("true")
   })
 })
