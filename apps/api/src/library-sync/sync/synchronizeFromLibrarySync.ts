@@ -62,12 +62,19 @@ export const synchronizeFromLibrarySync = async (
     `Sync run for user ${ctx.userName} with library sync ${ctx.dataSourceId}`,
   )
 
-  for (const item of synchronizeAble.items) {
-    await syncTags({
-      ctx,
-      item,
-    })
-  }
+  const roles = toLibrarySyncItemRoles(
+    synchronizeAble.items,
+    function toTreeItem(item) {
+      return {
+        name: item.name,
+        type: item.type,
+        directives: item.directives,
+        children: item.items ?? [],
+      }
+    },
+  )
+
+  await syncTags({ ctx, roles })
 
   /**
    * Order matters for protection checks: tags → books → collections.
@@ -80,17 +87,6 @@ export const synchronizeFromLibrarySync = async (
    *   `isCollectionProtected` sees the true picture.
    */
   const collectionRefreshQueue = createCollectionRefreshQueue()
-  const roles = toLibrarySyncItemRoles(
-    synchronizeAble.items,
-    function toTreeItem(item) {
-      return {
-        name: item.name,
-        type: item.type,
-        directives: item.directives,
-        children: item.items ?? [],
-      }
-    },
-  )
 
   for (const item of synchronizeAble.items) {
     await syncItem({
@@ -106,37 +102,29 @@ export const synchronizeFromLibrarySync = async (
   return collectionRefreshQueue.flush()
 }
 
-const getItemTags = (item: SynchronizeAbleItem): string[] => {
-  const metadataForFolder = directives.extractDirectivesFromName(item.name)
-
-  const subTagsAsMap = (item.items || []).map((subItem) => {
-    return getItemTags(subItem)
-  })
-
-  const subTags = subTagsAsMap.reduce((acc, tags) => [...acc, ...tags], [])
-
-  return [...metadataForFolder.tags, ...subTags]
-}
-
 /**
  * We first go through all folders and items and create the tags. This way we avoid concurrent tags creation and we can later
  * easily retrieve tags ids.
  */
 const syncTags = async ({
-  item,
   ctx,
+  roles,
 }: {
   ctx: Context
-  item: SynchronizeAbleItem
+  roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>
 }) => {
-  logger.log(`syncTags for item ${item.name}`)
+  const tagNames = new Set(
+    Array.from(roles)
+      .filter(([, role]) => role !== "ignored")
+      .flatMap(
+        ([item]) => directives.extractDirectivesFromName(item.name).tags,
+      ),
+  )
 
-  const tagNames = Array.from(new Set(getItemTags(item)))
-
-  logger.log(`found ${tagNames.length} tags`)
+  logger.log(`syncTags found ${tagNames.size} tags`)
 
   await waitForAll(
-    tagNames.map(async (tag) => {
+    Array.from(tagNames, async function getOrCreateTag(tag) {
       const { created, id } = await getOrCreateTagFromName(ctx.db, tag)
 
       if (created) {
