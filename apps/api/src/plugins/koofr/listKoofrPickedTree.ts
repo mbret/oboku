@@ -5,6 +5,7 @@ import {
   type KoofrCredentials,
   type KoofrLocation,
   type KoofrPlace,
+  toKoofrChildPathsToward,
   toKoofrModifiedAt,
   toTopMostKoofrLocations,
 } from "@oboku/shared"
@@ -25,23 +26,6 @@ const findKoofrFileInfo = (
 
     throw error
   })
-
-/** The paths of the items directly in `folderPath` that are a pick or hold one. */
-const toChildPathsTowardPicks = (
-  folderPath: string,
-  pickedPaths: ReadonlyArray<string>,
-) => {
-  const prefix = folderPath === "/" ? "/" : `${folderPath}/`
-  const childPaths = pickedPaths
-    .filter((path) => path.startsWith(prefix))
-    .map(function toChildPath(path) {
-      const childPathEnd = path.indexOf("/", prefix.length)
-
-      return childPathEnd === -1 ? path : path.slice(0, childPathEnd)
-    })
-
-  return Array.from(new Set(childPaths))
-}
 
 const toPickedTreeItems = async ({
   credentials,
@@ -77,7 +61,7 @@ const toPickedTreeItems = async ({
     ? await listKoofrTree({ credentials, connectorId, directory: location })
     : (
         await Promise.all(
-          toChildPathsTowardPicks(location.path, pickedPaths).map(
+          toKoofrChildPathsToward(location.path, pickedPaths).map(
             function toPickedChildItems(path) {
               return toPickedTreeItems({
                 credentials,

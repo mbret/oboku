@@ -95,12 +95,28 @@ const toMountFilesUrl = (
 export const buildKoofrFileContentUrl = (location: KoofrLocation) =>
   toMountFilesUrl("content/api", "get", location)
 
-/** The path a user enters for a folder, as a path of its place: `Books/` gives `/Books`. */
-export const toKoofrFolderPath = (folder: string | undefined) =>
-  `/${(folder ?? "").split("/").filter(Boolean).join("/")}`
-
 export const joinKoofrPath = (folderPath: string, name: string) =>
   folderPath === "/" ? `/${name}` : `${folderPath}/${name}`
+
+/**
+ * The paths of the items directly in `folderPath` that are one of `paths` or
+ * hold one, each once.
+ */
+export const toKoofrChildPathsToward = (
+  folderPath: string,
+  paths: ReadonlyArray<string>,
+) => {
+  const prefix = folderPath === "/" ? "/" : `${folderPath}/`
+  const childPaths = paths
+    .filter((path) => path !== folderPath && path.startsWith(prefix))
+    .map(function toChildPath(path) {
+      const childPathEnd = path.indexOf("/", prefix.length)
+
+      return childPathEnd === -1 ? path : path.slice(0, childPathEnd)
+    })
+
+  return Array.from(new Set(childPaths))
+}
 
 const isInsideKoofrFolder = (location: KoofrLocation, folder: KoofrLocation) =>
   location.mountId === folder.mountId &&
@@ -159,9 +175,6 @@ export const listKoofrPlaces = async (credentials: KoofrCredentials) => {
 
   return places
 }
-
-export const findKoofrPrimaryPlace = async (credentials: KoofrCredentials) =>
-  (await listKoofrPlaces(credentials)).find((place) => place.isPrimary)
 
 export const listKoofrFiles = async (
   credentials: KoofrCredentials,

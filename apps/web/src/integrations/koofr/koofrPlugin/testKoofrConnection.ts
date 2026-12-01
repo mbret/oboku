@@ -1,32 +1,15 @@
-import {
-  findKoofrPrimaryPlace,
-  getKoofrFileInfo,
-  toKoofrFolderPath,
-} from "@oboku/shared"
-import type {
-  ConnectionParams,
-  TestConnectionFn,
-} from "../../../connectors/TestConnection"
+import { listKoofrPlaces } from "@oboku/shared"
+import type { TestConnectionFn } from "../../../connectors/TestConnection"
 
-type KoofrConnectionParams = ConnectionParams & { directory?: string }
-
-/** Signs in, and finds the directory of a library sync in the account's primary place. */
-export const testKoofrConnection: TestConnectionFn<
-  KoofrConnectionParams
-> = async ({ username, password, directory }) => {
-  const credentials = { username, password }
-
+/** Signs in with the email and app password of the connector. */
+export const testKoofrConnection: TestConnectionFn = async ({
+  username,
+  password,
+}) => {
   try {
-    const place = await findKoofrPrimaryPlace(credentials)
+    await listKoofrPlaces({ username, password })
 
-    if (!place) return false
-
-    const folder = await getKoofrFileInfo(credentials, {
-      mountId: place.id,
-      path: toKoofrFolderPath(directory),
-    })
-
-    return folder.type === "dir"
+    return true
   } catch {
     return false
   }
