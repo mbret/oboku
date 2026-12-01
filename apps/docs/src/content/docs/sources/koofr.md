@@ -28,7 +28,7 @@ When you add a book from Koofr, pick a connector, then browse your places and th
 
 ## Sync behavior
 
-A Koofr library sync covers one folder of your own Koofr storage and all its subfolders. In **Directory**, enter the folder's path, such as `Books`, or leave it empty to sync all of your storage. The folders inside it become collections.
+A Koofr library sync covers one folder of your own Koofr storage and all its subfolders. In **Directory**, enter the folder's path, such as `Books`, or leave it empty to sync all of your storage. Each folder directly inside it becomes a collection, which also holds the books of its subfolders.
 
 ## Book identity
 
