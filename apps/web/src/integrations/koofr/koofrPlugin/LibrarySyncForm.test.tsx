@@ -116,6 +116,7 @@ const renderForm = (items: ReadonlyArray<KoofrLibrarySyncLocation> = []) => {
         librarySync={{
           _id: "library-sync",
           _rev: "1-library-sync",
+          rxdbMeta: { lwt: 0 },
           rx_model: "datasource",
           type: "koofr",
           createdAt: "2026-01-01T00:00:00.000Z",
