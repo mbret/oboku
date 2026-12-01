@@ -4,7 +4,7 @@ import type { KoofrLocation } from "../../koofr"
 
 export const PLUGIN_KOOFR_TYPE = "koofr"
 
-/** A folder or file picked for a Koofr library sync, with its type, so the form shows it without asking Koofr. */
+/** A folder or file picked for a Koofr library sync. Its type is stored, so the form shows it with no Koofr request. */
 export type KoofrLibrarySyncLocation = KoofrLocation & {
   type: "file" | "folder"
 }

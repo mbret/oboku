@@ -12,7 +12,6 @@ import type { SynchronizeAbleItem } from "./types"
  */
 export type LibrarySyncItemRole = "collection" | "folder" | "book" | "ignored"
 
-/** One item of a library sync tree, as {@link toLibrarySyncItemRoles} reads it. */
 type LibrarySyncTreeItem<T> = {
   name: string
   type: SynchronizeAbleItem["type"]

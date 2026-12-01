@@ -125,7 +125,6 @@ export const TreeView = ({
   renderItemEnd,
   ...props
 }: RichTreeViewProps<TreeNode, true> & {
-  /** Renders after the label of each item, such as a chip. */
   renderItemEnd?: RenderItemEnd
 }) => {
   return (

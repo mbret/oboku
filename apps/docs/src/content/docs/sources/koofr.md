@@ -30,14 +30,14 @@ When you add a book from Koofr, pick a connector, then browse your places and th
 
 A Koofr library sync covers either **Everything** or the folders and files that you pick.
 
-- **Everything** covers every place of your account, including the ones you add later. Each sync lists them again.
+- **Everything** covers every place of your account. Each sync lists your places and their content again, so it also takes what you add later.
 - To pick folders and files, select **Connect**, then **Pick folders and files**. The picker shows your places and their folders. A folder that you pick comes with everything inside it.
 - While **Everything** is checked, the sync ignores your picks but keeps them. Uncheck it to sync only your picks again.
 
 Below the picker, the form shows a tree of what the sync covers, as your library will hold it:
 
 - Each pick stays under the folders that lead to it from its place. If you pick `Books/Sci-Fi`, the tree shows `Koofr`, then `Books`, then `Sci-Fi`.
-- A folder at the root of the tree becomes a collection. With Everything, each place is a collection. The books of the folders inside a collection join it.
+- A folder at the root of the tree becomes a collection, and the books of the folders inside it join it. Since each pick stays under its place, the place is the collection: if you pick `Books/Sci-Fi`, `Koofr` becomes the collection and `Sci-Fi` is a folder inside it. With Everything, each place is a collection too.
 - The [directives](/guides/directives) in the names of your folders and files apply. The tree shows the folders that become collections and the items that are ignored.
 
 ## Book identity

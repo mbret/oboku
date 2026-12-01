@@ -23,8 +23,8 @@ function isNeverSelectionDisabled() {
 }
 
 /**
- * Lets the user tick the folders and files of a source that a library sync
- * covers. The picks the user cannot see stay picked.
+ * Lets the user pick the folders and files that a library sync covers. A pick
+ * that is not in the loaded tree stays picked.
  */
 export const PickLocationsDialog = memo(function PickLocationsDialog({
   initialItems,

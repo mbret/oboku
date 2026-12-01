@@ -14,19 +14,18 @@ const ROLE_LABELS: Record<LibrarySyncItemRole, string | undefined> = {
   ignored: "Ignored",
 }
 
-/** The folders that come with their children, such as the parents of a pick. */
-const toPrefilledFolderIds = (nodes: ReadonlyArray<TreeNode>): string[] =>
-  nodes.flatMap(function toPrefilledIds(node) {
+const toFolderIdsWithChildren = (nodes: ReadonlyArray<TreeNode>): string[] =>
+  nodes.flatMap(function toIdsWithChildren(node) {
     return node.children.length > 0
-      ? [node.id, ...toPrefilledFolderIds(node.children)]
+      ? [node.id, ...toFolderIdsWithChildren(node.children)]
       : []
   })
 
 /**
- * The folders and files a library sync covers, as they will be in the
- * library: each item shows if it becomes a collection or is ignored. The
- * folders whose children are given open at once; the others load their
- * children when opened.
+ * Shows each item that a library sync covers as it will be in the library: a
+ * collection, or ignored. The folders that come with their children, such as
+ * the parents of a pick, start open. The others load their children when
+ * opened.
  */
 export const LocationsTreeView = memo(function LocationsTreeView({
   roots,
@@ -52,7 +51,7 @@ export const LocationsTreeView = memo(function LocationsTreeView({
   return (
     <LazyTreeView
       initialItems={roots}
-      initialExpandedItems={toPrefilledFolderIds(roots)}
+      initialExpandedItems={toFolderIdsWithChildren(roots)}
       onLoadChildren={onLoadChildren}
       onTreeChange={setTree}
       checkboxSelection={false}

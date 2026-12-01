@@ -11,10 +11,9 @@ import type { TreeNode } from "../../../common/FileTreeView"
 import { LocationsTreeView } from "./LocationsTreeView"
 
 /**
- * The locations of a library sync of a source that browses files: Everything,
- * for a source that can list all its content, or the picks, and the tree view
- * of what the library will hold. `children` holds the source's own controls,
- * such as its sign-in.
+ * The locations of a library sync: an optional Everything checkbox, the
+ * picks, and a tree view of what the library will hold. `children` holds the
+ * source's own controls, such as its sign-in.
  */
 export const LibrarySyncLocationsSection = memo(
   function LibrarySyncLocationsSection({
@@ -57,8 +56,8 @@ export const LibrarySyncLocationsSection = memo(
               label="Everything"
             />
             <FormHelperText>
-              Each sync takes everything in the storage, including what you add
-              later. The tree below may not show all of it.
+              Each sync takes everything this connector reaches, including what
+              you add later. The tree below shows only the folders you open.
             </FormHelperText>
           </Stack>
         ) : null}
