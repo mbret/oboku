@@ -8,6 +8,7 @@ import {
   type KoofrApiCredentials,
   type KoofrCredentials,
   type KoofrLinkData,
+  type KoofrLocation,
   PLUGIN_KOOFR_TYPE,
   toKoofrFolderPath,
   toKoofrModifiedAt,
@@ -41,6 +42,27 @@ const resolveConnection = async ({
   }
 
   return { connector, credentials }
+}
+
+/**
+ * Koofr ignores the case of paths. The folder a user typed is spelled as
+ * Koofr spells it, so that its book files match those added by browsing.
+ */
+const toKoofrSpelling = async (
+  credentials: KoofrCredentials,
+  { mountId, path }: KoofrLocation,
+) => {
+  const segments = path.split("/").filter(Boolean)
+  const folders = await Promise.all(
+    segments.map(function getFolderOfPrefix(_segment, index) {
+      return getKoofrFileInfo(credentials, {
+        mountId,
+        path: `/${segments.slice(0, index + 1).join("/")}`,
+      })
+    }),
+  )
+
+  return `/${folders.map((folder) => folder.name).join("/")}`
 }
 
 const toLocation = ({ mountId, filePath }: KoofrLinkData) => ({
@@ -128,7 +150,10 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
 
     if (!place) throw new Error("The Koofr account has no primary place")
 
-    const directoryPath = toKoofrFolderPath(directory)
+    const directoryPath = await toKoofrSpelling(credentials, {
+      mountId: place.id,
+      path: toKoofrFolderPath(directory),
+    })
     const items = await listKoofrTree({
       credentials,
       connectorId: connector.id,

@@ -175,34 +175,36 @@ describe("Koofr source plugin", () => {
     expect(isSignInRefused(error)).toBe(true)
   })
 
-  it("syncs the folders and supported books under the directory of the primary place", async () => {
-    servePrimaryPlace(fetchMock).mockResolvedValueOnce(
-      new Response(
-        toNdjson([
-          { type: "file", path: "/", file: toFile("Books", "dir") },
-          {
-            type: "file",
-            path: "/Dune.epub",
-            file: toFile("Dune.epub", "file", "application/epub+zip"),
-          },
-          { type: "file", path: "/Series", file: toFile("Series", "dir") },
-          {
-            type: "file",
-            path: "/Series/Emma.pdf",
-            file: toFile("Emma.pdf", "file", "application/pdf"),
-          },
-          {
-            type: "file",
-            path: "/Series/cover.jpg",
-            file: toFile("cover.jpg", "file", "image/jpeg"),
-          },
-        ]),
-      ),
-    )
+  it("syncs the folders and supported books under the directory of the primary place, spelled as Koofr spells it", async () => {
+    servePrimaryPlace(fetchMock)
+      .mockResolvedValueOnce(Response.json(toFile("Books", "dir")))
+      .mockResolvedValueOnce(
+        new Response(
+          toNdjson([
+            { type: "file", path: "/", file: toFile("Books", "dir") },
+            {
+              type: "file",
+              path: "/Dune.epub",
+              file: toFile("Dune.epub", "file", "application/epub+zip"),
+            },
+            { type: "file", path: "/Series", file: toFile("Series", "dir") },
+            {
+              type: "file",
+              path: "/Series/Emma.pdf",
+              file: toFile("Emma.pdf", "file", "application/pdf"),
+            },
+            {
+              type: "file",
+              path: "/Series/cover.jpg",
+              file: toFile("cover.jpg", "file", "image/jpeg"),
+            },
+          ]),
+        ),
+      )
 
     const result = await syncLibrary({
       connectorId: "connector",
-      directory: "Books/",
+      directory: "books/",
     })
 
     const toLinkData = (filePath: string) => ({
@@ -285,21 +287,35 @@ describe("Koofr source plugin", () => {
   })
 
   it("fails a sync when Koofr cannot list part of the directory", async () => {
-    servePrimaryPlace(fetchMock).mockResolvedValueOnce(
-      new Response(
-        toNdjson([
-          { type: "file", path: "/", file: toFile("Books", "dir") },
-          {
-            type: "error",
-            path: "/Locked",
-            error: { code: "Forbidden", message: "Access denied" },
-          },
-        ]),
-      ),
-    )
+    servePrimaryPlace(fetchMock)
+      .mockResolvedValueOnce(Response.json(toFile("Books", "dir")))
+      .mockResolvedValueOnce(
+        new Response(
+          toNdjson([
+            { type: "file", path: "/", file: toFile("Books", "dir") },
+            {
+              type: "error",
+              path: "/Locked",
+              error: { code: "Forbidden", message: "Access denied" },
+            },
+          ]),
+        ),
+      )
 
     await expect(
       syncLibrary({ connectorId: "connector", directory: "Books" }),
     ).rejects.toThrow("Access denied")
+  })
+
+  it("fails a sync when the account has no primary place", async () => {
+    fetchMock.mockResolvedValueOnce(
+      Response.json({
+        places: [{ id: "shared-place", name: "Shared", isPrimary: false }],
+      }),
+    )
+
+    await expect(
+      syncLibrary({ connectorId: "connector", directory: "Books" }),
+    ).rejects.toThrow("The Koofr account has no primary place")
   })
 })
