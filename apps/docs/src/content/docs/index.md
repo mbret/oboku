@@ -1,13 +1,13 @@
 ---
 title: "Welcome"
-description: oboku is a free, open-source ebook and comic reader that syncs your library from Google Drive, Dropbox, OneDrive, WebDAV, Synology, an OPDS catalog or your own server, and works with KOReader.
+description: oboku is a free, open-source ebook and comic reader that syncs your library from Google Drive, Dropbox, OneDrive, Koofr, WebDAV, Synology, an OPDS catalog or your own server, and works with KOReader.
 ---
 
 ## What is oboku? { #what-is-oboku }
 
 oboku is a reading app and a sync service for your books. Use the cloud version at [https://app.oboku.me/](https://app.oboku.me/), or host it yourself.
 
-Your books stay where you store them: Google Drive, Dropbox, OneDrive, Synology Drive, a WebDAV server, an OPDS catalog, or the server itself when you self-host oboku. The app reads them from there, so you do not have to self-host oboku to use it. If your books are reachable over the network, the cloud version can sync them.
+Your books stay where you store them: Google Drive, Dropbox, OneDrive, Koofr, Synology Drive, a WebDAV server, an OPDS catalog, or the server itself when you self-host oboku. The app reads them from there, so you do not have to self-host oboku to use it. If your books are reachable over the network, the cloud version can sync them.
 
 oboku does not own or organize your files, so you can share any of your folders with anyone. They sync from it as well. oboku does not handle permissions: you share the folder, and its credentials if it has some, with your friends.
 

@@ -12,15 +12,15 @@ import { CheckboxField } from "../common/forms/CheckboxField"
 import { ControlledSecretSelect } from "../common/forms/ControlledSecretSelect"
 import { ControlledTextField } from "../common/forms/ControlledTextField"
 import { notify } from "../notifications/toasts"
-import {
-  isHttpUrl,
-  type SettingsConnectorDocType,
-  type SettingsConnectorType,
-} from "@oboku/shared"
+import { isHttpUrl, type SettingsConnectorType } from "@oboku/shared"
 import { TestConnection, type TestConnectionFn } from "./TestConnection"
 import { useAddConnector } from "./useAddConnector"
 import { useConnector } from "./useConnector"
-import { isProxiedThroughServer } from "./connectorDetails"
+import {
+  CONNECTOR_DETAILS,
+  getConnectorUrl,
+  isProxiedThroughServer,
+} from "./connectorDetails"
 import { useUpdateConnector } from "./useUpdateConnector"
 import { ErrorAlert } from "../errors/ErrorMessage"
 import { PageContainer } from "../common/PageContainer"
@@ -42,12 +42,6 @@ const FormActionsStack = styled(Stack)(function styleFormActionsStack({
     padding: theme.spacing(0, 2, 2),
   }
 })
-
-function getConnectorUrl(
-  connector: SettingsConnectorDocType | undefined,
-): string {
-  return connector?.url ?? ""
-}
 
 const URL_PATTERN = {
   value: /^(https?:\/\/)?([\w-]+\.)*[\w-]+(:\d{1,5})?(\/[\w- ./?%&=]*)?$/,
@@ -104,12 +98,11 @@ export type ConnectorFormConfig = {
   onSubmitSuccess: () => void
   /** Rendered below the form's actions, in a `PageContainer` with `disableGutters`. */
   children?: ReactNode
-  /** When false the URL field and "Allow self-signed certificate" checkbox are hidden. Defaults to true. */
-  showUrl?: boolean
   /** Shows the "Use oboku's server as a proxy" checkbox with this caption, and saves its value. */
   proxyThroughServerCaption?: string
   urlHelperText?: ReactNode
   topAlert: ReactNode
+  usernameFieldLabel?: string
   passwordFieldLabel?: string
   /** When provided, TestConnection is rendered; parent provides the async method to test the connection. */
   testConnection?: TestConnectionFn
@@ -121,10 +114,10 @@ export const ConnectorForm = memo(function ConnectorForm({
   connectorId,
   onSubmitSuccess,
   children,
-  showUrl = true,
   proxyThroughServerCaption,
   urlHelperText,
   topAlert,
+  usernameFieldLabel = "Username",
   passwordFieldLabel = "Password secret",
   testConnection,
   renderExtraActions,
@@ -138,6 +131,7 @@ export const ConnectorForm = memo(function ConnectorForm({
     type: connectorType,
   })
   const isEditing = !!connectorId
+  const { hasUrl } = CONNECTOR_DETAILS[connectorType]
   const isProxyThroughServerShown = proxyThroughServerCaption !== undefined
   const {
     control,
@@ -154,10 +148,13 @@ export const ConnectorForm = memo(function ConnectorForm({
       proxyThroughServer: false,
     },
     values: {
-      urlValue: getConnectorUrl(connector),
+      urlValue: getConnectorUrl(connector) ?? "",
       username: connector?.username ?? "",
       passwordAsSecretId: connector?.passwordAsSecretId ?? "",
-      allowSelfSigned: connector?.allowSelfSigned ?? false,
+      allowSelfSigned:
+        connector && "allowSelfSigned" in connector
+          ? (connector.allowSelfSigned ?? false)
+          : false,
       proxyThroughServer: isProxiedThroughServer(connector),
     },
   })
@@ -173,7 +170,7 @@ export const ConnectorForm = memo(function ConnectorForm({
       const payload = {
         username: data.username,
         passwordAsSecretId: data.passwordAsSecretId,
-        ...(showUrl && {
+        ...(hasUrl && {
           url: data.urlValue,
           allowSelfSigned: data.allowSelfSigned,
         }),
@@ -200,7 +197,7 @@ export const ConnectorForm = memo(function ConnectorForm({
       <PageContainer disableGutters>
         <form id={FORM_ID} onSubmit={handleSubmit((values) => submit(values))}>
           <PageSection variant="stack">
-            {showUrl && (
+            {hasUrl && (
               <ControlledTextField
                 control={control}
                 fullWidth
@@ -217,7 +214,7 @@ export const ConnectorForm = memo(function ConnectorForm({
             <ControlledTextField
               control={control}
               fullWidth
-              label="Username"
+              label={usernameFieldLabel}
               name="username"
               rules={{ required: true }}
             />
@@ -228,7 +225,7 @@ export const ConnectorForm = memo(function ConnectorForm({
               name="passwordAsSecretId"
               rules={{ required: true }}
             />
-            {showUrl && (
+            {hasUrl && (
               <ControlledCheckboxField
                 control={control}
                 name="allowSelfSigned"

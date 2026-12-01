@@ -22,6 +22,7 @@ export const ROUTES = {
   INTEGRATION_ONE_DRIVE: "/integrations/one-drive",
   INTEGRATION_SERVER: "/integrations/server",
   INTEGRATION_SYNOLOGY_DRIVE: "/integrations/synology-drive",
+  INTEGRATION_KOOFR: "/integrations/koofr",
   INTEGRATION_WEBDAV: "/integrations/webdav",
   INTEGRATION_CONNECTORS_NEW: "/integrations/:type/connectors/new",
   INTEGRATION_CONNECTORS_EDIT: "/integrations/:type/connectors/:id",

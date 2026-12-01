@@ -3,6 +3,7 @@ import { sourcePlugin as googleSourcePlugin } from "./google/index.js"
 import { sourcePlugin as dropboxSourcePlugin } from "./dropbox/index.js"
 import { sourcePlugin as oneDriveSourcePlugin } from "./one-drive/index.js"
 import { sourcePlugin as synologyDriveSourcePlugin } from "./synology-drive/index.js"
+import { sourcePlugin as koofrSourcePlugin } from "./koofr/index.js"
 import { sourcePlugin as urlSourcePlugin } from "./uri/index.js"
 import { sourcePlugin as webdavSourcePlugin } from "./webdav/index.js"
 import { sourcePlugin as fileSourcePlugin } from "./file/index.js"
@@ -21,6 +22,7 @@ export const plugins: {
   dropbox: dropboxSourcePlugin,
   "one-drive": oneDriveSourcePlugin,
   "synology-drive": synologyDriveSourcePlugin,
+  koofr: koofrSourcePlugin,
   URI: urlSourcePlugin,
   webdav: webdavSourcePlugin,
   file: fileSourcePlugin,

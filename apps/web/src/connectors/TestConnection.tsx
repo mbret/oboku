@@ -9,6 +9,7 @@ import {
 import { useDebouncedValue } from "../common/useDebouncedValue"
 import { isHttpUrl, type SettingsConnectorType } from "@oboku/shared"
 import { Alert, AlertTitle } from "@mui/material"
+import { CONNECTOR_DETAILS } from "./connectorDetails"
 
 export type ConnectionStatusQueryResult = {
   status: "pending" | "success" | "error"
@@ -149,8 +150,9 @@ export function TestConnection<D extends ConnectionParams = ConnectionParams>({
     proxyThroughServer,
     ...extra,
   }
-  const isTestable =
-    isHttpUrl(params.url) && !!params.username && !!params.password
+  const hasValidUrl =
+    !CONNECTOR_DETAILS[connectorType].hasUrl || isHttpUrl(params.url)
+  const isTestable = hasValidUrl && !!params.username && !!params.password
 
   const {
     mutate,

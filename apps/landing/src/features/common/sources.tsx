@@ -8,6 +8,7 @@ import { links } from "@oboku/shared"
 import type { ReactElement } from "react"
 import dropboxLogo from "./source-logos/dropbox.svg"
 import googleDriveLogo from "./source-logos/google-drive.svg"
+import koofrLogo from "./source-logos/koofr.svg"
 import oneDriveLogo from "./source-logos/one-drive.svg"
 import synologyDriveLogo from "./source-logos/synology-drive.png"
 import { SourceLogoImage } from "./SourceLogoImage"
@@ -36,6 +37,11 @@ export const sources: SourceChip[] = [
     label: "OneDrive",
     href: `${sourcesDocumentation}/one-drive`,
     icon: <SourceLogoImage src={oneDriveLogo} />,
+  },
+  {
+    label: "Koofr",
+    href: `${sourcesDocumentation}/koofr`,
+    icon: <SourceLogoImage src={koofrLogo} />,
   },
   {
     label: "Synology Drive",
