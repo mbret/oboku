@@ -468,6 +468,7 @@ describe("LibrarySyncForm (Koofr)", () => {
     const mangaItem = await findTreeViewItem(/^Manga/)
 
     expect(within(mangaItem).getByTestId("LockRoundedIcon")).toBeTruthy()
+    expect(ownChipsOf(mangaItem)).toEqual(["Not a collection"])
 
     fireEvent.click(
       screen.getByRole("button", {
@@ -527,11 +528,16 @@ describe("LibrarySyncForm (Koofr)", () => {
     )
   })
 
-  it("finds a stored directive after its folder was renamed by case only", async () => {
-    renderForm(
+  it("finds a stored directive after its folder was renamed by case only, and removes it", async () => {
+    const placeDirective: KoofrLibrarySyncDirectives = {
+      mountId: MOUNT_ID,
+      path: "/",
+      directives: ["no_collection"],
+    }
+    const { onSubmit } = renderForm(
       [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
       [
-        { mountId: MOUNT_ID, path: "/", directives: ["no_collection"] },
+        placeDirective,
         {
           mountId: MOUNT_ID,
           path: "/Books/sci-fi",
@@ -546,6 +552,17 @@ describe("LibrarySyncForm (Koofr)", () => {
     expect(ownChipsOf(await findTreeViewItem(/^Sci-Fi/))).toEqual([
       "Not a collection",
     ])
+
+    await toggleNotACollection("Sci-Fi")
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    await waitFor(function expectSubmitted() {
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data_v2: expect.objectContaining({ directives: [placeDirective] }),
+        }),
+      )
+    })
   })
 
   it("leaves the folder closed when its directives change", async () => {

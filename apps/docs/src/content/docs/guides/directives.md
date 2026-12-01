@@ -110,7 +110,7 @@ my folder [oboku~no_collection]/
 
 **Only usable on folders**. Use this directive if you want to prevent the folder to be treated as collection. This is useful if you use a library sync that contains a lot of sub folders and you don't necessarily want to have a collection for each folder (default behavior).
 
-When using `no_collection` on a folder, oboku will then use the default behavior for all children which means every folder directly under this folder will be treated as collection. Use this directive again if you need to ignore deeper folder.
+When using `no_collection` on a folder, oboku will then use the default behavior for all children which means every folder directly under this folder will be treated as collection, unless a folder above it is a collection. Use this directive again if you need to ignore deeper folder. The books directly inside the folder join only the collections above it, if any.
 
 A book joins only the folders above it that are collections. A folder that became a collection in an earlier sync keeps its books once you mark it `no_collection`, but gets no new ones.
 

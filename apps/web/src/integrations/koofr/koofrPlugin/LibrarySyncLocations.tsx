@@ -1,6 +1,7 @@
 import { Alert, Button } from "@mui/material"
 import {
   type KoofrLibrarySyncDirectives,
+  toKoofrLooseLocationKey,
   type KoofrLibrarySyncLocation,
   toTopMostKoofrLocations,
 } from "@oboku/shared"
@@ -16,7 +17,6 @@ import {
   toKoofrLocation,
   toKoofrNodeId,
   isKoofrDirectiveInEffect,
-  toKoofrLooseNodeKey,
   toLocationsTreeNodes,
   toPlaceNodes,
 } from "./browse"
@@ -101,7 +101,7 @@ export function LibrarySyncLocations({
                     .map(function toEntry({ directives, ...location }) {
                       return { id: toKoofrNodeId(location), directives }
                     }),
-                  toLooseKey: toKoofrLooseNodeKey,
+                  toLooseKey: toKoofrLooseLocationKey,
                   onChange: function setDirectives(entries) {
                     onDirectivesChange([
                       ...directives.filter(

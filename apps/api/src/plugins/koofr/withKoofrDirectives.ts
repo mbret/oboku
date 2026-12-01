@@ -2,13 +2,10 @@ import {
   createStoredEntryFinder,
   type KoofrLibrarySyncDirectives,
   type KoofrLocation,
+  toKoofrLocationKey,
+  toKoofrLooseLocationKey,
 } from "@oboku/shared"
 import type { SynchronizeAbleItem } from "../types.js"
-
-const toKey = ({ mountId, path }: KoofrLocation) => `${mountId}:${path}`
-
-/** Koofr ignores the case of paths. */
-const toLooseKey = (key: string) => key.toLowerCase()
 
 const toItemLocation = ({
   linkData,
@@ -21,7 +18,10 @@ const toItemKeys = (
   items: ReadonlyArray<SynchronizeAbleItem<"koofr">>,
 ): string[] =>
   items.flatMap(function toItemAndChildrenKeys(item) {
-    return [toKey(toItemLocation(item)), ...toItemKeys(item.items ?? [])]
+    return [
+      toKoofrLocationKey(toItemLocation(item)),
+      ...toItemKeys(item.items ?? []),
+    ]
   })
 
 export const withKoofrDirectives = (
@@ -30,16 +30,16 @@ export const withKoofrDirectives = (
 ): SynchronizeAbleItem<"koofr">[] => {
   const findStoredDirectives = createStoredEntryFinder({
     entries: storedDirectives,
-    toKey,
+    toKey: toKoofrLocationKey,
     itemKeys: toItemKeys(items),
-    toLooseKey,
+    toLooseKey: toKoofrLooseLocationKey,
   })
 
   const withItemDirectives = (
     item: SynchronizeAbleItem<"koofr">,
   ): SynchronizeAbleItem<"koofr"> => {
     const directives = findStoredDirectives(
-      toKey(toItemLocation(item)),
+      toKoofrLocationKey(toItemLocation(item)),
     )?.directives
 
     return {

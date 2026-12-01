@@ -97,6 +97,16 @@ const toMountFilesUrl = (
 export const buildKoofrFileContentUrl = (location: KoofrLocation) =>
   toMountFilesUrl("content/api", "get", location)
 
+/**
+ * The key of a location: `<mountId>:<path>`. Place ids are UUIDs, so the
+ * first `:` of a key ends the place id.
+ */
+export const toKoofrLocationKey = ({ mountId, path }: KoofrLocation) =>
+  `${mountId}:${path}`
+
+/** Koofr ignores the case of paths, so two keys in another case name one item. */
+export const toKoofrLooseLocationKey = (key: string) => key.toLowerCase()
+
 export const joinKoofrPath = (folderPath: string, name: string) =>
   folderPath === "/" ? `/${name}` : `${folderPath}/${name}`
 

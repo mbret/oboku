@@ -7,16 +7,12 @@ import {
   type KoofrLocation,
   type KoofrPickedTreeNode,
   type KoofrPlace,
+  toKoofrLocationKey,
   toKoofrPickedTree,
 } from "@oboku/shared"
 import type { TreeNode } from "../../../common/FileTreeView"
 
-/** Place ids are UUIDs, so the first `:` of a node id ends the place id. */
-export const toKoofrNodeId = ({ mountId, path }: KoofrLocation) =>
-  `${mountId}:${path}`
-
-/** Koofr ignores the case of paths, so two ids in another case name one item. */
-export const toKoofrLooseNodeKey = (nodeId: string) => nodeId.toLowerCase()
+export const toKoofrNodeId = toKoofrLocationKey
 
 export const toKoofrLocation = (nodeId: string): KoofrLocation => {
   const separatorIndex = nodeId.indexOf(":")

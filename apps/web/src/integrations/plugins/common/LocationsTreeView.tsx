@@ -132,14 +132,15 @@ export function LocationsTreeView({
       }}
       renderItemEnd={function renderRoleAndDirectives(item) {
         const role = rolesById.get(item.id)
-        const nameDirectives = directiveParser.extractDirectivesFromName(
-          item.label,
-        )
-        const isNotACollection =
-          nameDirectives.isNotACollection ||
-          directiveParser.extractDirectives(
-            findStoredEntry(item.id)?.directives ?? [],
-          ).isNotACollection
+        const nameDirectives = directiveParser.toDirectivesOfName(item.label)
+        const { isNotACollection } = directiveParser.extractDirectives([
+          ...nameDirectives,
+          ...(findStoredEntry(item.id)?.directives ?? []),
+        ])
+        const {
+          isNotACollection: isNotACollectionInName,
+          isIgnored: isIgnoredInName,
+        } = directiveParser.extractDirectives(nameDirectives)
         const isSyncedFolder =
           item.type === "folder" && role !== undefined && role !== "ignored"
         const label =
@@ -147,8 +148,8 @@ export function LocationsTreeView({
             ? "Not a collection"
             : role && ROLE_LABELS[role]
         const isLabelFromName =
-          (role === "ignored" && nameDirectives.isIgnored) ||
-          (isSyncedFolder && nameDirectives.isNotACollection)
+          (role === "ignored" && isIgnoredInName) ||
+          (isSyncedFolder && isNotACollectionInName)
 
         return (
           <>
@@ -163,7 +164,7 @@ export function LocationsTreeView({
               <FolderDirectivesButton
                 folderName={item.label}
                 isNotACollection={isNotACollection}
-                isNotACollectionInName={nameDirectives.isNotACollection}
+                isNotACollectionInName={isNotACollectionInName}
                 onToggleNotACollection={function toggleNotACollection() {
                   toggleNotACollectionOf(item.id)
                 }}
