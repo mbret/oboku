@@ -7,6 +7,7 @@ import { useLibrarySyncInfo } from "./useLibrarySyncInfo"
 import { useRefreshMetadata } from "./useRefreshMetadata"
 import { DownloadBook } from "./DownloadBook"
 import { UploadBook } from "./UploadBook"
+import { ConnectorForm } from "./connectors/ConnectorForm"
 import { useFilePathLinkInfo as useLinkInfo } from "../../plugins/common/linkInfo"
 import { SvgIcon } from "@mui/material"
 import WebDAVIconAsset from "../../../assets/webdav-icon.svg?react"
@@ -24,6 +25,7 @@ const plugin: SourcePlugin<"webdav"> = {
   canSynchronize: true,
   Icon: WebDAVIcon,
   LibrarySyncForm,
+  ConnectorForm,
   UploadBookComponent: UploadBook,
   useSynchronize,
   useLibrarySyncInfo,

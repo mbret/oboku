@@ -6,6 +6,7 @@ import type {
   LinkDataForSource,
   LinkDocTypeForSource,
   MetadataFileDownloadOverride,
+  SettingsConnectorType,
   SourceApiCredentials,
   SourceType,
 } from "@oboku/shared"
@@ -213,5 +214,16 @@ type ObokuPluginBase<T extends SourceType = SourceType> = {
   useSignOut: () => () => void
 }
 
+type ConnectorFormProps = {
+  onSubmitSuccess: () => void
+  children?: ReactNode
+  connectorId?: string
+}
+
+/** A source whose type is a connector type creates and edits its connectors with its own form. */
+type ConnectorCapability<T extends SourceType> = T extends SettingsConnectorType
+  ? { ConnectorForm: ComponentType<ConnectorFormProps> }
+  : { ConnectorForm?: undefined }
+
 export type SourcePlugin<T extends SourceType = SourceType> =
-  ObokuPluginBase<T> & UpsertFileCapability<T>
+  ObokuPluginBase<T> & UpsertFileCapability<T> & ConnectorCapability<T>
