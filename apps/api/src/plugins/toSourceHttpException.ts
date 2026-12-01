@@ -68,6 +68,7 @@ export const throwSourceHttpException = (
   switch (sourceType) {
     case "webdav":
     case "synology-drive":
+    case "koofr":
     case "server":
     case "opds":
       return throwConnectorHttpException(error)

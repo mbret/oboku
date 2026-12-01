@@ -42,6 +42,13 @@ export const usePluginRefreshMetadata = (
     }),
     meta,
   })
+  const { mutateAsync: refreshKoofrMetadata } =
+    pluginsByType.koofr.useRefreshMetadata({
+      requestPopup: createRequestPopupDialog({
+        name: pluginsByType.koofr.name,
+      }),
+      meta,
+    })
   const { mutateAsync: refreshDropboxMetadata } =
     pluginsByType.dropbox.useRefreshMetadata({
       requestPopup: createRequestPopupDialog({
@@ -104,6 +111,10 @@ export const usePluginRefreshMetadata = (
           return refreshSynologyDriveMetadata(
             params as UseRefreshMetadataVariables<"synology-drive">,
           )
+        case "koofr":
+          return refreshKoofrMetadata(
+            params as UseRefreshMetadataVariables<"koofr">,
+          )
         case "dropbox":
           return refreshDropboxMetadata(
             params as UseRefreshMetadataVariables<"dropbox">,
@@ -140,6 +151,7 @@ export const usePluginRefreshMetadata = (
       refreshDriveMetadata,
       refreshDropboxMetadata,
       refreshFileMetadata,
+      refreshKoofrMetadata,
       refreshOneDriveMetadata,
       refreshOpdsMetadata,
       refreshServerMetadata,

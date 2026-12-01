@@ -16,7 +16,6 @@ export const ConnectorForm = memo(function ConnectorForm({
       connectorId={connectorId}
       connectorType="server"
       onSubmitSuccess={onSubmitSuccess}
-      showUrl={false}
       topAlert={
         <Alert severity="info">
           Use the credentials provided on the admin panel.

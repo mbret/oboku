@@ -1,6 +1,7 @@
 import { z } from "zod"
 import type { BaseLibrarySyncDocType } from "../../db/docTypes"
 import { isHttpUrl } from "../../utils/isHttpUrl"
+import { toBasicAuthorization } from "../../utils/basicAuthorization"
 
 export const PLUGIN_OPDS_TYPE = "opds"
 
@@ -91,12 +92,6 @@ export const isOpdsConnectorOrigin = (url: string, connectorUrl: string) => {
   return origin !== undefined && origin === getOpdsUrlOrigin(connectorUrl)
 }
 
-/** UTF-8, the only charset RFC 7617 defines (section 2.1). */
-const toBasicCredentials = (username: string, password: string) =>
-  btoa(
-    String.fromCharCode(...new TextEncoder().encode(`${username}:${password}`)),
-  )
-
 /**
  * The headers that authenticate a request to `url` with the connector's
  * credentials: none unless {@link isOpdsConnectorOrigin}.
@@ -107,6 +102,9 @@ export const getOpdsCredentialHeaders = (
 ): Record<string, string> =>
   isOpdsConnectorOrigin(url, connector.url)
     ? {
-        Authorization: `Basic ${toBasicCredentials(connector.username, connector.password)}`,
+        Authorization: toBasicAuthorization(
+          connector.username,
+          connector.password,
+        ),
       }
     : {}

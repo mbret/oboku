@@ -2,6 +2,7 @@ import type { SourceType } from "../db/docTypes"
 import { z } from "zod"
 import { dropboxApiCredentialsSchema } from "./dropbox"
 import { driveApiCredentialsSchema } from "./google"
+import { koofrApiCredentialsSchema } from "./koofr"
 import { oneDriveApiCredentialsSchema } from "./oneDrive"
 import { opdsApiCredentialsSchema } from "./opds"
 import { serverApiCredentialsSchema } from "./server"
@@ -22,6 +23,7 @@ export type NoSourceApiCredentials = z.infer<
 export const sourceApiCredentialsSchemas = {
   webdav: webdavApiCredentialsSchema,
   "synology-drive": synologyDriveApiCredentialsSchema,
+  koofr: koofrApiCredentialsSchema,
   DRIVE: driveApiCredentialsSchema,
   "one-drive": oneDriveApiCredentialsSchema,
   dropbox: dropboxApiCredentialsSchema,
@@ -57,6 +59,8 @@ const sourceApiCredentialsParsers: {
     webdavApiCredentialsSchema.parse(providerCredentials),
   "synology-drive": (providerCredentials) =>
     synologyDriveApiCredentialsSchema.parse(providerCredentials),
+  koofr: (providerCredentials) =>
+    koofrApiCredentialsSchema.parse(providerCredentials),
   DRIVE: (providerCredentials) =>
     driveApiCredentialsSchema.parse(providerCredentials),
   "one-drive": (providerCredentials) =>

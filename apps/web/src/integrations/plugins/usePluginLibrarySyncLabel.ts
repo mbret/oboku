@@ -43,6 +43,9 @@ export const usePluginLibrarySyncLabel = (
   const synologyDrive = pluginsByType["synology-drive"].useLibrarySyncInfo(
     librarySyncArgs(librarySync, "synology-drive"),
   )
+  const koofr = pluginsByType.koofr.useLibrarySyncInfo(
+    librarySyncArgs(librarySync, "koofr"),
+  )
   const uri = pluginsByType.URI.useLibrarySyncInfo(
     librarySyncArgs(librarySync, "URI"),
   )
@@ -69,6 +72,8 @@ export const usePluginLibrarySyncLabel = (
       return file?.name
     case "synology-drive":
       return synologyDrive?.name
+    case "koofr":
+      return koofr?.name
     case "URI":
       return uri?.name
     case "webdav":

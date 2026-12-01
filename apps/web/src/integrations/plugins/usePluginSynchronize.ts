@@ -38,6 +38,9 @@ export const usePluginSynchronize = () => {
       name: pluginsByType["synology-drive"].name,
     }),
   })
+  const { mutateAsync: synchronizeKoofr } = pluginsByType.koofr.useSynchronize({
+    requestPopup: createRequestPopupDialog({ name: pluginsByType.koofr.name }),
+  })
   const { mutateAsync: synchronizeDrive } = pluginsByType.DRIVE.useSynchronize({
     requestPopup: createRequestPopupDialog({ name: pluginsByType.DRIVE.name }),
   })
@@ -73,6 +76,8 @@ export const usePluginSynchronize = () => {
           return synchronizeDropbox(librarySync)
         case "synology-drive":
           return synchronizeSynologyDrive(librarySync)
+        case "koofr":
+          return synchronizeKoofr(librarySync)
         case "DRIVE":
           return synchronizeDrive(librarySync)
         case "one-drive":
@@ -93,6 +98,7 @@ export const usePluginSynchronize = () => {
       synchronizeDrive,
       synchronizeDropbox,
       synchronizeFile,
+      synchronizeKoofr,
       synchronizeOneDrive,
       synchronizeOpds,
       synchronizeServer,

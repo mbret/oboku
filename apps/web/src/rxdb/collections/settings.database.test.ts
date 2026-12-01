@@ -53,4 +53,18 @@ describe("settings collection", () => {
       { type: "opds", url: "https://catalog.example.com" },
     ])
   })
+
+  it("stores a Koofr connector, which has no URL", async () => {
+    const database = await openTestDatabase()
+
+    const settings = await database.settings.postConnector({
+      type: "koofr",
+      username: "reader@example.com",
+      passwordAsSecretId: "password-secret",
+    })
+
+    expect(settings.connectors).toMatchObject([
+      { type: "koofr", username: "reader@example.com" },
+    ])
+  })
 })

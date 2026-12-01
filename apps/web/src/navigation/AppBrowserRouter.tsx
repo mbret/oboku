@@ -42,6 +42,7 @@ import { OpdsCatalogsScreen } from "../integrations/opds/catalogs/OpdsCatalogsSc
 import { ServerIntegrationScreen } from "../integrations/server/ServerIntegrationScreen"
 import { SynologyDriveIntegrationScreen } from "../integrations/synology-drive/SynologyDriveIntegrationScreen"
 import { WebdavIntegrationScreen } from "../integrations/webdav/WebdavIntegrationScreen"
+import { KoofrIntegrationScreen } from "../integrations/koofr/KoofrIntegrationScreen"
 import { ROUTES } from "./routes"
 import { SignUpScreen } from "../pages/SignUpScreen"
 import { SecretsScreen } from "../pages/profile/SecretsScreen"
@@ -203,6 +204,10 @@ export const AppBrowserRouter = ({ children }: { children: ReactNode }) => {
               <Route
                 path={ROUTES.INTEGRATION_GOOGLE.slice(1)}
                 element={<GoogleIntegrationScreen />}
+              />
+              <Route
+                path={ROUTES.INTEGRATION_KOOFR.slice(1)}
+                element={<KoofrIntegrationScreen />}
               />
               <Route
                 path={ROUTES.INTEGRATION_ONE_DRIVE.slice(1)}
