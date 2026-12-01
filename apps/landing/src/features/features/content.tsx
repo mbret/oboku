@@ -499,7 +499,7 @@ export const featureGroups: FeatureGroup[] = [
         Icon: CloudRounded,
         title: "From the place you store it",
         description:
-          "Google Drive, Dropbox, OneDrive, WebDAV, Synology Drive or an OPDS catalog: oboku's server reads the book from its source.",
+          "Google Drive, Dropbox, OneDrive, Koofr, WebDAV, Synology Drive or an OPDS catalog: oboku's server reads the book from its source.",
       },
       {
         Icon: TaskAltRounded,

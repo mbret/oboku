@@ -109,6 +109,7 @@ export default defineConfig({
             "sources/google-drive",
             "sources/dropbox",
             "sources/one-drive",
+            "sources/koofr",
             "sources/synology-ds-file",
             "sources/synology-drive",
             "sources/server-files-self-host",

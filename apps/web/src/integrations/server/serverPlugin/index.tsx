@@ -3,6 +3,7 @@ import { useUnsupportedRemoveResource } from "../../plugins/common/useUnsupporte
 import type { SourcePlugin } from "../../plugins/types"
 import { TYPE } from "./constants"
 import { LibrarySyncForm } from "./LibrarySyncForm"
+import { ConnectorForm } from "./connectors/ConnectorForm"
 import { DownloadBook } from "./DownloadBook"
 import { UploadBook } from "./UploadBook"
 import { useFilePathLinkInfo as useLinkInfo } from "../../plugins/common/linkInfo"
@@ -25,4 +26,5 @@ export const plugin: SourcePlugin<"server"> = {
   UploadBookComponent: UploadBook,
   DownloadBookComponent: DownloadBook,
   LibrarySyncForm,
+  ConnectorForm,
 }

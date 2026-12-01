@@ -9,6 +9,11 @@ import type {
   GoogleDriveLinkData,
 } from "../plugins/google"
 import type {
+  KoofrConnectorDocType,
+  KoofrLibrarySyncDocType,
+  KoofrLinkData,
+} from "../plugins/koofr"
+import type {
   OneDriveLibrarySyncDocType,
   OneDriveLinkData,
 } from "../plugins/oneDrive"
@@ -44,6 +49,7 @@ export type LinkData =
   | WebdavLinkData
   | FileLinkData
   | SynologyDriveLinkData
+  | KoofrLinkData
   | ServerLinkData
   | UriLinkData
   | OpdsLinkData
@@ -65,15 +71,17 @@ export type LinkDataForSource<T extends SourceType> = T extends "DRIVE"
         ? WebdavLinkData
         : T extends "synology-drive"
           ? SynologyDriveLinkData
-          : T extends "server"
-            ? ServerLinkData
-            : T extends "URI"
-              ? UriLinkData
-              : T extends "file"
-                ? FileLinkData
-                : T extends "opds"
-                  ? OpdsLinkData
-                  : never
+          : T extends "koofr"
+            ? KoofrLinkData
+            : T extends "server"
+              ? ServerLinkData
+              : T extends "URI"
+                ? UriLinkData
+                : T extends "file"
+                  ? FileLinkData
+                  : T extends "opds"
+                    ? OpdsLinkData
+                    : never
 
 /**
  * Link document for a specific source; `data` is correctly typed as that source's
@@ -92,6 +100,7 @@ export type LinkDocTypeForSource<T extends SourceType> = CommonBase & {
 export type LinkDocType =
   | LinkDocTypeForSource<"webdav">
   | LinkDocTypeForSource<"synology-drive">
+  | LinkDocTypeForSource<"koofr">
   | LinkDocTypeForSource<"file">
   | LinkDocTypeForSource<"DRIVE">
   | LinkDocTypeForSource<"one-drive">
@@ -145,6 +154,7 @@ export type LibrarySyncDocType =
   | DropboxLibrarySyncDocType
   | WebDAVLibrarySyncDocType
   | SynologyDriveLibrarySyncDocType
+  | KoofrLibrarySyncDocType
   | FileLibrarySyncDocType
   | URILibrarySyncDocType
   | ServerLibrarySyncDocType
@@ -286,6 +296,7 @@ export type CollectionDocType<T extends SourceType = SourceType> =
 export type SettingsConnectorDocType =
   | WebdavConnectorDocType
   | SynologyDriveConnectorDocType
+  | KoofrConnectorDocType
   | ServerConnectorDocType
   | OpdsConnectorDocType
 
@@ -294,6 +305,11 @@ export type SettingsConnectorType = SettingsConnectorDocType["type"]
 export type SettingsConnectorInput<
   T extends SettingsConnectorType = SettingsConnectorType,
 > = Omit<Extract<SettingsConnectorDocType, { type: T }>, "id" | "type">
+
+/** A connector of any type before it gets its id. `Omit` on the union would keep only the keys every type has. */
+export type NewSettingsConnector = {
+  [T in SettingsConnectorType]: SettingsConnectorInput<T> & { type: T }
+}[SettingsConnectorType]
 
 export type SettingsConnectorUpdate<
   T extends SettingsConnectorType = SettingsConnectorType,

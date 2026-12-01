@@ -34,6 +34,7 @@ const EVERY_PROVIDER_CONFIGURED = {
 const INTEGRATION_HREF_BY_NAME = {
   Dropbox: "/integrations/dropbox",
   Google: "/integrations/google",
+  Koofr: "/integrations/koofr",
   OneDrive: "/integrations/one-drive",
   "OPDS catalogs": "/integrations/opds/catalogs",
   "Server files": "/integrations/server",

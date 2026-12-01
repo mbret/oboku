@@ -18,14 +18,27 @@ describe("isSettingsConnectorType", () => {
 })
 
 describe("toConnectorLabel", () => {
+  const connector = {
+    id: "connector",
+    username: "reader",
+    passwordAsSecretId: "secret",
+  }
+
   it("shows the url and the username of a connector with a url", () => {
     expect(
-      toConnectorLabel({ url: "https://dav.example.com", username: "reader" }),
+      toConnectorLabel({
+        ...connector,
+        type: "webdav",
+        url: "https://dav.example.com",
+      }),
     ).toBe("https://dav.example.com (reader)")
   })
 
   it("shows the username alone for a connector without a url", () => {
-    expect(toConnectorLabel({ username: "reader" })).toBe("reader")
-    expect(toConnectorLabel({ url: "", username: "reader" })).toBe("reader")
+    expect(toConnectorLabel({ ...connector, type: "koofr" })).toBe("reader")
+    expect(toConnectorLabel({ ...connector, type: "server" })).toBe("reader")
+    expect(toConnectorLabel({ ...connector, type: "webdav", url: "" })).toBe(
+      "reader",
+    )
   })
 })

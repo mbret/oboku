@@ -3,15 +3,14 @@ import type { Database } from "../databases.shared"
 import { getReplicationProperties } from "../replication/getReplicationProperties"
 import { generateId } from "./utils"
 import type {
+  NewSettingsConnector,
   SettingsConnectorDocType,
   SettingsConnectorType,
   SettingsDocType,
 } from "@oboku/shared"
 
 type SettingsCollectionMethods = {
-  postConnector: (
-    json: Omit<SettingsConnectorDocType, "id">,
-  ) => Promise<SettingsDocType>
+  postConnector: (json: NewSettingsConnector) => Promise<SettingsDocType>
   deleteConnector: (id: string) => Promise<SettingsDocType>
   patchConnector: (
     id: string,
@@ -31,7 +30,7 @@ export const settingsSchema: RxJsonSchema<
     contentPassword?: string | null
   }
 > = {
-  version: 4,
+  version: 5,
   type: "object",
   primaryKey: `_id`,
   properties: {
@@ -55,7 +54,7 @@ export const settingsSchema: RxJsonSchema<
           id: { type: "string" },
           type: {
             type: "string",
-            enum: ["webdav", "synology-drive", "server", "opds"],
+            enum: ["webdav", "synology-drive", "koofr", "server", "opds"],
           },
           url: { type: "string" },
           username: { type: "string" },
@@ -111,6 +110,7 @@ export const settingsSchemaMigrationStrategies: MigrationStrategies = {
   2: (oldDoc: Record<string, unknown>) => oldDoc,
   3: (oldDoc: Record<string, unknown>) => oldDoc,
   4: (oldDoc: Record<string, unknown>) => oldDoc,
+  5: (oldDoc: Record<string, unknown>) => oldDoc,
 }
 
 export const settingsCollectionMethods: SettingsCollectionMethods = {
@@ -126,10 +126,7 @@ export const settingsCollectionMethods: SettingsCollectionMethods = {
         doc.connectors = []
       }
 
-      doc.connectors?.push({
-        id: generateId(),
-        ...json,
-      } as SettingsConnectorDocType)
+      doc.connectors?.push({ id: generateId(), ...json })
 
       return doc
     })

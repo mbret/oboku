@@ -15,6 +15,7 @@ import { CatalogsSection } from "./catalogs/CatalogsSection"
 import { ReadingAppsSection } from "./reading-apps/ReadingAppsSection"
 import { plugin as dropboxPlugin } from "./dropbox/dropboxPlugin"
 import { plugin as googleDrivePlugin } from "./google/googleDrivePlugin"
+import { plugin as koofrPlugin } from "./koofr/koofrPlugin"
 import { plugin as oneDrivePlugin } from "./one-drive/oneDrivePlugin"
 import { plugin as opdsPlugin } from "./opds/opdsPlugin"
 import { plugin as serverPlugin } from "./server/serverPlugin"
@@ -69,6 +70,13 @@ export function IntegrationsScreen() {
             description="Manage contents from Google Drive"
             Icon={googleDrivePlugin.Icon}
             plugin={googleDrivePlugin}
+          />
+          <IntegrationListItem
+            to={ROUTES.INTEGRATION_KOOFR}
+            name="Koofr"
+            description="Manage contents from Koofr"
+            Icon={koofrPlugin.Icon}
+            plugin={koofrPlugin}
           />
           <IntegrationListItem
             to={ROUTES.INTEGRATION_ONE_DRIVE}

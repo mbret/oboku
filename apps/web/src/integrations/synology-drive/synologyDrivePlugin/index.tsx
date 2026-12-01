@@ -6,6 +6,7 @@ import { UploadBook } from "./UploadBook"
 import { useRefreshMetadata } from "./useRefreshMetadata"
 import { DownloadBook } from "./DownloadBook"
 import { LibrarySyncForm } from "./LibrarySyncForm"
+import { ConnectorForm } from "./connectors/ConnectorForm"
 import { useSynchronize } from "./useSynchronize"
 import { useFileIdLinkInfo as useLinkInfo } from "../../plugins/common/linkInfo"
 import iconSynologyDrive from "../../../assets/icon_synology_drive_01.png"
@@ -27,6 +28,7 @@ export const plugin: SourcePlugin<"synology-drive"> = {
   UploadBookComponent: UploadBook,
   DownloadBookComponent: DownloadBook,
   LibrarySyncForm,
+  ConnectorForm,
   useLinkInfo,
   useLibrarySyncInfo,
   useRefreshMetadata,

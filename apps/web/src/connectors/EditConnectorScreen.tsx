@@ -10,7 +10,7 @@ import { notify } from "../notifications/toasts"
 import { useActiveProfileId } from "../profiles/active/activeProfileId"
 import { CONNECTOR_DETAILS, isSettingsConnectorType } from "./connectorDetails"
 import { useDeleteConnector } from "./useDeleteConnector"
-import { getConnectorForm } from "./AddConnectorScreen"
+import { getPluginByType } from "../integrations/plugins/configure"
 import { Page } from "../common/Page"
 import { PageSection } from "../common/PageSection"
 import {
@@ -28,9 +28,7 @@ export const EditConnectorScreen = memo(function EditConnectorScreen() {
   if (!isSettingsConnectorType(type)) return null
 
   const details = CONNECTOR_DETAILS[type]
-  const Form = getConnectorForm(type)
-
-  if (!Form) return null
+  const { ConnectorForm } = getPluginByType(type)
 
   const isConnectableConnector = isConnectableConnectorType(type)
 
@@ -59,7 +57,7 @@ export const EditConnectorScreen = memo(function EditConnectorScreen() {
   return (
     <Page>
       <TopBarNavigation title={`${details.label}: Edit connector`} />
-      <Form
+      <ConnectorForm
         connectorId={id}
         onSubmitSuccess={() => goBack(details.integrationRoute)}
       >
@@ -74,7 +72,7 @@ export const EditConnectorScreen = memo(function EditConnectorScreen() {
             <ListItemText primary="Delete this connector" />
           </ListItemButton>
         </PageSection>
-      </Form>
+      </ConnectorForm>
     </Page>
   )
 })

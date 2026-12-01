@@ -3,6 +3,7 @@ import type { SourcePlugin } from "./types"
 import { plugin as dropbox } from "../dropbox/dropboxPlugin"
 import { plugin as google } from "../google/googleDrivePlugin"
 import { plugin as file } from "./local"
+import { plugin as koofr } from "../koofr/koofrPlugin"
 import { plugin as oneDrive } from "../one-drive/oneDrivePlugin"
 import { plugin as opds } from "../opds/opdsPlugin"
 import { plugin as server } from "../server/serverPlugin"
@@ -19,6 +20,7 @@ export const pluginsByType: PluginsByType = {
   URI: uri,
   dropbox,
   file,
+  koofr,
   "one-drive": oneDrive,
   opds,
   server,

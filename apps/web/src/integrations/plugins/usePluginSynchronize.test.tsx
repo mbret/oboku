@@ -8,6 +8,7 @@ const { PLUGIN_TYPES, pluginsByType, createRequestPopupDialog } = vi.hoisted(
       "webdav",
       "dropbox",
       "synology-drive",
+      "koofr",
       "DRIVE",
       "one-drive",
       "file",

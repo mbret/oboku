@@ -132,4 +132,31 @@ describe("TestConnection", () => {
       .poll(() => testConnection.mock.calls.map(([{ url }]) => url))
       .toEqual(["http://192.168.1.10/dav"])
   })
+
+  it("tests a connector whose type stores no URL", async () => {
+    const testConnection = vi.fn<TestConnectionFn>(async function connect() {
+      return true
+    })
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TestConnection
+          connectionData={{
+            url: "",
+            username: "reader@example.com",
+            passwordAsSecretId: "koofr-secret",
+          }}
+          connectorType="koofr"
+          testConnection={testConnection}
+        />
+      </QueryClientProvider>,
+    )
+
+    await expect
+      .poll(() => testConnection.mock.lastCall?.[0])
+      .toMatchObject({
+        username: "reader@example.com",
+        password: "koofr-app-password",
+      })
+  })
 })

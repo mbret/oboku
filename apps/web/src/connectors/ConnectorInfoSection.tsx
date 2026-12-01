@@ -17,6 +17,7 @@ import {
   type SettingsConnectorType,
 } from "@oboku/shared"
 import { ConnectorConnectionChip } from "./connection/ConnectorConnectionChip"
+import { getConnectorUrl } from "./connectorDetails"
 import { useConnector } from "./useConnector"
 import { useConnectors } from "./useConnectors"
 import { links } from "@oboku/shared"
@@ -33,6 +34,7 @@ const ConnectorListItem = memo(function ConnectorListItem({
   onClick: () => void
 }) {
   const { data: connector } = useConnector({ id, type: connectorType })
+  const url = getConnectorUrl(connector)
 
   return (
     <ListItemButton onClick={onClick}>
@@ -40,10 +42,8 @@ const ConnectorListItem = memo(function ConnectorListItem({
         <LinkRounded />
       </ListItemIcon>
       <ListItemText
-        primary={connector?.url ?? connector?.username}
-        secondary={
-          connector?.url ? `${connector?.username}@********` : "********"
-        }
+        primary={url ?? connector?.username}
+        secondary={url ? `${connector?.username}@********` : "********"}
       />
       {isConnectableConnectorType(connectorType) && (
         <ConnectorConnectionChip connectorId={id} />

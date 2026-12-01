@@ -1,4 +1,5 @@
 import type {
+  KoofrConnectorDocType,
   SynologyDriveConnectorDocType,
   WebdavConnectorDocType,
 } from "@oboku/shared"
@@ -76,10 +77,17 @@ const synologyConnector: SynologyDriveConnectorDocType = {
   passwordAsSecretId: "koofr-secret",
 }
 
+const koofrAccountConnector: KoofrConnectorDocType = {
+  id: "koofr-account",
+  type: "koofr",
+  username: "reader@example.com",
+  passwordAsSecretId: "koofr-secret",
+}
+
 const renderConnectorForm = (
   props: Pick<
     Parameters<typeof ConnectorForm>[0],
-    "connectorType" | "proxyThroughServerCaption"
+    "connectorType" | "proxyThroughServerCaption" | "usernameFieldLabel"
   >,
 ) =>
   render(
@@ -183,5 +191,27 @@ describe("ConnectorForm", () => {
     expect(mocks.updateConnector.mock.calls[0]?.[0]).not.toHaveProperty(
       "proxyThroughServer",
     )
+  })
+
+  it("saves a connector of a type that stores no URL without asking for one", async () => {
+    mocks.connector.mockReturnValue(koofrAccountConnector)
+    mocks.updateConnector.mockResolvedValue(undefined)
+    renderConnectorForm({ connectorType: "koofr", usernameFieldLabel: "Email" })
+    await screen.findByRole("textbox", { name: "Email" })
+
+    expect(screen.queryByRole("textbox", { name: "URL" })).toBeNull()
+    expect(
+      screen.queryByRole("checkbox", { name: "Allow self-signed certificate" }),
+    ).toBeNull()
+    await userEvent.click(screen.getByRole("button", { name: "Confirm" }))
+
+    await expect.poll(() => mocks.updateConnector.mock.calls).toHaveLength(1)
+    const savedConnector = mocks.updateConnector.mock.calls[0]?.[0]
+    expect(savedConnector).toMatchObject({
+      username: "reader@example.com",
+      passwordAsSecretId: "koofr-secret",
+    })
+    expect(savedConnector).not.toHaveProperty("url")
+    expect(savedConnector).not.toHaveProperty("allowSelfSigned")
   })
 })
