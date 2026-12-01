@@ -130,8 +130,8 @@ describe("synchronizeFromLibrarySync", () => {
 
   it("creates no tag named by an ignored item or an item under it", async () => {
     getOrCreateTagFromName.mockClear()
-    // The book fails at the link lookup, so the sync reads nothing else from
-    // its context.
+    // The book fails at the link lookup and the tag creation is mocked, so the
+    // sync reads nothing else from its context.
     const ctx = {
       plugin: {
         getLinkCandidatesForItem: function failLookup() {
