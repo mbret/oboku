@@ -3,6 +3,7 @@ import { PLUGIN_OPDS_TYPE } from "@oboku/shared"
 import type { SourcePlugin } from "../../plugins/types"
 import { useUnsupportedRemoveResource } from "../../plugins/common/useUnsupportedRemoveResource"
 import { LibrarySyncForm } from "./LibrarySyncForm"
+import { ConnectorForm } from "./connectors/ConnectorForm"
 import { DownloadBook } from "./DownloadBook"
 import { useLinkInfo } from "./useLinkInfo"
 import { useRefreshMetadata } from "./useRefreshMetadata"
@@ -16,6 +17,7 @@ export const plugin: SourcePlugin<"opds"> = {
   canSynchronize: true,
   Icon: RssFeedRounded,
   LibrarySyncForm,
+  ConnectorForm,
   DownloadBookComponent: DownloadBook,
   useLinkInfo,
   useLibrarySyncInfo,
