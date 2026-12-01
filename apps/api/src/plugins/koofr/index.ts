@@ -2,11 +2,15 @@ import { Readable } from "node:stream"
 import type { ReadableStream as NodeReadableStream } from "node:stream/web"
 import {
   fetchKoofrFile,
+  findKoofrPrimaryPlace,
+  getDataFromLibrarySync,
   getKoofrFileInfo,
   type KoofrApiCredentials,
   type KoofrCredentials,
   type KoofrLinkData,
+  type KoofrLocation,
   PLUGIN_KOOFR_TYPE,
+  toKoofrFolderPath,
   toKoofrModifiedAt,
 } from "@oboku/shared"
 import type createNano from "nano"
@@ -14,8 +18,9 @@ import { toDecodedContentLength } from "../../http/contentLength.js"
 import { findConnector } from "../connectorHelpers.js"
 import { findConnectorCandidates } from "../helpers.js"
 import type { SourcePlugin } from "../types.js"
+import { listKoofrTree } from "./listKoofrTree.js"
 
-const resolveCredentials = async ({
+const resolveConnection = async ({
   connectorId,
   providerCredentials,
   db,
@@ -23,7 +28,7 @@ const resolveCredentials = async ({
   connectorId: string | undefined
   providerCredentials: KoofrApiCredentials
   db: createNano.DocumentScope<unknown> | undefined
-}): Promise<KoofrCredentials> => {
+}) => {
   if (!db) throw new Error("Koofr needs the user's database for its connector")
 
   const connector = await findConnector({
@@ -31,11 +36,33 @@ const resolveCredentials = async ({
     connectorId,
     type: PLUGIN_KOOFR_TYPE,
   })
-
-  return {
+  const credentials: KoofrCredentials = {
     username: connector.username,
     password: providerCredentials.password,
   }
+
+  return { connector, credentials }
+}
+
+/**
+ * Koofr ignores the case of paths. The folder a user typed is spelled as
+ * Koofr spells it, so that its book files match those added by browsing.
+ */
+const toKoofrSpelling = async (
+  credentials: KoofrCredentials,
+  { mountId, path }: KoofrLocation,
+) => {
+  const segments = path.split("/").filter(Boolean)
+  const folders = await Promise.all(
+    segments.map(function getFolderOfPrefix(_segment, index) {
+      return getKoofrFileInfo(credentials, {
+        mountId,
+        path: `/${segments.slice(0, index + 1).join("/")}`,
+      })
+    }),
+  )
+
+  return `/${folders.map((folder) => folder.name).join("/")}`
 }
 
 const toLocation = ({ mountId, filePath }: KoofrLinkData) => ({
@@ -66,7 +93,7 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
     }),
   }),
   getFileMetadata: async ({ link, providerCredentials, db }) => {
-    const credentials = await resolveCredentials({
+    const { credentials } = await resolveConnection({
       connectorId: link.data.connectorId,
       providerCredentials,
       db,
@@ -85,7 +112,7 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
     }
   },
   getFolderMetadata: async ({ link, providerCredentials, db }) => {
-    const credentials = await resolveCredentials({
+    const { credentials } = await resolveConnection({
       connectorId: link.data.connectorId,
       providerCredentials,
       db,
@@ -95,7 +122,7 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
     return { name: folder.name, modifiedAt: toKoofrModifiedAt(folder) }
   },
   download: async (link, providerCredentials, db) => {
-    const credentials = await resolveCredentials({
+    const { credentials } = await resolveConnection({
       connectorId: link.data.connectorId,
       providerCredentials,
       db,
@@ -111,7 +138,28 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
       size: toDecodedContentLength(response.headers),
     }
   },
-  sync: async () => {
-    throw new Error("Koofr library syncs are not supported yet")
+  sync: async ({ providerCredentials, librarySync, db }) => {
+    const { connectorId, directory } =
+      getDataFromLibrarySync<"koofr">(librarySync) ?? {}
+    const { connector, credentials } = await resolveConnection({
+      connectorId,
+      providerCredentials,
+      db,
+    })
+    const place = await findKoofrPrimaryPlace(credentials)
+
+    if (!place) throw new Error("The Koofr account has no primary place")
+
+    const directoryPath = await toKoofrSpelling(credentials, {
+      mountId: place.id,
+      path: toKoofrFolderPath(directory),
+    })
+    const items = await listKoofrTree({
+      credentials,
+      connectorId: connector.id,
+      directory: { mountId: place.id, path: directoryPath },
+    })
+
+    return { name: directoryPath, items }
   },
 }

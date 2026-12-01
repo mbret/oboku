@@ -26,6 +26,10 @@ The form tests the connection while you fill it in.
 
 When you add a book from Koofr, pick a connector, then browse your places and their folders. A place is a storage space of your Koofr account: your own storage, a device you connected to Koofr, or a folder that someone shared with you.
 
+## Sync behavior
+
+A Koofr library sync covers one folder of your own Koofr storage and all its subfolders. In **Directory**, enter the folder's path, such as `Books`, or leave it empty to sync all of your storage. Each folder directly inside it becomes a collection, which also holds the books of its subfolders.
+
 ## Book identity
 
 oboku identifies a Koofr book by its place and its path. If you move or rename a file in Koofr, oboku sees it as a new book.
