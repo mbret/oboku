@@ -2,11 +2,10 @@ import {
   isFileSupported,
   joinKoofrPath,
   type KoofrFile,
-  type KoofrLibrarySyncLocation,
   type KoofrLocation,
+  type KoofrPickedTreeNode,
   type KoofrPlace,
-  toKoofrChildPathsToward,
-  toTopMostKoofrLocations,
+  toKoofrPickedTree,
 } from "@oboku/shared"
 import type { TreeNode } from "../../../common/FileTreeView"
 
@@ -64,44 +63,17 @@ export const toFileNodes = (
       }
     })
 
-const toNameOfPath = (path: string) => path.slice(path.lastIndexOf("/") + 1)
+const toTreeNode = (node: KoofrPickedTreeNode): TreeNode => ({
+  id: toKoofrNodeId(node.location),
+  label: node.name,
+  type: node.type,
+  children: node.children.map(toTreeNode),
+})
 
 /**
- * The tree of the picks of a library sync: each pick under the folders that
- * lead to it from the root of its place, as the sync sends it. A picked
- * folder has no children yet, so it loads them when opened.
+ * What a library sync covers, as the sync sends it. A picked folder has no
+ * children yet, so it loads them when opened.
  */
-export const toPickedTreeNodes = (
-  places: ReadonlyArray<KoofrPlace>,
-  picks: ReadonlyArray<KoofrLibrarySyncLocation>,
-): TreeNode[] => {
-  const topMostPicks = toTopMostKoofrLocations(picks)
-
-  const toNode = (location: KoofrLocation, label: string): TreeNode => {
-    const id = toKoofrNodeId(location)
-    const picksOfPlace = topMostPicks.filter(
-      (pick) => pick.mountId === location.mountId,
-    )
-    const pick = picksOfPlace.find((pick) => pick.path === location.path)
-
-    if (pick) return { id, label, type: pick.type, children: [] }
-
-    return {
-      id,
-      label,
-      type: "folder",
-      children: toKoofrChildPathsToward(
-        location.path,
-        picksOfPlace.map((pick) => pick.path),
-      ).map(function toChildNode(path) {
-        return toNode({ mountId: location.mountId, path }, toNameOfPath(path))
-      }),
-    }
-  }
-
-  return places
-    .filter((place) => topMostPicks.some((pick) => pick.mountId === place.id))
-    .map(function toPlaceNode(place) {
-      return toNode({ mountId: place.id, path: "/" }, place.name)
-    })
-}
+export const toLocationsTreeNodes = (
+  ...params: Parameters<typeof toKoofrPickedTree>
+): TreeNode[] => toKoofrPickedTree(...params).map(toTreeNode)

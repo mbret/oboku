@@ -1,6 +1,8 @@
 import { z } from "zod"
 import { toBasicAuthorization } from "../utils/basicAuthorization"
 
+export * from "./pickedTree"
+
 /** Base URL of Koofr's REST API, documented at https://app.koofr.net/developers and specified at https://app.koofr.net/api/v2/swagger.json. */
 const KOOFR_URL = "https://app.koofr.net"
 
@@ -97,49 +99,6 @@ export const buildKoofrFileContentUrl = (location: KoofrLocation) =>
 
 export const joinKoofrPath = (folderPath: string, name: string) =>
   folderPath === "/" ? `/${name}` : `${folderPath}/${name}`
-
-/**
- * The paths of the items directly in `folderPath` that are one of `paths` or
- * hold one, each once.
- */
-export const toKoofrChildPathsToward = (
-  folderPath: string,
-  paths: ReadonlyArray<string>,
-) => {
-  const prefix = folderPath === "/" ? "/" : `${folderPath}/`
-  const childPaths = paths
-    .filter((path) => path !== folderPath && path.startsWith(prefix))
-    .map(function toChildPath(path) {
-      const childPathEnd = path.indexOf("/", prefix.length)
-
-      return childPathEnd === -1 ? path : path.slice(0, childPathEnd)
-    })
-
-  return Array.from(new Set(childPaths))
-}
-
-const isInsideKoofrFolder = (location: KoofrLocation, folder: KoofrLocation) =>
-  location.mountId === folder.mountId &&
-  location.path !== folder.path &&
-  (folder.path === "/" || location.path.startsWith(`${folder.path}/`))
-
-const isSameKoofrLocation = (left: KoofrLocation, right: KoofrLocation) =>
-  left.mountId === right.mountId && left.path === right.path
-
-/** The locations that no other location of the list holds, each once. */
-export const toTopMostKoofrLocations = <T extends KoofrLocation>(
-  locations: ReadonlyArray<T>,
-) =>
-  locations.filter(function isHeldByNoOtherLocation(location, index) {
-    const isListedEarlier = locations
-      .slice(0, index)
-      .some((other) => isSameKoofrLocation(other, location))
-    const isInsideOtherLocation = locations.some((other) =>
-      isInsideKoofrFolder(location, other),
-    )
-
-    return !isListedEarlier && !isInsideOtherLocation
-  })
 
 export const toKoofrModifiedAt = ({ modified }: Pick<KoofrFile, "modified">) =>
   new Date(modified).toISOString()

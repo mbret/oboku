@@ -11,6 +11,7 @@ import {
   listKoofrPlaces,
   PLUGIN_KOOFR_TYPE,
   toKoofrModifiedAt,
+  toKoofrPickedTree,
 } from "@oboku/shared"
 import type createNano from "nano"
 import { toDecodedContentLength } from "../../http/contentLength.js"
@@ -49,8 +50,9 @@ const getKoofrFileInfoOrPlaceRoot = async (
   location: KoofrLocation,
 ) => {
   const file = await getKoofrFileInfo(credentials, location)
+  const isPlaceRoot = location.path === "/"
 
-  if (location.path !== "/") return file
+  if (!isPlaceRoot) return file
 
   const places = await listKoofrPlaces(credentials)
   const place = places.find(({ id }) => id === location.mountId)
@@ -151,18 +153,12 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
       db,
     })
     const places = await listKoofrPlaces(credentials)
-    const picks = everything
-      ? places.map(function toPlaceRoot(place) {
-          return { mountId: place.id, path: "/" }
-        })
-      : items
 
     return {
       items: await listKoofrPickedTree({
         credentials,
         connectorId: connector.id,
-        places,
-        picks,
+        tree: toKoofrPickedTree(places, { everything, items }),
       }),
     }
   },

@@ -14,7 +14,7 @@ import {
 import {
   toKoofrLocation,
   toKoofrNodeId,
-  toPickedTreeNodes,
+  toLocationsTreeNodes,
   toPlaceNodes,
 } from "./browse"
 import { createKoofrFolderLoader, useConnectKoofr } from "./connect"
@@ -55,7 +55,7 @@ export function LibrarySyncLocations({
     meta: suppressGlobalErrorToast,
   })
   const [isPicking, setIsPicking] = useState(false)
-  const connection =
+  const session =
     connectMutation.data?.connectorId === connectorId
       ? connectMutation.data
       : undefined
@@ -63,18 +63,11 @@ export function LibrarySyncLocations({
     connectMutation.error && !isCancelError(connectMutation.error)
       ? connectMutation.error
       : undefined
-  const loadFolder = connection
-    ? createKoofrFolderLoader(connection.credentials)
-    : undefined
-  const tree =
-    connection && loadFolder
-      ? {
-          roots: everything
-            ? toPlaceNodes(connection.places)
-            : toPickedTreeNodes(connection.places, locations),
-          onLoadChildren: loadFolder,
-        }
-      : undefined
+  const browser = session && {
+    places: session.places,
+    placeNodes: toPlaceNodes(session.places),
+    loadFolder: createKoofrFolderLoader(session.credentials),
+  }
 
   return (
     <>
@@ -84,9 +77,19 @@ export function LibrarySyncLocations({
         onPick={function openPicker() {
           setIsPicking(true)
         }}
-        isPickDisabled={!connection}
+        isPickDisabled={!browser}
         error={error}
-        tree={tree}
+        tree={
+          browser
+            ? {
+                roots: toLocationsTreeNodes(browser.places, {
+                  everything,
+                  items: locations,
+                }),
+                onLoadChildren: browser.loadFolder,
+              }
+            : undefined
+        }
       >
         <Button
           variant="outlined"
@@ -96,16 +99,16 @@ export function LibrarySyncLocations({
             connectMutation.mutate(connectorId)
           }}
         >
-          {connection ? "Reconnect" : "Connect"}
+          {session ? "Reconnect" : "Connect"}
         </Button>
         {connectError ? (
           <Alert severity="error">{connectError.message}</Alert>
         ) : null}
       </LibrarySyncLocationsSection>
-      {isPicking && connection && loadFolder ? (
+      {isPicking && browser ? (
         <PickLocationsDialog
-          initialItems={toPlaceNodes(connection.places)}
-          onLoadChildren={loadFolder}
+          initialItems={browser.placeNodes}
+          onLoadChildren={browser.loadFolder}
           picks={locations.map(toPickedLocation)}
           onClose={function closePicker() {
             setIsPicking(false)

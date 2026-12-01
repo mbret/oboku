@@ -177,7 +177,7 @@ const syncItem = async ({
     metadataForFolder.tags.map((name) => getOrCreateTagFromName(ctx.db, name)),
   )
 
-  if (isFolder(item) && isCollection) {
+  if (isCollection) {
     await syncCollection({ ctx, item, collectionRefreshQueue })
   }
 

@@ -10,7 +10,7 @@ import type {
 import { toKoofrLocation, toPlaceNodes } from "./browse"
 import {
   createKoofrFolderLoader,
-  type KoofrConnection,
+  type KoofrSession,
   useConnectKoofr,
 } from "./connect"
 
@@ -20,7 +20,7 @@ function FileBrowseStep({
   onBack,
   onClose,
 }: {
-  authResult: KoofrConnection
+  authResult: KoofrSession
   onCancel: () => void
   onBack: () => void
   onClose: (booksToAdd: ReadonlyArray<UploadBookToAddPayload<"koofr">>) => void
@@ -57,7 +57,7 @@ export const UploadBook = memo(function UploadBook({
   onClose,
   title,
 }: UploadBookComponentProps<"koofr">) {
-  const [authResult, setAuthResult] = useState<KoofrConnection | undefined>(
+  const [authResult, setAuthResult] = useState<KoofrSession | undefined>(
     undefined,
   )
   const connectKoofr = useConnectKoofr()
@@ -81,7 +81,7 @@ export const UploadBook = memo(function UploadBook({
           onClose={onClose}
         />
       ) : (
-        <UploadConnectorSelectionStep<KoofrConnection>
+        <UploadConnectorSelectionStep<KoofrSession>
           connectorType="koofr"
           authenticate={connectKoofr}
           onAuthenticated={setAuthResult}

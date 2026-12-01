@@ -278,11 +278,16 @@ describe("Koofr source plugin", () => {
     serveKoofr(fetchMock, {
       places: () => Response.json({ places }),
       [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
-      [`info ${MOUNT_ID} /Books`]: () => Response.json(toFile("Books", "dir")),
-      [`info ${MOUNT_ID} /Books/Series`]: () =>
-        Response.json(toFile("Series", "dir")),
-      [`info ${MOUNT_ID} /Books/Dune.epub`]: () =>
-        Response.json(toFile("Dune.epub", "file", "application/epub+zip")),
+      [`list ${MOUNT_ID} /`]: () =>
+        Response.json({ files: [toFile("Books", "dir")] }),
+      [`list ${MOUNT_ID} /Books`]: () =>
+        Response.json({
+          files: [
+            toFile("Series", "dir"),
+            toFile("Dune.epub", "file", "application/epub+zip"),
+            toFile("Emma.epub", "file", "application/epub+zip"),
+          ],
+        }),
       [`listrecursive ${MOUNT_ID} /Books/Series`]: () =>
         new Response(
           toNdjson([
@@ -352,30 +357,44 @@ describe("Koofr source plugin", () => {
     })
   })
 
-  it("leaves out a pick that Koofr no longer finds", async () => {
+  it("leaves out a pick that Koofr no longer finds, and the folders that held only it", async () => {
     serveKoofr(fetchMock, {
       places: () => Response.json({ places }),
       [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
-      [`info ${MOUNT_ID} /Gone`]: () =>
-        Response.json(
-          { error: { code: "NotFound", message: "File not found" } },
-          { status: 404 },
-        ),
+      [`list ${MOUNT_ID} /`]: () =>
+        Response.json({ files: [toFile("Books", "dir")] }),
+      [`list ${MOUNT_ID} /Books`]: () => Response.json({ files: [] }),
     })
 
     const result = await syncLibrary({
       connectorId: "connector",
-      items: [{ mountId: MOUNT_ID, path: "/Gone", type: "folder" }],
+      items: [{ mountId: MOUNT_ID, path: "/Books/Gone", type: "folder" }],
     })
 
-    expect(result.items).toMatchObject([{ name: "Koofr", items: [] }])
+    expect(result.items).toEqual([])
+  })
+
+  it("fails a sync when Koofr fails for another reason than a missing item", async () => {
+    serveKoofr(fetchMock, {
+      places: () => Response.json({ places }),
+      [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
+      [`list ${MOUNT_ID} /`]: () => new Response(null, { status: 503 }),
+    })
+
+    const error = await syncLibrary({
+      connectorId: "connector",
+      items: [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
+    }).catch((error: unknown) => error)
+
+    expect(toAnsweredStatus(error)).toBe(503)
   })
 
   it("fails a sync when Koofr cannot list part of a picked folder", async () => {
     serveKoofr(fetchMock, {
       places: () => Response.json({ places }),
       [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
-      [`info ${MOUNT_ID} /Books`]: () => Response.json(toFile("Books", "dir")),
+      [`list ${MOUNT_ID} /`]: () =>
+        Response.json({ files: [toFile("Books", "dir")] }),
       [`listrecursive ${MOUNT_ID} /Books`]: () =>
         new Response(
           toNdjson([

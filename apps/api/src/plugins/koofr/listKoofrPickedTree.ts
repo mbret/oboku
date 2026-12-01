@@ -1,13 +1,11 @@
 import {
   getKoofrFileInfo,
-  groupBy,
   KoofrApiError,
   type KoofrCredentials,
-  type KoofrLocation,
-  type KoofrPlace,
-  toKoofrChildPathsToward,
+  type KoofrFile,
+  type KoofrPickedTreeNode,
+  listKoofrFiles,
   toKoofrModifiedAt,
-  toTopMostKoofrLocations,
 } from "@oboku/shared"
 import type { SynchronizeAbleItem } from "../types.js"
 import { listKoofrTree } from "./listKoofrTree.js"
@@ -15,103 +13,99 @@ import { listKoofrTree } from "./listKoofrTree.js"
 const isNotFound = (error: unknown) =>
   error instanceof KoofrApiError && error.status === 404
 
-const findKoofrFileInfo = (
-  credentials: KoofrCredentials,
-  location: KoofrLocation,
-) =>
-  getKoofrFileInfo(credentials, location).catch(function undefinedWhenNotFound(
-    error: unknown,
-  ) {
-    if (isNotFound(error)) return undefined
+function undefinedWhenNotFound(error: unknown): undefined {
+  if (isNotFound(error)) return undefined
 
-    throw error
-  })
+  throw error
+}
 
-const toPickedTreeItems = async ({
-  credentials,
-  connectorId,
-  pickedPaths,
-  location,
-  name,
-}: {
+type ToSyncItemsParams = {
   credentials: KoofrCredentials
   connectorId: string
-  pickedPaths: ReadonlyArray<string>
-  location: KoofrLocation
-  name?: string
-}): Promise<SynchronizeAbleItem<"koofr">[]> => {
-  const file = await findKoofrFileInfo(credentials, location)
+  node: KoofrPickedTreeNode
+  file: KoofrFile
+}
 
-  if (!file) return []
+const toChildSyncItems = async ({
+  node,
+  ...params
+}: Omit<ToSyncItemsParams, "file">) => {
+  const files = await listKoofrFiles(params.credentials, node.location).catch(
+    undefinedWhenNotFound,
+  )
+  const childItems = await Promise.all(
+    node.children.map(function toPickedChildItems(child) {
+      const file = files?.find(({ name }) => name === child.name)
 
+      return file ? toSyncItems({ ...params, node: child, file }) : []
+    }),
+  )
+
+  return childItems.flat()
+}
+
+/**
+ * A node of the picked tree as sync items, with `file`, its info from the
+ * listing of its folder. A folder that is not a pick lists its folder once for
+ * all its children, and is left out once none of the picks under it exist.
+ */
+const toSyncItems = async ({
+  credentials,
+  connectorId,
+  node,
+  file,
+}: ToSyncItemsParams): Promise<SynchronizeAbleItem<"koofr">[]> => {
   const item = {
-    name: name ?? file.name,
+    name: node.name,
     modifiedAt: toKoofrModifiedAt(file),
     linkData: {
       connectorId,
-      mountId: location.mountId,
-      filePath: location.path,
+      mountId: node.location.mountId,
+      filePath: node.location.path,
     },
   }
 
   if (file.type === "file") return [{ ...item, type: "file" }]
 
-  const isPicked = pickedPaths.includes(location.path)
-  const items = isPicked
-    ? await listKoofrTree({ credentials, connectorId, directory: location })
-    : (
-        await Promise.all(
-          toKoofrChildPathsToward(location.path, pickedPaths).map(
-            function toPickedChildItems(path) {
-              return toPickedTreeItems({
-                credentials,
-                connectorId,
-                pickedPaths,
-                location: { mountId: location.mountId, path },
-              })
-            },
-          ),
-        )
-      ).flat()
+  if (node.isPicked) {
+    return [
+      {
+        ...item,
+        type: "folder",
+        items: await listKoofrTree({
+          credentials,
+          connectorId,
+          directory: node.location,
+        }),
+      },
+    ]
+  }
 
-  return [{ ...item, type: "folder", items }]
+  const items = await toChildSyncItems({ credentials, connectorId, node })
+
+  return items.length > 0 ? [{ ...item, type: "folder", items }] : []
 }
 
 /**
- * The picks of a Koofr library sync as sync items, under the folders that
- * lead to them from the root of their place. A picked folder holds everything
- * under it. A pick that Koofr no longer finds is left out.
+ * The sync items of a picked tree. A picked folder holds everything under
+ * it. A pick that Koofr no longer finds is left out.
  */
 export const listKoofrPickedTree = async ({
   credentials,
   connectorId,
-  places,
-  picks,
+  tree,
 }: {
   credentials: KoofrCredentials
   connectorId: string
-  places: ReadonlyArray<KoofrPlace>
-  picks: ReadonlyArray<KoofrLocation>
+  tree: ReadonlyArray<KoofrPickedTreeNode>
 }) => {
-  const picksByMountId = groupBy(
-    toTopMostKoofrLocations(picks),
-    (pick) => pick.mountId,
-  )
   const placeItems = await Promise.all(
-    places.map(function toPlaceItems(place) {
-      const pickedPaths = (picksByMountId[place.id] ?? []).map(
-        (pick) => pick.path,
+    tree.map(async function toPlaceSyncItems(node) {
+      const file = await getKoofrFileInfo(credentials, node.location).catch(
+        undefinedWhenNotFound,
       )
 
-      if (pickedPaths.length === 0) return []
-
-      return toPickedTreeItems({
-        credentials,
-        connectorId,
-        pickedPaths,
-        location: { mountId: place.id, path: "/" },
-        name: place.name,
-      })
+      return file ? toSyncItems({ credentials, connectorId, node, file }) : []
     }),
   )
 

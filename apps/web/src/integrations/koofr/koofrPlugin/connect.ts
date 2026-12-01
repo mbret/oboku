@@ -4,14 +4,13 @@ import {
   listKoofrFiles,
   listKoofrPlaces,
 } from "@oboku/shared"
-import type { ComponentProps } from "react"
-import type { LazyTreeView } from "../../../common/FileTreeView"
+import type { LazyTreeViewProps } from "../../../common/FileTreeView"
 import { useExtractConnectorData } from "../../../connectors/useExtractConnectorData"
 import { notifyError } from "../../../notifications/toasts"
 import { toFileNodes, toKoofrLocation } from "./browse"
 import { toKoofrUserError } from "./errors"
 
-export type KoofrConnection = {
+export type KoofrSession = {
   connectorId: string
   credentials: KoofrCredentials
   places: KoofrPlace[]
@@ -31,7 +30,7 @@ export const useConnectKoofr = (
 
   return async function connectKoofr(
     connectorId: string,
-  ): Promise<KoofrConnection> {
+  ): Promise<KoofrSession> {
     const { data } = await extractConnectorData({ connectorId })
     const credentials = { username: data.username, password: data.password }
     const places = await listKoofrPlaces(credentials).catch(
@@ -50,7 +49,7 @@ export const useConnectKoofr = (
  */
 export const createKoofrFolderLoader = (
   credentials: KoofrCredentials,
-): ComponentProps<typeof LazyTreeView>["onLoadChildren"] =>
+): LazyTreeViewProps["onLoadChildren"] =>
   async function loadKoofrFolder(nodeId) {
     const folder = toKoofrLocation(nodeId)
 
