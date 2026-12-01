@@ -220,7 +220,6 @@ type ConnectorFormProps = {
   connectorId?: string
 }
 
-/** A source whose type is a connector type creates and edits its connectors with its own form. */
 type ConnectorCapability<T extends SourceType> = T extends SettingsConnectorType
   ? { ConnectorForm: ComponentType<ConnectorFormProps> }
   : { ConnectorForm?: undefined }
