@@ -87,6 +87,14 @@ export function LibrarySyncLocations({
                   items: locations,
                 }),
                 onLoadChildren: browser.loadFolder,
+                locationIds: locations.map(toKoofrNodeId),
+                onRemoveLocations: function removeLocations(locationIds) {
+                  onLocationsChange(
+                    locations.filter(function isKept(location) {
+                      return !locationIds.includes(toKoofrNodeId(location))
+                    }),
+                  )
+                },
               }
             : undefined
         }

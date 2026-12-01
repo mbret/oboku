@@ -340,4 +340,49 @@ describe("LibrarySyncForm (Koofr)", () => {
       ]),
     )
   })
+
+  it("removes the picks ticked in the tree view", async () => {
+    mocks.extractConnectorData.mockResolvedValue({
+      data: { ...koofrConnector, password: "koofr-app-password" },
+    })
+    serveKoofr()
+    vi.spyOn(window, "confirm").mockReturnValue(true)
+    const kept: KoofrLibrarySyncLocation = {
+      mountId: MOUNT_ID,
+      path: "/Books/Sci-Fi",
+      type: "folder",
+    }
+    const { onSubmit } = renderForm([
+      kept,
+      { mountId: MOUNT_ID, path: "/Comics", type: "folder" },
+    ])
+
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }))
+    const [comicsItem] = await screen.findAllByRole("treeitem", {
+      name: /^Comics/,
+    })
+
+    if (!comicsItem) throw new Error("Comics is not in the tree view")
+
+    fireEvent.click(within(comicsItem).getByRole("checkbox", { hidden: true }))
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove the selected locations" }),
+    )
+
+    expect(await screen.findByText("You picked 1 location(s)")).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    await waitFor(function expectSubmitted() {
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data_v2: {
+            connectorId: koofrConnector.id,
+            everything: false,
+            items: [kept],
+          },
+        }),
+      )
+    })
+  })
 })

@@ -32,6 +32,8 @@ export function LibrarySyncLocationsSection({
   tree?: {
     roots: TreeNode[]
     onLoadChildren: (nodeId: string) => Promise<TreeNode[]>
+    locationIds: ReadonlyArray<string>
+    onRemoveLocations: (locationIds: string[]) => void
   }
   children?: ReactNode
 }) {
@@ -81,6 +83,14 @@ export function LibrarySyncLocationsSection({
         <LocationsTreeView
           roots={tree.roots}
           onLoadChildren={tree.onLoadChildren}
+          removal={
+            isEverythingChecked
+              ? undefined
+              : {
+                  locationIds: tree.locationIds,
+                  onRemoveLocations: tree.onRemoveLocations,
+                }
+          }
         />
       ) : null}
     </Stack>

@@ -32,6 +32,7 @@ A Koofr library sync covers either **Everything** or the folders and files that 
 
 - **Everything** covers every place of your account. Each sync lists your places and their content again, so it also takes what you add later.
 - To pick folders and files, select **Connect**, then **Pick folders and files**. The picker shows your places and their folders. A folder that you pick comes with everything inside it.
+- To remove picks, tick them in the tree below the picker, then select the delete button. A pick that you deleted in Koofr stays in the tree, so you can remove it too.
 - While **Everything** is checked, the sync ignores your picks but keeps them. Uncheck it to sync only your picks again.
 
 Below the picker, the form shows a tree of what the sync covers, as your library will hold it:

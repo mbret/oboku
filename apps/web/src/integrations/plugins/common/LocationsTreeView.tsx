@@ -6,6 +6,7 @@ import {
   type LazyTreeViewProps,
   type TreeNode,
 } from "../../../common/FileTreeView"
+import { TreeActionsSection } from "./TreeActionsSection"
 
 const RoleChip = styled(Chip)(function styleRoleChip({ theme }) {
   return { marginLeft: theme.spacing(1) }
@@ -29,16 +30,22 @@ const toFolderIdsWithChildren = (nodes: ReadonlyArray<TreeNode>): string[] =>
  * Shows each item that a library sync covers as it will be in the library: a
  * collection, or ignored. The folders that come with their children, such as
  * the parents of a pick, start open. The others load their children when
- * opened.
+ * opened. With `removal`, the user can tick the picks and remove them.
  */
 export function LocationsTreeView({
   roots,
   onLoadChildren,
+  removal,
 }: {
   roots: TreeNode[]
   onLoadChildren: LazyTreeViewProps["onLoadChildren"]
+  removal?: {
+    locationIds: ReadonlyArray<string>
+    onRemoveLocations: (locationIds: string[]) => void
+  }
 }) {
   const [tree, setTree] = useState(roots)
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
   const rolesById = new Map(
     Array.from(
       toLibrarySyncItemRoles(tree, function toTreeItem(node) {
@@ -52,13 +59,20 @@ export function LocationsTreeView({
     ),
   )
 
-  return (
+  const treeView = (
     <LazyTreeView
       initialItems={roots}
       initialExpandedItems={toFolderIdsWithChildren(roots)}
       onLoadChildren={onLoadChildren}
       onTreeChange={setTree}
-      checkboxSelection={false}
+      checkboxSelection={!!removal}
+      selectedItems={selectedIds}
+      onSelectedItemsChange={function selectLocations(_event, itemIds) {
+        setSelectedIds(itemIds)
+      }}
+      isItemSelectionDisabled={function isNotALocation(item) {
+        return !removal?.locationIds.includes(item.id)
+      }}
       renderItemEnd={function renderRoleChip(itemId) {
         const role = rolesById.get(itemId)
         const label = role && ROLE_LABELS[role]
@@ -66,5 +80,23 @@ export function LocationsTreeView({
         return label ? <RoleChip size="small" label={label} /> : null
       }}
     />
+  )
+
+  if (!removal) return treeView
+
+  const selectedLocationIds = selectedIds.filter((id) =>
+    removal.locationIds.includes(id),
+  )
+
+  return (
+    <TreeActionsSection
+      onRemoveSelectedLocations={function removeSelectedLocations() {
+        removal.onRemoveLocations(selectedLocationIds)
+        setSelectedIds([])
+      }}
+      selectedLocationsCount={selectedLocationIds.length}
+    >
+      {treeView}
+    </TreeActionsSection>
   )
 }
