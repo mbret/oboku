@@ -76,15 +76,39 @@ describe("synchronizeFromLibrarySync with a root", () => {
     expect(collectionParentNamesOf("Watchmen.cbz")).toEqual(["Comics"])
   })
 
-  it("reads a root from the name of a folder", async () => {
+  it("joins a book to every folder above it when no root is set", async () => {
     mocks.createOrUpdateBook.mockReset()
     mocks.syncCollection.mockReset()
 
     await syncTree([
-      folder("Books [oboku~root]", [folder("Dune", [file("Dune.epub")])]),
+      folder("A", [folder("B", [folder("C", [file("x.epub")])])]),
+      file("top.epub"),
     ])
 
-    expect(collectionNames()).toEqual(["Dune"])
-    expect(collectionParentNamesOf("Dune.epub")).toEqual(["Dune"])
+    expect(collectionNames()).toEqual(["A"])
+    expect(collectionParentNamesOf("x.epub")).toEqual(["A", "B", "C"])
+    expect(collectionParentNamesOf("top.epub")).toEqual([])
+  })
+
+  it("joins the loose books of a root to no collection, and handles a root inside a root", async () => {
+    mocks.createOrUpdateBook.mockReset()
+    mocks.syncCollection.mockReset()
+
+    await syncTree([
+      folder(
+        "R1",
+        [
+          file("loose.epub"),
+          folder("C", [
+            folder("R2", [folder("D", [file("x.epub")])], ["root"]),
+          ]),
+        ],
+        ["root"],
+      ),
+    ])
+
+    expect(collectionNames()).toEqual(["D"])
+    expect(collectionParentNamesOf("loose.epub")).toEqual([])
+    expect(collectionParentNamesOf("x.epub")).toEqual(["D"])
   })
 })

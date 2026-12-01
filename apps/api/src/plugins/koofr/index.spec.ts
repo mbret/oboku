@@ -512,6 +512,33 @@ describe("Koofr source plugin", () => {
     )
   })
 
+  it("gives a stored directive only to the item of its exact path when two names differ by case only", async () => {
+    serveKoofr(fetchMock, {
+      places: () => Response.json({ places }),
+      [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
+      [`listrecursive ${MOUNT_ID} /`]: () =>
+        new Response(
+          toNdjson([
+            { type: "file", path: "/", file: toFile("", "dir") },
+            { type: "file", path: "/Books", file: toFile("Books", "dir") },
+            { type: "file", path: "/books", file: toFile("books", "dir") },
+          ]),
+        ),
+    })
+
+    const result = await syncLibrary({
+      connectorId: "connector",
+      items: [{ mountId: MOUNT_ID, path: "/", type: "folder" }],
+      directives: [{ mountId: MOUNT_ID, path: "/Books", directives: ["root"] }],
+    })
+
+    expect(result.items[0]?.items).toMatchObject([
+      { name: "Books", directives: ["root"] },
+      { name: "books" },
+    ])
+    expect(result.items[0]?.items?.[1]).not.toHaveProperty("directives")
+  })
+
   it("fails a sync that has neither Everything nor a pick", async () => {
     await expect(syncLibrary({ connectorId: "connector" })).rejects.toThrow(
       "The Koofr library sync has no item to sync",

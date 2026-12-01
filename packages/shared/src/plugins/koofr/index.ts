@@ -17,7 +17,8 @@ export type KoofrLibrarySyncDirectives = KoofrLocation & {
 /**
  * Koofr library sync config: a connector, and either `everything`, which
  * covers every place of the account, or the folders and files picked in
- * `items`. `directives` adds to the directives in the names of its items.
+ * `items`. `directives` can set `root`, `ignore` or `no_collection` on its
+ * items, besides the directives in their names.
  */
 export type KoofrLibrarySyncDocType = Omit<
   BaseLibrarySyncDocType,

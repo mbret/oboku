@@ -5,7 +5,7 @@ type Node = {
   name: string
   type: "file" | "folder"
   directives?: string[]
-  holdsRoot?: boolean
+  isAboveRoot?: boolean
   children?: Node[]
 }
 
@@ -17,7 +17,7 @@ const toRolesByName = (roots: Node[]) =>
           name: node.name,
           type: node.type,
           directives: node.directives,
-          holdsRoot: node.holdsRoot,
+          isAboveRoot: node.isAboveRoot,
           children: node.children ?? [],
         }
       }),
@@ -110,15 +110,38 @@ describe("toLibrarySyncItemRoles", () => {
     })
   })
 
-  it("trusts a folder that holds a root it does not show, and skips a root in an ignored folder", () => {
+  it("trusts a folder that is above a root it does not show, and skips a root in an ignored folder", () => {
     expect(
       toRolesByName([
-        folder("Koofr", [], { holdsRoot: true }),
+        folder("Koofr", [], { isAboveRoot: true }),
         folder("Drafts [oboku~ignore]", [folder("Old [oboku~root]")]),
       ]),
     ).toEqual({
       Koofr: "aboveRoot",
       "Drafts [oboku~ignore]": "ignored",
+    })
+  })
+
+  it("makes a root inside a root and the folders between them no collection", () => {
+    expect(
+      toRolesByName([
+        folder(
+          "R1",
+          [
+            folder("C", [
+              folder("R2", [folder("D")], { directives: ["root"] }),
+            ]),
+          ],
+          {
+            directives: ["root"],
+          },
+        ),
+      ]),
+    ).toEqual({
+      R1: "root",
+      C: "aboveRoot",
+      R2: "root",
+      D: "collection",
     })
   })
 })

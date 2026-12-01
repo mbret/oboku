@@ -1,5 +1,8 @@
 const BASE_DETECTION_REGEX = `\\[oboku\\~[^\\]]*\\]`
 
+/** The directive that makes a folder the root of a library: `[oboku~root]`. */
+export const ROOT_DIRECTIVE = "root"
+
 /**
  * The directives in a name, without their `[oboku~` and `]`:
  * "foo [oboku~tags~bar]" gives `["tags~bar"]`.
@@ -58,7 +61,7 @@ export const extractDirectives = (
   let metadataProviderOnly: string | undefined
 
   directives.forEach((directive) => {
-    if (directive === "root") {
+    if (directive === ROOT_DIRECTIVE) {
       isRoot = true
     }
 

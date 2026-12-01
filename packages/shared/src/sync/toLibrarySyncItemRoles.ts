@@ -30,8 +30,8 @@ type LibrarySyncTreeItem<T> = {
   type: SynchronizeAbleItem["type"]
   /** The directives that the library sync stores for the item. */
   directives?: ReadonlyArray<string> | undefined
-  /** The item holds a root that `children` does not show, such as in a folder not loaded yet. */
-  holdsRoot?: boolean | undefined
+  /** The item is above a root that `children` does not show, such as in a folder not loaded yet. */
+  isAboveRoot?: boolean | undefined
   children: ReadonlyArray<T>
 }
 
@@ -41,7 +41,7 @@ type DirectedNode<T> = {
   isRoot: boolean
   isIgnored: boolean
   isNotACollection: boolean
-  holdsRoot: boolean
+  isAboveRoot: boolean
   children: DirectedNode<T>[]
 }
 
@@ -55,7 +55,7 @@ const toRole = (
 
   if (node.isRoot) return "root"
 
-  if (node.holdsRoot) return "aboveRoot"
+  if (node.isAboveRoot) return "aboveRoot"
 
   const isCollection = !hasCollectionAsParent && !node.isNotACollection
 
@@ -67,7 +67,7 @@ const toRole = (
  * items under an ignored item get no role, since nothing under it is synced.
  */
 export const toLibrarySyncItemRoles = <T>(
-  roots: ReadonlyArray<T>,
+  topLevelItems: ReadonlyArray<T>,
   toTreeItem: (item: T) => LibrarySyncTreeItem<T>,
 ) => {
   const toDirectedNode = (item: T): DirectedNode<T> => {
@@ -75,7 +75,7 @@ export const toLibrarySyncItemRoles = <T>(
       name,
       type,
       directives = [],
-      holdsRoot = false,
+      isAboveRoot = false,
       children,
     } = toTreeItem(item)
     const { isRoot, isIgnored, isNotACollection } = extractDirectives([
@@ -90,10 +90,10 @@ export const toLibrarySyncItemRoles = <T>(
       isRoot: type === "folder" && isRoot,
       isIgnored,
       isNotACollection,
-      holdsRoot:
-        holdsRoot ||
-        directedChildren.some(function isOrHoldsRoot(child) {
-          return !child.isIgnored && (child.isRoot || child.holdsRoot)
+      isAboveRoot:
+        isAboveRoot ||
+        directedChildren.some(function isRootOrAboveRoot(child) {
+          return !child.isIgnored && (child.isRoot || child.isAboveRoot)
         }),
       children: directedChildren,
     }
@@ -115,5 +115,5 @@ export const toLibrarySyncItemRoles = <T>(
       ]
     })
 
-  return new Map(toRoleEntries(roots.map(toDirectedNode), false))
+  return new Map(toRoleEntries(topLevelItems.map(toDirectedNode), false))
 }

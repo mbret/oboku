@@ -1,33 +1,56 @@
 import type { KoofrLibrarySyncDirectives, KoofrLocation } from "@oboku/shared"
 import type { SynchronizeAbleItem } from "../types.js"
 
-/** Koofr ignores the case of paths, so a stored path matches in any case. */
-const toDirectivesKey = ({ mountId, path }: KoofrLocation) =>
-  `${mountId}:${path.toLowerCase()}`
+const toExactKey = ({ mountId, path }: KoofrLocation) => `${mountId}:${path}`
 
-/** The sync items with the directives that the library sync stores for them. */
+const toKeyInAnyCase = (location: KoofrLocation) =>
+  toExactKey(location).toLowerCase()
+
+const toItemLocation = ({
+  linkData,
+}: SynchronizeAbleItem<"koofr">): KoofrLocation => ({
+  mountId: linkData.mountId,
+  path: linkData.filePath,
+})
+
+const toExactKeys = (
+  items: ReadonlyArray<SynchronizeAbleItem<"koofr">>,
+): string[] =>
+  items.flatMap(function toItemAndChildrenKeys(item) {
+    return [toExactKey(toItemLocation(item)), ...toExactKeys(item.items ?? [])]
+  })
+
+/**
+ * Koofr ignores the case of paths, so a stored path that matches no item
+ * exactly, such as after a rename by case only, matches an item in any case.
+ * A device that Koofr connects can hold two names that differ by case only,
+ * so a stored path that matches an item exactly matches only that one.
+ */
 export const withKoofrDirectives = (
   items: ReadonlyArray<SynchronizeAbleItem<"koofr">>,
   storedDirectives: ReadonlyArray<KoofrLibrarySyncDirectives>,
 ): SynchronizeAbleItem<"koofr">[] => {
-  const directivesByKey = new Map(
-    storedDirectives.map(function toDirectivesEntry({
-      directives,
-      ...location
-    }) {
-      return [toDirectivesKey(location), directives]
+  const itemExactKeys = new Set(toExactKeys(items))
+  const directivesByExactKey = new Map(
+    storedDirectives.map(function toExactEntry({ directives, ...location }) {
+      return [toExactKey(location), directives]
     }),
+  )
+  const directivesOfUnmatchedPathsInAnyCase = new Map(
+    storedDirectives
+      .filter((stored) => !itemExactKeys.has(toExactKey(stored)))
+      .map(function toEntryInAnyCase({ directives, ...location }) {
+        return [toKeyInAnyCase(location), directives]
+      }),
   )
 
   const withItemDirectives = (
     item: SynchronizeAbleItem<"koofr">,
   ): SynchronizeAbleItem<"koofr"> => {
-    const directives = directivesByKey.get(
-      toDirectivesKey({
-        mountId: item.linkData.mountId,
-        path: item.linkData.filePath,
-      }),
-    )
+    const location = toItemLocation(item)
+    const directives =
+      directivesByExactKey.get(toExactKey(location)) ??
+      directivesOfUnmatchedPathsInAnyCase.get(toKeyInAnyCase(location))
 
     return {
       ...item,
