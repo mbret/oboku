@@ -14,6 +14,7 @@ import {
 } from "@testing-library/react"
 import type { FormEventHandler, ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { userEvent } from "vitest/browser"
 
 const mocks = vi.hoisted(function createLibrarySyncFormMocks() {
   return { extractConnectorData: vi.fn() }
@@ -477,5 +478,66 @@ describe("LibrarySyncForm (Koofr)", () => {
         "aria-disabled",
       ),
     ).toBe("true")
+  })
+
+  it("unsets a stored root", async () => {
+    const { onSubmit } = renderForm(
+      [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
+      [{ mountId: MOUNT_ID, path: "/Books", directives: ["root"] }],
+    )
+
+    await connectWithKoofr()
+    fireEvent.click(screen.getByRole("button", { name: "Directives of Books" }))
+    fireEvent.click(await screen.findByRole("menuitem", { name: /^Root/ }))
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    await waitFor(function expectSubmitted() {
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data_v2: expect.objectContaining({ directives: [] }),
+        }),
+      )
+    })
+  })
+
+  it("stops trusting a stored root once the folder that should hold it shows it is gone", async () => {
+    renderForm(
+      [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
+      [{ mountId: MOUNT_ID, path: "/Books/Gone", directives: ["root"] }],
+    )
+
+    await connectWithKoofr()
+    const placeItem = await findTreeViewItem(/^Koofr/)
+
+    expect(within(placeItem).queryByText("Collection")).toBeNull()
+
+    fireEvent.click(within(await findTreeViewItem(/^Books/)).getByText("Books"))
+
+    await waitFor(function expectPlaceAsCollection() {
+      expect(within(placeItem).getAllByText("Collection").length).toBe(1)
+    })
+  })
+
+  it("ignores a stored root outside the picks", async () => {
+    renderForm(
+      [{ mountId: MOUNT_ID, path: "/Comics", type: "folder" }],
+      [{ mountId: MOUNT_ID, path: "/Books", directives: ["root"] }],
+    )
+
+    await connectWithKoofr()
+
+    expect(
+      within(await findTreeViewItem(/^Koofr/)).getAllByText("Collection"),
+    ).toHaveLength(1)
+  })
+
+  it("opens the directives of a folder with the Enter key", async () => {
+    renderForm([{ mountId: MOUNT_ID, path: "/Books", type: "folder" }])
+
+    await connectWithKoofr()
+    screen.getByRole("button", { name: "Directives of Books" }).focus()
+    await userEvent.keyboard("{Enter}")
+
+    expect(await screen.findByRole("menuitem", { name: /^Root/ })).toBeTruthy()
   })
 })

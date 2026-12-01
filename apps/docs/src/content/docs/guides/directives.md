@@ -122,9 +122,9 @@ my folder [oboku~root]/
 
 - The root folder is not a collection, and neither are the folders above it.
 - The books directly inside the root folder join no collection.
-- A book under the root joins only the collections at or below the root. A folder above the root that became a collection in an earlier sync keeps its books, but gets no new ones.
+- A book under the root joins only the collections inside it. A folder above the root that became a collection in an earlier sync keeps its books, but gets no new ones.
 
-You can also set a folder as the root in the tree view of a [Koofr](/sources/koofr#sync-behavior) library sync, without renaming it. The tree view shows a lock on the roots set by a folder name. Until you open the folder that holds such a root, the tree view may still show the folders above it as collections. The sync itself always sees the root.
+You can also set a folder as the root in the tree view of a [Koofr](/sources/koofr#sync-behavior) library sync, without renaming it. The tree view shows a lock on the roots set by a folder name. Until you open the folder that holds such a root, the tree view shows the folders above it as collections. The sync itself always sees the root.
 
 ## `ignore`
 

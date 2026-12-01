@@ -1,0 +1,85 @@
+import { CheckRounded, TuneRounded } from "@mui/icons-material"
+import {
+  IconButton,
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  MenuItem,
+  styled,
+  Tooltip,
+} from "@mui/material"
+import { type SyntheticEvent, useState } from "react"
+
+const DirectivesIconButton = styled(IconButton)(
+  function styleDirectivesIconButton({ theme }) {
+    return { marginLeft: theme.spacing(0.5) }
+  },
+)
+
+function stopAtMenu(event: SyntheticEvent) {
+  event.stopPropagation()
+}
+
+/** The button and the menu that set the directives of a folder in a tree view. */
+export function FolderDirectivesButton({
+  folderName,
+  isRoot,
+  isRootInName,
+  onToggleRoot,
+}: {
+  folderName: string
+  isRoot: boolean
+  isRootInName: boolean
+  onToggleRoot: () => void
+}) {
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | undefined>(undefined)
+
+  return (
+    <>
+      <Tooltip title="Directives">
+        <DirectivesIconButton
+          size="small"
+          aria-label={`Directives of ${folderName}`}
+          onClick={function openMenu(event) {
+            event.stopPropagation()
+            setAnchorEl(event.currentTarget)
+          }}
+          onKeyDown={function keepKeysOnButton(event) {
+            // The tree item would take Enter to open the folder and Space to
+            // tick it, and cancel the click of the button.
+            event.stopPropagation()
+          }}
+        >
+          <TuneRounded fontSize="small" />
+        </DirectivesIconButton>
+      </Tooltip>
+      {/* React events bubble through the menu's portal to the tree item,
+          which would open the folder or move the focus of the tree. */}
+      <Menu
+        anchorEl={anchorEl}
+        open={!!anchorEl}
+        onClose={function closeMenu() {
+          setAnchorEl(undefined)
+        }}
+        onClick={stopAtMenu}
+        onKeyDown={stopAtMenu}
+      >
+        <MenuItem
+          disabled={isRootInName}
+          onClick={function toggleRoot() {
+            onToggleRoot()
+            setAnchorEl(undefined)
+          }}
+        >
+          <ListItemIcon>
+            {isRoot ? <CheckRounded fontSize="small" /> : null}
+          </ListItemIcon>
+          <ListItemText
+            primary="Root"
+            secondary="The folders inside it become collections"
+          />
+        </MenuItem>
+      </Menu>
+    </>
+  )
+}

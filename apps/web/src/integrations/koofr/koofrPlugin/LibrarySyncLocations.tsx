@@ -15,9 +15,10 @@ import {
 import {
   toKoofrLocation,
   toKoofrNodeId,
+  toCoveredKoofrDirectives,
+  toKoofrAncestorIds,
   toLocationsTreeNodes,
   toPlaceNodes,
-  toTreeViewDirectives,
 } from "./browse"
 import { createKoofrFolderLoader, useConnectKoofr } from "./connect"
 
@@ -95,22 +96,21 @@ export function LibrarySyncLocations({
                 onLoadChildren: browser.loadFolder,
                 locationIds: locations.map(toKoofrNodeId),
                 directives: {
-                  ...toTreeViewDirectives(directives),
-                  onChange: function setItemDirectives(itemId, itemDirectives) {
-                    const otherItemsDirectives = directives.filter(
-                      (stored) => toKoofrNodeId(stored) !== itemId,
-                    )
-
+                  entries: toCoveredKoofrDirectives(directives, {
+                    everything,
+                    picks: locations,
+                  }).map(function toEntry({ directives, ...location }) {
+                    return { id: toKoofrNodeId(location), directives }
+                  }),
+                  toAncestorIds: toKoofrAncestorIds,
+                  onChange: function setDirectives(entries) {
                     onDirectivesChange(
-                      itemDirectives.length > 0
-                        ? [
-                            ...otherItemsDirectives,
-                            {
-                              ...toKoofrLocation(itemId),
-                              directives: itemDirectives,
-                            },
-                          ]
-                        : otherItemsDirectives,
+                      entries.map(function toStoredDirectives({
+                        id,
+                        directives,
+                      }) {
+                        return { ...toKoofrLocation(id), directives }
+                      }),
                     )
                   },
                 },

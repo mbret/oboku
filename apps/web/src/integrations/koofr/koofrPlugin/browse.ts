@@ -80,32 +80,55 @@ export const toLocationsTreeNodes = (
   ...params: Parameters<typeof toKoofrPickedTree>
 ): TreeNode[] => toKoofrPickedTree(...params).map(toTreeNode)
 
-const toAncestorLocations = ({ mountId, path }: KoofrLocation) => {
+/** The ids of the folders above a node, from the root of its place. */
+export const toKoofrAncestorIds = (nodeId: string) => {
+  const { mountId, path } = toKoofrLocation(nodeId)
   const segments = path.split("/").filter(Boolean)
 
-  return segments.map(function toAncestorLocation(_segment, index) {
-    return { mountId, path: `/${segments.slice(0, index).join("/")}` }
+  return segments.map(function toAncestorId(_segment, index) {
+    return toKoofrNodeId({
+      mountId,
+      path: `/${segments.slice(0, index).join("/")}`,
+    })
   })
 }
 
-/** The directives that a Koofr library sync stores, as its tree view reads them. */
-export const toTreeViewDirectives = (
+const isInsideOrSameKoofrLocation = (
+  location: KoofrLocation,
+  folder: KoofrLocation,
+) =>
+  location.mountId === folder.mountId &&
+  (folder.path === "/" ||
+    location.path === folder.path ||
+    location.path.startsWith(`${folder.path}/`))
+
+const isUnderIgnoredFolder = ({ path }: KoofrLocation) =>
+  path
+    .split("/")
+    .some(
+      (segment) => directiveParser.extractDirectivesFromName(segment).isIgnored,
+    )
+
+/**
+ * The stored directives of the items that a library sync covers: those in,
+ * at or above a pick, or anywhere with Everything, and not under an ignored
+ * folder. The others stay stored, but count for nothing.
+ */
+export const toCoveredKoofrDirectives = (
   storedDirectives: ReadonlyArray<KoofrLibrarySyncDirectives>,
-) => ({
-  byId: new Map(
-    storedDirectives.map(function toDirectivesEntry({
-      directives,
-      ...location
-    }) {
-      return [toKoofrNodeId(location), directives]
-    }),
-  ),
-  idsHoldingRoot: new Set(
-    storedDirectives
-      .filter(
-        ({ directives }) =>
-          directiveParser.extractDirectives(directives).isRoot,
+  {
+    everything,
+    picks,
+  }: { everything: boolean; picks: ReadonlyArray<KoofrLocation> },
+) =>
+  storedDirectives.filter(function isCovered(stored) {
+    const isPickedOrNearPick =
+      everything ||
+      picks.some(
+        (pick) =>
+          isInsideOrSameKoofrLocation(stored, pick) ||
+          isInsideOrSameKoofrLocation(pick, stored),
       )
-      .flatMap((location) => toAncestorLocations(location).map(toKoofrNodeId)),
-  ),
-})
+
+    return isPickedOrNearPick && !isUnderIgnoredFolder(stored)
+  })

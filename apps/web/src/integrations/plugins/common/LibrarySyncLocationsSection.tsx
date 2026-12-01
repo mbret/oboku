@@ -87,7 +87,7 @@ export function LibrarySyncLocationsSection({
         <LocationsTreeView
           roots={tree.roots}
           onLoadChildren={tree.onLoadChildren}
-          {...(tree.directives ? { directives: tree.directives } : {})}
+          directives={tree.directives}
           removal={
             isEverythingChecked
               ? undefined

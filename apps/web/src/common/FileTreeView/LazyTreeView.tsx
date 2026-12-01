@@ -49,13 +49,20 @@ function isFolderOrUnsupportedFile(item: TreeNode): boolean {
   )
 }
 
-/** True if the folder has no real children yet (only placeholder or none) */
-function needsLoad(node: TreeNode): boolean {
-  if (node.type !== "folder" || node.isLoading) return false
+/**
+ * Whether the children of a folder are not loaded yet: it has none, or only
+ * the placeholder that shows its arrow.
+ */
+export function isFolderNotLoaded(node: TreeNode): boolean {
+  if (node.type !== "folder") return false
   const c = node.children ?? []
   if (c.length === 0) return true
   if (c.length === 1 && isPlaceholderId(c[0]?.id ?? "")) return true
   return false
+}
+
+function needsLoad(node: TreeNode): boolean {
+  return !node.isLoading && isFolderNotLoaded(node)
 }
 
 function updateNode(

@@ -1,13 +1,5 @@
-import { CheckRounded, LockRounded, TuneRounded } from "@mui/icons-material"
-import {
-  Chip,
-  IconButton,
-  ListItemIcon,
-  ListItemText,
-  Menu,
-  MenuItem,
-  styled,
-} from "@mui/material"
+import { LockRounded } from "@mui/icons-material"
+import { Chip, styled } from "@mui/material"
 import {
   directives as directiveParser,
   type LibrarySyncItemRole,
@@ -15,22 +7,17 @@ import {
 } from "@oboku/shared"
 import { useState } from "react"
 import {
+  isFolderNotLoaded,
   LazyTreeView,
   type LazyTreeViewProps,
-  type TreeItem,
   type TreeNode,
 } from "../../../common/FileTreeView"
+import { FolderDirectivesButton } from "./FolderDirectivesButton"
 import { TreeActionsSection } from "./TreeActionsSection"
 
 const RoleChip = styled(Chip)(function styleRoleChip({ theme }) {
   return { marginLeft: theme.spacing(1) }
 })
-
-const DirectivesIconButton = styled(IconButton)(
-  function styleDirectivesIconButton({ theme }) {
-    return { marginLeft: theme.spacing(0.5) }
-  },
-)
 
 const ROLE_LABELS: Record<LibrarySyncItemRole, string | undefined> = {
   root: "Root",
@@ -41,8 +28,6 @@ const ROLE_LABELS: Record<LibrarySyncItemRole, string | undefined> = {
   ignored: "Ignored",
 }
 
-const ROOT_DIRECTIVE = "root"
-
 const toFolderIdsWithChildren = (nodes: ReadonlyArray<TreeNode>): string[] =>
   nodes.flatMap(function toIdsWithChildren(node) {
     return node.children.length > 0
@@ -50,21 +35,14 @@ const toFolderIdsWithChildren = (nodes: ReadonlyArray<TreeNode>): string[] =>
       : []
   })
 
-/** Whether the name of the item, not the library sync, gives it its role. */
-const isRoleFromName = (item: TreeItem, role: LibrarySyncItemRole) => {
-  const { isRoot, isIgnored } = directiveParser.extractDirectivesFromName(
-    item.label,
-  )
-
-  return (role === "root" && isRoot) || (role === "ignored" && isIgnored)
-}
+type DirectivesEntry = { id: string; directives: ReadonlyArray<string> }
 
 export type LocationsTreeViewDirectives = {
-  /** The directives that the library sync stores for each item, by item id. */
-  byId: ReadonlyMap<string, ReadonlyArray<string>>
-  /** The items that hold a stored root at any depth, loaded or not. */
-  idsHoldingRoot: ReadonlySet<string>
-  onChange: (itemId: string, directives: string[]) => void
+  /** The directives that the library sync stores, for the items it covers. */
+  entries: ReadonlyArray<DirectivesEntry>
+  /** The ids of the folders above an item, from the top of the tree. */
+  toAncestorIds: (id: string) => string[]
+  onChange: (entries: DirectivesEntry[]) => void
 }
 
 /**
@@ -73,7 +51,8 @@ export type LocationsTreeViewDirectives = {
  * such as the parents of a pick, start open. The others load their children
  * when opened.
  * - With `removal`, the user can tick the picks and remove them.
- * - With `directives`, the user can set a folder as the root.
+ * - With `directives`, the user can set a folder as the root. A stored root
+ *   in a folder not loaded yet counts for the folders above it.
  */
 export function LocationsTreeView({
   roots,
@@ -91,17 +70,25 @@ export function LocationsTreeView({
 }) {
   const [tree, setTree] = useState(roots)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
-  const [directivesMenu, setDirectivesMenu] = useState<
-    { anchorEl: HTMLElement; item: TreeItem } | undefined
-  >(undefined)
+  const storedDirectivesById = new Map(
+    directives?.entries.map((entry) => [entry.id, entry.directives]),
+  )
+  const idsAboveStoredRoot = new Set(
+    directives?.entries
+      .filter(
+        (entry) => directiveParser.extractDirectives(entry.directives).isRoot,
+      )
+      .flatMap((entry) => directives.toAncestorIds(entry.id)),
+  )
   const rolesById = new Map(
     Array.from(
       toLibrarySyncItemRoles(tree, function toTreeItem(node) {
         return {
           name: node.label,
           type: node.type ?? "file",
-          directives: directives?.byId.get(node.id),
-          holdsRoot: directives?.idsHoldingRoot.has(node.id),
+          directives: storedDirectivesById.get(node.id),
+          isAboveRoot:
+            isFolderNotLoaded(node) && idsAboveStoredRoot.has(node.id),
           children: node.children,
         }
       }),
@@ -109,16 +96,23 @@ export function LocationsTreeView({
     ),
   )
 
-  const menuItem = directivesMenu?.item
-  const storedDirectivesOfMenuItem = menuItem
-    ? (directives?.byId.get(menuItem.id) ?? [])
-    : []
-  const isMenuItemRootInName = menuItem
-    ? directiveParser.extractDirectivesFromName(menuItem.label).isRoot
-    : false
-  const isMenuItemRoot =
-    isMenuItemRootInName ||
-    directiveParser.extractDirectives(storedDirectivesOfMenuItem).isRoot
+  const toggleRootOf = (id: string, isRoot: boolean) => {
+    if (!directives) return
+
+    const otherDirectives = (storedDirectivesById.get(id) ?? []).filter(
+      (directive) => directive !== directiveParser.ROOT_DIRECTIVE,
+    )
+    const nextDirectives = isRoot
+      ? otherDirectives
+      : [...otherDirectives, directiveParser.ROOT_DIRECTIVE]
+    const otherEntries = directives.entries.filter((entry) => entry.id !== id)
+
+    directives.onChange(
+      nextDirectives.length > 0
+        ? [...otherEntries, { id, directives: nextDirectives }]
+        : otherEntries,
+    )
+  }
 
   const treeView = (
     <LazyTreeView
@@ -137,30 +131,33 @@ export function LocationsTreeView({
       renderItemEnd={function renderRoleAndDirectives(item) {
         const role = rolesById.get(item.id)
         const label = role && ROLE_LABELS[role]
-        const isFolder = item.type === "folder"
+        const nameDirectives = directiveParser.extractDirectivesFromName(
+          item.label,
+        )
+        const isRoleFromName =
+          (role === "root" && nameDirectives.isRoot) ||
+          (role === "ignored" && nameDirectives.isIgnored)
+        const isSyncedFolder =
+          item.type === "folder" && role !== undefined && role !== "ignored"
 
         return (
           <>
-            {label && role ? (
+            {label ? (
               <RoleChip
                 size="small"
                 label={label}
-                {...(isRoleFromName(item, role)
-                  ? { icon: <LockRounded /> }
-                  : {})}
+                icon={isRoleFromName ? <LockRounded /> : undefined}
               />
             ) : null}
-            {directives && isFolder ? (
-              <DirectivesIconButton
-                size="small"
-                aria-label={`Directives of ${item.label}`}
-                onClick={function openDirectivesMenu(event) {
-                  event.stopPropagation()
-                  setDirectivesMenu({ anchorEl: event.currentTarget, item })
+            {directives && isSyncedFolder ? (
+              <FolderDirectivesButton
+                folderName={item.label}
+                isRoot={role === "root"}
+                isRootInName={nameDirectives.isRoot}
+                onToggleRoot={function toggleRoot() {
+                  toggleRootOf(item.id, role === "root")
                 }}
-              >
-                <TuneRounded fontSize="small" />
-              </DirectivesIconButton>
+              />
             ) : null}
           </>
         )
@@ -168,51 +165,7 @@ export function LocationsTreeView({
     />
   )
 
-  const directivesControl = directives ? (
-    <Menu
-      anchorEl={directivesMenu?.anchorEl}
-      open={!!directivesMenu}
-      onClose={function closeDirectivesMenu() {
-        setDirectivesMenu(undefined)
-      }}
-    >
-      <MenuItem
-        disabled={isMenuItemRootInName}
-        onClick={function toggleRoot() {
-          if (!menuItem) return
-
-          const otherDirectives = storedDirectivesOfMenuItem.filter(
-            (directive) => directive !== ROOT_DIRECTIVE,
-          )
-
-          directives.onChange(
-            menuItem.id,
-            isMenuItemRoot
-              ? otherDirectives
-              : [...otherDirectives, ROOT_DIRECTIVE],
-          )
-          setDirectivesMenu(undefined)
-        }}
-      >
-        <ListItemIcon>
-          {isMenuItemRoot ? <CheckRounded fontSize="small" /> : null}
-        </ListItemIcon>
-        <ListItemText
-          primary="Root"
-          secondary="Its folders become the collections"
-        />
-      </MenuItem>
-    </Menu>
-  ) : null
-
-  if (!removal) {
-    return (
-      <>
-        {treeView}
-        {directivesControl}
-      </>
-    )
-  }
+  if (!removal) return treeView
 
   const selectedLocationIds = selectedIds.filter((id) =>
     removal.locationIds.includes(id),
@@ -227,7 +180,6 @@ export function LocationsTreeView({
       selectedLocationsCount={selectedLocationIds.length}
     >
       {treeView}
-      {directivesControl}
     </TreeActionsSection>
   )
 }
