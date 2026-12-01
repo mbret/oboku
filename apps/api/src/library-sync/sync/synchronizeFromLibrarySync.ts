@@ -86,6 +86,7 @@ export const synchronizeFromLibrarySync = async (
       return {
         name: item.name,
         type: item.type,
+        directives: item.directives,
         children: item.items ?? [],
       }
     },
@@ -97,6 +98,7 @@ export const synchronizeFromLibrarySync = async (
       item,
       roles,
       parents: [],
+      collectionParents: [],
       coversService,
       collectionRefreshQueue,
     })
@@ -152,6 +154,7 @@ const syncItem = async ({
   roles,
   item,
   parents,
+  collectionParents,
   coversService,
   collectionRefreshQueue,
 }: {
@@ -159,6 +162,11 @@ const syncItem = async ({
   roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>
   item: SynchronizeAbleItem
   parents: SynchronizeAbleItem[]
+  /**
+   * The folders above the item whose collection its books join: all of them,
+   * except a root and the folders above a root.
+   */
+  collectionParents: SynchronizeAbleItem[]
   coversService: CoversService
   collectionRefreshQueue: CollectionRefreshQueue
 }) => {
@@ -181,6 +189,11 @@ const syncItem = async ({
     await syncCollection({ ctx, item, collectionRefreshQueue })
   }
 
+  const isRootOrAboveRoot = role === "root" || role === "aboveRoot"
+  const childCollectionParents = isRootOrAboveRoot
+    ? collectionParents
+    : [...collectionParents, item]
+
   if (isFolder(item)) {
     await waitForAll(
       (item.items || []).map(async (subItem) => {
@@ -189,6 +202,7 @@ const syncItem = async ({
             ctx,
             item: subItem,
             parents: [...parents, item],
+            collectionParents: childCollectionParents,
             coversService,
           })
         } else if (isFolder(subItem)) {
@@ -197,6 +211,7 @@ const syncItem = async ({
             roles,
             item: subItem,
             parents: [...parents, item],
+            collectionParents: childCollectionParents,
             coversService,
             collectionRefreshQueue,
           })
@@ -210,6 +225,7 @@ const syncItem = async ({
       ctx,
       item,
       parents: [...parents, item],
+      collectionParents,
       coversService,
     })
   }

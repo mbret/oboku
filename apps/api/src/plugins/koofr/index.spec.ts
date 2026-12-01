@@ -473,6 +473,45 @@ describe("Koofr source plugin", () => {
     ).rejects.toThrow("Access denied")
   })
 
+  it("gives each item the directives that the library sync stores for it, whatever the case of its path", async () => {
+    serveKoofr(fetchMock, {
+      places: () => Response.json({ places }),
+      [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
+      [`list ${MOUNT_ID} /`]: () =>
+        Response.json({ files: [toFile("Books", "dir")] }),
+      [`listrecursive ${MOUNT_ID} /Books`]: () =>
+        new Response(
+          toNdjson([
+            { type: "file", path: "/", file: toFile("Books", "dir") },
+            { type: "file", path: "/Dune", file: toFile("Dune", "dir") },
+          ]),
+        ),
+    })
+
+    const result = await syncLibrary({
+      connectorId: "connector",
+      items: [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
+      directives: [{ mountId: MOUNT_ID, path: "/books", directives: ["root"] }],
+    })
+
+    expect(result.items).toMatchObject([
+      {
+        name: "Koofr",
+        items: [
+          {
+            name: "Books",
+            directives: ["root"],
+            items: [{ name: "Dune" }],
+          },
+        ],
+      },
+    ])
+    expect(result.items[0]).not.toHaveProperty("directives")
+    expect(result.items[0]?.items?.[0]?.items?.[0]).not.toHaveProperty(
+      "directives",
+    )
+  })
+
   it("fails a sync that has neither Everything nor a pick", async () => {
     await expect(syncLibrary({ connectorId: "connector" })).rejects.toThrow(
       "The Koofr library sync has no item to sync",

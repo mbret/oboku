@@ -9,10 +9,15 @@ export type KoofrLibrarySyncLocation = KoofrLocation & {
   type: "file" | "folder"
 }
 
+/** The directives that a Koofr library sync stores for one of its folders or files. */
+export type KoofrLibrarySyncDirectives = KoofrLocation & {
+  directives: ReadonlyArray<string>
+}
+
 /**
  * Koofr library sync config: a connector, and either `everything`, which
  * covers every place of the account, or the folders and files picked in
- * `items`.
+ * `items`. `directives` adds to the directives in the names of its items.
  */
 export type KoofrLibrarySyncDocType = Omit<
   BaseLibrarySyncDocType,
@@ -23,6 +28,7 @@ export type KoofrLibrarySyncDocType = Omit<
     connectorId?: string
     everything?: boolean
     items?: ReadonlyArray<KoofrLibrarySyncLocation>
+    directives?: ReadonlyArray<KoofrLibrarySyncDirectives>
   }
 }
 

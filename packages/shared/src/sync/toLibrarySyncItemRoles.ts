@@ -1,37 +1,63 @@
-import { extractDirectivesFromName } from "../directives"
+import { extractDirectives, toDirectivesOfName } from "../directives"
 import type { SynchronizeAbleItem } from "./types"
 
 /**
  * What an item of a library sync becomes in the library:
- * - `collection`: a folder with no collection above it, unless its name holds
- *   the `no_collection` directive.
+ * - `root`: a folder with the `root` directive. It is not a collection, and
+ *   the folders directly inside it can be.
+ * - `aboveRoot`: a folder that holds a root at any depth. It is not a
+ *   collection.
+ * - `collection`: a folder with no collection above it, unless it has the
+ *   `no_collection` directive.
  * - `folder`: any other folder. Its books join the collection above it.
  * - `book`: a file.
- * - `ignored`: an item whose name holds the `ignore` directive. Nothing under
- *   it is synced.
+ * - `ignored`: an item with the `ignore` directive. Nothing under it is
+ *   synced.
+ *
+ * The directives of an item are those in its name and those that the library
+ * sync stores for it.
  */
-export type LibrarySyncItemRole = "collection" | "folder" | "book" | "ignored"
+export type LibrarySyncItemRole =
+  | "root"
+  | "aboveRoot"
+  | "collection"
+  | "folder"
+  | "book"
+  | "ignored"
 
 type LibrarySyncTreeItem<T> = {
   name: string
   type: SynchronizeAbleItem["type"]
+  /** The directives that the library sync stores for the item. */
+  directives?: ReadonlyArray<string> | undefined
+  /** The item holds a root that `children` does not show, such as in a folder not loaded yet. */
+  holdsRoot?: boolean | undefined
   children: ReadonlyArray<T>
 }
 
-const toLibrarySyncItemRole = ({
-  name,
-  type,
-  hasCollectionAsParent,
-}: Omit<LibrarySyncTreeItem<unknown>, "children"> & {
-  hasCollectionAsParent: boolean
-}): LibrarySyncItemRole => {
-  const { isIgnored, isNotACollection } = extractDirectivesFromName(name)
+type DirectedNode<T> = {
+  item: T
+  type: SynchronizeAbleItem["type"]
+  isRoot: boolean
+  isIgnored: boolean
+  isNotACollection: boolean
+  holdsRoot: boolean
+  children: DirectedNode<T>[]
+}
 
-  if (isIgnored) return "ignored"
+const toRole = (
+  node: DirectedNode<unknown>,
+  hasCollectionAsParent: boolean,
+): LibrarySyncItemRole => {
+  if (node.isIgnored) return "ignored"
 
-  if (type === "file") return "book"
+  if (node.type === "file") return "book"
 
-  const isCollection = !hasCollectionAsParent && !isNotACollection
+  if (node.isRoot) return "root"
+
+  if (node.holdsRoot) return "aboveRoot"
+
+  const isCollection = !hasCollectionAsParent && !node.isNotACollection
 
   return isCollection ? "collection" : "folder"
 }
@@ -44,23 +70,50 @@ export const toLibrarySyncItemRoles = <T>(
   roots: ReadonlyArray<T>,
   toTreeItem: (item: T) => LibrarySyncTreeItem<T>,
 ) => {
+  const toDirectedNode = (item: T): DirectedNode<T> => {
+    const {
+      name,
+      type,
+      directives = [],
+      holdsRoot = false,
+      children,
+    } = toTreeItem(item)
+    const { isRoot, isIgnored, isNotACollection } = extractDirectives([
+      ...toDirectivesOfName(name),
+      ...directives,
+    ])
+    const directedChildren = isIgnored ? [] : children.map(toDirectedNode)
+
+    return {
+      item,
+      type,
+      isRoot: type === "folder" && isRoot,
+      isIgnored,
+      isNotACollection,
+      holdsRoot:
+        holdsRoot ||
+        directedChildren.some(function isOrHoldsRoot(child) {
+          return !child.isIgnored && (child.isRoot || child.holdsRoot)
+        }),
+      children: directedChildren,
+    }
+  }
+
   const toRoleEntries = (
-    items: ReadonlyArray<T>,
+    nodes: ReadonlyArray<DirectedNode<T>>,
     hasCollectionAsParent: boolean,
   ): Array<[T, LibrarySyncItemRole]> =>
-    items.flatMap(function toItemAndChildrenRoles(item) {
-      const { children, ...treeItem } = toTreeItem(item)
-      const role = toLibrarySyncItemRole({ ...treeItem, hasCollectionAsParent })
-      const childRoles =
-        role === "ignored"
-          ? []
-          : toRoleEntries(
-              children,
-              hasCollectionAsParent || role === "collection",
-            )
+    nodes.flatMap(function toNodeAndChildrenRoles(node) {
+      const role = toRole(node, hasCollectionAsParent)
 
-      return [[item, role], ...childRoles]
+      return [
+        [node.item, role],
+        ...toRoleEntries(
+          node.children,
+          hasCollectionAsParent || role === "collection",
+        ),
+      ]
     })
 
-  return new Map(toRoleEntries(roots, false))
+  return new Map(toRoleEntries(roots.map(toDirectedNode), false))
 }
