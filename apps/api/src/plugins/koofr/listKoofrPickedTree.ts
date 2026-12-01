@@ -19,6 +19,18 @@ function undefinedWhenNotFound(error: unknown): undefined {
   throw error
 }
 
+/**
+ * The file of a folder listing with this name. Koofr ignores the case of
+ * paths, so a folder renamed by case only still matches, but a device that
+ * Koofr connects can hold two names that differ by case only: an exact match
+ * comes first.
+ */
+const findKoofrFileByName = (files: ReadonlyArray<KoofrFile>, name: string) =>
+  files.find((file) => file.name === name) ??
+  files.find(function isSameNameIgnoringCase(file) {
+    return file.name.toLowerCase() === name.toLowerCase()
+  })
+
 type ToSyncItemsParams = {
   credentials: KoofrCredentials
   connectorId: string
@@ -35,7 +47,7 @@ const toChildSyncItems = async ({
   )
   const childItems = await Promise.all(
     node.children.map(function toPickedChildItems(child) {
-      const file = files?.find(({ name }) => name === child.name)
+      const file = files && findKoofrFileByName(files, child.name)
 
       return file ? toSyncItems({ ...params, node: child, file }) : []
     }),
@@ -45,9 +57,9 @@ const toChildSyncItems = async ({
 }
 
 /**
- * A node of the picked tree as sync items, with `file`, its info from the
- * listing of its folder. A folder that is not a pick lists its folder once for
- * all its children, and is left out once none of the picks under it exist.
+ * A node of the picked tree as sync items, with `file`, its Koofr info. A
+ * folder that is not a pick lists its content once for all its children, and
+ * is left out once none of the picks under it exist.
  */
 const toSyncItems = async ({
   credentials,
@@ -65,7 +77,9 @@ const toSyncItems = async ({
     },
   }
 
-  if (file.type === "file") return [{ ...item, type: "file" }]
+  if (file.type === "file") {
+    return node.isPicked ? [{ ...item, type: "file" }] : []
+  }
 
   if (node.isPicked) {
     return [
