@@ -1,17 +1,18 @@
 import {
+  directives as directiveParser,
   isFileSupported,
   joinKoofrPath,
+  type KoofrLibrarySyncDirectives,
   type KoofrFile,
   type KoofrLocation,
   type KoofrPickedTreeNode,
   type KoofrPlace,
+  toKoofrLocationKey,
   toKoofrPickedTree,
 } from "@oboku/shared"
 import type { TreeNode } from "../../../common/FileTreeView"
 
-/** Place ids are UUIDs, so the first `:` of a node id ends the place id. */
-export const toKoofrNodeId = ({ mountId, path }: KoofrLocation) =>
-  `${mountId}:${path}`
+export const toKoofrNodeId = toKoofrLocationKey
 
 export const toKoofrLocation = (nodeId: string): KoofrLocation => {
   const separatorIndex = nodeId.indexOf(":")
@@ -77,3 +78,18 @@ const toTreeNode = (node: KoofrPickedTreeNode): TreeNode => ({
 export const toLocationsTreeNodes = (
   ...params: Parameters<typeof toKoofrPickedTree>
 ): TreeNode[] => toKoofrPickedTree(...params).map(toTreeNode)
+
+const isAtOrUnderIgnoredItem = ({ path }: KoofrLocation) =>
+  path
+    .split("/")
+    .some(
+      (segment) => directiveParser.extractDirectivesFromName(segment).isIgnored,
+    )
+
+/**
+ * Whether the stored directives of an item count: not when the item, or a
+ * folder above it, has the ignore directive in its name, since the sync skips
+ * everything under an ignored item.
+ */
+export const isKoofrDirectiveInEffect = (stored: KoofrLibrarySyncDirectives) =>
+  !isAtOrUnderIgnoredItem(stored)

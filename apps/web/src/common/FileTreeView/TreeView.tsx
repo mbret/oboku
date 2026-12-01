@@ -27,7 +27,7 @@ import {
 } from "@mui/x-tree-view"
 import type { TreeItem, TreeNode } from "./types"
 
-type RenderItemEnd = (itemId: string) => ReactNode
+type RenderItemEnd = (item: TreeItem) => ReactNode
 
 const RenderItemEndContext = createContext<RenderItemEnd | undefined>(undefined)
 
@@ -109,7 +109,7 @@ const CustomTreeItem = React.forwardRef(function CustomTreeItem(
               <LabelIcon fontSize="small" color="inherit" sx={{ mr: 1 }} />
             )}
             <Typography variant="body2">{label}</Typography>
-            {renderItemEnd?.(itemId)}
+            {item && renderItemEnd?.(item)}
           </TreeItemLabel>
           <TreeItemDragAndDropOverlay {...getDragAndDropOverlayProps()} />
         </TreeItemContent>

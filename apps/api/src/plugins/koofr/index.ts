@@ -19,6 +19,7 @@ import { findConnector } from "../connectorHelpers.js"
 import { findConnectorCandidates } from "../helpers.js"
 import type { SourcePlugin } from "../types.js"
 import { listKoofrPickedTree } from "./listKoofrPickedTree.js"
+import { withKoofrDirectives } from "./withKoofrDirectives.js"
 
 const resolveConnection = async ({
   connectorId,
@@ -141,6 +142,7 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
       connectorId,
       everything = false,
       items = [],
+      directives = [],
     } = getDataFromLibrarySync<"koofr">(librarySync) ?? {}
 
     if (!everything && items.length === 0) {
@@ -154,12 +156,12 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
     })
     const places = await listKoofrPlaces(credentials)
 
-    return {
-      items: await listKoofrPickedTree({
-        credentials,
-        connectorId: connector.id,
-        tree: toKoofrPickedTree(places, { everything, items }),
-      }),
-    }
+    const syncItems = await listKoofrPickedTree({
+      credentials,
+      connectorId: connector.id,
+      tree: toKoofrPickedTree(places, { everything, items }),
+    })
+
+    return { items: withKoofrDirectives(syncItems, directives) }
   },
 }

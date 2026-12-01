@@ -1,5 +1,6 @@
 import type {
   KoofrConnectorDocType,
+  KoofrLibrarySyncDirectives,
   KoofrLibrarySyncLocation,
 } from "@oboku/shared"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
@@ -13,6 +14,7 @@ import {
 } from "@testing-library/react"
 import type { FormEventHandler, ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { userEvent } from "vitest/browser"
 
 const mocks = vi.hoisted(function createLibrarySyncFormMocks() {
   return { extractConnectorData: vi.fn() }
@@ -89,6 +91,7 @@ const FILES_BY_PATH: Record<string, unknown[]> = {
   ],
   "/Books": [
     toFile("Sci-Fi", "dir"),
+    toFile("Manga [oboku~no_collection]", "dir"),
     toFile("Emma.pdf", "file", "application/pdf"),
   ],
   "/Books/Sci-Fi": [toFile("Dune.epub", "file", "application/epub+zip")],
@@ -111,7 +114,10 @@ const serveKoofr = () =>
       })
     })
 
-const renderForm = (items: ReadonlyArray<KoofrLibrarySyncLocation> = []) => {
+const renderForm = (
+  items: ReadonlyArray<KoofrLibrarySyncLocation> = [],
+  directives: ReadonlyArray<KoofrLibrarySyncDirectives> = [],
+) => {
   const onSubmit = vi.fn()
 
   render(
@@ -127,7 +133,7 @@ const renderForm = (items: ReadonlyArray<KoofrLibrarySyncLocation> = []) => {
           modifiedAt: null,
           lastSyncedAt: null,
           syncStatus: null,
-          data_v2: { connectorId: koofrConnector.id, items },
+          data_v2: { connectorId: koofrConnector.id, items, directives },
         }}
         onSubmit={onSubmit}
         submitLabel="Save"
@@ -158,6 +164,7 @@ describe("LibrarySyncForm (Koofr)", () => {
             connectorId: koofrConnector.id,
             everything: true,
             items: [],
+            directives: [],
           },
         }),
       )
@@ -185,6 +192,7 @@ describe("LibrarySyncForm (Koofr)", () => {
             connectorId: koofrConnector.id,
             everything: true,
             items: [pick],
+            directives: [],
           },
         }),
       )
@@ -271,6 +279,7 @@ describe("LibrarySyncForm (Koofr)", () => {
             items: [
               { mountId: MOUNT_ID, path: "/Books/Sci-Fi", type: "folder" },
             ],
+            directives: [],
           },
         }),
       )
@@ -380,9 +389,205 @@ describe("LibrarySyncForm (Koofr)", () => {
             connectorId: koofrConnector.id,
             everything: false,
             items: [kept],
+            directives: [],
           },
         }),
       )
     })
+  })
+
+  const connectWithKoofr = async () => {
+    mocks.extractConnectorData.mockResolvedValue({
+      data: { ...koofrConnector, password: "koofr-app-password" },
+    })
+    serveKoofr()
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }))
+    await screen.findByRole("button", { name: "Reconnect" })
+  }
+
+  const findTreeViewItem = async (name: RegExp) => {
+    const [item] = await screen.findAllByRole("treeitem", { name })
+
+    if (!item) throw new Error(`${name} is not in the tree view`)
+
+    return item
+  }
+
+  const ownChipsOf = (treeItem: HTMLElement) =>
+    within(treeItem)
+      .queryAllByText(/^(Collection|Not a collection|Ignored)$/)
+      .filter((chip) => chip.closest('[role="treeitem"]') === treeItem)
+      .map((chip) => chip.textContent)
+
+  const toggleNotACollection = async (folderName: string) => {
+    fireEvent.click(
+      screen.getByRole("button", { name: `Directives of ${folderName}` }),
+    )
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: /^Not a collection/ }),
+    )
+  }
+
+  it("marks a folder as not a collection, so that the folders inside it become collections", async () => {
+    const { onSubmit } = renderForm([
+      { mountId: MOUNT_ID, path: "/Books", type: "folder" },
+    ])
+
+    await connectWithKoofr()
+    const placeItem = await findTreeViewItem(/^Koofr/)
+
+    expect(ownChipsOf(placeItem)).toEqual(["Collection"])
+
+    await toggleNotACollection("Koofr")
+
+    await waitFor(function expectPlaceNotACollection() {
+      expect(ownChipsOf(placeItem)).toEqual(["Not a collection"])
+    })
+    expect(ownChipsOf(await findTreeViewItem(/^Books/))).toEqual(["Collection"])
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    await waitFor(function expectSubmitted() {
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data_v2: expect.objectContaining({
+            directives: [
+              { mountId: MOUNT_ID, path: "/", directives: ["no_collection"] },
+            ],
+          }),
+        }),
+      )
+    })
+  })
+
+  it("locks Not a collection on a folder whose name holds the no_collection directive", async () => {
+    renderForm([{ mountId: MOUNT_ID, path: "/Books", type: "folder" }])
+
+    await connectWithKoofr()
+    fireEvent.click(within(await findTreeViewItem(/^Books/)).getByText("Books"))
+    const mangaItem = await findTreeViewItem(/^Manga/)
+
+    expect(within(mangaItem).getByTestId("LockRoundedIcon")).toBeTruthy()
+    expect(ownChipsOf(mangaItem)).toEqual(["Not a collection"])
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Directives of Manga [oboku~no_collection]",
+      }),
+    )
+
+    expect(
+      (
+        await screen.findByRole("menuitem", { name: /^Not a collection/ })
+      ).getAttribute("aria-disabled"),
+    ).toBe("true")
+  })
+
+  it("unsets a stored Not a collection", async () => {
+    const { onSubmit } = renderForm(
+      [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
+      [{ mountId: MOUNT_ID, path: "/Books", directives: ["no_collection"] }],
+    )
+
+    await connectWithKoofr()
+    await toggleNotACollection("Books")
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    await waitFor(function expectSubmitted() {
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data_v2: expect.objectContaining({ directives: [] }),
+        }),
+      )
+    })
+  })
+
+  it("keeps a stored directive outside the picks when another one changes", async () => {
+    const outsideDirective: KoofrLibrarySyncDirectives = {
+      mountId: MOUNT_ID,
+      path: "/Comics",
+      directives: ["no_collection"],
+    }
+    const { onSubmit } = renderForm(
+      [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
+      [outsideDirective],
+    )
+
+    await connectWithKoofr()
+    await toggleNotACollection("Books")
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    await waitFor(function expectSubmitted() {
+      expect(onSubmit).toHaveBeenCalledTimes(1)
+    })
+    expect(onSubmit.mock.lastCall?.[0]?.data_v2?.directives).toEqual(
+      expect.arrayContaining([
+        outsideDirective,
+        { mountId: MOUNT_ID, path: "/Books", directives: ["no_collection"] },
+      ]),
+    )
+  })
+
+  it("finds a stored directive after its folder was renamed by case only, and removes it", async () => {
+    const placeDirective: KoofrLibrarySyncDirectives = {
+      mountId: MOUNT_ID,
+      path: "/",
+      directives: ["no_collection"],
+    }
+    const { onSubmit } = renderForm(
+      [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
+      [
+        placeDirective,
+        {
+          mountId: MOUNT_ID,
+          path: "/Books/sci-fi",
+          directives: ["no_collection"],
+        },
+      ],
+    )
+
+    await connectWithKoofr()
+    fireEvent.click(within(await findTreeViewItem(/^Books/)).getByText("Books"))
+
+    expect(ownChipsOf(await findTreeViewItem(/^Sci-Fi/))).toEqual([
+      "Not a collection",
+    ])
+
+    await toggleNotACollection("Sci-Fi")
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    await waitFor(function expectSubmitted() {
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data_v2: expect.objectContaining({ directives: [placeDirective] }),
+        }),
+      )
+    })
+  })
+
+  it("leaves the folder closed when its directives change", async () => {
+    renderForm([{ mountId: MOUNT_ID, path: "/Books", type: "folder" }])
+
+    await connectWithKoofr()
+    const booksItem = await findTreeViewItem(/^Books/)
+
+    await toggleNotACollection("Books")
+
+    await waitFor(function expectNotACollection() {
+      expect(ownChipsOf(booksItem)).toEqual(["Not a collection"])
+    })
+    expect(booksItem.getAttribute("aria-expanded")).toBe("false")
+  })
+
+  it("opens the directives of a folder with the Enter key", async () => {
+    renderForm([{ mountId: MOUNT_ID, path: "/Books", type: "folder" }])
+
+    await connectWithKoofr()
+    screen.getByRole("button", { name: "Directives of Books" }).focus()
+    await userEvent.keyboard("{Enter}")
+
+    expect(
+      await screen.findByRole("menuitem", { name: /^Not a collection/ }),
+    ).toBeTruthy()
   })
 })

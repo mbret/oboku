@@ -8,7 +8,10 @@ import {
 } from "@mui/material"
 import type { ReactNode } from "react"
 import type { TreeNode } from "../../../common/FileTreeView"
-import { LocationsTreeView } from "./LocationsTreeView"
+import {
+  LocationsTreeView,
+  type LocationsTreeViewDirectives,
+} from "./LocationsTreeView"
 
 /**
  * The locations of a library sync: an optional Everything checkbox, the
@@ -34,6 +37,7 @@ export function LibrarySyncLocationsSection({
     onLoadChildren: (nodeId: string) => Promise<TreeNode[]>
     locationIds: ReadonlyArray<string>
     onRemoveLocations: (locationIds: string[]) => void
+    directives?: LocationsTreeViewDirectives
   }
   children?: ReactNode
 }) {
@@ -83,6 +87,7 @@ export function LibrarySyncLocationsSection({
         <LocationsTreeView
           roots={tree.roots}
           onLoadChildren={tree.onLoadChildren}
+          directives={tree.directives}
           removal={
             isEverythingChecked
               ? undefined
