@@ -18,17 +18,18 @@ const toFile = (name: string, type: "file" | "dir") => ({
   tags: {},
 })
 
-const serveKoofr = (serveInfo: (path: string) => Response) =>
+const PRIMARY_PLACE = { id: MOUNT_ID, name: "Koofr", isPrimary: true }
+
+const serveKoofr = (
+  serveInfo: (path: string) => Response,
+  places: ReadonlyArray<typeof PRIMARY_PLACE> = [PRIMARY_PLACE],
+) =>
   vi
     .spyOn(globalThis, "fetch")
     .mockImplementation(async function serveKoofrRequest(input) {
       const url = new URL(input instanceof Request ? input.url : String(input))
 
-      if (url.pathname === "/api/v2.1/places") {
-        return Response.json({
-          places: [{ id: MOUNT_ID, name: "Koofr", isPrimary: true }],
-        })
-      }
+      if (url.pathname === "/api/v2.1/places") return Response.json({ places })
 
       return serveInfo(url.searchParams.get("path") ?? "")
     })
@@ -72,5 +73,28 @@ describe("testKoofrConnection", () => {
     await expect(
       testKoofrConnection({ ...connection, directory: "Dune.epub" }),
     ).resolves.toBe(false)
+  })
+
+  it("checks the root of the primary place when no directory is given", async () => {
+    const fetchSpy = serveKoofr(function serveRoot() {
+      return Response.json(toFile("", "dir"))
+    })
+
+    await expect(testKoofrConnection(connection)).resolves.toBe(true)
+    expect(String(fetchSpy.mock.lastCall?.[0])).toBe(
+      `https://app.koofr.net/api/v2.1/mounts/${MOUNT_ID}/files/info?path=%2F`,
+    )
+  })
+
+  it("fails for an account without a primary place", async () => {
+    const fetchSpy = serveKoofr(
+      function serveRoot() {
+        return Response.json(toFile("", "dir"))
+      },
+      [{ ...PRIMARY_PLACE, isPrimary: false }],
+    )
+
+    await expect(testKoofrConnection(connection)).resolves.toBe(false)
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
   })
 })
