@@ -57,6 +57,11 @@ export const isSettingsConnectorType = (
 ): type is SettingsConnectorType =>
   type !== undefined && Object.hasOwn(CONNECTOR_DETAILS, type)
 
+export const isSelfSignedAllowed = (
+  connector: SettingsConnectorDocType | undefined,
+) =>
+  !!connector && "allowSelfSigned" in connector && !!connector.allowSelfSigned
+
 export const isProxiedThroughServer = (
   connector: SettingsConnectorDocType | undefined,
 ) =>

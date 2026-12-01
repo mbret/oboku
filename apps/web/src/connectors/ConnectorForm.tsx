@@ -20,6 +20,7 @@ import {
   CONNECTOR_DETAILS,
   getConnectorUrl,
   isProxiedThroughServer,
+  isSelfSignedAllowed,
 } from "./connectorDetails"
 import { useUpdateConnector } from "./useUpdateConnector"
 import { ErrorAlert } from "../errors/ErrorMessage"
@@ -151,10 +152,7 @@ export const ConnectorForm = memo(function ConnectorForm({
       urlValue: getConnectorUrl(connector) ?? "",
       username: connector?.username ?? "",
       passwordAsSecretId: connector?.passwordAsSecretId ?? "",
-      allowSelfSigned:
-        connector && "allowSelfSigned" in connector
-          ? (connector.allowSelfSigned ?? false)
-          : false,
+      allowSelfSigned: isSelfSignedAllowed(connector),
       proxyThroughServer: isProxiedThroughServer(connector),
     },
   })
