@@ -1,40 +1,41 @@
-import type { KoofrConnectorDocType } from "@oboku/shared"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
-import type { ReactNode } from "react"
+import type {
+  KoofrConnectorDocType,
+  KoofrLibrarySyncLocation,
+} from "@oboku/shared"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react"
+import type { FormEventHandler, ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(function createLibrarySyncFormMocks() {
-  return { connector: vi.fn(), testConnectionProps: vi.fn() }
-})
-
-vi.mock("../../../connectors/useConnector", function mockConnector() {
-  return {
-    useConnector: function useConnector() {
-      return { data: mocks.connector() }
-    },
-  }
-})
-
-vi.mock("../../../connectors/TestConnection", function mockTestConnection() {
-  return {
-    TestConnection: function FakeTestConnection(props: unknown) {
-      mocks.testConnectionProps(props)
-
-      return <p>Connection test</p>
-    },
-  }
+  return { extractConnectorData: vi.fn() }
 })
 
 vi.mock(
-  "../../../common/forms/ControlledConnectorSelector",
-  function mockConnectorSelector() {
+  "../../../connectors/useExtractConnectorData",
+  function mockExtractConnectorData() {
     return {
-      ControlledConnectorSelector: function FakeConnectorSelector() {
-        return null
+      useExtractConnectorData: function useExtractConnectorData() {
+        return { mutateAsync: mocks.extractConnectorData }
       },
     }
   },
 )
+
+vi.mock("../../../connectors/ConnectorSelector", function mockSelector() {
+  return {
+    ConnectorSelector: function FakeConnectorSelector() {
+      return null
+    },
+  }
+})
 
 vi.mock(
   "../../plugins/common/LibrarySyncFormLayout",
@@ -42,10 +43,19 @@ vi.mock(
     return {
       LibrarySyncFormLayout: function FakeLibrarySyncFormLayout({
         children,
+        onSubmit,
+        submitLabel,
       }: {
         children: ReactNode
+        onSubmit: FormEventHandler<HTMLFormElement>
+        submitLabel: string
       }) {
-        return <form>{children}</form>
+        return (
+          <form onSubmit={onSubmit}>
+            {children}
+            <button type="submit">{submitLabel}</button>
+          </form>
+        )
       },
     }
   },
@@ -53,39 +63,326 @@ vi.mock(
 
 import { LibrarySyncForm } from "./LibrarySyncForm"
 
+const MOUNT_ID = "4c1b5a3e-0000-4000-8000-000000000001"
+
 const koofrConnector: KoofrConnectorDocType = {
-  id: "koofr",
+  id: "koofr-connector",
   type: "koofr",
   username: "reader@example.com",
   passwordAsSecretId: "koofr-secret",
+}
+
+const toFile = (name: string, type: "file" | "dir", contentType = "") => ({
+  name,
+  type,
+  modified: 0,
+  size: 0,
+  contentType,
+  tags: {},
+})
+
+const FILES_BY_PATH: Record<string, unknown[]> = {
+  "/": [
+    toFile("Books", "dir"),
+    toFile("Comics", "dir"),
+    toFile("Drafts [oboku~ignore]", "dir"),
+  ],
+  "/Books": [
+    toFile("Sci-Fi", "dir"),
+    toFile("Emma.pdf", "file", "application/pdf"),
+  ],
+  "/Books/Sci-Fi": [toFile("Dune.epub", "file", "application/epub+zip")],
+}
+
+const serveKoofr = () =>
+  vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async function serveKoofrRequest(input) {
+      const url = new URL(input instanceof Request ? input.url : String(input))
+
+      if (url.pathname === "/api/v2.1/places") {
+        return Response.json({
+          places: [{ id: MOUNT_ID, name: "Koofr", isPrimary: true }],
+        })
+      }
+
+      return Response.json({
+        files: FILES_BY_PATH[url.searchParams.get("path") ?? ""] ?? [],
+      })
+    })
+
+const renderForm = (items: ReadonlyArray<KoofrLibrarySyncLocation> = []) => {
+  const onSubmit = vi.fn()
+
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <LibrarySyncForm
+        librarySync={{
+          _id: "library-sync",
+          _rev: "1-library-sync",
+          rxdbMeta: { lwt: 0 },
+          rx_model: "datasource",
+          type: "koofr",
+          createdAt: "2026-01-01T00:00:00.000Z",
+          modifiedAt: null,
+          lastSyncedAt: null,
+          syncStatus: null,
+          data_v2: { connectorId: koofrConnector.id, items },
+        }}
+        onSubmit={onSubmit}
+        submitLabel="Save"
+      />
+    </QueryClientProvider>,
+  )
+
+  return { onSubmit }
 }
 
 describe("LibrarySyncForm (Koofr)", () => {
   afterEach(() => {
     cleanup()
     vi.clearAllMocks()
+    vi.restoreAllMocks()
   })
 
-  it("gives the connection test the connector and the directory", async () => {
-    mocks.connector.mockReturnValue(koofrConnector)
+  it("saves Everything without a pick", async () => {
+    const { onSubmit } = renderForm()
 
-    render(<LibrarySyncForm onSubmit={vi.fn()} submitLabel="Save" />)
+    fireEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
-    expect(await screen.findByText("Connection test")).toBeDefined()
-    fireEvent.change(screen.getByLabelText("Directory"), {
-      target: { value: "Books" },
+    await waitFor(function expectSubmitted() {
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data_v2: {
+            connectorId: koofrConnector.id,
+            everything: true,
+            items: [],
+          },
+        }),
+      )
+    })
+  })
+
+  it("keeps the picks under Everything, so that they come back when it is unchecked", async () => {
+    const pick: KoofrLibrarySyncLocation = {
+      mountId: MOUNT_ID,
+      path: "/Books",
+      type: "folder",
+    }
+    const { onSubmit } = renderForm([pick])
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
+
+    expect(screen.queryByText("You picked 1 location(s)")).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    await waitFor(function expectSubmitted() {
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data_v2: {
+            connectorId: koofrConnector.id,
+            everything: true,
+            items: [pick],
+          },
+        }),
+      )
     })
 
-    expect(mocks.testConnectionProps).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        connectorType: "koofr",
-        connectionData: {
-          url: "",
-          username: koofrConnector.username,
-          passwordAsSecretId: koofrConnector.passwordAsSecretId,
-          directory: "Books",
-        },
-      }),
+    fireEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
+
+    expect(screen.getByText("You picked 1 location(s)")).toBeTruthy()
+  })
+
+  it("asks for a pick or Everything", async () => {
+    const { onSubmit } = renderForm()
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    expect(
+      await screen.findByText(
+        "Pick at least one folder or file, or check Everything.",
+      ),
+    ).toBeTruthy()
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
+
+    await waitFor(function expectErrorCleared() {
+      expect(
+        screen.queryByText(
+          "Pick at least one folder or file, or check Everything.",
+        ),
+      ).toBeNull()
+    })
+  })
+
+  it("saves the picks and shows them under their place, as the library will hold them", async () => {
+    mocks.extractConnectorData.mockResolvedValue({
+      data: { ...koofrConnector, password: "koofr-app-password" },
+    })
+    serveKoofr()
+    const { onSubmit } = renderForm()
+
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }))
+    const pickButton = await screen.findByRole("button", {
+      name: "Pick folders and files",
+    })
+    await waitFor(function waitForConnection() {
+      expect(pickButton.hasAttribute("disabled")).toBe(false)
+    })
+    fireEvent.click(pickButton)
+
+    const dialog = await screen.findByRole("dialog")
+    fireEvent.click(await within(dialog).findByText("Koofr"))
+    fireEvent.click(await within(dialog).findByText("Books"))
+    const sciFiItem = (
+      await within(dialog).findAllByRole("treeitem", { name: /Sci-Fi/ })
+    ).at(-1)
+
+    if (!sciFiItem) throw new Error("Sci-Fi is not in the picker")
+
+    fireEvent.click(within(sciFiItem).getByRole("checkbox", { hidden: true }))
+    fireEvent.click(within(dialog).getByRole("button", { name: "Pick" }))
+
+    await waitFor(function waitForPickerClosed() {
+      expect(screen.queryByRole("dialog")).toBeNull()
+    })
+    const [placeItem] = await screen.findAllByRole("treeitem", {
+      name: /^Koofr/,
+    })
+
+    if (!placeItem) throw new Error("Koofr is not in the tree view")
+
+    expect(within(placeItem).getAllByText("Collection")).toHaveLength(1)
+    expect(within(placeItem).getByText("Books")).toBeTruthy()
+    expect(within(placeItem).getByText("Sci-Fi")).toBeTruthy()
+    expect(await screen.findByText("You picked 1 location(s)")).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    await waitFor(function expectSubmitted() {
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data_v2: {
+            connectorId: koofrConnector.id,
+            everything: false,
+            items: [
+              { mountId: MOUNT_ID, path: "/Books/Sci-Fi", type: "folder" },
+            ],
+          },
+        }),
+      )
+    })
+  })
+
+  it("keeps the stored picks that the picker never loads, and shows the picks it ignores", async () => {
+    mocks.extractConnectorData.mockResolvedValue({
+      data: { ...koofrConnector, password: "koofr-app-password" },
+    })
+    serveKoofr()
+    const storedPick: KoofrLibrarySyncLocation = {
+      mountId: MOUNT_ID,
+      path: "/Books/Sci-Fi",
+      type: "folder",
+    }
+    const { onSubmit } = renderForm([storedPick])
+
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }))
+    const pickButton = await screen.findByRole("button", {
+      name: "Pick folders and files",
+    })
+    await waitFor(function waitForConnection() {
+      expect(pickButton.hasAttribute("disabled")).toBe(false)
+    })
+    fireEvent.click(pickButton)
+
+    const dialog = await screen.findByRole("dialog")
+    fireEvent.click(await within(dialog).findByText("Koofr"))
+    for (const name of ["Comics", "Drafts [oboku~ignore]"]) {
+      const item = (
+        await within(dialog).findAllByRole("treeitem", {
+          name: new RegExp(`^${name.replace(/[[\]]/g, "\\$&")}`),
+        })
+      ).at(-1)
+
+      if (!item) throw new Error(`${name} is not in the picker`)
+
+      fireEvent.click(within(item).getByRole("checkbox", { hidden: true }))
+    }
+    fireEvent.click(within(dialog).getByRole("button", { name: "Pick" }))
+
+    await waitFor(function waitForPickerClosed() {
+      expect(screen.queryByRole("dialog")).toBeNull()
+    })
+    const [draftsItem] = await screen.findAllByRole("treeitem", {
+      name: /^Drafts/,
+    })
+
+    if (!draftsItem) throw new Error("Drafts is not in the tree view")
+
+    expect(within(draftsItem).getByText("Ignored")).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    await waitFor(function expectSubmitted() {
+      expect(onSubmit).toHaveBeenCalledTimes(1)
+    })
+    const savedItems = onSubmit.mock.lastCall?.[0]?.data_v2?.items
+
+    expect(savedItems).toHaveLength(3)
+    expect(savedItems).toEqual(
+      expect.arrayContaining([
+        storedPick,
+        { mountId: MOUNT_ID, path: "/Comics", type: "folder" },
+        { mountId: MOUNT_ID, path: "/Drafts [oboku~ignore]", type: "folder" },
+      ]),
     )
+  })
+
+  it("removes the picks ticked in the tree view", async () => {
+    mocks.extractConnectorData.mockResolvedValue({
+      data: { ...koofrConnector, password: "koofr-app-password" },
+    })
+    serveKoofr()
+    vi.spyOn(window, "confirm").mockReturnValue(true)
+    const kept: KoofrLibrarySyncLocation = {
+      mountId: MOUNT_ID,
+      path: "/Books/Sci-Fi",
+      type: "folder",
+    }
+    const { onSubmit } = renderForm([
+      kept,
+      { mountId: MOUNT_ID, path: "/Comics", type: "folder" },
+    ])
+
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }))
+    const [comicsItem] = await screen.findAllByRole("treeitem", {
+      name: /^Comics/,
+    })
+
+    if (!comicsItem) throw new Error("Comics is not in the tree view")
+
+    fireEvent.click(within(comicsItem).getByRole("checkbox", { hidden: true }))
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove the selected locations" }),
+    )
+
+    expect(await screen.findByText("You picked 1 location(s)")).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    await waitFor(function expectSubmitted() {
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data_v2: {
+            connectorId: koofrConnector.id,
+            everything: false,
+            items: [kept],
+          },
+        }),
+      )
+    })
   })
 })

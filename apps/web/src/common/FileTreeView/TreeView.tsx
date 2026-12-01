@@ -4,7 +4,12 @@ import {
   InsertDriveFileRounded,
   PictureAsPdf,
 } from "@mui/icons-material"
-import React, { type Ref } from "react"
+import React, {
+  createContext,
+  type ReactNode,
+  type Ref,
+  useContext,
+} from "react"
 import { RichTreeView } from "@mui/x-tree-view/RichTreeView"
 import {
   type RichTreeViewProps,
@@ -21,6 +26,10 @@ import {
   useTreeItemModel,
 } from "@mui/x-tree-view"
 import type { TreeItem, TreeNode } from "./types"
+
+type RenderItemEnd = (itemId: string) => ReactNode
+
+const RenderItemEndContext = createContext<RenderItemEnd | undefined>(undefined)
 
 function getIconFromFileType(fileType?: string) {
   switch (fileType) {
@@ -48,6 +57,7 @@ const CustomTreeItem = React.forwardRef(function CustomTreeItem(
     status,
   } = useTreeItem({ id, itemId, children, label, disabled, rootRef: ref })
   const item = useTreeItemModel<TreeItem>(itemId)
+  const renderItemEnd = useContext(RenderItemEndContext)
   const icon =
     status.expandable && item?.isLoading
       ? function LoadingIcon() {
@@ -99,6 +109,7 @@ const CustomTreeItem = React.forwardRef(function CustomTreeItem(
               <LabelIcon fontSize="small" color="inherit" sx={{ mr: 1 }} />
             )}
             <Typography variant="body2">{label}</Typography>
+            {renderItemEnd?.(itemId)}
           </TreeItemLabel>
           <TreeItemDragAndDropOverlay {...getDragAndDropOverlayProps()} />
         </TreeItemContent>
@@ -110,8 +121,15 @@ const CustomTreeItem = React.forwardRef(function CustomTreeItem(
 
 export type { TreeItem, TreeNode } from "./types"
 
-export const TreeView = (props: RichTreeViewProps<TreeNode, true>) => {
+export const TreeView = ({
+  renderItemEnd,
+  ...props
+}: RichTreeViewProps<TreeNode, true> & {
+  renderItemEnd?: RenderItemEnd
+}) => {
   return (
-    <RichTreeView slots={{ item: CustomTreeItem }} multiSelect {...props} />
+    <RenderItemEndContext.Provider value={renderItemEnd}>
+      <RichTreeView slots={{ item: CustomTreeItem }} multiSelect {...props} />
+    </RenderItemEndContext.Provider>
   )
 }

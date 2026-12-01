@@ -2,23 +2,23 @@ import { Readable } from "node:stream"
 import type { ReadableStream as NodeReadableStream } from "node:stream/web"
 import {
   fetchKoofrFile,
-  findKoofrPrimaryPlace,
   getDataFromLibrarySync,
   getKoofrFileInfo,
   type KoofrApiCredentials,
   type KoofrCredentials,
   type KoofrLinkData,
   type KoofrLocation,
+  listKoofrPlaces,
   PLUGIN_KOOFR_TYPE,
-  toKoofrFolderPath,
   toKoofrModifiedAt,
+  toKoofrPickedTree,
 } from "@oboku/shared"
 import type createNano from "nano"
 import { toDecodedContentLength } from "../../http/contentLength.js"
 import { findConnector } from "../connectorHelpers.js"
 import { findConnectorCandidates } from "../helpers.js"
 import type { SourcePlugin } from "../types.js"
-import { listKoofrTree } from "./listKoofrTree.js"
+import { listKoofrPickedTree } from "./listKoofrPickedTree.js"
 
 const resolveConnection = async ({
   connectorId,
@@ -44,25 +44,20 @@ const resolveConnection = async ({
   return { connector, credentials }
 }
 
-/**
- * Koofr ignores the case of paths. The folder a user typed is spelled as
- * Koofr spells it, so that its book files match those added by browsing.
- */
-const toKoofrSpelling = async (
+/** Koofr gives the root of a place no name: it takes the name of the place. */
+const getKoofrFileInfoOrPlaceRoot = async (
   credentials: KoofrCredentials,
-  { mountId, path }: KoofrLocation,
+  location: KoofrLocation,
 ) => {
-  const segments = path.split("/").filter(Boolean)
-  const folders = await Promise.all(
-    segments.map(function getFolderOfPrefix(_segment, index) {
-      return getKoofrFileInfo(credentials, {
-        mountId,
-        path: `/${segments.slice(0, index + 1).join("/")}`,
-      })
-    }),
-  )
+  const file = await getKoofrFileInfo(credentials, location)
+  const isPlaceRoot = location.path === "/"
 
-  return `/${folders.map((folder) => folder.name).join("/")}`
+  if (!isPlaceRoot) return file
+
+  const places = await listKoofrPlaces(credentials)
+  const place = places.find(({ id }) => id === location.mountId)
+
+  return { ...file, name: place?.name ?? file.name }
 }
 
 const toLocation = ({ mountId, filePath }: KoofrLinkData) => ({
@@ -117,7 +112,10 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
       providerCredentials,
       db,
     })
-    const folder = await getKoofrFileInfo(credentials, toLocation(link.data))
+    const folder = await getKoofrFileInfoOrPlaceRoot(
+      credentials,
+      toLocation(link.data),
+    )
 
     return { name: folder.name, modifiedAt: toKoofrModifiedAt(folder) }
   },
@@ -139,27 +137,29 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
     }
   },
   sync: async ({ providerCredentials, librarySync, db }) => {
-    const { connectorId, directory } =
-      getDataFromLibrarySync<"koofr">(librarySync) ?? {}
+    const {
+      connectorId,
+      everything = false,
+      items = [],
+    } = getDataFromLibrarySync<"koofr">(librarySync) ?? {}
+
+    if (!everything && items.length === 0) {
+      throw new Error("The Koofr library sync has no item to sync")
+    }
+
     const { connector, credentials } = await resolveConnection({
       connectorId,
       providerCredentials,
       db,
     })
-    const place = await findKoofrPrimaryPlace(credentials)
+    const places = await listKoofrPlaces(credentials)
 
-    if (!place) throw new Error("The Koofr account has no primary place")
-
-    const directoryPath = await toKoofrSpelling(credentials, {
-      mountId: place.id,
-      path: toKoofrFolderPath(directory),
-    })
-    const items = await listKoofrTree({
-      credentials,
-      connectorId: connector.id,
-      directory: { mountId: place.id, path: directoryPath },
-    })
-
-    return { name: directoryPath, items }
+    return {
+      items: await listKoofrPickedTree({
+        credentials,
+        connectorId: connector.id,
+        tree: toKoofrPickedTree(places, { everything, items }),
+      }),
+    }
   },
 }

@@ -9,7 +9,7 @@ import {
 } from "@mui/material"
 import { memo, useMemo, useState } from "react"
 import {
-  collectSelectedFileNodes,
+  collectSelectedNodes,
   LazyTreeView,
   type TreeNode,
 } from "../common/FileTreeView"
@@ -77,7 +77,10 @@ export const AddBookFileBrowseStep = memo(function AddBookFileBrowseStep({
   const [selectedIds, setSelectedIds] = useState<string[]>([])
 
   const selectedFiles = useMemo(
-    () => collectSelectedFileNodes(tree, selectedIds),
+    () =>
+      collectSelectedNodes(tree, selectedIds).filter(
+        (node) => node.type === "file",
+      ),
     [tree, selectedIds],
   )
 

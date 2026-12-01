@@ -78,15 +78,42 @@ const toFile = (name: string, type: "file" | "dir", contentType = "") => ({
 const toNdjson = (lines: ReadonlyArray<unknown>) =>
   lines.map((line) => JSON.stringify(line)).join("\n")
 
-const servePrimaryPlace = (fetchMock: Mock<typeof fetch>) =>
-  fetchMock.mockResolvedValueOnce(
-    Response.json({
-      places: [
-        { id: "shared-place", name: "Shared", isPrimary: false },
-        { id: MOUNT_ID, name: "Koofr", isPrimary: true },
-      ],
-    }),
-  )
+const DRIVE_MOUNT_ID = "4c1b5a3e-0000-4000-8000-000000000002"
+const modifiedAt = "2026-01-01T00:00:00.000Z"
+
+const places = [
+  { id: MOUNT_ID, name: "Koofr", isPrimary: true },
+  { id: DRIVE_MOUNT_ID, name: "Google Drive", isPrimary: false },
+]
+
+/**
+ * Answers each Koofr request by its operation, place and path, such as
+ * `info <mountId> /Books`, so that requests sent in parallel get their answer
+ * whatever their order.
+ */
+const serveKoofr = (
+  fetchMock: Mock<typeof fetch>,
+  responses: Record<string, () => Response>,
+) =>
+  fetchMock.mockImplementation(async function answerKoofrRequest(input) {
+    const url = new URL(input instanceof Request ? input.url : input)
+    const [, mountId, operation] =
+      url.pathname.match(/mounts\/([^/]+)\/files\/(\w+)$/) ?? []
+    const key = url.pathname.endsWith("/places")
+      ? "places"
+      : `${operation} ${mountId} ${url.searchParams.get("path")}`
+    const respond = responses[key]
+
+    if (!respond) throw new Error(`No Koofr answer for ${key}`)
+
+    return respond()
+  })
+
+const toLinkData = (mountId: string, filePath: string) => ({
+  connectorId: "connector",
+  mountId,
+  filePath,
+})
 
 describe("Koofr source plugin", () => {
   const originalFetch = global.fetch
@@ -175,121 +202,257 @@ describe("Koofr source plugin", () => {
     expect(isSignInRefused(error)).toBe(true)
   })
 
-  it("syncs the folders and supported books under the directory of the primary place, spelled as Koofr spells it", async () => {
-    servePrimaryPlace(fetchMock)
-      .mockResolvedValueOnce(Response.json(toFile("Books", "dir")))
-      .mockResolvedValueOnce(
+  it("reads the name of a place's root from its place, since Koofr gives it none", async () => {
+    serveKoofr(fetchMock, {
+      [`info ${DRIVE_MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
+      places: () => Response.json({ places }),
+    })
+
+    await expect(
+      koofrSourcePlugin.getFolderMetadata({
+        link: {
+          ...bookLink,
+          data: toLinkData(DRIVE_MOUNT_ID, "/"),
+        },
+        providerCredentials,
+        db,
+      }),
+    ).resolves.toEqual({ name: "Google Drive", modifiedAt })
+  })
+
+  it("syncs every place of the account, named after the place, when Everything is on", async () => {
+    serveKoofr(fetchMock, {
+      places: () => Response.json({ places }),
+      [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
+      [`info ${DRIVE_MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
+      [`listrecursive ${MOUNT_ID} /`]: () =>
         new Response(
           toNdjson([
-            { type: "file", path: "/", file: toFile("Books", "dir") },
+            { type: "file", path: "/", file: toFile("", "dir") },
             {
               type: "file",
               path: "/Dune.epub",
               file: toFile("Dune.epub", "file", "application/epub+zip"),
             },
-            { type: "file", path: "/Series", file: toFile("Series", "dir") },
+          ]),
+        ),
+      [`listrecursive ${DRIVE_MOUNT_ID} /`]: () =>
+        new Response(
+          toNdjson([{ type: "file", path: "/", file: toFile("", "dir") }]),
+        ),
+    })
+
+    const result = await syncLibrary({
+      connectorId: "connector",
+      everything: true,
+    })
+
+    expect(result).toEqual({
+      items: [
+        {
+          type: "folder",
+          name: "Koofr",
+          modifiedAt,
+          linkData: toLinkData(MOUNT_ID, "/"),
+          items: [
             {
               type: "file",
-              path: "/Series/Emma.pdf",
+              name: "Dune.epub",
+              modifiedAt,
+              linkData: toLinkData(MOUNT_ID, "/Dune.epub"),
+            },
+          ],
+        },
+        {
+          type: "folder",
+          name: "Google Drive",
+          modifiedAt,
+          linkData: toLinkData(DRIVE_MOUNT_ID, "/"),
+          items: [],
+        },
+      ],
+    })
+  })
+
+  it("syncs each pick under the folders that lead to it, and everything under a picked folder", async () => {
+    const seriesModified = Date.parse("2026-02-01T00:00:00.000Z")
+    const duneModified = Date.parse("2026-03-01T00:00:00.000Z")
+    serveKoofr(fetchMock, {
+      places: () => Response.json({ places }),
+      [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
+      [`list ${MOUNT_ID} /`]: () =>
+        Response.json({ files: [toFile("Books", "dir")] }),
+      [`list ${MOUNT_ID} /Books`]: () =>
+        Response.json({
+          files: [
+            { ...toFile("Series", "dir"), modified: seriesModified },
+            {
+              ...toFile("Dune.epub", "file", "application/epub+zip"),
+              modified: duneModified,
+            },
+            toFile("Emma.epub", "file", "application/epub+zip"),
+          ],
+        }),
+      [`listrecursive ${MOUNT_ID} /Books/Series`]: () =>
+        new Response(
+          toNdjson([
+            { type: "file", path: "/", file: toFile("Series", "dir") },
+            {
+              type: "file",
+              path: "/Emma.pdf",
               file: toFile("Emma.pdf", "file", "application/pdf"),
             },
             {
               type: "file",
-              path: "/Series/cover.jpg",
+              path: "/cover.jpg",
               file: toFile("cover.jpg", "file", "image/jpeg"),
             },
           ]),
         ),
-      )
+    })
 
     const result = await syncLibrary({
       connectorId: "connector",
-      directory: "books/",
+      items: [
+        { mountId: MOUNT_ID, path: "/Books/Series", type: "folder" },
+        { mountId: MOUNT_ID, path: "/Books/Series/Emma.pdf", type: "file" },
+        { mountId: MOUNT_ID, path: "/Books/Dune.epub", type: "file" },
+      ],
     })
-
-    const toLinkData = (filePath: string) => ({
-      connectorId: "connector",
-      mountId: MOUNT_ID,
-      filePath,
-    })
-    const modifiedAt = "2026-01-01T00:00:00.000Z"
 
     expect(result).toEqual({
-      name: "/Books",
       items: [
         {
-          type: "file",
-          name: "Dune.epub",
-          modifiedAt,
-          linkData: toLinkData("/Books/Dune.epub"),
-        },
-        {
           type: "folder",
-          name: "Series",
+          name: "Koofr",
           modifiedAt,
-          linkData: toLinkData("/Books/Series"),
+          linkData: toLinkData(MOUNT_ID, "/"),
           items: [
             {
-              type: "file",
-              name: "Emma.pdf",
+              type: "folder",
+              name: "Books",
               modifiedAt,
-              linkData: toLinkData("/Books/Series/Emma.pdf"),
+              linkData: toLinkData(MOUNT_ID, "/Books"),
+              items: [
+                {
+                  type: "folder",
+                  name: "Series",
+                  modifiedAt: "2026-02-01T00:00:00.000Z",
+                  linkData: toLinkData(MOUNT_ID, "/Books/Series"),
+                  items: [
+                    {
+                      type: "file",
+                      name: "Emma.pdf",
+                      modifiedAt,
+                      linkData: toLinkData(MOUNT_ID, "/Books/Series/Emma.pdf"),
+                    },
+                  ],
+                },
+                {
+                  type: "file",
+                  name: "Dune.epub",
+                  modifiedAt: "2026-03-01T00:00:00.000Z",
+                  linkData: toLinkData(MOUNT_ID, "/Books/Dune.epub"),
+                },
+              ],
             },
           ],
         },
       ],
     })
-    expect(fetchMock).toHaveBeenLastCalledWith(
-      `https://app.koofr.net/content/api/v2.1/mounts/${MOUNT_ID}/files/listrecursive?path=%2FBooks`,
-      { headers: { Authorization: expectedAuthorization } },
-    )
   })
 
-  it("syncs the whole storage of the primary place when the directory is empty", async () => {
-    servePrimaryPlace(fetchMock).mockResolvedValueOnce(
-      new Response(
-        toNdjson([
-          { type: "file", path: "/", file: toFile("", "dir") },
-          {
-            type: "file",
-            path: "/Dune.epub",
-            file: toFile("Dune.epub", "file", "application/epub+zip"),
-          },
-          { type: "file", path: "/Sci-Fi", file: toFile("Sci-Fi", "dir") },
-          {
-            type: "file",
-            path: "/Sci-Fi/Dune.epub",
-            file: toFile("Dune.epub", "file", "application/epub+zip"),
-          },
-        ]),
-      ),
-    )
+  it("leaves out a pick that Koofr no longer finds, and the folders that held only it", async () => {
+    serveKoofr(fetchMock, {
+      places: () => Response.json({ places }),
+      [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
+      [`list ${MOUNT_ID} /`]: () =>
+        Response.json({ files: [toFile("Books", "dir")] }),
+      [`list ${MOUNT_ID} /Books`]: () => Response.json({ files: [] }),
+    })
 
     const result = await syncLibrary({
       connectorId: "connector",
-      directory: "",
+      items: [{ mountId: MOUNT_ID, path: "/Books/Gone", type: "folder" }],
+    })
+
+    expect(result.items).toEqual([])
+  })
+
+  it("finds a pick whose parent folder was renamed by case only, and spells it as Koofr now does", async () => {
+    serveKoofr(fetchMock, {
+      places: () => Response.json({ places }),
+      [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
+      [`list ${MOUNT_ID} /`]: () =>
+        Response.json({ files: [toFile("books", "dir")] }),
+      [`list ${MOUNT_ID} /books`]: () =>
+        Response.json({
+          files: [toFile("Dune.epub", "file", "application/epub+zip")],
+        }),
+    })
+
+    const result = await syncLibrary({
+      connectorId: "connector",
+      items: [{ mountId: MOUNT_ID, path: "/Books/Dune.epub", type: "file" }],
     })
 
     expect(result.items).toMatchObject([
-      { type: "file", linkData: { filePath: "/Dune.epub" } },
       {
-        type: "folder",
-        name: "Sci-Fi",
-        linkData: { filePath: "/Sci-Fi" },
-        items: [{ type: "file", linkData: { filePath: "/Sci-Fi/Dune.epub" } }],
+        name: "Koofr",
+        items: [
+          {
+            name: "books",
+            linkData: { filePath: "/books" },
+            items: [{ linkData: { filePath: "/books/Dune.epub" } }],
+          },
+        ],
       },
     ])
-    expect(result.items).toHaveLength(2)
-    expect(fetchMock).toHaveBeenLastCalledWith(
-      `https://app.koofr.net/content/api/v2.1/mounts/${MOUNT_ID}/files/listrecursive?path=%2F`,
-      { headers: { Authorization: expectedAuthorization } },
-    )
   })
 
-  it("fails a sync when Koofr cannot list part of the directory", async () => {
-    servePrimaryPlace(fetchMock)
-      .mockResolvedValueOnce(Response.json(toFile("Books", "dir")))
-      .mockResolvedValueOnce(
+  it("leaves out the picks of a folder that Koofr no longer lists", async () => {
+    serveKoofr(fetchMock, {
+      places: () => Response.json({ places }),
+      [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
+      [`list ${MOUNT_ID} /`]: () =>
+        Response.json({ files: [toFile("Books", "dir")] }),
+      [`list ${MOUNT_ID} /Books`]: () =>
+        Response.json(
+          { error: { code: "NotFound", message: "File not found" } },
+          { status: 404 },
+        ),
+    })
+
+    const result = await syncLibrary({
+      connectorId: "connector",
+      items: [{ mountId: MOUNT_ID, path: "/Books/Dune.epub", type: "file" }],
+    })
+
+    expect(result.items).toEqual([])
+  })
+
+  it("fails a sync when Koofr fails for another reason than a missing item", async () => {
+    serveKoofr(fetchMock, {
+      places: () => Response.json({ places }),
+      [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
+      [`list ${MOUNT_ID} /`]: () => new Response(null, { status: 503 }),
+    })
+
+    const error = await syncLibrary({
+      connectorId: "connector",
+      items: [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
+    }).catch((error: unknown) => error)
+
+    expect(toAnsweredStatus(error)).toBe(503)
+  })
+
+  it("fails a sync when Koofr cannot list part of a picked folder", async () => {
+    serveKoofr(fetchMock, {
+      places: () => Response.json({ places }),
+      [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
+      [`list ${MOUNT_ID} /`]: () =>
+        Response.json({ files: [toFile("Books", "dir")] }),
+      [`listrecursive ${MOUNT_ID} /Books`]: () =>
         new Response(
           toNdjson([
             { type: "file", path: "/", file: toFile("Books", "dir") },
@@ -300,22 +463,19 @@ describe("Koofr source plugin", () => {
             },
           ]),
         ),
-      )
+    })
 
     await expect(
-      syncLibrary({ connectorId: "connector", directory: "Books" }),
+      syncLibrary({
+        connectorId: "connector",
+        items: [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
+      }),
     ).rejects.toThrow("Access denied")
   })
 
-  it("fails a sync when the account has no primary place", async () => {
-    fetchMock.mockResolvedValueOnce(
-      Response.json({
-        places: [{ id: "shared-place", name: "Shared", isPrimary: false }],
-      }),
+  it("fails a sync that has neither Everything nor a pick", async () => {
+    await expect(syncLibrary({ connectorId: "connector" })).rejects.toThrow(
+      "The Koofr library sync has no item to sync",
     )
-
-    await expect(
-      syncLibrary({ connectorId: "connector", directory: "Books" }),
-    ).rejects.toThrow("The Koofr account has no primary place")
   })
 })

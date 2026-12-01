@@ -1,4 +1,5 @@
 import { useConnector } from "../../../connectors/useConnector"
+import { getLabelWithLocationCount } from "../../plugins/common/librarySyncLabel"
 import type { UseLibrarySyncInfo } from "../../plugins/types"
 
 export const useLibrarySyncInfo: UseLibrarySyncInfo<"koofr"> = ({
@@ -13,9 +14,10 @@ export const useLibrarySyncInfo: UseLibrarySyncInfo<"koofr"> = ({
 
   if (!librarySync) return { name: undefined }
 
-  const directory = librarySync.data_v2?.directory ?? ""
+  const { everything = false, items = [] } = librarySync.data_v2 ?? {}
+  const label = `koofr://${connector?.username ?? "?"}`
 
   return {
-    name: `koofr://${connector?.username ?? "?"}/${directory}`,
+    name: everything ? label : getLabelWithLocationCount(label, items.length),
   }
 }

@@ -66,4 +66,42 @@ describe("synchronizeFromLibrarySync", () => {
 
     expect(recordFailure).toHaveBeenCalledExactlyOnceWith(lookupFailure)
   })
+
+  it("skips a file named with the ignore directive inside a folder", async () => {
+    const getLinkCandidatesForItem = vi.fn(function failLookup() {
+      return Promise.reject(new Error("The lookup failed"))
+    })
+    // The book fails at the link lookup, so the sync reads nothing else from
+    // its context.
+    const ctx = {
+      plugin: { getLinkCandidatesForItem },
+      syncReport: new SyncReport("library-sync", "reader@example.com"),
+    } as unknown as Context
+    // The sync fails before it reads a cover.
+    const coversService = {} as unknown as CoversService
+
+    await synchronizeFromLibrarySync(
+      {
+        items: [
+          {
+            type: "folder",
+            name: "Fantasy [oboku~no_collection]",
+            modifiedAt: "2026-11-01T10:00:00.000Z",
+            linkData: { fileId: "fantasy" },
+            items: [
+              fileNamed("draft [oboku~ignore].epub"),
+              fileNamed("kept.epub"),
+            ],
+          },
+        ],
+      },
+      ctx,
+      coversService,
+    ).catch(function ignoreLookupFailure() {})
+
+    expect(getLinkCandidatesForItem).toHaveBeenCalledExactlyOnceWith(
+      fileNamed("kept.epub"),
+      ctx,
+    )
+  })
 })

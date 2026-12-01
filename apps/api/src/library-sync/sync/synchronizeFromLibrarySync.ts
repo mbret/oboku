@@ -1,4 +1,9 @@
-import { directives, waitForAll } from "@oboku/shared"
+import {
+  directives,
+  type LibrarySyncItemRole,
+  toLibrarySyncItemRoles,
+  waitForAll,
+} from "@oboku/shared"
 import { syncCollection } from "./collections/syncCollection.js"
 import { createOrUpdateBook } from "./books/createOrUpdateBook.js"
 import type { Context } from "./types.js"
@@ -75,12 +80,22 @@ export const synchronizeFromLibrarySync = async (
    *   `isCollectionProtected` sees the true picture.
    */
   const collectionRefreshQueue = createCollectionRefreshQueue()
+  const roles = toLibrarySyncItemRoles(
+    synchronizeAble.items,
+    function toTreeItem(item) {
+      return {
+        name: item.name,
+        type: item.type,
+        children: item.items ?? [],
+      }
+    },
+  )
 
   for (const item of synchronizeAble.items) {
     await syncItem({
       ctx,
       item,
-      hasCollectionAsParent: false,
+      roles,
       parents: [],
       coversService,
       collectionRefreshQueue,
@@ -134,14 +149,14 @@ const syncTags = async ({
 
 const syncItem = async ({
   ctx,
-  hasCollectionAsParent,
+  roles,
   item,
   parents,
   coversService,
   collectionRefreshQueue,
 }: {
   ctx: Context
-  hasCollectionAsParent: boolean
+  roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>
   item: SynchronizeAbleItem
   parents: SynchronizeAbleItem[]
   coversService: CoversService
@@ -150,18 +165,10 @@ const syncItem = async ({
   const metadataForFolder = directives.extractDirectivesFromName(item.name)
   logger.log(`syncItem ${item.name}: metadata `)
 
-  /**
-   * If a folder:
-   * - does not have parent collection
-   * - or is not forbidden to be from directives
-   * then it is a collection
-   */
-  const isCollection =
-    isFolder(item) &&
-    !hasCollectionAsParent &&
-    !metadataForFolder.isNotACollection
+  const role = roles.get(item)
+  const isCollection = role === "collection"
 
-  if (metadataForFolder.isIgnored) {
+  if (role === "ignored") {
     logger.log(`syncItem ${item.name}: ignored!`)
     return
   }
@@ -170,14 +177,14 @@ const syncItem = async ({
     metadataForFolder.tags.map((name) => getOrCreateTagFromName(ctx.db, name)),
   )
 
-  if (isFolder(item) && isCollection) {
+  if (isCollection) {
     await syncCollection({ ctx, item, collectionRefreshQueue })
   }
 
   if (isFolder(item)) {
     await waitForAll(
       (item.items || []).map(async (subItem) => {
-        if (isFile(subItem)) {
+        if (isFile(subItem) && roles.get(subItem) === "book") {
           await createOrUpdateBook({
             ctx,
             item: subItem,
@@ -187,7 +194,7 @@ const syncItem = async ({
         } else if (isFolder(subItem)) {
           await syncItem({
             ctx,
-            hasCollectionAsParent: isCollection || hasCollectionAsParent,
+            roles,
             item: subItem,
             parents: [...parents, item],
             coversService,

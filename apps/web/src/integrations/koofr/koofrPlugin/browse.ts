@@ -3,7 +3,9 @@ import {
   joinKoofrPath,
   type KoofrFile,
   type KoofrLocation,
+  type KoofrPickedTreeNode,
   type KoofrPlace,
+  toKoofrPickedTree,
 } from "@oboku/shared"
 import type { TreeNode } from "../../../common/FileTreeView"
 
@@ -60,3 +62,18 @@ export const toFileNodes = (
         children: [],
       }
     })
+
+const toTreeNode = (node: KoofrPickedTreeNode): TreeNode => ({
+  id: toKoofrNodeId(node.location),
+  label: node.name,
+  type: node.type,
+  children: node.children.map(toTreeNode),
+})
+
+/**
+ * What a library sync covers, as the sync sends it. A picked folder has no
+ * children yet, so it loads them when opened.
+ */
+export const toLocationsTreeNodes = (
+  ...params: Parameters<typeof toKoofrPickedTree>
+): TreeNode[] => toKoofrPickedTree(...params).map(toTreeNode)

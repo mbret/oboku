@@ -1,11 +1,11 @@
 import { memo } from "react"
-import { InputAdornment } from "@mui/material"
-import { useForm } from "react-hook-form"
-import type { KoofrLibrarySyncDocType } from "@oboku/shared"
-import { ControlledConnectorSelector } from "../../../common/forms/ControlledConnectorSelector"
-import { ControlledTextField } from "../../../common/forms/ControlledTextField"
-import { TestConnection } from "../../../connectors/TestConnection"
-import { useConnector } from "../../../connectors/useConnector"
+import type {
+  KoofrLibrarySyncDocType,
+  KoofrLibrarySyncLocation,
+} from "@oboku/shared"
+import { useController, useForm } from "react-hook-form"
+import { errorToHelperText } from "../../../common/forms/errorToHelperText"
+import { ConnectorSelector } from "../../../connectors/ConnectorSelector"
 import { LibrarySyncFormLayout } from "../../plugins/common/LibrarySyncFormLayout"
 import {
   buildLibrarySyncSubmitPayload,
@@ -15,11 +15,14 @@ import type {
   LibrarySyncFormData,
   LibrarySyncFormInternalProps,
 } from "../../plugins/types"
-import { testKoofrConnection } from "./testKoofrConnection"
+import { LibrarySyncLocations } from "./LibrarySyncLocations"
+
+type KoofrLibrarySyncData = NonNullable<KoofrLibrarySyncDocType["data_v2"]>
 
 type KoofrFormData = LibrarySyncFormData<{
   connectorId: string
-  directory: string
+  everything: boolean
+  locations: KoofrLibrarySyncLocation[]
 }>
 
 export const LibrarySyncForm = memo(function LibrarySyncForm({
@@ -31,62 +34,72 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
   // TODO: drop this opt-out once React Compiler handles react-hook-form, and verify the form still tracks state correctly.
   "use no memo"
 
-  const { control, handleSubmit, watch } = useForm<KoofrFormData>({
+  const { control, handleSubmit } = useForm<KoofrFormData>({
     mode: "onChange",
     defaultValues: {
       ...getLibrarySyncFormBaseDefaults(librarySync),
       connectorId: librarySync?.data_v2?.connectorId ?? "",
-      directory: librarySync?.data_v2?.directory ?? "",
+      everything: librarySync?.data_v2?.everything ?? false,
+      locations: [...(librarySync?.data_v2?.items ?? [])],
     },
   })
-  const connectorId = watch("connectorId")
-  const directory = watch("directory")
-  const { data: connector } = useConnector({
-    id: connectorId || undefined,
-    type: "koofr",
+  const { field: connectorField, fieldState: connectorFieldState } =
+    useController({ control, name: "connectorId", rules: { required: true } })
+  const { field: everythingField } = useController({
+    control,
+    name: "everything",
+    rules: { deps: ["locations"] },
   })
+  const { field: locationsField, fieldState: locationsFieldState } =
+    useController({
+      control,
+      name: "locations",
+      rules: {
+        validate: function isEverythingOrPicked(locations, { everything }) {
+          return (
+            everything ||
+            locations.length > 0 ||
+            "Pick at least one folder or file, or check Everything."
+          )
+        },
+      },
+    })
 
   return (
     <LibrarySyncFormLayout
       control={control}
       onSubmit={handleSubmit(function submitKoofrLibrarySync(data) {
-        onSubmit(
-          buildLibrarySyncSubmitPayload(data, {
-            connectorId: data.connectorId,
-            directory: data.directory,
-          }),
-        )
+        const data_v2: KoofrLibrarySyncData = {
+          connectorId: data.connectorId,
+          everything: data.everything,
+          items: data.locations,
+        }
+
+        onSubmit(buildLibrarySyncSubmitPayload(data, data_v2))
       })}
       submitLabel={submitLabel}
     >
-      <ControlledTextField
-        name="directory"
-        label="Directory"
-        helperText="A folder of your Koofr storage. Leave it empty to sync all of it."
-        control={control}
-        rules={{ required: false }}
-        fullWidth
-        slotProps={{
-          input: {
-            startAdornment: <InputAdornment position="start">/</InputAdornment>,
-          },
-        }}
-      />
-      <ControlledConnectorSelector
-        control={control}
-        name="connectorId"
-        rules={{ required: true }}
+      <ConnectorSelector
+        {...connectorField}
         connectorType="koofr"
-      />
-      <TestConnection
-        connectionData={{
-          url: "",
-          username: connector?.username ?? "",
-          passwordAsSecretId: connector?.passwordAsSecretId ?? "",
-          directory: directory || undefined,
+        onChange={function selectConnector(event) {
+          locationsField.onChange([])
+          connectorField.onChange(event)
         }}
-        connectorType="koofr"
-        testConnection={testKoofrConnection}
+        helperText={
+          connectorFieldState.invalid
+            ? errorToHelperText(connectorFieldState.error)
+            : undefined
+        }
+        error={connectorFieldState.invalid}
+      />
+      <LibrarySyncLocations
+        connectorId={connectorField.value}
+        everything={everythingField.value}
+        onEverythingChange={everythingField.onChange}
+        locations={locationsField.value}
+        onLocationsChange={locationsField.onChange}
+        error={locationsFieldState.error?.message}
       />
     </LibrarySyncFormLayout>
   )

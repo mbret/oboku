@@ -216,9 +216,7 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
         <LazyTreeView
           initialExpandedItems={initialExpandedItems}
           initialItems={treeItems}
-          isItemSelectionDisabled={(item) =>
-            item.id.startsWith("root:") || item.label.length === 0
-          }
+          isItemSelectionDisabled={(item) => item.id.startsWith("root:")}
           onLoadChildren={onLoadChildren}
           onSelectedItemsChange={(_event, itemIds) => {
             locationsField.onChange(

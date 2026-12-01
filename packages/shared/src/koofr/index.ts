@@ -1,6 +1,8 @@
 import { z } from "zod"
 import { toBasicAuthorization } from "../utils/basicAuthorization"
 
+export * from "./pickedTree"
+
 /** Base URL of Koofr's REST API, documented at https://app.koofr.net/developers and specified at https://app.koofr.net/api/v2/swagger.json. */
 const KOOFR_URL = "https://app.koofr.net"
 
@@ -95,10 +97,6 @@ const toMountFilesUrl = (
 export const buildKoofrFileContentUrl = (location: KoofrLocation) =>
   toMountFilesUrl("content/api", "get", location)
 
-/** The path a user enters for a folder, as a path of its place: `Books/` gives `/Books`. */
-export const toKoofrFolderPath = (folder: string | undefined) =>
-  `/${(folder ?? "").split("/").filter(Boolean).join("/")}`
-
 export const joinKoofrPath = (folderPath: string, name: string) =>
   folderPath === "/" ? `/${name}` : `${folderPath}/${name}`
 
@@ -136,9 +134,6 @@ export const listKoofrPlaces = async (credentials: KoofrCredentials) => {
 
   return places
 }
-
-export const findKoofrPrimaryPlace = async (credentials: KoofrCredentials) =>
-  (await listKoofrPlaces(credentials)).find((place) => place.isPrimary)
 
 export const listKoofrFiles = async (
   credentials: KoofrCredentials,
