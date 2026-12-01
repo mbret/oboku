@@ -1,4 +1,4 @@
-import { directives, waitForAll } from "@oboku/shared"
+import { directives, toLibrarySyncItemRole, waitForAll } from "@oboku/shared"
 import { syncCollection } from "./collections/syncCollection.js"
 import { createOrUpdateBook } from "./books/createOrUpdateBook.js"
 import type { Context } from "./types.js"
@@ -150,18 +150,14 @@ const syncItem = async ({
   const metadataForFolder = directives.extractDirectivesFromName(item.name)
   logger.log(`syncItem ${item.name}: metadata `)
 
-  /**
-   * If a folder:
-   * - does not have parent collection
-   * - or is not forbidden to be from directives
-   * then it is a collection
-   */
-  const isCollection =
-    isFolder(item) &&
-    !hasCollectionAsParent &&
-    !metadataForFolder.isNotACollection
+  const role = toLibrarySyncItemRole({
+    name: item.name,
+    type: item.type,
+    hasCollectionAsParent,
+  })
+  const isCollection = role === "collection"
 
-  if (metadataForFolder.isIgnored) {
+  if (role === "ignored") {
     logger.log(`syncItem ${item.name}: ignored!`)
     return
   }
