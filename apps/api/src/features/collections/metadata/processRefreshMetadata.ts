@@ -48,8 +48,6 @@ export const processRefreshMetadata = async (
   const { isCollectionAlreadyUpdatedFromLink, linkMetadataInfo } =
     await lastValueFrom(
       markCollectionAsFetching({ db, collectionId: collection._id }).pipe(
-        // we always get updated link data
-        // we take a chance to update the collection from its resource
         switchMap(() =>
           isCoveredByLibrarySync && collection.linkData && collection.linkType
             ? from(

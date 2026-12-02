@@ -28,10 +28,7 @@ export const addLibrarySyncToCollection = (
     },
   )
 
-/**
- * Removes the library sync from each collection that lists it but that its
- * run did not sync. Call it only once a run has synced every item.
- */
+/** Call it only once a run has synced every item. */
 export const removeLibrarySyncFromUnsyncedCollections = async (
   { db, dataSourceId }: LibrarySyncWriteContext,
   syncedCollectionIds: ReadonlySet<string>,

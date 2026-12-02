@@ -33,8 +33,8 @@ const syncDuneFolder = ({
   storedCollections: CollectionDocType[]
 }) => {
   const { db, docsById } = createCollectionsDb(storedCollections)
-  // The book and metadata steps are mocked, so the collection step reads
-  // nothing else from its context.
+  // updateCollection and repairCollectionBooks are mocked, so the collection
+  // step reads nothing else from its context.
   const ctx = {
     dataSourceId: "library-sync",
     sourceType: "DRIVE",

@@ -21,11 +21,6 @@ export const collectionNamed = (
   ...collection,
 })
 
-/**
- * A user database that holds `collections` in memory. Its `find` reads the
- * `rx_model` of the selector, and the library sync of a
- * `librarySyncIds: { $elemMatch: { $eq } }` selector.
- */
 export const createCollectionsDb = (collections: CollectionDocType[]) => {
   const docsById = new Map<string, CollectionDocType>(
     collections.map((collection) => [collection._id, collection]),

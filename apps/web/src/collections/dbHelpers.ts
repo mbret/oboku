@@ -4,10 +4,6 @@ import type { Database } from "../rxdb"
 import { type CollectionDocType, isShallowEqual } from "@oboku/shared"
 import { observeBooks } from "../books/dbHelpers"
 
-/**
- * Whether a library sync that still exists lists the collection. A
- * collection that none covers belongs to the user, even with a link.
- */
 export const observeIsCollectionCoveredByLibrarySync = (
   database: Database,
   collection: Pick<DeepReadonlyObject<CollectionDocType>, "librarySyncIds">,

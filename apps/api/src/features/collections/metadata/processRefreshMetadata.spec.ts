@@ -61,10 +61,8 @@ const duneSeries = (
   ...collection,
 })
 
-/**
- * A user database whose only documents are the library syncs of
- * `librarySyncIds`, read by id.
- */
+// The other steps are mocked, so the refresh reads the user database only
+// through `fetch`.
 const dbHoldingLibrarySyncs = (librarySyncIds: string[]) =>
   ({
     fetch: async function readByIds({ keys }: { keys: string[] }) {
@@ -102,6 +100,7 @@ const refresh = async ({
     },
     // The cover step is mocked, so the refresh reads no cover.
     {} as unknown as CoversService,
+    // The refresh reads its source only through getFolderMetadata.
     { getFolderMetadata } as unknown as PluginsService,
   )
 
