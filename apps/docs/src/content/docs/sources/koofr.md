@@ -31,12 +31,13 @@ When you add a book from Koofr, pick a connector, then browse your places and th
 A Koofr library sync covers either **Everything** or the folders and files that you pick.
 
 - **Everything** covers every place of your account. Each sync lists your places and their content again, so it also takes what you add later.
-- To pick folders and files, select **Connect**, then **Pick folders and files**. The picker shows your places and their folders. A folder that you pick comes with everything inside it.
+- To pick folders and files, select **Pick folders and files**. oboku signs in with the connector first, then the picker shows your places and their folders. A folder that you pick comes with everything inside it.
 - To remove picks, tick them in the tree below the picker, then select the delete button. A pick that you deleted in Koofr stays in the tree, so you can remove it too.
 - While **Everything** is checked, the sync ignores your picks but keeps them. Uncheck it to sync only your picks again.
 
 Below the picker, the form shows a tree of what the sync covers, as your library will hold it:
 
+- To see the tree, select **Connect** in its frame. A pick connects too.
 - Each pick stays under the folders that lead to it from its place. If you pick `Books/Sci-Fi`, the tree shows `Koofr`, then `Books`, then `Sci-Fi`.
 - A folder at the top of the tree becomes a collection, and the books of the folders inside it join it. Since each pick stays under its place, the place is the collection: if you pick `Books/Sci-Fi`, `Koofr` becomes the collection and `Sci-Fi` is a folder inside it. With Everything, each place is a collection too.
 - To make the folders inside a folder the collections, mark that folder and each folder above it, such as its place, as **Not a collection**: select the directives button next to its name, then **Not a collection**. For example, mark `Koofr` and `Books` to get one collection per folder in `Books`. See the [`no_collection` directive](/guides/directives#no_collection).
