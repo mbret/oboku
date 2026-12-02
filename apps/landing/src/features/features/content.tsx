@@ -375,7 +375,7 @@ export const featureGroups: FeatureGroup[] = [
     overline: "OPDS server",
     title: "Browse your library from your e-reader",
     description:
-      "Serve your Google Drive and WebDAV books as an OPDS catalog. KOReader and other reading apps browse it and download its books through oboku's server. No server to install: it comes with oboku, in the cloud or self-hosted.",
+      "Serve your Google Drive, WebDAV and Koofr books as an OPDS catalog. KOReader and other reading apps browse it and download its books through oboku's server. No server to install: it comes with oboku, in the cloud or self-hosted.",
     chips: [
       { label: "KOReader" },
       { label: "OPDS 1.2" },
@@ -391,9 +391,9 @@ export const featureGroups: FeatureGroup[] = [
       },
       {
         Icon: CloudRounded,
-        title: "Google Drive and WebDAV",
+        title: "Google Drive, WebDAV and Koofr",
         description:
-          "Catalogs serve the books oboku reads from Google Drive and from connected WebDAV servers. Other sources are not available yet.",
+          "Catalogs serve the books oboku reads from Google Drive, and from connected WebDAV servers and Koofr accounts. Other sources are not available yet.",
       },
       {
         Icon: RssFeedRounded,

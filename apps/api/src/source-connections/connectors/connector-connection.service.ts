@@ -2,6 +2,9 @@ import { isDeepStrictEqual } from "node:util"
 import { BadRequestException, Injectable, Logger } from "@nestjs/common"
 import {
   CONNECTABLE_CONNECTOR_TYPES,
+  type ConnectableConnectorType,
+  isConnectableConnectorType,
+  type LinkDocType,
   ObokuErrorCode,
   type SettingsConnectorDocType,
 } from "@oboku/shared"
@@ -13,9 +16,12 @@ import {
 } from "../../http/answeredStatus.js"
 import { createObokuBadRequest } from "../../http/obokuBadRequest.js"
 import { isNonPublicAddressError } from "../../http/publicAddress.js"
+import { downloadFromKoofr, signInToKoofr } from "../../plugins/koofr/index.js"
 import { signInToWebdav } from "../../plugins/webdav/index.js"
 import { streamWebdavFile } from "../../plugins/webdav/streamWebdavFile.js"
 import {
+  type ConnectableConnector,
+  type ConnectorCredentials,
   type EncryptedSecretValue,
   SourceConnectionsService,
   type StoredConnection,
@@ -26,6 +32,12 @@ import type {
 } from "./connector-connection.dto.js"
 
 const SIGN_IN_DEADLINE_MS = 10_000
+
+/** A book file of a connector type the API can sign in to. */
+type ConnectableConnectorLink = Extract<
+  LinkDocType,
+  { type: ConnectableConnectorType }
+>
 
 /** A failure of a connector's server, or of the request to it, as its `cause`. */
 export class ConnectorServerError extends Error {
@@ -64,6 +76,65 @@ const readSecretValues = async (
   return new Map<string, EncryptedSecretValue | null>(
     secrets.map((secret) => [secret._id, secret.value ?? null]),
   )
+}
+
+const isConnectableConnector = (
+  connector: SettingsConnectorDocType,
+): connector is ConnectableConnector =>
+  isConnectableConnectorType(connector.type)
+
+/** Signs in to the connector's server, as the app's connection test does. */
+const signInToConnector = ({
+  connector,
+  password,
+  signal,
+}: {
+  connector: ConnectableConnector
+  password: string
+  signal: AbortSignal
+}) => {
+  switch (connector.type) {
+    case "webdav":
+      return signInToWebdav({ connector, password, signal })
+    case "koofr":
+      return signInToKoofr({ connector, password, signal })
+    default:
+      return connector satisfies never
+  }
+}
+
+/**
+ * Streams the file of `link` from the server of `connector`. A WebDAV
+ * server is the user's, so its stream fails past the size it states; Koofr's
+ * comes as Koofr sends it. None for a link of another type than `connector`.
+ */
+const streamConnectorFile = async (
+  { connector, password }: ConnectorCredentials,
+  link: ConnectableConnectorLink,
+) => {
+  switch (link.type) {
+    case "webdav": {
+      if (connector.type !== "webdav") return null
+
+      return streamWebdavFile({
+        connector,
+        password,
+        filePath: link.data.filePath,
+      })
+    }
+    case "koofr": {
+      if (connector.type !== "koofr") return null
+
+      const { stream, size } = await downloadFromKoofr(
+        { username: connector.username, password },
+        link.data,
+      )
+
+      return { stream, size, expectedSize: size }
+    }
+    default:
+      return link satisfies never
+  }
 }
 
 const withoutProxyThroughServer = (connector: SettingsConnectorDocType) => {
@@ -149,14 +220,14 @@ export class ConnectorConnectionService {
       )
     }
 
-    if (connector.type !== "webdav") {
+    if (!isConnectableConnector(connector)) {
       throw new BadRequestException(
         `A ${connector.type} connector cannot be connected`,
       )
     }
 
     try {
-      await signInToWebdav({
+      await signInToConnector({
         connector,
         password,
         signal: AbortSignal.timeout(SIGN_IN_DEADLINE_MS),
@@ -165,12 +236,14 @@ export class ConnectorConnectionService {
       throw toSignInError(error)
     }
 
+    const hasFixedAddress = !("url" in connector)
+
     await this.sourceConnectionsService.connect({
       userId,
       provider: connector.type,
       credentials: { connector, passwordSecretValue, password },
       accountId: connector.id,
-      accountName: connector.url,
+      accountName: hasFixedAddress ? connector.username : connector.url,
       scopes: [],
     })
 
@@ -288,28 +361,28 @@ export class ConnectorConnectionService {
   }
 
   /**
-   * Streams a file from the server of a connector the user connected, with
-   * the password the API keeps. It reaches the server through the connector
-   * as it was when connected, never the settings' connector, so the password
-   * only goes to the address and username it was connected with. None while
-   * the connector is not connected, or changed since. A server that refuses
-   * the password (401) loses its connection, as a lost Google connection
-   * does: the user connects the connector again.
+   * Streams a book file from the server of the connector it names, which the
+   * user connected, with the password the API keeps. It reaches the server
+   * through the connector as it was when connected, never the settings'
+   * connector, so the password only goes to the address and username it was
+   * connected with. None while the connector is not connected, or changed
+   * since. A server that refuses the password (401) loses its connection, as
+   * a lost Google connection does: the user connects the connector again.
    *
-   * @throws `ConnectorServerError` for an error of `streamWebdavFile`; the
-   * errors of the reads and writes of connections and settings as they come.
+   * @throws `ConnectorServerError` for an error of the server or of the
+   * request to it; the errors of the reads and writes of connections and
+   * settings as they come.
    */
   async streamConnectedFile({
     userId,
     email,
-    connectorId,
-    filePath,
+    link,
   }: {
     userId: number
     email: string
-    connectorId: string
-    filePath: string
+    link: ConnectableConnectorLink
   }) {
+    const { connectorId } = link.data
     const connections = await this.readConnections({ userId, email })
     const connection = connections.find(
       ({ connectorId: id, status }) =>
@@ -318,10 +391,8 @@ export class ConnectorConnectionService {
 
     if (!connection) return null
 
-    const { connector, password } = connection.credentials
-
     try {
-      return await streamWebdavFile({ connector, password, filePath })
+      return await streamConnectorFile(connection.credentials, link)
     } catch (error) {
       const isDisconnected =
         isPasswordRefused(error) &&
@@ -331,7 +402,7 @@ export class ConnectorConnectionService {
 
       if (isDisconnected) {
         this.logger.warn(
-          `Disconnected connector ${connectorId} of user ${userId}: its WebDAV server refused the password`,
+          `Disconnected connector ${connectorId} of user ${userId}: its server refused the password`,
         )
       }
 

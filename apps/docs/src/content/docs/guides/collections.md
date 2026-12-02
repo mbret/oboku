@@ -11,6 +11,14 @@ By default a shelve is a collection, a simple folder containing items. In order 
 
 To make a collection a series you can either mark it in the app or use a [Directives](/guides/directives).
 
+## Remove a collection
+
+Open the actions of a collection, then select **Remove**. Its books stay in your library.
+
+A library sync never removes a collection. If you delete a folder at its source, mark it `no_collection` or remove its library sync, its collection stays until you remove it.
+
+If the source still has the folder or the feed of a collection, the next sync adds the collection back. The collection comes back without your changes, such as its new name. To keep a folder out of your collections, mark it with the [`no_collection`](/guides/directives#no_collection) directive before you remove its collection.
+
 ## Series metadata
 
 Metadata are collected for series only and provide extra information when possible. We try to gather information such as rating, if the series is still ongoing, start year etc.

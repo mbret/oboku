@@ -84,7 +84,6 @@ export const CollectionActionsDrawer = memo(function CollectionActionsDrawer() {
   const isRefreshingMetadata = useIsCollectionMetadataRefreshing(collection)
 
   const isCollectionFromLibrarySync = !!collection?.linkType
-  const canRemoveCollection = !!collection && !isCollectionFromLibrarySync
 
   return (
     <>
@@ -206,7 +205,7 @@ export const CollectionActionsDrawer = memo(function CollectionActionsDrawer() {
         <List>
           <ListItemButton
             onClick={() => onRemoveCollection(collectionId ?? ``)}
-            disabled={!canRemoveCollection}
+            disabled={!collection}
           >
             <ListItemIcon>
               <DeleteForeverRounded />
@@ -215,7 +214,7 @@ export const CollectionActionsDrawer = memo(function CollectionActionsDrawer() {
               primary="Remove"
               secondary={
                 isCollectionFromLibrarySync
-                  ? "Managed by its library sync"
+                  ? "A library sync adds it back, without your changes, if its source still has it"
                   : undefined
               }
             />

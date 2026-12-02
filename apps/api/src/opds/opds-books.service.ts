@@ -6,6 +6,7 @@ import {
   isBookProtected,
   type LinkDocTypeForSource,
   OPDS_SERVED_CONNECTOR_TYPES,
+  type OpdsServedConnectorType,
 } from "@oboku/shared"
 import {
   BadGatewayException,
@@ -109,14 +110,22 @@ const toDriveFailure = ({
   return toSourceFailure({ isRateLimited, isFileUnreachable })
 }
 
-/** What a reading app gets for a file its WebDAV server would not send. */
-const toWebdavFailure = (error: unknown) => {
+/** What a reading app gets for a file its connector's server would not send. */
+const toConnectorFailure = (error: unknown) => {
   const answeredStatus = toAnsweredStatus(error)
   const isRateLimited = answeredStatus === 429
   const isFileUnreachable =
     answeredStatus === 401 || answeredStatus === 403 || answeredStatus === 404
 
   return toSourceFailure({ isRateLimited, isFileUnreachable })
+}
+
+/** A Mango selector matches one link type, so each served type has its own. */
+const SERVED_CONNECTOR_LINK_SELECTORS: {
+  [T in OpdsServedConnectorType]: { type: T }
+} = {
+  webdav: { type: "webdav" },
+  koofr: { type: "koofr" },
 }
 
 const readServedLinkIds = async ({
@@ -137,7 +146,7 @@ const readServedLinkIds = async ({
     ...OPDS_SERVED_CONNECTOR_TYPES.map(function findConnectorLinks(type) {
       return hasConnectedConnectors
         ? find(db, "link", {
-            selector: { type },
+            selector: SERVED_CONNECTOR_LINK_SELECTORS[type],
             fields: ["_id", "type", "data"],
           })
         : []
@@ -372,19 +381,16 @@ export class OpdsBooksService {
       bookId,
     })
 
-    switch (firstLink.type) {
-      case "DRIVE":
-        return this.streamDriveBook({ owner, book, link: firstLink })
-      case "webdav":
-        return this.streamWebdavBook({
-          owner,
-          couchName,
-          book,
-          link: firstLink,
-        })
-      default:
-        return firstLink satisfies never
+    if (firstLink.type === "DRIVE") {
+      return this.streamDriveBook({ owner, book, link: firstLink })
     }
+
+    return this.streamConnectorBook({
+      owner,
+      couchName,
+      book,
+      link: firstLink,
+    })
   }
 
   /**
@@ -593,7 +599,7 @@ export class OpdsBooksService {
    * connector's connection: the password never leaves
    * `ConnectorConnectionService`.
    */
-  private async streamWebdavBook({
+  private async streamConnectorBook({
     owner,
     couchName,
     book,
@@ -602,25 +608,19 @@ export class OpdsBooksService {
     owner: Pick<UserPostgresEntity, "id">
     couchName: string
     book: Pick<BookDocType, "_id" | "metadata" | "metadataSourcePriority">
-    link: Extract<ServedLink, { type: "webdav" }>
+    link: Exclude<ServedLink, { type: "DRIVE" }>
   }) {
-    const { connectorId, filePath } = link.data
     const { logger } = this
     const file = await this.connectorConnectionService
-      .streamConnectedFile({
-        userId: owner.id,
-        email: couchName,
-        connectorId,
-        filePath,
-      })
-      .catch(function answerWebdavFailure(error: unknown) {
+      .streamConnectedFile({ userId: owner.id, email: couchName, link })
+      .catch(function answerConnectorFailure(error: unknown) {
         if (!(error instanceof ConnectorServerError)) throw error
 
         logger.warn(
-          `Reading book ${book._id} from its WebDAV server failed: status ${toAnsweredStatus(error.cause) ?? "none"}`,
+          `Reading book ${book._id} from its connector's server (${link.type}) failed: status ${toAnsweredStatus(error.cause) ?? "none"}`,
         )
 
-        throw toWebdavFailure(error.cause)
+        throw toConnectorFailure(error.cause)
       })
 
     if (!file) throw new NotFoundException()

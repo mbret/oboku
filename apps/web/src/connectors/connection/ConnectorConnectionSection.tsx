@@ -23,7 +23,7 @@ function ConnectConsentMessage() {
         your other secrets, the server can read it.
       </Typography>
       <Typography color="text.secondary">
-        The server sends the password only to this connector's address. If you
+        The server sends the password only to this connector's server. If you
         edit the connector or its password, the server stops using it until you
         connect again.
       </Typography>

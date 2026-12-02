@@ -1,7 +1,7 @@
 import type {
   ConnectorConnectionDto,
   GoogleConnectionDto,
-  WebdavConnectorDocType,
+  SettingsConnectorDocType,
 } from "@oboku/shared"
 import {
   onlineManager,
@@ -13,6 +13,7 @@ import { MemoryRouter } from "react-router"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   ARCHIVE,
+  KOOFR_ACCOUNT,
   NAS,
   OFFICE,
   toConnection,
@@ -56,7 +57,7 @@ const GOOGLE_CONNECTION: GoogleConnectionDto = {
   connectedAt: "2026-11-16T08:00:00.000Z",
 }
 
-const setConnectors = (connectors: WebdavConnectorDocType[]) => {
+const setConnectors = (connectors: SettingsConnectorDocType[]) => {
   mocks.useSettings.mockReturnValue({
     data: { _id: "settings", connectors },
     isSuccess: true,
@@ -120,7 +121,7 @@ describe("CatalogSourcesSection", () => {
     mocks.config.FEATURE_GOOGLE_CONNECTION_ENABLED = true
     mocks.config.FEATURE_GOOGLE_DRIVE_ENABLED = true
     mocks.config.FEATURE_DROPBOX_ENABLED = true
-    setConnectors([NAS, OFFICE, ARCHIVE])
+    setConnectors([NAS, OFFICE, ARCHIVE, KOOFR_ACCOUNT])
   })
 
   afterEach(() => {
@@ -129,12 +130,13 @@ describe("CatalogSourcesSection", () => {
     onlineManager.setOnline(true)
   })
 
-  it("lists the connected Google account and connected WebDAV connectors as set up, each opening its screen", async () => {
+  it("lists the connected Google account and connected connectors as set up, each opening its screen", async () => {
     renderSection({
       googleConnection: GOOGLE_CONNECTION,
       connections: [
         toConnection(NAS.id, "connected"),
         toConnection(OFFICE.id, "connector-changed"),
+        toConnection(KOOFR_ACCOUNT.id, "connected"),
       ],
     })
 
@@ -146,6 +148,7 @@ describe("CatalogSourcesSection", () => {
         "WebDAVhttps://nas.example.com/dav/ (reader)",
         "/integrations/webdav/connectors/nas",
       ],
+      ["Koofrreader@koofr.example", "/integrations/koofr/connectors/koofr"],
     ])
   })
 
@@ -160,6 +163,7 @@ describe("CatalogSourcesSection", () => {
     expect(linksIn("Sources available")).toEqual([
       ["Google Drive", "/integrations/google"],
       ["WebDAV", "/integrations/webdav"],
+      ["Koofr", "/integrations/koofr"],
     ])
   })
 
@@ -253,9 +257,10 @@ describe("CatalogSourcesSection", () => {
     )
     expect(linksIn("Sources available")).toEqual([
       ["WebDAV", "/integrations/webdav"],
+      ["Koofr", "/integrations/koofr"],
     ])
     expect(screen.getByText(/Google Drive/).textContent).toBe(
-      "Dropbox, Google Drive, Koofr, Local file, OneDrive, OPDS catalog, Server files, Synology Drive, Web address",
+      "Dropbox, Google Drive, Local file, OneDrive, OPDS catalog, Server files, Synology Drive, Web address",
     )
   })
 
@@ -268,6 +273,7 @@ describe("CatalogSourcesSection", () => {
     expect(linksIn("Sources available")).toEqual([
       ["Google Drive", "/integrations/google"],
       ["WebDAV", "/integrations/webdav"],
+      ["Koofr", "/integrations/koofr"],
     ])
   })
 
@@ -275,7 +281,7 @@ describe("CatalogSourcesSection", () => {
     renderSection()
 
     expect(screen.getByText(/Dropbox/).textContent).toBe(
-      "Dropbox, Koofr, Local file, OneDrive, OPDS catalog, Server files, Synology Drive, Web address",
+      "Dropbox, Local file, OneDrive, OPDS catalog, Server files, Synology Drive, Web address",
     )
   })
 
@@ -284,7 +290,7 @@ describe("CatalogSourcesSection", () => {
     renderSection()
 
     expect(screen.getByText(/OneDrive/).textContent).toBe(
-      "Koofr, Local file, OneDrive, OPDS catalog, Server files, Synology Drive, Web address",
+      "Local file, OneDrive, OPDS catalog, Server files, Synology Drive, Web address",
     )
   })
 })

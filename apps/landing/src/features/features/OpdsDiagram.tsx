@@ -4,6 +4,7 @@ import type { ReactElement } from "react"
 import { FeatureIconBox } from "../common/FeatureIconBox"
 import { ObokuLogoIcon } from "../common/ObokuLogoIcon"
 import googleDriveLogo from "../common/source-logos/google-drive.svg"
+import koofrLogo from "../common/source-logos/koofr.svg"
 import { SourceLogoImage } from "../common/SourceLogoImage"
 import { WebDavIcon } from "../common/WebDavIcon"
 import {
@@ -29,6 +30,10 @@ const sources: DiagramNode[] = [
     label: "Google Drive",
   },
   { icon: <WebDavIcon fontSize="small" />, label: "WebDAV" },
+  {
+    icon: <SourceLogoImage src={koofrLogo} size={smallIconSize} />,
+    label: "Koofr",
+  },
 ]
 
 const readingApps: DiagramNode[] = [
@@ -68,7 +73,7 @@ function DiagramNodes({ nodes }: { nodes: DiagramNode[] }) {
 
 export function OpdsDiagram() {
   return (
-    <DiagramFigure aria-label="Books from Google Drive and WebDAV reach KOReader and other reading apps through oboku's OPDS server">
+    <DiagramFigure aria-label="Books from Google Drive, WebDAV and Koofr reach KOReader and other reading apps through oboku's OPDS server">
       <DiagramGridBox>
         <DiagramNodes nodes={sources} />
         <FlowArrowIcon />

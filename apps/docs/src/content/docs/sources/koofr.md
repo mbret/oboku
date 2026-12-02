@@ -26,6 +26,13 @@ The form tests the connection while you fill it in.
 
 When you add a book from Koofr, pick a connector, then browse your places and their folders. A place is a storage space of your Koofr account: your own storage, a device you connected to Koofr, or a folder that someone shared with you.
 
+## Connect for OPDS servers
+
+Your [OPDS servers](/guides/opds-servers) can serve the books of a Koofr connector once you connect it: oboku's server then keeps the connector's app password and downloads the books from Koofr itself. See [Connect a connector](/guides/connectors#connect-a-connector) for how, and [Passwords kept by oboku's server](/guides/secrets#passwords-kept-by-obokus-server) for what the server keeps.
+
+- The books that reading apps download through oboku's server count towards your [monthly download quota](/guides/opds-servers#monthly-download-quota).
+- If you delete the app password in Koofr, Koofr refuses it. oboku's server then forgets it the next time a reading app downloads one of the connector's books. To serve the books again, save a new app password in the connector's secret, then connect the connector again.
+
 ## Sync behavior
 
 A Koofr library sync covers either **Everything** or the folders and files that you pick.

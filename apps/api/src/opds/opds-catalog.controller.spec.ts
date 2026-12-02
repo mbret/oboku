@@ -7,8 +7,10 @@ import { APP_GUARD } from "@nestjs/core"
 import { JwtService } from "@nestjs/jwt"
 import {
   getBookCoverKey,
+  type KoofrConnectorDocType,
   ObokuErrorCode,
   type SecretDocType,
+  type SettingsConnectorDocType,
   type WebdavConnectorDocType,
 } from "@oboku/shared"
 import { Test } from "@nestjs/testing"
@@ -222,6 +224,36 @@ const UNNAMED_CONNECTOR_LINK = {
   book: "book-unnamed-connector",
 }
 
+const KOOFR_EMAIL = "reader@koofr.example"
+const KOOFR_APP_PASSWORD = "koofr-app-password-1234"
+const KOOFR_AUTHORIZATION = `Basic ${Buffer.from(`${KOOFR_EMAIL}:${KOOFR_APP_PASSWORD}`).toString("base64")}`
+const KOOFR_MOUNT_ID = "4c1b5a3e-0000-4000-8000-000000000001"
+
+const KOOFR_PASSWORD_SECRET: SecretDocType = {
+  ...NAS_PASSWORD_SECRET,
+  _id: "secret-koofr",
+  name: "Koofr app password",
+}
+
+const KOOFR_CONNECTOR: KoofrConnectorDocType = {
+  id: "connector-koofr",
+  type: "koofr",
+  username: KOOFR_EMAIL,
+  passwordAsSecretId: KOOFR_PASSWORD_SECRET._id,
+}
+
+const KOOFR_LINK = {
+  _id: "link-koofr",
+  rx_model: "link",
+  type: "koofr",
+  data: {
+    connectorId: KOOFR_CONNECTOR.id,
+    mountId: KOOFR_MOUNT_ID,
+    filePath: "/Books/Moby Dick.epub",
+  },
+  book: "book-moby-dick",
+}
+
 const OFFICE_LINK = {
   _id: "link-office",
   rx_model: "link",
@@ -271,6 +303,21 @@ const LIBRARY = {
       ],
     },
     { ...DUNE, _id: "book-office", links: [OFFICE_LINK._id] },
+    {
+      ...DUNE,
+      _id: "book-moby-dick",
+      links: [KOOFR_LINK._id],
+      createdAt: Date.parse("2026-02-10T08:00:00.000Z"),
+      metadata: [
+        { type: "link", title: "Moby Dick [oboku~tags~classic].epub" },
+        {
+          type: "file",
+          version: 5,
+          contentType: "application/epub+zip",
+          metadata: { titles: [{ value: "Moby Dick" }] },
+        },
+      ],
+    },
     {
       ...DUNE,
       _id: "book-unnamed-connector",
@@ -350,9 +397,10 @@ const LIBRARY = {
     NAS_LINK,
     OFFICE_LINK,
     UNNAMED_CONNECTOR_LINK,
+    KOOFR_LINK,
   ],
-  connectors: [NAS_CONNECTOR, OFFICE_CONNECTOR],
-  secrets: [NAS_PASSWORD_SECRET],
+  connectors: [NAS_CONNECTOR, OFFICE_CONNECTOR, KOOFR_CONNECTOR],
+  secrets: [NAS_PASSWORD_SECRET, KOOFR_PASSWORD_SECRET],
   tags: [
     PROTECTED_TAG,
     { _id: "tag-reading", rx_model: "tag", isProtected: false },
@@ -367,7 +415,7 @@ const createLibraryDb = (library: {
   collections: ReadonlyArray<LibraryDocument>
   links: ReadonlyArray<LibraryDocument>
   tags: ReadonlyArray<LibraryDocument>
-  connectors: ReadonlyArray<WebdavConnectorDocType>
+  connectors: ReadonlyArray<SettingsConnectorDocType>
   secrets: ReadonlyArray<SecretDocType>
 }) => {
   const documents: ReadonlyArray<LibraryDocument> = [
@@ -1931,6 +1979,153 @@ describe("OpdsCatalogController", () => {
       expect(unservedCover.status).toBe(404)
       expect(deliverCover).toHaveBeenCalledTimes(1)
       expect(requests).toEqual([])
+    })
+  })
+
+  describe("Koofr connectors", () => {
+    const toRowKey = () =>
+      toConnectionRowKey({
+        userId: OWNER.id,
+        provider: "koofr",
+        accountId: KOOFR_CONNECTOR.id,
+      })
+
+    const connectKoofr = () =>
+      sourceConnectionsService.connect({
+        userId: OWNER.id,
+        provider: "koofr",
+        credentials: {
+          connector: KOOFR_CONNECTOR,
+          passwordSecretValue: NAS_PASSWORD_SECRET_VALUE,
+          password: KOOFR_APP_PASSWORD,
+        },
+        accountId: KOOFR_CONNECTOR.id,
+        accountName: KOOFR_EMAIL,
+        scopes: [],
+      })
+
+    /**
+     * Koofr holding one book for the Koofr connector's email and app
+     * password, as the API reaches it. `answer` replaces Koofr's answers.
+     */
+    const serveKoofr = (answer?: () => Promise<Response>) => {
+      const koofrFetch = vi.fn(async function answerKoofrRequest(
+        input: RequestInfo | URL,
+        init?: RequestInit,
+      ) {
+        if (answer) return answer()
+
+        const isSignedIn =
+          new Request(input, init).headers.get("authorization") ===
+          KOOFR_AUTHORIZATION
+
+        if (!isSignedIn) return new Response(null, { status: 401 })
+
+        return new Response(BOOK_BYTES, {
+          headers: {
+            "content-type": "application/epub+zip",
+            "content-length": String(Buffer.byteLength(BOOK_BYTES)),
+          },
+        })
+      })
+      vi.stubGlobal("fetch", koofrFetch)
+      onTestFinished(function restoreFetch() {
+        vi.unstubAllGlobals()
+      })
+
+      return koofrFetch
+    }
+
+    const getBookFile = () =>
+      getCatalog(
+        `/opds/${SERVER.slug}/books/book-moby-dick/Moby%20Dick.epub`,
+        OWNER_AUTHORIZATION,
+      ).responseType("blob")
+
+    it("lists the books of a connected Koofr connector, and none while it is not connected", async () => {
+      isConnected.mockResolvedValue(false)
+
+      const listingBefore = await getCatalog(
+        "/opds/calm-snails-dream/books",
+        OWNER_AUTHORIZATION,
+      )
+      await connectKoofr()
+      const listingAfter = await getCatalog(
+        "/opds/calm-snails-dream/books",
+        OWNER_AUTHORIZATION,
+      )
+
+      expect(toListedBookIds(listingBefore.text)).toEqual([])
+      expect(toListedBookIds(listingAfter.text)).toEqual(["book-moby-dick"])
+    })
+
+    it("streams a book from Koofr with the kept app password, reserving the length Koofr states", async () => {
+      const koofrFetch = serveKoofr()
+      await connectKoofr()
+
+      const response = await getBookFile()
+
+      expect(response.status).toBe(200)
+      expect(response.headers["content-type"]).toBe("application/epub+zip")
+      expect(response.headers["content-disposition"]).toBe(
+        'attachment; filename="Moby Dick.epub"',
+      )
+      expect(response.headers["content-length"]).toBe(String(BOOK_BYTES.length))
+      expect(response.body.toString()).toBe(BOOK_BYTES)
+      expect(koofrFetch.mock.calls.map(([input]) => String(input))).toEqual([
+        `https://app.koofr.net/content/api/v2.1/mounts/${KOOFR_MOUNT_ID}/files/get?path=%2FBooks%2FMoby+Dick.epub`,
+      ])
+      expect(reserveWithinQuotas).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: OWNER.id, bytes: BOOK_BYTES.length }),
+      )
+      expect(mintAccessToken).not.toHaveBeenCalled()
+    })
+
+    it("deletes the connection when Koofr refuses the app password, answering 404", async () => {
+      serveKoofr(async () => new Response(null, { status: 401 }))
+      await connectKoofr()
+
+      const response = await getBookFile()
+
+      expect(response.status).toBe(404)
+      expect(connectionRows.has(toRowKey())).toBe(false)
+    })
+
+    it.each([
+      {
+        refusal: "a place the account may not read",
+        koofrStatus: 403,
+        status: 404,
+      },
+      { refusal: "a file Koofr cannot find", koofrStatus: 404, status: 404 },
+      { refusal: "too many requests", koofrStatus: 429, status: 503 },
+      { refusal: "a failing Koofr", koofrStatus: 500, status: 502 },
+    ])(
+      "answers $status for $refusal ($koofrStatus), keeping the connection",
+      async ({ koofrStatus, status }) => {
+        serveKoofr(async () =>
+          Response.json(
+            { error: { code: "Refused", message: "Refused" } },
+            { status: koofrStatus },
+          ),
+        )
+        await connectKoofr()
+
+        const response = await getBookFile()
+
+        expect(response.status).toBe(status)
+        expect(connectionRows.has(toRowKey())).toBe(true)
+      },
+    )
+
+    it("answers 502 when Koofr cannot be reached, keeping the connection", async () => {
+      serveKoofr(() => Promise.reject(new TypeError("fetch failed")))
+      await connectKoofr()
+
+      const response = await getBookFile()
+
+      expect(response.status).toBe(502)
+      expect(connectionRows.has(toRowKey())).toBe(true)
     })
   })
 })

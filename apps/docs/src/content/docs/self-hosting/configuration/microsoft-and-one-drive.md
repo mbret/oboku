@@ -1,5 +1,5 @@
 ---
-title: "Microsoft & One Drive"
+title: "Microsoft & OneDrive"
 ---
 
 ## Setup Microsoft account

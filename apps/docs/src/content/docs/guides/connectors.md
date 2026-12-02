@@ -10,7 +10,7 @@ A connector's URL is the full address of its server, starting with `http://` or 
 
 ## Connect a connector
 
-Connecting a connector lets oboku's server keep its password, so that your [OPDS servers](/guides/opds-servers) can serve its books without your browser. Only WebDAV connectors can be connected for now.
+Connecting a connector lets oboku's server keep its password, so that your [OPDS servers](/guides/opds-servers) can serve its books without your browser. You can connect WebDAV and Koofr connectors.
 
 The connection is optional, and it is your decision for each connector. Without it, the password stays a [secret](/guides/secrets) that only you can decrypt.
 
@@ -20,7 +20,7 @@ When you connect a connector, oboku decrypts its password once and sends it to o
 
 ### Connect
 
-1. Open **Integrations > WebDAV**, then select the connector.
+1. Open **Integrations > WebDAV** or **Integrations > Koofr**, then select the connector.
 2. Under **Connection**, tap **Connect**.
 3. Read what oboku's server will keep, then tap **Connect**.
 4. Enter your master password.
@@ -29,12 +29,12 @@ oboku's server signs in to the connector's server with the password first, and k
 
 Connecting waits until your latest edits to the connector and its password reach oboku's server. If they do not reach it in time, for example while you are offline, try again later.
 
-If you edited the connector or its password since you connected it, the screen says so, and offers **Connect again**. Turning **Use oboku's server as a proxy** on or off does not change the connection.
+If you edited the connector or its password since you connected it, the screen says so, and offers **Connect again**. On a WebDAV connector, turning **Use oboku's server as a proxy** on or off does not change the connection.
 
-In the list of connectors on **Integrations > WebDAV**, a connected connector shows **Connected**. If you edited the connector or its password after you connected it, the connector shows **Changed**.
+In the list of connectors on **Integrations > WebDAV** and **Integrations > Koofr**, a connected connector shows **Connected**. If you edited the connector or its password after you connected it, the connector shows **Changed**.
 
 ### Disconnect
 
 Tap **Disconnect this connector** in the connector's danger zone, then confirm. oboku's server forgets the password, and the connector stays in your settings.
 
-Deleting a connector disconnects it too. If oboku cannot reach its server at that moment, the server can keep the password until the deletion has synced and a reading app browses the books or shelves of one of your OPDS catalogs, or you open a WebDAV connector in oboku. To be sure, disconnect before you delete.
+Deleting a connector disconnects it too. If oboku cannot reach its server at that moment, the server can keep the password until the deletion has synced and a reading app browses the books or shelves of one of your OPDS catalogs, or you open a WebDAV or Koofr connector in oboku. To be sure, disconnect before you delete.

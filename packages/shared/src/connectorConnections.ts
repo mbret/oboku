@@ -3,6 +3,7 @@ import type { SettingsConnectorType } from "./db/docTypes"
 /** The connector types oboku's server can sign in to. */
 export const CONNECTABLE_CONNECTOR_TYPES = [
   "webdav",
+  "koofr",
 ] as const satisfies ReadonlyArray<SettingsConnectorType>
 
 export type ConnectableConnectorType =
@@ -11,6 +12,7 @@ export type ConnectableConnectorType =
 /** The connector types whose books the OPDS catalogs serve. */
 export const OPDS_SERVED_CONNECTOR_TYPES = [
   "webdav",
+  "koofr",
 ] as const satisfies ReadonlyArray<ConnectableConnectorType>
 
 export type OpdsServedConnectorType =
