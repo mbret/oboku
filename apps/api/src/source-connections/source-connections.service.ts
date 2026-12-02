@@ -1,5 +1,9 @@
 import { Injectable } from "@nestjs/common"
-import type { SecretDocType, WebdavConnectorDocType } from "@oboku/shared"
+import type {
+  ConnectableConnectorType,
+  SecretDocType,
+  SettingsConnectorDocType,
+} from "@oboku/shared"
 import {
   AtRestCipher,
   PROVIDER_CONNECTION_CREDENTIALS_PURPOSE,
@@ -7,24 +11,32 @@ import {
 import type { SourceConnectionPostgresEntity } from "../features/postgres/entities.js"
 import { SourceConnectionPostgresService } from "../features/postgres/source-connection-postgres.service.js"
 import { isRecord } from "../http/isRecord.js"
+import { isKoofrConnector } from "../plugins/koofr/index.js"
 import { isWebdavConnector } from "../plugins/webdav/index.js"
 
 /** A secret's value as the app stores it, encrypted with the user's master key. */
 export type EncryptedSecretValue = NonNullable<SecretDocType["value"]>
 
+export type ConnectableConnector = Extract<
+  SettingsConnectorDocType,
+  { type: ConnectableConnectorType }
+>
+
 /**
- * What each source grants, as the API keeps it. A connector's
- * credentials hold the connector, and its password secret's encrypted value,
- * as they were when the user connected it.
+ * A connector's credentials: the connector, and its password secret's
+ * encrypted value, as they were when the user connected it. Each source keeps
+ * the connectors of its own type only.
  */
+export type ConnectorCredentials = {
+  connector: ConnectableConnector
+  passwordSecretValue: EncryptedSecretValue | null
+  password: string
+}
+
+/** What each source grants, as the API keeps it. */
 export type SourceCredentials = {
   google: { refreshToken: string }
-  webdav: {
-    connector: WebdavConnectorDocType
-    passwordSecretValue: EncryptedSecretValue | null
-    password: string
-  }
-}
+} & Record<ConnectableConnectorType, ConnectorCredentials>
 
 export type ConnectionSource = keyof SourceCredentials
 
@@ -51,6 +63,26 @@ const isEncryptedSecretValue = (
   typeof value.iv === "string" &&
   typeof value.data === "string"
 
+const toConnectorCredentialsParser = (
+  isConnectorOfSource: (value: unknown) => value is ConnectableConnector,
+) =>
+  function parseConnectorCredentials(
+    value: unknown,
+  ): ConnectorCredentials | null {
+    if (!isRecord(value)) return null
+
+    const { connector, passwordSecretValue, password } = value
+    const isConnectorCredentials =
+      typeof password === "string" &&
+      isConnectorOfSource(connector) &&
+      (passwordSecretValue === null ||
+        isEncryptedSecretValue(passwordSecretValue))
+
+    if (!isConnectorCredentials) return null
+
+    return { connector, passwordSecretValue, password }
+  }
+
 const credentialsParsers: {
   [P in ConnectionSource]: (value: unknown) => SourceCredentials[P] | null
 } = {
@@ -62,20 +94,8 @@ const credentialsParsers: {
 
     return { refreshToken: value.refreshToken }
   },
-  webdav: function parseWebdavCredentials(value) {
-    if (!isRecord(value)) return null
-
-    const { connector, passwordSecretValue, password } = value
-    const isWebdavCredentials =
-      typeof password === "string" &&
-      isWebdavConnector(connector) &&
-      (passwordSecretValue === null ||
-        isEncryptedSecretValue(passwordSecretValue))
-
-    if (!isWebdavCredentials) return null
-
-    return { connector, passwordSecretValue, password }
-  },
+  webdav: toConnectorCredentialsParser(isWebdavConnector),
+  koofr: toConnectorCredentialsParser(isKoofrConnector),
 }
 
 /** `undefined` for invalid JSON, without the error, whose message quotes the input. */

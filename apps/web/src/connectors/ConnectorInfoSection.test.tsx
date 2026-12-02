@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { createConnectorConnectionsQueryOptions } from "./connection/connectorConnectionsQueryOptions"
 import {
   ARCHIVE,
+  KOOFR_ACCOUNT,
   NAS,
   OFFICE,
   toConnection,
@@ -108,6 +109,20 @@ describe("ConnectorInfoSection", () => {
     expect(
       (await findConnectorRow(/archive\.example\.com/)).textContent,
     ).not.toMatch(/Connected|Changed/)
+  })
+
+  it("marks a connected Koofr connector", async () => {
+    renderSection({
+      connectorType: "koofr",
+      connectors: [KOOFR_ACCOUNT],
+      answerConnections: async () => ({
+        data: { connections: [toConnection(KOOFR_ACCOUNT.id, "connected")] },
+      }),
+    })
+
+    expect(
+      await findConnectorRow(/reader@koofr\.example.*Connected/),
+    ).toBeTruthy()
   })
 
   it("marks no connector while the connections load, nor once they fail", async () => {
