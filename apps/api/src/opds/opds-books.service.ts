@@ -617,7 +617,7 @@ export class OpdsBooksService {
         if (!(error instanceof ConnectorServerError)) throw error
 
         logger.warn(
-          `Reading book ${book._id} from its ${link.type} server failed: status ${toAnsweredStatus(error.cause) ?? "none"}`,
+          `Reading book ${book._id} from its connector's server (${link.type}) failed: status ${toAnsweredStatus(error.cause) ?? "none"}`,
         )
 
         throw toConnectorFailure(error.cause)
