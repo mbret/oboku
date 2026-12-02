@@ -17,8 +17,23 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { userEvent } from "vitest/browser"
 
 const mocks = vi.hoisted(function createLibrarySyncFormMocks() {
-  return { extractConnectorData: vi.fn() }
+  return {
+    extractConnectorData: vi.fn(),
+    isMasterKeyRemembered: vi.fn(() => false),
+  }
 })
+
+vi.mock(
+  "../../../auth/AuthorizeActionDialog",
+  async function mockAuthorizeActionDialog(importOriginal) {
+    return {
+      ...(await importOriginal<
+        typeof import("../../../auth/AuthorizeActionDialog")
+      >()),
+      isMasterKeyRemembered: mocks.isMasterKeyRemembered,
+    }
+  },
+)
 
 vi.mock(
   "../../../connectors/useExtractConnectorData",
@@ -219,6 +234,8 @@ describe("LibrarySyncForm (Koofr)", () => {
   it("asks to connect before it shows the tree view", async () => {
     renderForm()
 
+    expect(mocks.extractConnectorData).not.toHaveBeenCalled()
+
     const hint = screen.getByText(
       "Connect to see the tree of what this sync covers, and to pick folders and files.",
     )
@@ -254,6 +271,18 @@ describe("LibrarySyncForm (Koofr)", () => {
     await connectWithKoofr()
 
     expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("connects without a click when the app password is remembered", async () => {
+    mocks.isMasterKeyRemembered.mockReturnValueOnce(true)
+    mocks.extractConnectorData.mockResolvedValue({
+      data: { ...koofrConnector, password: "koofr-app-password" },
+    })
+    serveKoofr()
+    renderForm([{ mountId: MOUNT_ID, path: "/Books", type: "folder" }])
+
+    expect(await findTreeViewItem(/^Books/)).toBeTruthy()
+    expect(mocks.extractConnectorData).toHaveBeenCalledTimes(1)
   })
 
   it("asks for a pick or Everything", async () => {

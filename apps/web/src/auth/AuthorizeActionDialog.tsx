@@ -24,10 +24,10 @@ const FORM_ID = "LockActionBehindUserPasswordDialog"
 
 type Inputs = {
   password: string
-  authorizeFor5Min: boolean
+  isRemembered: boolean
 }
 
-const TEMP_AUTH_DURATION_MINUTES = 5
+const TEMP_AUTH_DURATION_MINUTES = 10
 const TEMP_AUTH_DURATION_MS = TEMP_AUTH_DURATION_MINUTES * 60 * 1000
 
 let temporaryMasterKey: { key: string; expiresAt: number } | undefined
@@ -37,6 +37,15 @@ export const clearTemporaryMasterKey = () => {
   temporaryMasterKey = undefined
 }
 
+const getRememberedMasterKey = () =>
+  temporaryMasterKey && temporaryMasterKey.expiresAt > Date.now()
+    ? temporaryMasterKey.key
+    : undefined
+
+/** Whether a protected action runs now without asking for the app password. */
+export const isMasterKeyRemembered = () =>
+  getRememberedMasterKey() !== undefined
+
 const actionSignal = signal<
   { action: (masterKey: string) => void; onCancel?: () => void } | undefined
 >({})
@@ -45,9 +54,9 @@ export const authorizeAction = (
   action: (masterKey: string) => void,
   onCancel?: () => void,
 ) => {
-  const temp = temporaryMasterKey
-  if (temp && temp.expiresAt > Date.now()) {
-    action(temp.key)
+  const rememberedMasterKey = getRememberedMasterKey()
+  if (rememberedMasterKey) {
+    action(rememberedMasterKey)
     return
   }
   actionSignal.update({
@@ -57,9 +66,9 @@ export const authorizeAction = (
 }
 
 export const authorizeActionObservable = () => {
-  const temp = temporaryMasterKey
-  if (temp && temp.expiresAt > Date.now()) {
-    return of(temp.key)
+  const rememberedMasterKey = getRememberedMasterKey()
+  if (rememberedMasterKey) {
+    return of(rememberedMasterKey)
   }
   return from(
     new Promise<string>((resolve, reject) =>
@@ -95,18 +104,18 @@ export const AuthorizeActionDialog = () => {
   const { control, handleSubmit, setFocus, setError, reset } = useForm<Inputs>({
     defaultValues: {
       password: "",
-      authorizeFor5Min: true,
+      isRemembered: true,
     },
   })
   const settings = useSettings()
   const hasNotSetPassword = !settings.data?.masterEncryptionKey
   const { mutate: submitAuthorization, reset: resetSubmitMutation } =
     useMutation$({
-      mutationFn: (input: { password: string; authorizeFor5Min: boolean }) =>
+      mutationFn: (input: { password: string; isRemembered: boolean }) =>
         validateMasterKeyFn(input.password),
       meta: { suppressGlobalErrorToast: true },
       onSuccess: (masterKey, variables) => {
-        if (variables.authorizeFor5Min) {
+        if (variables.isRemembered) {
           temporaryMasterKey = {
             key: masterKey,
             expiresAt: Date.now() + TEMP_AUTH_DURATION_MS,
@@ -167,7 +176,7 @@ export const AuthorizeActionDialog = () => {
             onSubmit={handleSubmit((data) => {
               submitAuthorization({
                 password: data.password,
-                authorizeFor5Min: data.authorizeFor5Min,
+                isRemembered: data.isRemembered,
               })
             })}
           >
@@ -182,7 +191,7 @@ export const AuthorizeActionDialog = () => {
               autoComplete="current-password"
             />
             <Controller
-              name="authorizeFor5Min"
+              name="isRemembered"
               control={control}
               render={({ field }) => (
                 <FormControlLabel
