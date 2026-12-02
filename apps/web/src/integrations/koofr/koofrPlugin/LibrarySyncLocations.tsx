@@ -1,4 +1,3 @@
-import { Alert, Button } from "@mui/material"
 import {
   type KoofrLibrarySyncDirectives,
   toKoofrLooseLocationKey,
@@ -6,7 +5,8 @@ import {
   toTopMostKoofrLocations,
 } from "@oboku/shared"
 import { useMutation } from "@tanstack/react-query"
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { isMasterKeyRemembered } from "../../../auth/AuthorizeActionDialog"
 import { isCancelError } from "../../../errors/errors.shared"
 import { LibrarySyncLocationsSection } from "../../plugins/common/LibrarySyncLocationsSection"
 import {
@@ -36,7 +36,12 @@ const toKoofrLibrarySyncLocation = ({
   type,
 })
 
-/** The Everything checkbox, the picks and the tree view of a Koofr library sync. */
+/**
+ * The Everything checkbox, the picks and the tree view of a Koofr library
+ * sync. It connects on mount when the app password is remembered. Give it a
+ * `key` per connector: its connection and its pending picker belong to one
+ * connector.
+ */
 export function LibrarySyncLocations({
   connectorId,
   everything,
@@ -58,23 +63,35 @@ export function LibrarySyncLocations({
 }) {
   const connectKoofr = useConnectKoofr({ meta: suppressGlobalErrorToast })
   const connectMutation = useMutation({
-    mutationFn: connectKoofr,
+    mutationFn: async function connectAndBrowse(connectorId: string) {
+      const { places, credentials } = await connectKoofr(connectorId)
+
+      return {
+        places,
+        placeNodes: toPlaceNodes(places),
+        loadFolder: createKoofrFolderLoader(credentials),
+      }
+    },
     meta: suppressGlobalErrorToast,
   })
   const [isPicking, setIsPicking] = useState(false)
-  const session =
-    connectMutation.data?.connectorId === connectorId
-      ? connectMutation.data
-      : undefined
+
+  useEffect(
+    function connectWhenAppPasswordIsRemembered() {
+      if (connectorId && isMasterKeyRemembered()) {
+        connectMutation.mutate(connectorId)
+      }
+    },
+    [connectorId, connectMutation.mutate],
+  )
+  const browser = connectMutation.data
   const connectError =
     connectMutation.error && !isCancelError(connectMutation.error)
       ? connectMutation.error
       : undefined
-  const browser = session && {
-    places: session.places,
-    placeNodes: toPlaceNodes(session.places),
-    loadFolder: createKoofrFolderLoader(session.credentials),
-  }
+  const roots =
+    browser &&
+    toLocationsTreeNodes(browser.places, { everything, items: locations })
 
   return (
     <>
@@ -82,17 +99,31 @@ export function LibrarySyncLocations({
         everything={{ isChecked: everything, onChange: onEverythingChange }}
         locationsCount={locations.length}
         onPick={function openPicker() {
-          setIsPicking(true)
+          if (browser) {
+            setIsPicking(true)
+            return
+          }
+
+          connectMutation.mutate(connectorId, {
+            onSuccess: function openPickerOnceConnected() {
+              setIsPicking(true)
+            },
+          })
         }}
-        isPickDisabled={!browser}
+        isPickDisabled={!connectorId}
+        connect={{
+          onConnect: function connect() {
+            connectMutation.mutate(connectorId)
+          },
+          isConnecting: connectMutation.isPending,
+          isDisabled: !connectorId,
+          ...(connectError ? { error: connectError.message } : {}),
+        }}
         error={error}
         tree={
-          browser
+          browser && roots
             ? {
-                roots: toLocationsTreeNodes(browser.places, {
-                  everything,
-                  items: locations,
-                }),
+                roots,
                 onLoadChildren: browser.loadFolder,
                 locationIds: locations.map(toKoofrNodeId),
                 directives: {
@@ -126,21 +157,7 @@ export function LibrarySyncLocations({
               }
             : undefined
         }
-      >
-        <Button
-          variant="outlined"
-          disabled={!connectorId}
-          loading={connectMutation.isPending}
-          onClick={function connect() {
-            connectMutation.mutate(connectorId)
-          }}
-        >
-          {session ? "Reconnect" : "Connect"}
-        </Button>
-        {connectError ? (
-          <Alert severity="error">{connectError.message}</Alert>
-        ) : null}
-      </LibrarySyncLocationsSection>
+      />
       {isPicking && browser ? (
         <PickLocationsDialog
           initialItems={browser.placeNodes}

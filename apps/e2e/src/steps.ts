@@ -22,7 +22,7 @@ export async function signUp(page: Page, invitation: SignUpInvitation) {
 }
 
 /**
- * Unticks "Remember for 5 minutes", so every protected action asks for the
+ * Unticks "Remember for 10 minutes", so every protected action asks for the
  * master password, whatever ran before it.
  */
 async function authorizeWithMasterPassword(page: Page) {
@@ -30,7 +30,7 @@ async function authorizeWithMasterPassword(page: Page) {
 
   await dialog.getByLabel("Password").fill(MASTER_PASSWORD)
   await dialog
-    .getByRole("checkbox", { name: "Remember for 5 minutes" })
+    .getByRole("checkbox", { name: "Remember for 10 minutes" })
     .uncheck()
   await dialog.getByRole("button", { name: "Authorize" }).click()
 }
