@@ -33,8 +33,21 @@ vi.mock(
 
 vi.mock("../../../connectors/ConnectorSelector", function mockSelector() {
   return {
-    ConnectorSelector: function FakeConnectorSelector() {
-      return null
+    ConnectorSelector: function FakeConnectorSelector({
+      onChange,
+    }: {
+      onChange: (event: { target: { value: string } }) => void
+    }) {
+      return (
+        <button
+          type="button"
+          onClick={function selectOtherConnector() {
+            onChange({ target: { value: "other-koofr-connector" } })
+          }}
+        >
+          Select another connector
+        </button>
+      )
     },
   }
 })
@@ -219,6 +232,28 @@ describe("LibrarySyncForm (Koofr)", () => {
         "Connect to see the tree of what this sync covers, and to pick folders and files.",
       ),
     ).toBeNull()
+  })
+
+  it("leaves the picker closed when the connector changes while Pick connects", async () => {
+    const heldConnection = Promise.withResolvers<{
+      data: KoofrConnectorDocType & { password: string }
+    }>()
+    mocks.extractConnectorData.mockReturnValueOnce(heldConnection.promise)
+    serveKoofr()
+    renderForm()
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Pick folders and files" }),
+    )
+    fireEvent.click(
+      screen.getByRole("button", { name: "Select another connector" }),
+    )
+    heldConnection.resolve({
+      data: { ...koofrConnector, password: "koofr-app-password" },
+    })
+    await connectWithKoofr()
+
+    expect(screen.queryByRole("dialog")).toBeNull()
   })
 
   it("asks for a pick or Everything", async () => {

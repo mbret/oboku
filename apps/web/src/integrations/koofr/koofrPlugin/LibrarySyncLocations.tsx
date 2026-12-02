@@ -35,7 +35,11 @@ const toKoofrLibrarySyncLocation = ({
   type,
 })
 
-/** The Everything checkbox, the picks and the tree view of a Koofr library sync. */
+/**
+ * The Everything checkbox, the picks and the tree view of a Koofr library
+ * sync. Give it a `key` per connector: its connection and its pending picker
+ * belong to one connector.
+ */
 export function LibrarySyncLocations({
   connectorId,
   everything,
@@ -61,7 +65,6 @@ export function LibrarySyncLocations({
       const { places, credentials } = await connectKoofr(connectorId)
 
       return {
-        connectorId,
         places,
         placeNodes: toPlaceNodes(places),
         loadFolder: createKoofrFolderLoader(credentials),
@@ -70,10 +73,7 @@ export function LibrarySyncLocations({
     meta: suppressGlobalErrorToast,
   })
   const [isPicking, setIsPicking] = useState(false)
-  const browser =
-    connectMutation.data?.connectorId === connectorId
-      ? connectMutation.data
-      : undefined
+  const browser = connectMutation.data
   const connectError =
     connectMutation.error && !isCancelError(connectMutation.error)
       ? connectMutation.error

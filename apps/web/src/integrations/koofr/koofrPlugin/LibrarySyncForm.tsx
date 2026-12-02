@@ -103,6 +103,7 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
         error={connectorFieldState.invalid}
       />
       <LibrarySyncLocations
+        key={connectorField.value}
         connectorId={connectorField.value}
         everything={everythingField.value}
         onEverythingChange={everythingField.onChange}
