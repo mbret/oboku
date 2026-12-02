@@ -2,7 +2,7 @@
 title: "Dropbox"
 ---
 
-Dropbox is fully supported and works similarly to Google Drive or Microsoft One Drive.
+Dropbox is fully supported and works similarly to Google Drive or Microsoft OneDrive.
 
 ## Sync Reconciliation
 
