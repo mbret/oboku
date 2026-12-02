@@ -1,5 +1,6 @@
 import type {
   ConnectorConnectionDto,
+  KoofrConnectorDocType,
   WebdavConnectorDocType,
 } from "@oboku/shared"
 
@@ -17,6 +18,13 @@ export const toWebdavConnector = (
 export const NAS = toWebdavConnector("nas", "nas.example.com")
 export const OFFICE = toWebdavConnector("office", "office.example.com")
 export const ARCHIVE = toWebdavConnector("archive", "archive.example.com")
+
+export const KOOFR_ACCOUNT: KoofrConnectorDocType = {
+  id: "koofr",
+  type: "koofr",
+  username: "reader@koofr.example",
+  passwordAsSecretId: "koofr-password",
+}
 
 export const toConnection = (
   connectorId: string,
