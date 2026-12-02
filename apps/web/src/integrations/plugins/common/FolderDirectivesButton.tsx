@@ -1,4 +1,8 @@
-import { CheckRounded, TuneRounded } from "@mui/icons-material"
+import {
+  CheckBoxOutlineBlankRounded,
+  CheckBoxRounded,
+  TuneRounded,
+} from "@mui/icons-material"
 import {
   IconButton,
   ListItemIcon,
@@ -68,6 +72,8 @@ export function FolderDirectivesButton({
         onKeyDown={stopAtMenu}
       >
         <MenuItem
+          role="menuitemcheckbox"
+          aria-checked={isNotACollection}
           disabled={isNotACollectionInName}
           onClick={function toggleNotACollection() {
             onToggleNotACollection()
@@ -75,7 +81,11 @@ export function FolderDirectivesButton({
           }}
         >
           <ListItemIcon>
-            {isNotACollection ? <CheckRounded fontSize="small" /> : null}
+            {isNotACollection ? (
+              <CheckBoxRounded fontSize="small" />
+            ) : (
+              <CheckBoxOutlineBlankRounded fontSize="small" />
+            )}
           </ListItemIcon>
           <ListItemText
             primary="Not a collection"

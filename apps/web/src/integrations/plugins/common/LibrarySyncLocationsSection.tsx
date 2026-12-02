@@ -4,19 +4,36 @@ import {
   FormControlLabel,
   FormHelperText,
   Stack,
+  styled,
   Typography,
 } from "@mui/material"
-import type { ReactNode } from "react"
 import type { TreeNode } from "../../../common/FileTreeView"
 import {
   LocationsTreeView,
   type LocationsTreeViewDirectives,
 } from "./LocationsTreeView"
 
+const TreeViewStack = styled(Stack)(function styleTreeViewStack({ theme }) {
+  return {
+    border: `1px solid ${theme.palette.divider}`,
+    borderRadius: theme.shape.borderRadius,
+    padding: theme.spacing(1),
+  }
+})
+
+const ConnectStack = styled(Stack)(function styleConnectStack({ theme }) {
+  return {
+    alignItems: "center",
+    gap: theme.spacing(2),
+    padding: theme.spacing(3, 2),
+    textAlign: "center",
+  }
+})
+
 /**
  * The locations of a library sync: an optional Everything checkbox, the
- * picks, and a tree view of what the library will hold. `children` holds the
- * source's own controls, such as its sign-in.
+ * picks, and a tree view of what the library will hold, in a frame. Until the
+ * source is connected, the frame invites the user to connect.
  */
 export function LibrarySyncLocationsSection({
   everything,
@@ -25,10 +42,11 @@ export function LibrarySyncLocationsSection({
   isPickDisabled,
   error,
   tree,
-  children,
+  connect,
 }: {
   everything?: { isChecked: boolean; onChange: (isChecked: boolean) => void }
   locationsCount: number
+  /** Opens the picker, and connects first when the source is not connected. */
   onPick: () => void
   isPickDisabled: boolean
   error?: string
@@ -39,14 +57,18 @@ export function LibrarySyncLocationsSection({
     onRemoveLocations: (locationIds: string[]) => void
     directives?: LocationsTreeViewDirectives
   }
-  children?: ReactNode
+  connect: {
+    onConnect: () => void
+    isConnecting: boolean
+    isDisabled: boolean
+    error?: string
+  }
 }) {
   const isEverythingChecked = everything?.isChecked ?? false
 
   return (
     <Stack sx={{ gap: 1 }}>
       <Typography variant="subtitle2">Locations to sync</Typography>
-      {children}
       {everything ? (
         <Stack>
           <FormControlLabel
@@ -69,6 +91,7 @@ export function LibrarySyncLocationsSection({
       <Button
         variant="outlined"
         disabled={isPickDisabled || isEverythingChecked}
+        loading={connect.isConnecting}
         onClick={onPick}
       >
         Pick folders and files
@@ -83,21 +106,41 @@ export function LibrarySyncLocationsSection({
           {error}
         </Typography>
       ) : null}
-      {tree ? (
-        <LocationsTreeView
-          roots={tree.roots}
-          onLoadChildren={tree.onLoadChildren}
-          directives={tree.directives}
-          removal={
-            isEverythingChecked
-              ? undefined
-              : {
-                  locationIds: tree.locationIds,
-                  onRemoveLocations: tree.onRemoveLocations,
-                }
-          }
-        />
-      ) : null}
+      <TreeViewStack>
+        {tree ? (
+          <LocationsTreeView
+            roots={tree.roots}
+            onLoadChildren={tree.onLoadChildren}
+            directives={tree.directives}
+            removal={
+              isEverythingChecked
+                ? undefined
+                : {
+                    locationIds: tree.locationIds,
+                    onRemoveLocations: tree.onRemoveLocations,
+                  }
+            }
+          />
+        ) : (
+          <ConnectStack>
+            <Typography
+              variant="body2"
+              sx={{ color: connect.error ? "error.main" : "text.secondary" }}
+            >
+              {connect.error ??
+                "Connect to see the tree of what this sync covers, and to pick folders and files."}
+            </Typography>
+            <Button
+              variant="contained"
+              disabled={connect.isDisabled}
+              loading={connect.isConnecting}
+              onClick={connect.onConnect}
+            >
+              Connect
+            </Button>
+          </ConnectStack>
+        )}
+      </TreeViewStack>
     </Stack>
   )
 }

@@ -203,6 +203,24 @@ describe("LibrarySyncForm (Koofr)", () => {
     expect(screen.getByText("You picked 1 location(s)")).toBeTruthy()
   })
 
+  it("asks to connect before it shows the tree view", async () => {
+    renderForm()
+
+    const hint = screen.getByText(
+      "Connect to see the tree of what this sync covers, and to pick folders and files.",
+    )
+
+    expect(hint).toBeTruthy()
+
+    await connectWithKoofr()
+
+    expect(
+      screen.queryByText(
+        "Connect to see the tree of what this sync covers, and to pick folders and files.",
+      ),
+    ).toBeNull()
+  })
+
   it("asks for a pick or Everything", async () => {
     const { onSubmit } = renderForm()
 
@@ -226,21 +244,16 @@ describe("LibrarySyncForm (Koofr)", () => {
     })
   })
 
-  it("saves the picks and shows them under their place, as the library will hold them", async () => {
+  it("connects on Pick, then saves the picks and shows them under their place, as the library will hold them", async () => {
     mocks.extractConnectorData.mockResolvedValue({
       data: { ...koofrConnector, password: "koofr-app-password" },
     })
     serveKoofr()
     const { onSubmit } = renderForm()
 
-    fireEvent.click(screen.getByRole("button", { name: "Connect" }))
-    const pickButton = await screen.findByRole("button", {
-      name: "Pick folders and files",
-    })
-    await waitFor(function waitForConnection() {
-      expect(pickButton.hasAttribute("disabled")).toBe(false)
-    })
-    fireEvent.click(pickButton)
+    fireEvent.click(
+      screen.getByRole("button", { name: "Pick folders and files" }),
+    )
 
     const dialog = await screen.findByRole("dialog")
     fireEvent.click(await within(dialog).findByText("Koofr"))
@@ -298,14 +311,9 @@ describe("LibrarySyncForm (Koofr)", () => {
     }
     const { onSubmit } = renderForm([storedPick])
 
-    fireEvent.click(screen.getByRole("button", { name: "Connect" }))
-    const pickButton = await screen.findByRole("button", {
-      name: "Pick folders and files",
-    })
-    await waitFor(function waitForConnection() {
-      expect(pickButton.hasAttribute("disabled")).toBe(false)
-    })
-    fireEvent.click(pickButton)
+    fireEvent.click(
+      screen.getByRole("button", { name: "Pick folders and files" }),
+    )
 
     const dialog = await screen.findByRole("dialog")
     fireEvent.click(await within(dialog).findByText("Koofr"))
@@ -402,7 +410,7 @@ describe("LibrarySyncForm (Koofr)", () => {
     })
     serveKoofr()
     fireEvent.click(screen.getByRole("button", { name: "Connect" }))
-    await screen.findByRole("button", { name: "Reconnect" })
+    await screen.findByRole("tree")
   }
 
   const findTreeViewItem = async (name: RegExp) => {
@@ -424,7 +432,9 @@ describe("LibrarySyncForm (Koofr)", () => {
       screen.getByRole("button", { name: `Directives of ${folderName}` }),
     )
     fireEvent.click(
-      await screen.findByRole("menuitem", { name: /^Not a collection/ }),
+      await screen.findByRole("menuitemcheckbox", {
+        name: /^Not a collection/,
+      }),
     )
   }
 
@@ -478,7 +488,9 @@ describe("LibrarySyncForm (Koofr)", () => {
 
     expect(
       (
-        await screen.findByRole("menuitem", { name: /^Not a collection/ })
+        await screen.findByRole("menuitemcheckbox", {
+          name: /^Not a collection/,
+        })
       ).getAttribute("aria-disabled"),
     ).toBe("true")
   })
@@ -579,6 +591,24 @@ describe("LibrarySyncForm (Koofr)", () => {
     expect(booksItem.getAttribute("aria-expanded")).toBe("false")
   })
 
+  it("keeps the folders the user opened when a directive changes", async () => {
+    renderForm([{ mountId: MOUNT_ID, path: "/Books", type: "folder" }])
+
+    await connectWithKoofr()
+    const booksItem = await findTreeViewItem(/^Books/)
+    fireEvent.click(within(booksItem).getByText("Books"))
+    await findTreeViewItem(/^Sci-Fi/)
+
+    await toggleNotACollection("Sci-Fi")
+
+    await waitFor(async function expectSciFiNotACollection() {
+      expect(ownChipsOf(await findTreeViewItem(/^Sci-Fi/))).toEqual([
+        "Not a collection",
+      ])
+    })
+    expect(booksItem.getAttribute("aria-expanded")).toBe("true")
+  })
+
   it("opens the directives of a folder with the Enter key", async () => {
     renderForm([{ mountId: MOUNT_ID, path: "/Books", type: "folder" }])
 
@@ -587,7 +617,9 @@ describe("LibrarySyncForm (Koofr)", () => {
     await userEvent.keyboard("{Enter}")
 
     expect(
-      await screen.findByRole("menuitem", { name: /^Not a collection/ }),
+      await screen.findByRole("menuitemcheckbox", {
+        name: /^Not a collection/,
+      }),
     ).toBeTruthy()
   })
 })
