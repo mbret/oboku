@@ -8,7 +8,7 @@ import {
   type Observable,
 } from "rxjs"
 import { useLiveRef, useMutation$ } from "reactjrx"
-import { ObokuErrorCode } from "@oboku/shared"
+import { ObokuErrorCode, toKoofrLinkLocation } from "@oboku/shared"
 import type { DownloadBookComponentProps } from "../../plugins/types"
 import { useExtractConnectorData } from "../../../connectors/useExtractConnectorData"
 import { CancelError } from "../../../errors/errors.shared"
@@ -35,7 +35,8 @@ export const DownloadBook = memo(function DownloadBook({
     meta: { suppressGlobalErrorToast: true },
   })
   const onErrorRef = useLiveRef(onError)
-  const { connectorId, mountId, filePath } = link.data
+  const { connectorId } = link.data
+  const location = toKoofrLinkLocation(link.data)
 
   const { mutate: download } = useMutation$({
     mutationFn: function downloadWithConnector({
@@ -50,7 +51,7 @@ export const DownloadBook = memo(function DownloadBook({
           return fromAbortable(function downloadUntilCancelled(downloadSignal) {
             return downloadKoofrFile({
               credentials: connector,
-              location: { mountId, path: filePath },
+              location,
               download: downloadBlob,
               onDownloadProgress,
               signal: downloadSignal,

@@ -43,9 +43,10 @@ const folder = (
 const syncTree = (items: SynchronizeAbleItem[]) =>
   synchronizeFromLibrarySync(
     { items },
-    // The book and collection steps are mocked, so the sync reads no cover
-    // and nothing else from its context.
+    // The book and collection steps are mocked and the source finds no moved
+    // book, so the sync reads no cover and nothing else from its context.
     {
+      plugin: {},
       syncReport: new SyncReport("library-sync", "reader@example.com"),
     } as unknown as Context,
     {} as unknown as CoversService,
