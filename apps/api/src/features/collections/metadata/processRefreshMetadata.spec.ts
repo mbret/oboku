@@ -3,6 +3,7 @@ import type nano from "nano"
 import { of } from "rxjs"
 import { describe, expect, it, vi } from "vitest"
 import type { CoversService } from "../../../covers/covers.service.js"
+import { collectionNamed } from "../../../library-sync/sync/collections/collectionsDb.fixture.js"
 import type { PluginsService } from "../../../plugins/plugins.service.js"
 
 const mocks = vi.hoisted(function createRefreshMocks() {
@@ -45,21 +46,13 @@ vi.mock("./fetchMetadata.js", function mockFetchMetadata() {
 
 import { processRefreshMetadata } from "./processRefreshMetadata.js"
 
-const duneSeries = (
-  collection: Partial<CollectionDocType> = {},
-): CollectionDocType => ({
-  _id: "dune",
-  _rev: "1-a",
-  rxdbMeta: { lwt: 0 },
-  rx_model: "obokucollection",
-  books: [],
-  modifiedAt: null,
-  createdAt: "2026-11-01T10:00:00.000Z",
-  linkType: "koofr",
-  linkData: { mountId: "mount", filePath: "/Dune [oboku~series]" },
-  metadata: [{ type: "link", title: "Dune [oboku~series]" }],
-  ...collection,
-})
+const duneSeries = (collection: Partial<CollectionDocType> = {}) =>
+  collectionNamed("dune", {
+    linkType: "koofr",
+    linkData: { mountId: "mount", filePath: "/Dune [oboku~series]" },
+    metadata: [{ type: "link", title: "Dune [oboku~series]" }],
+    ...collection,
+  })
 
 // The other steps are mocked, so the refresh reads the user database only
 // through `fetch`.

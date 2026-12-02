@@ -47,13 +47,7 @@ export const syncCollection = async ({
       item,
     })
 
-    const isLibrarySyncListed = !!bestCandidate.librarySyncIds?.includes(
-      ctx.dataSourceId,
-    )
-
-    if (!isLibrarySyncListed) {
-      await addLibrarySyncToCollection(ctx, bestCandidate._id)
-    }
+    await addLibrarySyncToCollection(ctx, bestCandidate)
   }
 
   const collectionId =

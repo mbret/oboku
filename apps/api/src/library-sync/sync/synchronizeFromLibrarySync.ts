@@ -35,7 +35,8 @@ function isFile(
 
 /**
  * Once every item is synced, removes the library sync from the collections
- * the run did not sync. A run that fails removes it from none.
+ * the run did not sync. A run that fails, or that syncs a partial listing,
+ * removes it from none.
  *
  * @returns the ids of the collections whose metadata refresh the caller must
  * emit now that every book is persisted with its tags.
@@ -87,10 +88,14 @@ export const synchronizeFromLibrarySync = async (
     )
   }
 
-  await removeLibrarySyncFromUnsyncedCollections(
-    ctx,
-    new Set(syncedCollections.map(({ collectionId }) => collectionId)),
-  )
+  const isWholeSourceListed = !synchronizeAble.isPartial
+
+  if (isWholeSourceListed) {
+    await removeLibrarySyncFromUnsyncedCollections(
+      ctx,
+      new Set(syncedCollections.map(({ collectionId }) => collectionId)),
+    )
+  }
 
   const collectionIdsToRefresh = syncedCollections
     .filter(({ usesSameCredentials }) => usesSameCredentials)

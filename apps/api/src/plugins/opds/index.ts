@@ -121,6 +121,6 @@ export const sourcePlugin: SourcePlugin<"opds"> = {
       db,
     })
 
-    return { items: await crawlOpdsFeed(connector, new URL(feedUrl)) }
+    return crawlOpdsFeed(connector, new URL(feedUrl))
   },
 }

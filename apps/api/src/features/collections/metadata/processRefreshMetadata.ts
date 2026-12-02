@@ -44,24 +44,25 @@ export const processRefreshMetadata = async (
     collection.librarySyncIds ?? [],
   )
   const isCoveredByLibrarySync = coveringLibrarySyncs.length > 0
+  const sourceLink =
+    isCoveredByLibrarySync && collection.linkType && collection.linkData
+      ? { type: collection.linkType, data: collection.linkData }
+      : undefined
 
   const { isCollectionAlreadyUpdatedFromLink, linkMetadataInfo } =
     await lastValueFrom(
       markCollectionAsFetching({ db, collectionId: collection._id }).pipe(
-        switchMap(() =>
-          isCoveredByLibrarySync && collection.linkData && collection.linkType
+        switchMap(function readSourceFolder() {
+          return sourceLink
             ? from(
                 pluginsService.getFolderMetadata({
-                  link: {
-                    type: collection.linkType,
-                    data: collection.linkData,
-                  },
+                  link: sourceLink,
                   providerCredentials,
                   db,
                 }),
               )
-            : of(undefined),
-        ),
+            : of(undefined)
+        }),
         switchMap((linkMetadataInfo) => {
           const linkModifiedAt = linkMetadataInfo?.modifiedAt
             ? new Date(linkMetadataInfo.modifiedAt)
@@ -117,8 +118,6 @@ export const processRefreshMetadata = async (
   const directivesFromLink = directives.extractDirectivesFromName(
     sourceName ?? "",
   )
-
-  console.log(sourceName, directivesFromLink)
 
   // for nwo we can only make a series through directives
   const collectionType = directivesFromLink.series ? "series" : "shelve"

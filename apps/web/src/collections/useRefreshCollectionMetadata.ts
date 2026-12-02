@@ -9,6 +9,7 @@ import {
   switchMap,
 } from "rxjs"
 import { usePluginRefreshMetadata } from "../integrations/plugins/usePluginRefreshMetadata"
+import type { UseRefreshMetadataRequest } from "../integrations/plugins/types"
 import { useCollectionIncrementalModify } from "./useCollectionIncrementalModify"
 import { useHttpClientApi } from "../http"
 import { useWithNetwork } from "../common/network/useWithNetwork"
@@ -50,16 +51,13 @@ export const useRefreshCollectionMetadata = () => {
                 first(),
                 switchMap(
                   function getSourceCredentials(isCoveredByLibrarySync) {
-                    return from(
-                      getRefreshMetadataPluginData(
-                        isCoveredByLibrarySync && collection.linkType
-                          ? {
-                              linkType: collection.linkType,
-                              linkData: collection.linkData,
-                            }
-                          : { linkType: "file" },
-                      ),
-                    )
+                    const { linkType, linkData } = collection
+                    const refreshRequest: UseRefreshMetadataRequest =
+                      isCoveredByLibrarySync && linkType && linkData
+                        ? { linkType, linkData }
+                        : { linkType: "file" }
+
+                    return from(getRefreshMetadataPluginData(refreshRequest))
                   },
                 ),
               )

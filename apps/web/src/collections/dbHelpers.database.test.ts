@@ -96,7 +96,9 @@ describe("observeIsCollectionCoveredByLibrarySync", () => {
       database,
       collection,
     ).subscribe(isCovered)
-    onTestFinished(() => subscription.unsubscribe())
+    onTestFinished(function unsubscribeFromCoverage() {
+      subscription.unsubscribe()
+    })
 
     await vi.waitFor(function expectCovered() {
       expect(isCovered).toHaveBeenLastCalledWith(true)

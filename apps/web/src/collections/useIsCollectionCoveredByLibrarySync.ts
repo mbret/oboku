@@ -25,13 +25,14 @@ export const useIsCollectionCoveredByLibrarySync = (
       librarySyncIds,
     ],
     enabled: !!collection,
-    queryFn: () =>
-      latestDatabase$.pipe(
-        switchMap(function observeIsCovered(db) {
+    queryFn: function observeIsCollectionCovered() {
+      return latestDatabase$.pipe(
+        switchMap(function observeIsCoveredInDatabase(db) {
           return observeIsCollectionCoveredByLibrarySync(db, {
             librarySyncIds,
           })
         }),
-      ),
+      )
+    },
   })
 }

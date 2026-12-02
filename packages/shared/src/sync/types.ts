@@ -28,4 +28,9 @@ export type SynchronizeAbleLibrarySync<
   TSourceType extends SourceType = SourceType,
 > = {
   items: SynchronizeAbleItem<TSourceType>[]
+  /**
+   * Set when the listing stopped before it read the whole source, so items
+   * that the source holds can be missing.
+   */
+  isPartial?: boolean
 }

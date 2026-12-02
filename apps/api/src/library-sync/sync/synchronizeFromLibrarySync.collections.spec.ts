@@ -49,10 +49,11 @@ const folder = (
 const syncTree = (
   items: SynchronizeAbleItem[],
   storedCollections: CollectionDocType[] = [],
+  { isPartial }: { isPartial?: boolean } = {},
 ) => {
   const { db, docsById } = createCollectionsDb(storedCollections)
   const syncing = synchronizeFromLibrarySync(
-    { items },
+    { items, isPartial },
     // The book and collection steps are mocked, so the sync reads no cover
     // and nothing else from its context.
     {
@@ -155,6 +156,17 @@ describe("synchronizeFromLibrarySync collections", () => {
     expect(docsById.get("Comics")?.librarySyncIds).toEqual(["library-sync"])
   })
 
+  it("keeps its library sync on the collections that a partial listing lacks", async () => {
+    const { syncing, docsById } = syncTree(
+      [folder("Dune", [file("Dune.epub")])],
+      [collectionNamed("Comics", { librarySyncIds: ["library-sync"] })],
+      { isPartial: true },
+    )
+    await syncing
+
+    expect(docsById.get("Comics")?.librarySyncIds).toEqual(["library-sync"])
+  })
+
   it("returns once each collection that uses the credentials of the library sync", async () => {
     mocks.syncCollection.mockImplementation(function syncCollectionNamed({
       item,
@@ -168,15 +180,19 @@ describe("synchronizeFromLibrarySync collections", () => {
       )
     })
 
-    const { syncing } = syncTree([
-      folder(
-        "Koofr",
-        [folder("Dune", []), folder("Dune again", [])],
-        ["no_collection"],
-      ),
-      folder("Comics", []),
-    ])
+    const { syncing, docsById } = syncTree(
+      [
+        folder(
+          "Koofr",
+          [folder("Dune", []), folder("Dune again", [])],
+          ["no_collection"],
+        ),
+        folder("Comics", []),
+      ],
+      [collectionNamed("Comics", { librarySyncIds: ["library-sync"] })],
+    )
 
     await expect(syncing).resolves.toEqual(["Shared collection"])
+    expect(docsById.get("Comics")?.librarySyncIds).toEqual(["library-sync"])
   })
 })
