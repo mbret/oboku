@@ -1,5 +1,5 @@
 import { LockRounded } from "@mui/icons-material"
-import { Chip, styled } from "@mui/material"
+import { Chip, type ChipProps, styled } from "@mui/material"
 import {
   createStoredEntryFinder,
   directives as directiveParser,
@@ -19,11 +19,18 @@ const RoleChip = styled(Chip)(function styleRoleChip({ theme }) {
   return { marginLeft: theme.spacing(1) }
 })
 
-const ROLE_LABELS: Record<LibrarySyncItemRole, string | undefined> = {
-  collection: "Collection",
+type RoleChipContent = Pick<ChipProps, "label" | "color">
+
+const ROLE_CHIPS: Record<LibrarySyncItemRole, RoleChipContent | undefined> = {
+  collection: { label: "Collection", color: "primary" },
   folder: undefined,
   book: undefined,
-  ignored: "Ignored",
+  ignored: { label: "Ignored", color: "default" },
+}
+
+const NOT_A_COLLECTION_CHIP: RoleChipContent = {
+  label: "Not a collection",
+  color: "default",
 }
 
 const toFolderIdsWithChildren = (nodes: ReadonlyArray<TreeNode>): string[] =>
@@ -143,20 +150,21 @@ export function LocationsTreeView({
         } = directiveParser.extractDirectives(nameDirectives)
         const isSyncedFolder =
           item.type === "folder" && role !== undefined && role !== "ignored"
-        const label =
+        const roleChip =
           isSyncedFolder && isNotACollection
-            ? "Not a collection"
-            : role && ROLE_LABELS[role]
+            ? NOT_A_COLLECTION_CHIP
+            : role && ROLE_CHIPS[role]
         const isLabelFromName =
           (role === "ignored" && isIgnoredInName) ||
           (isSyncedFolder && isNotACollectionInName)
 
         return (
           <>
-            {label ? (
+            {roleChip ? (
               <RoleChip
                 size="small"
-                label={label}
+                label={roleChip.label}
+                color={roleChip.color}
                 icon={isLabelFromName ? <LockRounded /> : undefined}
               />
             ) : null}

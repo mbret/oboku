@@ -5,7 +5,8 @@ import {
   toTopMostKoofrLocations,
 } from "@oboku/shared"
 import { useMutation } from "@tanstack/react-query"
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { isMasterKeyRemembered } from "../../../auth/AuthorizeActionDialog"
 import { isCancelError } from "../../../errors/errors.shared"
 import { LibrarySyncLocationsSection } from "../../plugins/common/LibrarySyncLocationsSection"
 import {
@@ -37,8 +38,9 @@ const toKoofrLibrarySyncLocation = ({
 
 /**
  * The Everything checkbox, the picks and the tree view of a Koofr library
- * sync. Give it a `key` per connector: its connection and its pending picker
- * belong to one connector.
+ * sync. It connects on mount when the app password is remembered. Give it a
+ * `key` per connector: its connection and its pending picker belong to one
+ * connector.
  */
 export function LibrarySyncLocations({
   connectorId,
@@ -73,6 +75,15 @@ export function LibrarySyncLocations({
     meta: suppressGlobalErrorToast,
   })
   const [isPicking, setIsPicking] = useState(false)
+
+  useEffect(
+    function connectWhenAppPasswordIsRemembered() {
+      if (connectorId && isMasterKeyRemembered()) {
+        connectMutation.mutate(connectorId)
+      }
+    },
+    [connectorId, connectMutation.mutate],
+  )
   const browser = connectMutation.data
   const connectError =
     connectMutation.error && !isCancelError(connectMutation.error)
