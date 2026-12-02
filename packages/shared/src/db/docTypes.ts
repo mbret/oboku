@@ -273,6 +273,14 @@ export type CollectionDocType<T extends SourceType = SourceType> =
      * is not changed
      */
     syncAt?: string | null
+    /**
+     * The library syncs whose last complete run synced this collection. A
+     * library sync covers the collection while it is listed here and still
+     * exists. A collection that no library sync covers belongs to the user:
+     * it keeps `linkType` and `linkData`, so a library sync that finds its
+     * folder again matches it and lists itself back.
+     */
+    librarySyncIds?: string[]
     createdAt: string
     lastMetadataUpdatedAt?: string
     lastMetadataStartedAt?: string

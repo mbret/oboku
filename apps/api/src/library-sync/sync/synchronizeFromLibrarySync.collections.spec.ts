@@ -1,6 +1,12 @@
-import { describe, expect, it, vi } from "vitest"
+import type { CollectionDocType } from "@oboku/shared"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { CoversService } from "../../covers/covers.service.js"
 import type { SynchronizeAbleItem } from "../../plugins/types.js"
+import {
+  collectionNamed,
+  createCollectionsDb,
+} from "./collections/collectionsDb.fixture.js"
+import type { SyncedCollection } from "./collections/syncCollection.js"
 import { SyncReport } from "./SyncReport.js"
 import type { Context } from "./types.js"
 
@@ -40,16 +46,30 @@ const folder = (
   ...(directives ? { directives } : {}),
 })
 
-const syncTree = (items: SynchronizeAbleItem[]) =>
-  synchronizeFromLibrarySync(
+const syncTree = (
+  items: SynchronizeAbleItem[],
+  storedCollections: CollectionDocType[] = [],
+) => {
+  const { db, docsById } = createCollectionsDb(storedCollections)
+  const syncing = synchronizeFromLibrarySync(
     { items },
     // The book and collection steps are mocked, so the sync reads no cover
     // and nothing else from its context.
     {
+      dataSourceId: "library-sync",
+      db,
       syncReport: new SyncReport("library-sync", "reader@example.com"),
     } as unknown as Context,
     {} as unknown as CoversService,
   )
+
+  return { syncing, docsById }
+}
+
+const syncedAs = (
+  collectionId: string,
+  usesSameCredentials = true,
+): SyncedCollection => ({ collectionId, usesSameCredentials })
 
 const collectionNames = () =>
   mocks.syncCollection.mock.calls.map(([{ item }]) => item.name).toSorted()
@@ -60,14 +80,23 @@ const collectionParentNamesOf = (bookName: string) =>
     .collectionParents.map((parent: SynchronizeAbleItem) => parent.name)
 
 describe("synchronizeFromLibrarySync collections", () => {
-  it("joins a book only to the folders above it that are collections", async () => {
+  beforeEach(() => {
     mocks.createOrUpdateBook.mockReset()
     mocks.syncCollection.mockReset()
+    mocks.syncCollection.mockImplementation(function syncCollectionNamed({
+      item,
+    }: {
+      item: SynchronizeAbleItem
+    }) {
+      return Promise.resolve(syncedAs(item.name))
+    })
+  })
 
+  it("joins a book only to the folders above it that are collections", async () => {
     await syncTree([
       folder("A", [folder("B", [folder("C", [file("x.epub")])])]),
       file("top.epub"),
-    ])
+    ]).syncing
 
     expect(collectionNames()).toEqual(["A"])
     expect(collectionParentNamesOf("x.epub")).toEqual(["A"])
@@ -75,9 +104,6 @@ describe("synchronizeFromLibrarySync collections", () => {
   })
 
   it("makes collections of the folders inside the folders stored as not a collection, and joins their books to them only", async () => {
-    mocks.createOrUpdateBook.mockReset()
-    mocks.syncCollection.mockReset()
-
     await syncTree([
       folder(
         "Koofr",
@@ -91,11 +117,66 @@ describe("synchronizeFromLibrarySync collections", () => {
         ],
         ["no_collection"],
       ),
-    ])
+    ]).syncing
 
     expect(collectionNames()).toEqual(["Comics", "Dune"])
     expect(collectionParentNamesOf("Dune.epub")).toEqual(["Dune"])
     expect(collectionParentNamesOf("loose.epub")).toEqual([])
     expect(collectionParentNamesOf("Watchmen.cbz")).toEqual(["Comics"])
+  })
+
+  it("removes its library sync from the collections its run did not sync, and keeps the other library syncs", async () => {
+    const { syncing, docsById } = syncTree(
+      [folder("Dune", [file("Dune.epub")])],
+      [
+        collectionNamed("Dune", { librarySyncIds: ["library-sync"] }),
+        collectionNamed("Sci-Fi", {
+          librarySyncIds: ["library-sync", "other-sync"],
+        }),
+        collectionNamed("Comics", { librarySyncIds: ["library-sync"] }),
+      ],
+    )
+    await syncing
+
+    expect(docsById.get("Dune")?.librarySyncIds).toEqual(["library-sync"])
+    expect(docsById.get("Sci-Fi")?.librarySyncIds).toEqual(["other-sync"])
+    expect(docsById.get("Comics")?.librarySyncIds).toEqual([])
+  })
+
+  it("keeps its library sync on every collection when its run fails", async () => {
+    mocks.createOrUpdateBook.mockRejectedValue(new Error("The book failed"))
+
+    const { syncing, docsById } = syncTree(
+      [folder("Dune", [file("Dune.epub")])],
+      [collectionNamed("Comics", { librarySyncIds: ["library-sync"] })],
+    )
+
+    await expect(syncing).rejects.toThrow("The book failed")
+    expect(docsById.get("Comics")?.librarySyncIds).toEqual(["library-sync"])
+  })
+
+  it("returns once each collection that uses the credentials of the library sync", async () => {
+    mocks.syncCollection.mockImplementation(function syncCollectionNamed({
+      item,
+    }: {
+      item: SynchronizeAbleItem
+    }) {
+      return Promise.resolve(
+        item.name === "Comics"
+          ? syncedAs("Comics", false)
+          : syncedAs("Shared collection"),
+      )
+    })
+
+    const { syncing } = syncTree([
+      folder(
+        "Koofr",
+        [folder("Dune", []), folder("Dune again", [])],
+        ["no_collection"],
+      ),
+      folder("Comics", []),
+    ])
+
+    await expect(syncing).resolves.toEqual(["Shared collection"])
   })
 })
