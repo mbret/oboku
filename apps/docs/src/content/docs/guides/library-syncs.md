@@ -21,6 +21,6 @@ Because you can use whatever source you want, you can share your libraries with 
 
 You all share the same contents but you all have your own library, reading state, preferences, etc.
 
-## Sources { #proviers }
+## Sources
 
 Visit the [Sources](/sources/webdav) section to see which sources you can use.

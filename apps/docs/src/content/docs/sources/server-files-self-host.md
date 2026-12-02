@@ -1,8 +1,8 @@
 ---
-title: "Server Files (self host)"
+title: "Server files"
 ---
 
-Whenever server sync is enabled on an oboku instance you will be able to synchronize your content directly through the `server` source. Visit the [Server Sync](/self-hosting/server-sync) section for its configuration.
+Whenever server sync is enabled on an oboku instance you will be able to synchronize your content directly through the **Server files** source. Visit the [Server Sync](/self-hosting/server-sync) section for its configuration.
 
 ## Sync behavior
 

@@ -1,12 +1,12 @@
 ---
-title: "One Drive"
+title: "OneDrive"
 ---
 
-Microsoft One Drive is fully supported and works similarly to Google Drive or Dropbox.
+Microsoft OneDrive is fully supported and works similarly to Google Drive or Dropbox.
 
 ## Sync Reconciliation
 
-Because One drive uses unique ID, moving files around is usually completely safe and oboku will never create duplicates. There is nothing specific you should be careful with.
+Because OneDrive uses unique IDs, moving files around is usually completely safe and oboku will never create duplicates. There is nothing specific you should be careful with.
 
 ## Limitations
 
