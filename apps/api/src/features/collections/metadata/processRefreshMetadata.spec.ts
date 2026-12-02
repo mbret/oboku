@@ -29,15 +29,23 @@ vi.mock("../../../couch/findOne.js", function mockFindOne() {
 })
 
 vi.mock("../../../couch/isCollectionProtected.js", function mockProtection() {
-  return { isCollectionProtected: async () => false }
+  return {
+    isCollectionProtected: async function isNeverProtected() {
+      return false
+    },
+  }
 })
 
 vi.mock("./collections.js", function mockFetchingStatus() {
-  return { markCollectionAsFetching: () => of(null) }
+  return {
+    markCollectionAsFetching: function markAsFetching() {
+      return of(null)
+    },
+  }
 })
 
 vi.mock("./saveOrUpdateCover.js", function mockCover() {
-  return { saveOrUpdateCover: async () => undefined }
+  return { saveOrUpdateCover: async function saveNoCover() {} }
 })
 
 vi.mock("./fetchMetadata.js", function mockFetchMetadata() {

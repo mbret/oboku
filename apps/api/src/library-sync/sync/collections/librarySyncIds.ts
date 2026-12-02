@@ -1,6 +1,10 @@
 import { Logger } from "@nestjs/common"
 import { type CollectionDocType, waitForAll } from "@oboku/shared"
-import { atomicUpdate, find } from "../../../couch/dbHelpers.js"
+import {
+  atomicUpdate,
+  find,
+  isCouchNotFound,
+} from "../../../couch/dbHelpers.js"
 import type { Context } from "../types.js"
 
 const logger = new Logger("sync/librarySyncIds")
@@ -54,20 +58,26 @@ export const removeLibrarySyncFromUnsyncedCollections = async (
   )
 
   await waitForAll(
-    unsyncedCollections.map(function removeLibrarySync({ _id }) {
-      return atomicUpdate(
-        db,
-        "obokucollection",
-        _id,
-        function withoutLibrarySync(old) {
-          return {
-            ...old,
-            librarySyncIds: (old.librarySyncIds ?? []).filter(
-              (id) => id !== dataSourceId,
-            ),
-          }
-        },
-      )
+    unsyncedCollections.map(async function removeLibrarySync({ _id }) {
+      try {
+        await atomicUpdate(
+          db,
+          "obokucollection",
+          _id,
+          function withoutLibrarySync(old) {
+            return {
+              ...old,
+              librarySyncIds: (old.librarySyncIds ?? []).filter(
+                (id) => id !== dataSourceId,
+              ),
+            }
+          },
+        )
+      } catch (error) {
+        const wasCollectionRemoved = isCouchNotFound(error)
+
+        if (!wasCollectionRemoved) throw error
+      }
     }),
   )
 }

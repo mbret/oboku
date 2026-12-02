@@ -19,7 +19,14 @@ If a library sync still finds the folder or the feed of a collection, its next r
 
 ## Collections that leave a library sync
 
-A library sync never removes a collection. When no library sync finds the folder of a collection any more, the collection becomes your own and keeps its books. This happens when you delete the folder at its source, mark it with the `no_collection` or [`ignore`](/guides/directives#ignore) directive, remove its location from the library sync, or remove the library sync. A sync that stops early, such as an [OPDS](/sources/opds#limitations) sync over its limits, changes no collection. You can then remove the collection, and no sync adds it back.
+A library sync never removes a collection. When no library sync finds the folder of a collection any more, the collection becomes your own and keeps its books. This happens when you:
+
+- delete the folder at its source
+- mark the folder with the `no_collection` or [`ignore`](/guides/directives#ignore) directive
+- remove its location from the library sync
+- remove the library sync
+
+You can then remove the collection, and no library sync adds it back. A library sync that stops early, such as an [OPDS](/sources/opds#limitations) sync over its limits, makes none of your collections your own.
 
 If a library sync finds the folder again, the collection belongs to that library sync again and keeps your changes.
 
