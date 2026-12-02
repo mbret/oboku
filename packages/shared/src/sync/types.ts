@@ -14,6 +14,11 @@ export type SynchronizeAbleItem<TSourceType extends SourceType = SourceType> = {
   modifiedAt: ISOString
   tags?: string[]
   linkData: LinkDataForSource<TSourceType>
+  /**
+   * The directives that the library sync stores for the item. They can set
+   * `ignore` or `no_collection`, besides the directives in its name.
+   */
+  directives?: ReadonlyArray<string>
 }
 
 /**

@@ -1,5 +1,17 @@
 const BASE_DETECTION_REGEX = `\\[oboku\\~[^\\]]*\\]`
 
+/** The directive that keeps a folder from being a collection: `[oboku~no_collection]`. */
+export const NO_COLLECTION_DIRECTIVE = "no_collection"
+
+/**
+ * The directives in a name, without their `[oboku~` and `]`:
+ * "foo [oboku~tags~bar]" gives `["tags~bar"]`.
+ */
+export const toDirectivesOfName = (name: string) =>
+  name
+    .match(/(\[oboku~[^\]]*\])+/gi)
+    ?.map((str) => str.replace(/\[oboku~/, "").replace(/\]/, "")) ?? []
+
 /**
  * Will extract any oboku normalized metadata that exist in the resource id string.
  * Use this method to enrich the content that is being synchronized
@@ -8,8 +20,15 @@ const BASE_DETECTION_REGEX = `\\[oboku\\~[^\\]]*\\]`
  * "foo [oboku~tags~bar]" -> { tags: ['bar'] }
  * "foo [oboku~tags~bar,bar2]" -> { tags: ['bar', 'bar2'] }
  */
-export const extractDirectivesFromName = (
-  name: string,
+export const extractDirectivesFromName = (name: string) =>
+  extractDirectives(toDirectivesOfName(name))
+
+/**
+ * What a list of directives means, such as the directives of a name or those
+ * a library sync stores for an item.
+ */
+export const extractDirectives = (
+  directives: ReadonlyArray<string>,
 ): {
   isNotACollection: boolean
   tags: string[]
@@ -39,12 +58,8 @@ export const extractDirectivesFromName = (
   let googleVolumeId: string | undefined
   let metadataProviderOnly: string | undefined
 
-  const directives = name
-    .match(/(\[oboku~[^\]]*\])+/gi)
-    ?.map((str) => str.replace(/\[oboku~/, "").replace(/\]/, ""))
-
-  directives?.forEach((directive) => {
-    if (directive === "no_collection") {
+  directives.forEach((directive) => {
+    if (directive === NO_COLLECTION_DIRECTIVE) {
       isNotACollection = true
     }
 

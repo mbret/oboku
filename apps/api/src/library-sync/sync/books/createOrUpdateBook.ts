@@ -1,8 +1,5 @@
 import { type BookDocType, directives, getBookCoverKey } from "@oboku/shared"
-import type {
-  SynchronizeAbleLibrarySync,
-  SynchronizeAbleItem,
-} from "../../../plugins/types.js"
+import type { SynchronizeAbleItem } from "../../../plugins/types.js"
 import { updateTagsForBook } from "./updateTagsForBook.js"
 import { synchronizeBookWithParentCollections } from "./synchronizeBookWithParentCollections.js"
 import {
@@ -31,12 +28,6 @@ function getBestLinkCandidate(links: LinkCandidate[]): LinkCandidate | null {
   return links.find((l) => l.isUsingSameSourceCredentials) ?? links[0] ?? null
 }
 
-function isFolder(
-  item: SynchronizeAbleLibrarySync | SynchronizeAbleItem,
-): item is SynchronizeAbleItem {
-  return (item as SynchronizeAbleItem).type === "folder"
-}
-
 /**
  * A metadata refresh is best-effort: its failure must never fail the sync.
  */
@@ -47,11 +38,14 @@ function logMetadataRefreshFailure(error: unknown) {
 export const createOrUpdateBook = async ({
   ctx,
   parents,
+  collectionParents,
   item,
   coversService,
 }: {
   ctx: Context
   parents: SynchronizeAbleItem[]
+  /** The folders above the book that are collections, which it joins. */
+  collectionParents: SynchronizeAbleItem[]
   item: SynchronizeAbleItem
   coversService: CoversService
 }) => {
@@ -68,9 +62,6 @@ export const createOrUpdateBook = async ({
       [],
     )
     const metadata = directives.extractDirectivesFromName(item.name)
-    const parentFolders = parents.filter((parent) =>
-      isFolder(parent),
-    ) as SynchronizeAbleItem[]
 
     const { links: linkCandidates } = await ctx.plugin.getLinkCandidatesForItem(
       item,
@@ -216,7 +207,7 @@ export const createOrUpdateBook = async ({
 
       await synchronizeBookWithParentCollections(
         { _id: bookId },
-        parentFolders,
+        collectionParents,
         ctx,
       )
 
@@ -279,7 +270,7 @@ export const createOrUpdateBook = async ({
 
       await synchronizeBookWithParentCollections(
         existingBook,
-        parentFolders,
+        collectionParents,
         ctx,
       )
 

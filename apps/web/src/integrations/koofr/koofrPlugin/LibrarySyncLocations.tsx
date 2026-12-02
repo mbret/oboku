@@ -1,5 +1,7 @@
 import { Alert, Button } from "@mui/material"
 import {
+  type KoofrLibrarySyncDirectives,
+  toKoofrLooseLocationKey,
   type KoofrLibrarySyncLocation,
   toTopMostKoofrLocations,
 } from "@oboku/shared"
@@ -14,6 +16,7 @@ import {
 import {
   toKoofrLocation,
   toKoofrNodeId,
+  isKoofrDirectiveInEffect,
   toLocationsTreeNodes,
   toPlaceNodes,
 } from "./browse"
@@ -40,6 +43,8 @@ export function LibrarySyncLocations({
   onEverythingChange,
   locations,
   onLocationsChange,
+  directives,
+  onDirectivesChange,
   error,
 }: {
   connectorId: string
@@ -47,6 +52,8 @@ export function LibrarySyncLocations({
   onEverythingChange: (everything: boolean) => void
   locations: ReadonlyArray<KoofrLibrarySyncLocation>
   onLocationsChange: (locations: KoofrLibrarySyncLocation[]) => void
+  directives: ReadonlyArray<KoofrLibrarySyncDirectives>
+  onDirectivesChange: (directives: KoofrLibrarySyncDirectives[]) => void
   error?: string
 }) {
   const connectKoofr = useConnectKoofr({ meta: suppressGlobalErrorToast })
@@ -88,6 +95,27 @@ export function LibrarySyncLocations({
                 }),
                 onLoadChildren: browser.loadFolder,
                 locationIds: locations.map(toKoofrNodeId),
+                directives: {
+                  entries: directives
+                    .filter(isKoofrDirectiveInEffect)
+                    .map(function toEntry({ directives, ...location }) {
+                      return { id: toKoofrNodeId(location), directives }
+                    }),
+                  toLooseKey: toKoofrLooseLocationKey,
+                  onChange: function setDirectives(entries) {
+                    onDirectivesChange([
+                      ...directives.filter(
+                        (stored) => !isKoofrDirectiveInEffect(stored),
+                      ),
+                      ...entries.map(function toStoredDirectives({
+                        id,
+                        directives,
+                      }) {
+                        return { ...toKoofrLocation(id), directives }
+                      }),
+                    ])
+                  },
+                },
                 onRemoveLocations: function removeLocations(locationIds) {
                   onLocationsChange(
                     locations.filter(function isKept(location) {

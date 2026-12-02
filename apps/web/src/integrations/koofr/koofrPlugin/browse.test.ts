@@ -1,6 +1,7 @@
 import type { KoofrFile } from "@oboku/shared"
 import { describe, expect, it } from "vitest"
 import {
+  isKoofrDirectiveInEffect,
   toFileNodes,
   toKoofrLocation,
   toKoofrNodeId,
@@ -74,5 +75,19 @@ describe("Koofr browsing", () => {
     ])
 
     expect(toKoofrLocation(node?.id ?? "").path).toBe("/Dune.epub")
+  })
+
+  it("puts out of effect the directives of an item at or under an ignored item", () => {
+    const stored = (path: string) => ({
+      mountId: MOUNT_ID,
+      path,
+      directives: ["no_collection"],
+    })
+
+    expect(isKoofrDirectiveInEffect(stored("/Books/Sci-Fi"))).toBe(true)
+    expect(
+      isKoofrDirectiveInEffect(stored("/Drafts [oboku~ignore]/Sci-Fi")),
+    ).toBe(false)
+    expect(isKoofrDirectiveInEffect(stored("/Old [oboku~ignore]"))).toBe(false)
   })
 })

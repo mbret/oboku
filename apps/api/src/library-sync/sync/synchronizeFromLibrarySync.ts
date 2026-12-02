@@ -68,6 +68,7 @@ export const synchronizeFromLibrarySync = async (
       return {
         name: item.name,
         type: item.type,
+        directives: item.directives,
         children: item.items ?? [],
       }
     },
@@ -135,6 +136,16 @@ const syncTags = async ({
   )
 }
 
+/**
+ * The folders above a book that are collections now. A folder that became a
+ * collection in an earlier sync keeps its books, but gets no new ones once it
+ * is no longer a collection.
+ */
+const toCollectionParents = (
+  parents: ReadonlyArray<SynchronizeAbleItem>,
+  roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>,
+) => parents.filter((parent) => roles.get(parent) === "collection")
+
 const syncItem = async ({
   ctx,
   roles,
@@ -177,6 +188,7 @@ const syncItem = async ({
             ctx,
             item: subItem,
             parents: [...parents, item],
+            collectionParents: toCollectionParents([...parents, item], roles),
             coversService,
           })
         } else if (isFolder(subItem)) {
@@ -198,6 +210,7 @@ const syncItem = async ({
       ctx,
       item,
       parents: [...parents, item],
+      collectionParents: toCollectionParents(parents, roles),
       coversService,
     })
   }

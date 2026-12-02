@@ -38,8 +38,9 @@ A Koofr library sync covers either **Everything** or the folders and files that 
 Below the picker, the form shows a tree of what the sync covers, as your library will hold it:
 
 - Each pick stays under the folders that lead to it from its place. If you pick `Books/Sci-Fi`, the tree shows `Koofr`, then `Books`, then `Sci-Fi`.
-- A folder at the root of the tree becomes a collection, and the books of the folders inside it join it. Since each pick stays under its place, the place is the collection: if you pick `Books/Sci-Fi`, `Koofr` becomes the collection and `Sci-Fi` is a folder inside it. With Everything, each place is a collection too.
-- The [directives](/guides/directives) in the names of your folders and files apply. The tree shows the folders that become collections and the items that are ignored.
+- A folder at the top of the tree becomes a collection, and the books of the folders inside it join it. Since each pick stays under its place, the place is the collection: if you pick `Books/Sci-Fi`, `Koofr` becomes the collection and `Sci-Fi` is a folder inside it. With Everything, each place is a collection too.
+- To make the folders inside a folder the collections, mark that folder and each folder above it, such as its place, as **Not a collection**: select the directives button next to its name, then **Not a collection**. For example, mark `Koofr` and `Books` to get one collection per folder in `Books`. See the [`no_collection` directive](/guides/directives#no_collection).
+- The [directives](/guides/directives) in the names of your folders and files apply too. The tree shows the folders that become collections, those that are not, and the items that are ignored. A lock marks what a name sets, which the tree view cannot change.
 
 ## Book identity
 

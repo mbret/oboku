@@ -4,16 +4,18 @@ import { toLibrarySyncItemRoles } from "./toLibrarySyncItemRoles"
 type Node = {
   name: string
   type: "file" | "folder"
+  directives?: string[]
   children?: Node[]
 }
 
-const toRolesByName = (roots: Node[]) =>
+const toRolesByName = (topLevelItems: Node[]) =>
   Object.fromEntries(
     Array.from(
-      toLibrarySyncItemRoles(roots, function toTreeItem(node) {
+      toLibrarySyncItemRoles(topLevelItems, function toTreeItem(node) {
         return {
           name: node.name,
           type: node.type,
+          directives: node.directives,
           children: node.children ?? [],
         }
       }),
@@ -21,16 +23,16 @@ const toRolesByName = (roots: Node[]) =>
     ),
   )
 
-const folder = (name: string, children: Node[] = []): Node => ({
-  name,
-  type: "folder",
-  children,
-})
+const folder = (
+  name: string,
+  children: Node[] = [],
+  rest: Partial<Node> = {},
+): Node => ({ name, type: "folder", children, ...rest })
 
 const file = (name: string): Node => ({ name, type: "file" })
 
 describe("toLibrarySyncItemRoles", () => {
-  it("makes the root folders collections, the folders inside them plain folders and the files books", () => {
+  it("makes the top-level folders collections, the folders inside them plain folders and the files books", () => {
     expect(
       toRolesByName([
         folder("Dune", [folder("Volume 1", [file("Dune 1.epub")])]),
@@ -44,7 +46,7 @@ describe("toLibrarySyncItemRoles", () => {
     })
   })
 
-  it("makes the folders inside a root folder named with no_collection collections", () => {
+  it("makes the folders inside a top-level folder named with no_collection collections", () => {
     expect(
       toRolesByName([
         folder("Books [oboku~no_collection]", [folder("Dune"), folder("Emma")]),
@@ -68,6 +70,27 @@ describe("toLibrarySyncItemRoles", () => {
       Books: "collection",
       "Drafts [oboku~ignore]": "ignored",
       "Old [oboku~ignore].epub": "ignored",
+    })
+  })
+
+  it("reads the directives that the library sync stores for an item", () => {
+    expect(
+      toRolesByName([
+        folder(
+          "Koofr",
+          [
+            folder("My Books", [folder("Dune"), folder("Emma")], {
+              directives: ["no_collection"],
+            }),
+          ],
+          { directives: ["no_collection"] },
+        ),
+      ]),
+    ).toEqual({
+      Koofr: "folder",
+      "My Books": "folder",
+      Dune: "collection",
+      Emma: "collection",
     })
   })
 })
