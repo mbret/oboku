@@ -245,7 +245,7 @@ describe("LibrarySyncService", () => {
     expect(collectionQueries).toEqual([])
   })
 
-  it("records why the source of a library sync failed, and fails with the source's error", async () => {
+  it("records why the source of a library sync failed, with the source's error as the cause", async () => {
     const refusedPassword = Object.assign(
       new Error("Invalid response: 401 Unauthorized"),
       { status: 401 },
@@ -264,7 +264,7 @@ describe("LibrarySyncService", () => {
       }),
     ).rejects.toMatchObject({
       message: refusedPassword.message,
-      stack: refusedPassword.stack,
+      cause: refusedPassword,
     })
 
     expect(saveDocument).toHaveBeenCalledWith(

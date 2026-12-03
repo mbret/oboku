@@ -1,6 +1,15 @@
 import { Injectable, Logger } from "@nestjs/common"
 import { type Observable, Subject, throwError } from "rxjs"
 
+/**
+ * The stack of `error`, then the stack of each error that caused it. Only the
+ * stacks: the other fields of an error can hold a request's credentials.
+ */
+const toStacks = (error: unknown): string[] =>
+  error instanceof Error
+    ? [error.stack ?? error.message, ...toStacks(error.cause)]
+    : []
+
 export class TaskRejectionError extends Error {
   constructor(message: string) {
     super(message)
@@ -262,7 +271,7 @@ export class InMemoryTaskQueueService {
           error: (error) => {
             this.logger.error(
               `Task ${nextTask.id || "unknown"} error: ${error.message}`,
-              error.stack,
+              toStacks(error).join("\nCaused by: "),
             )
             nextTask.subject.error(error)
 

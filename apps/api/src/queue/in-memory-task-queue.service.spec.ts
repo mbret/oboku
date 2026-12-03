@@ -475,4 +475,34 @@ describe("failed tasks", () => {
       failure.stack,
     )
   })
+
+  it("logs the stack of each error that caused the failure, and none of their other properties", async () => {
+    const loggedErrors = vi
+      .spyOn(Logger.prototype, "error")
+      .mockImplementation(() => undefined)
+    const requestUrl =
+      "https://nas.example/webapi/auth.cgi?passwd=dsm-password-1234"
+    const sourceFailure = Object.assign(new Error("Invalid response: 401"), {
+      config: { url: requestUrl },
+    })
+    const failure = new Error("Invalid response: 401", {
+      cause: sourceFailure,
+    })
+    const failingTask = () => throwError(() => failure)
+    const queueName = "test-failure-causes"
+
+    service.createQueue({ name: queueName, maxConcurrent: 1 })
+
+    await expect(
+      firstValueFrom(service.enqueue(queueName, failingTask)),
+    ).rejects.toBe(failure)
+
+    expect(
+      inspect(loggedErrors.mock.calls, { depth: Number.POSITIVE_INFINITY }),
+    ).not.toContain(requestUrl)
+    expect(loggedErrors).toHaveBeenCalledWith(
+      `Task unknown error: ${failure.message}`,
+      `${failure.stack}\nCaused by: ${sourceFailure.stack}`,
+    )
+  })
 })
