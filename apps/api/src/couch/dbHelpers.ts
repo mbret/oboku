@@ -416,6 +416,39 @@ export const addTagsToBookIfNotExist = async (
   return { appliedTagIds, bookUpdated, tagsUpdated }
 }
 
+/**
+ * Adds `bookIds` to the `books` of a collection or a tag, in one write.
+ * Resolves with the ids it added: none when the list holds them all already,
+ * or when the collection or tag is missing or deleted.
+ */
+export const addBooksToList = (
+  db: createNano.DocumentScope<unknown>,
+  rxModel: "obokucollection" | "tag",
+  listId: string,
+  bookIds: ReadonlyArray<string>,
+) =>
+  retryFn(async function addMissingBooksToList() {
+    const [list] = await fetchByIds(db, rxModel, [listId])
+
+    if (!list) return []
+
+    const listedBookIds = new Set(list.books)
+    const addedBookIds = [...new Set(bookIds)].filter(
+      (bookId) => !listedBookIds.has(bookId),
+    )
+
+    if (addedBookIds.length > 0) {
+      const listWithAddedBooks = {
+        ...list,
+        books: [...list.books, ...addedBookIds],
+      }
+
+      await db.insert(listWithAddedBooks)
+    }
+
+    return addedBookIds
+  })
+
 export const getOrCreateTagFromName = (
   db: createNano.DocumentScope<unknown>,
   name: string,
