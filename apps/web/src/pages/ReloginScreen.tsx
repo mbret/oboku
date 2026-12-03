@@ -76,8 +76,9 @@ export const ReLoginScreen = () => {
         />
         <OrDivider title="or" />
         <GoogleSignInButton
-          onClick={() => mutate(undefined)}
-          disabled={isPending}
+          onSignIn={function signInWithGoogle(googleIdToken) {
+            mutate({ googleIdToken })
+          }}
         />
       </ContentContainer>
     </Page>

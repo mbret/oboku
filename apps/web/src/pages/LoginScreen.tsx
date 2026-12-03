@@ -104,8 +104,9 @@ export const LoginScreen = () => {
         }}
       >
         <GoogleSignInButton
-          onClick={() => mutate(undefined)}
-          disabled={isPending}
+          onSignIn={function signInWithGoogle(googleIdToken) {
+            mutate({ googleIdToken })
+          }}
         />
         <Button
           component={Link}
