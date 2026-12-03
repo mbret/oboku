@@ -2,7 +2,10 @@ import { createBookDefaults } from "@oboku/shared"
 import { firstValueFrom } from "rxjs"
 import { describe, expect, it, onTestFinished, vi } from "vitest"
 import { openTestDatabase } from "../rxdb/databases.fixture"
-import { observeEmptyCollection } from "./dbHelpers"
+import {
+  observeEmptyCollection,
+  observeIsCollectionCoveredByLibrarySync,
+} from "./dbHelpers"
 
 describe("observeEmptyCollection", () => {
   it("lists a book in no collection and a book whose collections the device does not hold, and leaves out a book in a held collection", async () => {
@@ -71,5 +74,50 @@ describe("observeEmptyCollection", () => {
         expect.objectContaining({ books: [] }),
       )
     })
+  })
+})
+
+describe("observeIsCollectionCoveredByLibrarySync", () => {
+  it("covers a collection that lists a library sync, until that library sync is removed", async () => {
+    const database = await openTestDatabase()
+    const librarySync = await database.datasource.post({
+      type: "dropbox",
+      tags: [],
+      lastSyncedAt: null,
+      syncStatus: null,
+      createdAt: new Date().toISOString(),
+      modifiedAt: null,
+    })
+    const collection = {
+      librarySyncIds: ["removed-library-sync", librarySync._id],
+    }
+    const isCovered = vi.fn<(isCovered: boolean) => void>()
+    const subscription = observeIsCollectionCoveredByLibrarySync(
+      database,
+      collection,
+    ).subscribe(isCovered)
+    onTestFinished(function unsubscribeFromCoverage() {
+      subscription.unsubscribe()
+    })
+
+    await vi.waitFor(function expectCovered() {
+      expect(isCovered).toHaveBeenLastCalledWith(true)
+    })
+
+    await librarySync.remove()
+
+    await vi.waitFor(function expectNoLongerCovered() {
+      expect(isCovered).toHaveBeenLastCalledWith(false)
+    })
+  })
+
+  it("does not cover a collection that lists no library sync", async () => {
+    const database = await openTestDatabase()
+
+    const isCovered = await firstValueFrom(
+      observeIsCollectionCoveredByLibrarySync(database, {}),
+    )
+
+    expect(isCovered).toBe(false)
   })
 })

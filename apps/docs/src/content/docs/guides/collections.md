@@ -15,9 +15,20 @@ To make a collection a series you can either mark it in the app or use a [Direct
 
 Open the actions of a collection, then select **Remove**. Its books stay in your library.
 
-A library sync never removes a collection. If you delete a folder at its source, mark it `no_collection` or remove its library sync, its collection stays until you remove it.
+If a library sync still finds the folder or the feed of a collection, its next run adds the collection back. The collection comes back without your changes, such as its new name. To keep a folder out of your collections, mark it with the [`no_collection`](/guides/directives#no_collection) directive before you remove its collection.
 
-If the source still has the folder or the feed of a collection, the next sync adds the collection back. The collection comes back without your changes, such as its new name. To keep a folder out of your collections, mark it with the [`no_collection`](/guides/directives#no_collection) directive before you remove its collection.
+## Collections that leave a library sync
+
+A library sync never removes a collection. When no library sync finds the folder of a collection any more, the collection becomes your own and keeps its books. This happens when you:
+
+- delete the folder at its source
+- mark the folder with the `no_collection` or [`ignore`](/guides/directives#ignore) directive
+- remove its location from the library sync
+- remove the library sync
+
+You can then remove the collection, and no library sync adds it back. A library sync that stops early, such as an [OPDS](/sources/opds#limitations) sync over its limits, makes none of your collections your own.
+
+If a library sync finds the folder again, the collection belongs to that library sync again and keeps your changes.
 
 ## Series metadata
 
@@ -29,3 +40,5 @@ Metadata for a series are automatically refreshed on two occasion:
 
 - **sync**: Your collection will be refreshed if it has not been refreshed yet or if the link has been updated recently
 - **manual**: You can force a metadata refresh manually on the collection detail page.
+
+The refresh of a collection that no library sync covers does not read its source. It uses the name that its folder had at the last sync.
