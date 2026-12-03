@@ -5,6 +5,7 @@ import type {
 } from "../../../plugins/types.js"
 import { atomicUpdate, findOne } from "../../../couch/dbHelpers.js"
 import { type BookDocType, waitForAll } from "@oboku/shared"
+import type { BookLists } from "../bookLists.js"
 import type { Context } from "../types.js"
 
 const logger = new Logger("synchronizeBookWithParentCollections")
@@ -12,12 +13,14 @@ const logger = new Logger("synchronizeBookWithParentCollections")
 /**
  * For every parent of the book we look up collections that match each parent (same resource / link data)
  * via getCollectionCandidatesForItem, pick the one that uses the current library sync's credentials,
- * then attach the book and those collections together.
+ * then attach the book and those collections together. `bookLists` adds the
+ * book to the collections.
  */
 export const synchronizeBookWithParentCollections = async (
   book: Partial<BookDocType> & { _id: string },
   parents: SynchronizeAbleItem[],
   context: Context,
+  bookLists: BookLists,
 ) => {
   if (parents.length === 0) {
     // @todo remove collections from the book ?
@@ -45,40 +48,16 @@ export const synchronizeBookWithParentCollections = async (
 
   const parentCollections = Array.from(collectionById.values())
 
-  /**
-   * Use case:
-   * Some collections do not have the book yet.
-   *
-   * Result:
-   * We attach the book to those collections and add the book in their list.
-   */
-  const collectionsThatHaveNotThisBookAsReferenceYet = parentCollections.filter(
-    (c) => !c.books.includes(book._id),
-  )
+  for (const collection of parentCollections) {
+    const isBookListed = collection.books.includes(book._id)
 
-  if (collectionsThatHaveNotThisBookAsReferenceYet.length > 0) {
-    logger.log(
-      `synchronizeBookWithParentCollections ${collectionsThatHaveNotThisBookAsReferenceYet.length} collections do not have ${book._id} attached to them yet`,
-    )
-
-    await waitForAll(
-      collectionsThatHaveNotThisBookAsReferenceYet.map(async (collection) => {
-        await atomicUpdate(
-          context.db,
-          "obokucollection",
-          collection._id,
-          (old) => ({
-            ...old,
-            books: [...old.books.filter((id) => id !== book._id), book._id],
-          }),
-        )
-
-        context.syncReport.addBooksToCollection({
-          collection,
-          books: [{ _id: book._id }],
-        })
-      }),
-    )
+    if (!isBookListed) {
+      bookLists.add({
+        rx_model: "obokucollection",
+        list: collection,
+        bookId: book._id,
+      })
+    }
   }
 
   const parentCollectionIds = parentCollections.map(({ _id }) => _id)

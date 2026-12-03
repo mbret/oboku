@@ -36,6 +36,10 @@ describe("updateTagsForBook", () => {
       updateTagsForBook({ _id: "book-dune" }, ["secret"], {
         db,
         syncReport: new SyncReport("library-sync", "reader@example.com"),
+        bookLists: {
+          add: vi.fn(),
+          close: vi.fn(async function closeBookLists() {}),
+        },
       }),
     ).rejects.toBe(tagWriteFailure)
   })

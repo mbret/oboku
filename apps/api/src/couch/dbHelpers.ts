@@ -370,6 +370,9 @@ export const createBook = async (
  * Adds to the book the tags of `tagIds` that CouchDB holds as live, and
  * resolves with their ids as `appliedTagIds`. A library sync can still hold
  * the id of a tag the user deleted.
+ *
+ * It writes the book only. Every book of a sync can share a tag, so the sync
+ * adds its books to a tag in batches (`createBookLists`).
  */
 export const addTagsToBookIfNotExist = async (
   db: createNano.DocumentScope<unknown>,
@@ -380,40 +383,24 @@ export const addTagsToBookIfNotExist = async (
   const appliedTagIds = tagIds.filter((tagId) => liveIds.has(tagId))
 
   if (appliedTagIds.length === 0) {
-    return { appliedTagIds, bookUpdated: null, tagsUpdated: [] }
+    return { appliedTagIds, bookUpdated: null }
   }
 
-  const [bookUpdated, tagsUpdated] = await waitForAll([
-    atomicUpdate(db, "book", bookId, (old) => {
-      const tags = appliedTagIds.every((tagId) => old.tags.includes(tagId))
-        ? old.tags
-        : [
-            ...old.tags.filter((tag) => !appliedTagIds.includes(tag)),
-            ...appliedTagIds,
-          ]
+  const bookUpdated = await atomicUpdate(db, "book", bookId, (old) => {
+    const tags = appliedTagIds.every((tagId) => old.tags.includes(tagId))
+      ? old.tags
+      : [
+          ...old.tags.filter((tag) => !appliedTagIds.includes(tag)),
+          ...appliedTagIds,
+        ]
 
-      return {
-        ...old,
-        tags,
-      }
-    }),
-    waitForAll(
-      appliedTagIds.map((tagId) =>
-        atomicUpdate(db, "tag", tagId, (old) => {
-          const books = old.books.find((id) => id === bookId)
-            ? old.books
-            : [...old.books.filter((id) => id !== bookId), bookId]
+    return {
+      ...old,
+      tags,
+    }
+  })
 
-          return {
-            ...old,
-            books,
-          }
-        }),
-      ),
-    ),
-  ])
-
-  return { appliedTagIds, bookUpdated, tagsUpdated }
+  return { appliedTagIds, bookUpdated }
 }
 
 /**

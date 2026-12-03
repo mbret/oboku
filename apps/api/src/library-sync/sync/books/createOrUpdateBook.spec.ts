@@ -117,7 +117,6 @@ const syncDune = async ({
   mocks.addTagsToBookIfNotExist.mockReset().mockResolvedValue({
     appliedTagIds: [],
     bookUpdated: null,
-    tagsUpdated: [],
   })
   mocks.updateTagsForBook.mockReset()
   mocks.synchronizeBookWithParentCollections.mockReset()
@@ -152,6 +151,10 @@ const syncDune = async ({
     collectionParents: [],
     coversService,
     movedLinkIds,
+    bookLists: {
+      add: vi.fn(),
+      close: vi.fn(async function closeBookLists() {}),
+    },
   })
 
   return { ctx, refreshBookMetadata }

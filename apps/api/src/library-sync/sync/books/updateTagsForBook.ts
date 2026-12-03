@@ -5,21 +5,29 @@ import {
 } from "../../../couch/dbHelpers.js"
 import { Logger } from "@nestjs/common"
 import type nano from "nano"
+import type { BookLists } from "../bookLists.js"
 import type { SyncReport } from "../SyncReport.js"
 import type { BookDocType } from "@oboku/shared"
 
 const logger = new Logger("sync")
 
+type TagWriteOptions = {
+  db: nano.DocumentScope<unknown>
+  syncReport: SyncReport
+  bookLists: BookLists
+}
+
+/** Adds the tags to the book, and `bookLists` adds the book to the tags. */
 export const addTagIdsToBook = async (
   book: Partial<BookDocType> & { _id: string },
   tagIds: readonly string[],
-  {
-    db,
-    syncReport,
-  }: { db: nano.DocumentScope<unknown>; syncReport: SyncReport },
+  { db, syncReport, bookLists }: TagWriteOptions,
 ) => {
-  const { appliedTagIds, bookUpdated, tagsUpdated } =
-    await addTagsToBookIfNotExist(db, book._id, tagIds)
+  const { appliedTagIds, bookUpdated } = await addTagsToBookIfNotExist(
+    db,
+    book._id,
+    tagIds,
+  )
 
   if (bookUpdated) {
     syncReport.addOrUpdateTagsToBook({
@@ -28,11 +36,9 @@ export const addTagIdsToBook = async (
     })
   }
 
-  tagsUpdated.forEach(function reportBookAddedToTag(tagUpdated) {
-    if (tagUpdated) {
-      syncReport.addOrUpdateBookToTag({ tag: { _id: tagUpdated.id }, book })
-    }
-  })
+  for (const tagId of appliedTagIds) {
+    bookLists.add({ rx_model: "tag", list: { _id: tagId }, bookId: book._id })
+  }
 }
 
 /**
@@ -42,10 +48,7 @@ export const addTagIdsToBook = async (
 export const updateTagsForBook = async (
   book: Partial<BookDocType> & { _id: string },
   tagNames: string[],
-  {
-    db,
-    syncReport,
-  }: { db: nano.DocumentScope<unknown>; syncReport: SyncReport },
+  { db, syncReport, bookLists }: TagWriteOptions,
 ) => {
   const { tags: existingTags } =
     (await findOne(
@@ -68,7 +71,7 @@ export const updateTagsForBook = async (
   )
 
   if (someNewTagsDoesNotExistYet) {
-    await addTagIdsToBook(book, tagIds, { db, syncReport })
+    await addTagIdsToBook(book, tagIds, { db, syncReport, bookLists })
 
     logger.log(`book ${book._id} has new tags detected and has been updated`)
   }

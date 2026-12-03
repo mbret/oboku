@@ -55,7 +55,7 @@ const createFakeDb = (docs: StoredDoc[]) => {
 }
 
 describe("addTagsToBookIfNotExist", () => {
-  it("adds the missing tags when the book already has one of them", async () => {
+  it("adds the missing tags to the book when it already has one of them, and writes no tag", async () => {
     const { fakeDb, inserted, store } = createFakeDb([
       { _id: "book-1", _rev: "1", rx_model: "book", tags: ["tag-existing"] },
       {
@@ -70,8 +70,7 @@ describe("addTagsToBookIfNotExist", () => {
     await addTagsToBookIfNotExist(fakeDb, "book-1", ["tag-existing", "tag-new"])
 
     expect(store.get("book-1")?.tags).toEqual(["tag-existing", "tag-new"])
-    expect(store.get("tag-new")?.books).toEqual(["book-1"])
-    expect(inserted.filter((doc) => doc._id === "tag-existing")).toHaveLength(0)
+    expect(inserted.map((doc) => doc._id)).toEqual(["book-1"])
   })
 
   it("does not write the book when it already has every tag", async () => {
@@ -96,7 +95,7 @@ describe("addTagsToBookIfNotExist", () => {
   })
 
   it("adds only the live tags, without a deleted tag or one CouchDB never received", async () => {
-    const { fakeDb, inserted, store } = createFakeDb([
+    const { fakeDb, store } = createFakeDb([
       { _id: "book-1", _rev: "1", rx_model: "book", tags: [] },
       { _id: "tag-live", _rev: "1", rx_model: "tag", books: [] },
       {
@@ -116,11 +115,6 @@ describe("addTagsToBookIfNotExist", () => {
 
     expect(appliedTagIds).toEqual(["tag-live"])
     expect(store.get("book-1")?.tags).toEqual(["tag-live"])
-    expect(store.get("tag-live")?.books).toEqual(["book-1"])
-    expect(inserted.map((doc) => doc._id).sort()).toEqual([
-      "book-1",
-      "tag-live",
-    ])
   })
 
   it("writes nothing when none of the tags is live", async () => {
@@ -156,8 +150,6 @@ describe("addTagsToBookIfNotExist", () => {
     await addTagsToBookIfNotExist(fakeDb, "book-1", ["tag-a", "tag-b"])
 
     expect(store.get("book-1")?.tags).toEqual(["tag-a", "tag-b"])
-    expect(store.get("tag-a")?.books).toEqual(["book-1"])
-    expect(store.get("tag-b")?.books).toEqual(["book-1"])
   })
 })
 

@@ -16,6 +16,7 @@ import { findLinksOfLiveBooks } from "./findLinksOfLiveBooks.js"
 import { updateLinkData } from "../linkData.js"
 import { logger, logMetadataRefreshFailure } from "./logger.js"
 import type { LinkCandidate } from "../../../plugins/types.js"
+import type { BookLists } from "../bookLists.js"
 
 /**
  * Picks the best link for the current sync from candidates that have a valid
@@ -34,6 +35,7 @@ export const createOrUpdateBook = async ({
   item,
   coversService,
   movedLinkIds,
+  bookLists,
 }: {
   ctx: Context
   parents: SynchronizeAbleItem[]
@@ -46,6 +48,7 @@ export const createOrUpdateBook = async ({
    * new name, which a metadata refresh reads.
    */
   movedLinkIds: ReadonlySet<string>
+  bookLists: BookLists
 }) => {
   const { sourceType, syncReport, db } = ctx
 
@@ -200,18 +203,20 @@ export const createOrUpdateBook = async ({
       await updateTagsForBook(
         { _id: bookId },
         [...metadata.tags, ...parentTagNames],
-        { db, syncReport },
+        { db, syncReport, bookLists },
       )
 
       await addTagIdsToBook({ _id: bookId }, item.tags ?? [], {
         db,
         syncReport,
+        bookLists,
       })
 
       await synchronizeBookWithParentCollections(
         { _id: bookId },
         collectionParents,
         ctx,
+        bookLists,
       )
 
       /**
@@ -238,17 +243,19 @@ export const createOrUpdateBook = async ({
         existingBook,
         collectionParents,
         ctx,
+        bookLists,
       )
 
       await updateTagsForBook(
         existingBook,
         [...metadata.tags, ...parentTagNames],
-        { db, syncReport },
+        { db, syncReport, bookLists },
       )
 
       await addTagIdsToBook(existingBook, item.tags ?? [], {
         db,
         syncReport,
+        bookLists,
       })
 
       /**
