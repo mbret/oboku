@@ -14,7 +14,7 @@ import { from, lastValueFrom, of, switchMap } from "rxjs"
 import { markCollectionAsFetching } from "./collections.js"
 import { Logger } from "@nestjs/common"
 import { findOne } from "../../../couch/findOne.js"
-import { atomicUpdate } from "../../../couch/dbHelpers.js"
+import { atomicUpdate, fetchByIds } from "../../../couch/dbHelpers.js"
 import { isCollectionProtected } from "../../../couch/isCollectionProtected.js"
 import { CoversService } from "../../../covers/covers.service.js"
 import { PluginsService } from "../../../plugins/plugins.service.js"
@@ -38,25 +38,31 @@ export const processRefreshMetadata = async (
   coversService: CoversService,
   pluginsService: PluginsService,
 ) => {
+  const coveringLibrarySyncs = await fetchByIds(
+    db,
+    "datasource",
+    collection.librarySyncIds ?? [],
+  )
+  const isCoveredByLibrarySync = coveringLibrarySyncs.length > 0
+  const sourceLink =
+    isCoveredByLibrarySync && collection.linkType && collection.linkData
+      ? { type: collection.linkType, data: collection.linkData }
+      : undefined
+
   const { isCollectionAlreadyUpdatedFromLink, linkMetadataInfo } =
     await lastValueFrom(
       markCollectionAsFetching({ db, collectionId: collection._id }).pipe(
-        // we always get updated link data
-        // we take a chance to update the collection from its resource
-        switchMap(() =>
-          collection.linkData && collection.linkType
+        switchMap(function readSourceFolder() {
+          return sourceLink
             ? from(
                 pluginsService.getFolderMetadata({
-                  link: {
-                    type: collection.linkType,
-                    data: collection.linkData,
-                  },
+                  link: sourceLink,
                   providerCredentials,
                   db,
                 }),
               )
-            : of(undefined),
-        ),
+            : of(undefined)
+        }),
         switchMap((linkMetadataInfo) => {
           const linkModifiedAt = linkMetadataInfo?.modifiedAt
             ? new Date(linkMetadataInfo.modifiedAt)
@@ -100,20 +106,24 @@ export const processRefreshMetadata = async (
       collection.metadata?.filter((item) => item.type === "user") ?? [],
     )
 
-  const directivesFromLink = directives.extractDirectivesFromName(
-    linkMetadataInfo?.name ?? "",
+  const storedLinkMetadata = collection.metadata?.find(
+    (item) => item.type === "link",
   )
+  const storedFolderName =
+    typeof storedLinkMetadata?.title === "string"
+      ? storedLinkMetadata.title
+      : undefined
+  const sourceName = linkMetadataInfo?.name ?? storedFolderName
 
-  console.log(linkMetadataInfo?.name, directivesFromLink)
+  const directivesFromLink = directives.extractDirectivesFromName(
+    sourceName ?? "",
+  )
 
   // for nwo we can only make a series through directives
   const collectionType = directivesFromLink.series ? "series" : "shelve"
 
   const title = directives.removeDirectiveFromString(
-    directivesFromLink.metadataTitle ??
-      linkMetadataInfo?.name ??
-      userTitle ??
-      "",
+    directivesFromLink.metadataTitle ?? sourceName ?? userTitle ?? "",
   )
 
   const year = directivesFromLink.year ?? userStartYear
@@ -156,8 +166,8 @@ export const processRefreshMetadata = async (
 
   const linkMetadata: CollectionMetadata = {
     type: "link",
-    ...collection.metadata?.find((item) => item.type === "link"),
-    title: linkMetadataInfo?.name,
+    ...storedLinkMetadata,
+    title: sourceName,
   }
 
   // try to get latest collection to stay as fresh as possible

@@ -1,11 +1,23 @@
 import { collectionsRefreshMetadata } from "@oboku/shared"
-import { catchError, defaultIfEmpty, EMPTY, from, map, switchMap } from "rxjs"
+import {
+  catchError,
+  defaultIfEmpty,
+  EMPTY,
+  first,
+  from,
+  map,
+  switchMap,
+} from "rxjs"
 import { usePluginRefreshMetadata } from "../integrations/plugins/usePluginRefreshMetadata"
+import type { UseRefreshMetadataRequest } from "../integrations/plugins/types"
 import { useCollectionIncrementalModify } from "./useCollectionIncrementalModify"
 import { useHttpClientApi } from "../http"
 import { useWithNetwork } from "../common/network/useWithNetwork"
 import { getLatestDatabase } from "../rxdb/RxDbProvider"
-import { getCollectionById } from "./dbHelpers"
+import {
+  getCollectionById,
+  observeIsCollectionCoveredByLibrarySync,
+} from "./dbHelpers"
 import { CancelError, OfflineError } from "../errors/errors.shared"
 import { useMutation$ } from "reactjrx"
 
@@ -32,11 +44,22 @@ export const useRefreshCollectionMetadata = () => {
             switchMap((collection) => {
               if (!collection) throw new Error("Invalid collection id")
 
-              const pluginData$ = from(
-                getRefreshMetadataPluginData({
-                  linkType: collection.linkType ?? "file",
-                  linkData: collection.linkData,
-                }),
+              const pluginData$ = observeIsCollectionCoveredByLibrarySync(
+                db,
+                collection,
+              ).pipe(
+                first(),
+                switchMap(
+                  function getSourceCredentials(isCoveredByLibrarySync) {
+                    const { linkType, linkData } = collection
+                    const refreshRequest: UseRefreshMetadataRequest =
+                      isCoveredByLibrarySync && linkType && linkData
+                        ? { linkType, linkData }
+                        : { linkType: "file" }
+
+                    return from(getRefreshMetadataPluginData(refreshRequest))
+                  },
+                ),
               )
 
               return pluginData$.pipe(

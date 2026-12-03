@@ -112,7 +112,7 @@ my folder [oboku~no_collection]/
 
 When using `no_collection` on a folder, oboku will then use the default behavior for all children which means every folder directly under this folder will be treated as collection, unless a folder above it is a collection. Use this directive again if you need to ignore deeper folder. The books directly inside the folder join only the collections above it, if any.
 
-A book joins only the folders above it that are collections. A folder that became a collection in an earlier sync keeps its books once you mark it `no_collection`, but gets no new ones.
+A book joins only the folders above it that are collections. A folder that became a collection in an earlier sync keeps its books once you mark it `no_collection`, but gets no new ones. The collection [becomes your own](/guides/collections#collections-that-leave-a-library-sync).
 
 You can also mark a folder as **Not a collection** in the tree view of a [Koofr](/sources/koofr#sync-behavior) library sync, without renaming it. The tree view shows a lock on the folders whose name holds the directive.
 
@@ -123,7 +123,7 @@ my book [oboku~ignore].epub
 my folder [oboku~ignore]/
 ```
 
-Will ignore the item or folder and its sub folders/items
+Will ignore the item or folder and its sub folders/items. A collection that the folder became in an earlier sync [becomes your own](/guides/collections#collections-that-leave-a-library-sync).
 
 ## `direction`
 
