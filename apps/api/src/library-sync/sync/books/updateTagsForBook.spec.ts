@@ -53,6 +53,23 @@ describe("updateTagsForBook", () => {
     await expect(syncTags(["secret"]).syncing).rejects.toBe(tagWriteFailure)
   })
 
+  it("joins the book to the tags it has already, without writing the book", async () => {
+    mocks.findOne.mockResolvedValue({ tags: ["tag-classic", "tag-secret"] })
+    mocks.find.mockResolvedValue([
+      { _id: "tag-classic" },
+      { _id: "tag-secret" },
+    ])
+
+    const { syncing, bookLists } = syncTags(["classic", "secret"])
+    await syncing
+
+    expect(mocks.addTagsToBookIfNotExist).not.toHaveBeenCalled()
+    expect(bookLists.add.mock.calls).toEqual([
+      [{ rx_model: "tag", listId: "tag-classic", bookId: "book-dune" }],
+      [{ rx_model: "tag", listId: "tag-secret", bookId: "book-dune" }],
+    ])
+  })
+
   it("joins the book only to the live tags it gets", async () => {
     mocks.findOne.mockResolvedValue({ tags: [] })
     mocks.find.mockResolvedValue([{ _id: "tag-classic" }, { _id: "tag-gone" }])

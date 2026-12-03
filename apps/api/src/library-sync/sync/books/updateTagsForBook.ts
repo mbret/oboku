@@ -50,6 +50,9 @@ export const addTagIdsToBook = async (
 
 /**
  * We only add new tags for now, we never remove any old tags.
+ *
+ * It joins the book to its tags on every sync, also to the tags the book
+ * has already, so a tag that missed the book lists it again.
  * @param tagNames use the name and lookup the id inside the method. Do not pass id.
  */
 export const updateTagsForBook = async (
@@ -73,13 +76,15 @@ export const updateTagsForBook = async (
   })
   const tagIds = tags.map((tag) => tag._id)
 
-  const someNewTagsDoesNotExistYet = tagIds?.some(
-    (tag) => !existingTags?.includes(tag),
-  )
+  const hasEveryTag = tagIds.every((tagId) => existingTags?.includes(tagId))
 
-  if (someNewTagsDoesNotExistYet) {
-    await addTagIdsToBook(book, tagIds, { db, syncReport, bookLists })
+  if (hasEveryTag) {
+    joinTags(bookLists, book._id, tagIds)
 
-    logger.log(`book ${book._id} has new tags detected and has been updated`)
+    return
   }
+
+  await addTagIdsToBook(book, tagIds, { db, syncReport, bookLists })
+
+  logger.log(`book ${book._id} has new tags detected and has been updated`)
 }
