@@ -63,7 +63,9 @@ describe("GoogleSignInButton", () => {
 
     await renderGoogleSignInButton(onSignIn)
 
-    await vi.waitFor(() => expect(renderButton).toHaveBeenCalled())
+    await vi.waitFor(function expectGoogleButtonRendered() {
+      expect(renderButton).toHaveBeenCalled()
+    })
     expect(initialize).toHaveBeenCalledWith(
       expect.objectContaining({
         client_id: CLIENT_ID,
