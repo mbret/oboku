@@ -289,11 +289,7 @@ export const createOrUpdateBook = async ({
           .catch(logMetadataRefreshFailure)
 
         logger.log(
-          `book ${
-            linkMatchingItem.book
-          } has changed in metadata, refresh triggered ${lastMetadataUpdatedAt} ${new Date(
-            item.modifiedAt || 0,
-          )}`,
+          `book ${existingBook._id}: metadata refresh triggered (file modified: ${metadataAreOlderThanModifiedDate}, no cover: ${!coverExists}, file moved: ${wasFileMoved})`,
         )
       } else if (
         metadataRefreshNeeded &&

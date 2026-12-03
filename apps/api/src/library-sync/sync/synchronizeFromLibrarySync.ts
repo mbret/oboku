@@ -120,8 +120,6 @@ const toListedFiles = (
 /**
  * Points the book files whose file moved at their file, before the books are
  * looked up by where their file is, so each keeps its book.
- *
- * @returns the ids of the books whose file moved.
  */
 const relocateMovedBooks = async ({
   ctx,
