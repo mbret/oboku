@@ -5,14 +5,7 @@ import {
   removeStoredDatabase,
 } from "./databases.shared"
 import { isDefined, signal, useMutation$, useSignalValue } from "reactjrx"
-import {
-  distinctUntilChanged,
-  filter,
-  first,
-  firstValueFrom,
-  from,
-  map,
-} from "rxjs"
+import { first, firstValueFrom, from, map } from "rxjs"
 import { withDatabaseLifecycleLock } from "./databaseLifecycleLock.shared"
 import { Logger } from "./logger"
 
@@ -39,13 +32,8 @@ const selectUsableDatabase = ({
   return isOpenDatabaseStale ? undefined : openDatabase
 }
 
-const latestDatabase$ = databaseStateSignal.pipe(
-  map(selectUsableDatabase),
-  distinctUntilChanged(),
-  filter(isDefined),
-)
-
-export const getLatestDatabase = () => latestDatabase$.pipe(first())
+export const getLatestDatabase = () =>
+  databaseStateSignal.pipe(map(selectUsableDatabase), first(isDefined))
 
 const setOpenDatabase = (openDatabase: Database | undefined) => {
   databaseStateSignal.update(function withOpenDatabase(state) {

@@ -1,9 +1,9 @@
 import { map } from "rxjs"
 import { useLiveQuery$, useSignalValue } from "reactjrx"
-import { skipToken } from "@tanstack/react-query"
 import {
   createRxdbQueryDefaultOptions,
   createRxdbQueryKey,
+  waitForDatabase,
 } from "../queries/queryClient"
 import { useDatabase } from "../rxdb/RxDbProvider"
 import {
@@ -31,6 +31,6 @@ export const useLibrarySyncs = () => {
             map((items) => items.map((item) => item.toJSON())),
           )
         }
-      : skipToken,
+      : waitForDatabase,
   })
 }

@@ -1,4 +1,4 @@
-import { useObserve } from "reactjrx"
+import { useSubscribe } from "reactjrx"
 import { useDatabase } from "../rxdb/RxDbProvider"
 import { tap } from "rxjs"
 import { useRemoveDownloadFile } from "./useRemoveDownloadFile"
@@ -8,20 +8,17 @@ export const useRemoveDownloadWhenBookIsNotInterested = () => {
   const { db } = useDatabase()
   const { mutate: removeDownloadFile } = useRemoveDownloadFile()
 
-  useObserve(
-    function observeBooksMarkedNotInterested() {
-      return db?.book.$.pipe(
-        tap((changes) => {
-          if (
-            changes.documentData.isNotInterested &&
-            !changes.previousDocumentData?.isNotInterested
-          ) {
-            removeDownloadFile({ bookId: changes.documentData._id })
-          }
-        }),
-        retryAndLogError(),
-      )
-    },
-    [db],
-  )
+  useSubscribe(function removeDownloadOfBooksMarkedNotInterested() {
+    return db?.book.$.pipe(
+      tap((changes) => {
+        if (
+          changes.documentData.isNotInterested &&
+          !changes.previousDocumentData?.isNotInterested
+        ) {
+          removeDownloadFile({ bookId: changes.documentData._id })
+        }
+      }),
+      retryAndLogError(),
+    )
+  })
 }

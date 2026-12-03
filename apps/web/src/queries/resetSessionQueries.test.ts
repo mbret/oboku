@@ -21,6 +21,7 @@ import {
   setActiveProfileId,
 } from "../profiles/active/activeProfileId"
 import { persister } from "./persister"
+import { createRxdbQueryKey } from "./queryClient"
 import { resetSessionQueries } from "./resetSessionQueries"
 
 const activeCleanups: Array<() => void> = []
@@ -69,7 +70,7 @@ describe("resetSessionQueries", () => {
       ),
     )
     const localQueryFn = await mountObservedQuery(queryClient, {
-      queryKey: ["rxdb", "books"],
+      queryKey: createRxdbQueryKey(undefined, "books"),
     })
 
     clearActiveProfileId()

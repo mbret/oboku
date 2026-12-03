@@ -1,8 +1,8 @@
 import { useLiveQuery$, useSignalValue } from "reactjrx"
-import { skipToken } from "@tanstack/react-query"
 import {
   createRxdbQueryDefaultOptions,
   createRxdbQueryKey,
+  waitForDatabase,
 } from "../queries/queryClient"
 import { map } from "rxjs"
 import { useDatabase } from "../rxdb/RxDbProvider"
@@ -39,30 +39,25 @@ export const useCollection = ({
     queryFn: db
       ? function observeCollection() {
           const emptyCollectionId = config?.COLLECTION_EMPTY_ID
-          const collection$ =
-            emptyCollectionId && id === emptyCollectionId
-              ? observeEmptyCollection({
-                  db,
-                  id: emptyCollectionId,
-                  includeProtected: isLibraryUnlocked,
-                  isNotInterested,
+          const isEmptyCollection =
+            !!emptyCollectionId && id === emptyCollectionId
+          const collection$ = isEmptyCollection
+            ? observeEmptyCollection({
+                db,
+                id: emptyCollectionId,
+                includeProtected: isLibraryUnlocked,
+                isNotInterested,
+              })
+            : db.obokucollection
+                .findOne({
+                  selector: {
+                    _id: id,
+                  },
                 })
-              : db.obokucollection
-                  .findOne({
-                    selector: {
-                      _id: id,
-                    },
-                  })
-                  .$.pipe(map((collection) => collection?.toJSON()))
+                .$.pipe(map((collection) => collection?.toJSON()))
 
-          return collection$.pipe(
-            map((value) => {
-              if (!value) return null
-
-              return value
-            }),
-          )
+          return collection$.pipe(map((collection) => collection ?? null))
         }
-      : skipToken,
+      : waitForDatabase,
   })
 }

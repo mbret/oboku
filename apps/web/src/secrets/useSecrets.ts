@@ -1,10 +1,10 @@
 import { useLiveQuery$ } from "reactjrx"
 import { useDatabase } from "../rxdb/RxDbProvider"
 import { map } from "rxjs"
-import { skipToken } from "@tanstack/react-query"
 import {
   createRxdbQueryDefaultOptions,
   createRxdbQueryKey,
+  waitForDatabase,
 } from "../queries/queryClient"
 
 export const useSecrets = () => {
@@ -19,6 +19,6 @@ export const useSecrets = () => {
             .find({})
             .$.pipe(map((secrets) => secrets.map((secret) => secret.toJSON())))
         }
-      : skipToken,
+      : waitForDatabase,
   })
 }

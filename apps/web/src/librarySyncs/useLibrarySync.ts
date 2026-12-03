@@ -1,10 +1,10 @@
 import { map } from "rxjs"
 import { useDatabase } from "../rxdb/RxDbProvider"
 import { useLiveQuery$ } from "reactjrx"
-import { skipToken } from "@tanstack/react-query"
 import {
   createRxdbQueryDefaultOptions,
   createRxdbQueryKey,
+  waitForDatabase,
 } from "../queries/queryClient"
 
 export const useLibrarySync = (id?: string) => {
@@ -20,6 +20,6 @@ export const useLibrarySync = (id?: string) => {
             .findOne({ selector: { _id: id } })
             .$.pipe(map((entry) => entry?.toJSON() ?? null))
         }
-      : skipToken,
+      : waitForDatabase,
   })
 }

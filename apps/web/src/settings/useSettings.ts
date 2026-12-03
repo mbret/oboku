@@ -2,10 +2,10 @@ import { useLiveQuery$ } from "reactjrx"
 import {
   createRxdbQueryDefaultOptions,
   createRxdbQueryKey,
+  waitForDatabase,
 } from "../queries/queryClient"
 import { useDatabase } from "../rxdb/RxDbProvider"
 import { map } from "rxjs"
-import { skipToken } from "@tanstack/react-query"
 
 export const useSettings = (options: { enabled?: boolean } = {}) => {
   const { db } = useDatabase()
@@ -19,7 +19,7 @@ export const useSettings = (options: { enabled?: boolean } = {}) => {
             .findOne()
             .$.pipe(map((entry) => entry?.toJSON() ?? null))
         }
-      : skipToken,
+      : waitForDatabase,
     /**
      * We always want instant feedback for these settings for the user.
      */

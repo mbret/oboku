@@ -1,24 +1,17 @@
 import { plugins } from "../integrations/plugins/configure"
 import { useLiveQuery$ } from "reactjrx"
-import { type QueryKey, type SkipToken, skipToken } from "@tanstack/react-query"
 import type { LinkDocType } from "@oboku/shared"
 import type { DeepReadonlyObject } from "rxdb"
 import {
   createRxdbQueryDefaultOptions,
   createRxdbQueryKey,
+  type RxdbQueryOptions,
+  waitForDatabase,
 } from "../queries/queryClient"
 import { useDatabase } from "../rxdb/RxDbProvider"
-import { map, type Observable } from "rxjs"
+import { map } from "rxjs"
 import type { Database } from "../rxdb"
 import { isRemovableFromSource } from "./isRemovableFromSource"
-
-type LinkQueryOptions = ReturnType<typeof createRxdbQueryDefaultOptions> & {
-  queryKey: QueryKey
-  enabled: boolean
-  queryFn:
-    | SkipToken
-    | (() => Observable<DeepReadonlyObject<LinkDocType> | null>)
-}
 
 export const createLinkQueryOptions = ({
   db,
@@ -26,7 +19,9 @@ export const createLinkQueryOptions = ({
 }: {
   db: Database | undefined
   id?: string
-}): LinkQueryOptions => ({
+}): RxdbQueryOptions<DeepReadonlyObject<LinkDocType> | null> & {
+  enabled: boolean
+} => ({
   ...createRxdbQueryDefaultOptions(),
   queryKey: createRxdbQueryKey(db, "get", "single", "link", id),
   enabled: !!id,
@@ -40,7 +35,7 @@ export const createLinkQueryOptions = ({
           })
           .$.pipe(map((entry) => entry?.toJSON() ?? null))
       }
-    : skipToken,
+    : waitForDatabase,
 })
 
 export const useLink = ({ id }: { id?: string }) => {

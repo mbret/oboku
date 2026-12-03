@@ -8,9 +8,9 @@ import { useLiveQuery$, useSignalValue } from "reactjrx"
 import {
   createRxdbQueryDefaultOptions,
   createRxdbQueryKey,
+  waitForDatabase,
 } from "../queries/queryClient"
 import { useDatabase } from "../rxdb/RxDbProvider"
-import { skipToken } from "@tanstack/react-query"
 import { combineLatest, map, switchMap } from "rxjs"
 import type { DeepReadonlyArray, MangoQuery } from "rxdb"
 import {
@@ -228,7 +228,7 @@ export const useCollections = ({
             }),
           )
         }
-      : skipToken,
+      : waitForDatabase,
     ...options,
   })
 }

@@ -1,10 +1,10 @@
 import type { CollectionDocType } from "@oboku/shared"
-import { skipToken } from "@tanstack/react-query"
 import type { DeepReadonlyObject } from "rxdb"
 import { useLiveQuery$ } from "reactjrx"
 import {
   createRxdbQueryDefaultOptions,
   createRxdbQueryKey,
+  waitForDatabase,
 } from "../queries/queryClient"
 import { useDatabase } from "../rxdb/RxDbProvider"
 import { observeIsCollectionCoveredByLibrarySync } from "./dbHelpers"
@@ -32,6 +32,6 @@ export const useIsCollectionCoveredByLibrarySync = (
             librarySyncIds,
           })
         }
-      : skipToken,
+      : waitForDatabase,
   })
 }
