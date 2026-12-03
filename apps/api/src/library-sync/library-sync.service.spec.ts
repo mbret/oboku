@@ -16,11 +16,14 @@ const { readSource, lookUpLinks } = vi.hoisted(function createPluginSpies() {
   return { readSource: vi.fn(), lookUpLinks: vi.fn() }
 })
 
-vi.mock("../plugins/plugins.js", function mockPlugins() {
+vi.mock("../plugins/plugins.js", async function mockPlugins() {
+  const { findNoMovedLinks } = await import("../plugins/helpers.js")
+
   return {
     getPlugin: () => ({
       type: "URI",
       sync: readSource,
+      findMovedLinks: findNoMovedLinks,
       getLinkCandidatesForItem: lookUpLinks,
     }),
   }
@@ -56,10 +59,14 @@ const saveDocument = vi.fn(async function saveDocument(doc: { _id: string }) {
   return { ok: true, id: doc._id, rev: "2-b" }
 })
 
+const findDocuments = vi.fn(async function findLibrarySync(
+  query: createNano.MangoQuery,
+) {
+  return { docs: [librarySyncNamed(String(query.selector._id))] }
+})
+
 const userDatabase = {
-  find: async (query: createNano.MangoQuery) => ({
-    docs: [librarySyncNamed(String(query.selector._id))],
-  }),
+  find: findDocuments,
   get: async (id: string) => librarySyncNamed(id),
   insert: saveDocument,
 }
@@ -110,6 +117,7 @@ describe("LibrarySyncService", () => {
     readSource.mockReset()
     lookUpLinks.mockReset()
     saveDocument.mockClear()
+    findDocuments.mockClear()
     readSource.mockImplementation(async function listOneBook({
       dataSourceId,
     }: {
@@ -213,5 +221,21 @@ describe("LibrarySyncService", () => {
 
     heldLookup.error(new Error("The reader's lookup failed"))
     await readerSync
+  })
+
+  it("removes the library sync from no collection when its source is listed in part", async () => {
+    readSource.mockResolvedValue({ items: [], isPartial: true })
+    const service = await createService()
+
+    await service.sync({
+      dataSourceId: "library-sync-a",
+      providerCredentials: {},
+      user: READER,
+    })
+
+    const collectionQueries = findDocuments.mock.calls.filter(
+      ([query]) => query.selector.rx_model === "obokucollection",
+    )
+    expect(collectionQueries).toEqual([])
   })
 })

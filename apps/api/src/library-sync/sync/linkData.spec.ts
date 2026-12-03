@@ -118,6 +118,41 @@ describe("updateLinkData", () => {
     expect(updateLink).toHaveBeenCalledWith("link-1")
   })
 
+  it("removes a field that the sync reports as absent, and reports the link", async () => {
+    const ctx = createSyncContext(storedLink)
+    const updateLink = vi.spyOn(ctx.syncReport, "updateLink")
+
+    await updateLinkData(ctx, storedLink, {
+      filePath: "/books/1.epub",
+      etag: undefined,
+    })
+    const [writtenLink] = ctx.insert.mock.calls[0] ?? []
+
+    expect(writtenLink).toMatchObject({
+      _id: "link-1",
+      data: { connectorId: "connector", filePath: "/books/1.epub" },
+    })
+    expect(
+      writtenLink && "data" in writtenLink ? writtenLink.data : undefined,
+    ).not.toHaveProperty("etag")
+    expect(updateLink).toHaveBeenCalledWith("link-1")
+  })
+
+  it("writes nothing when the sync reports as absent a field the link does not hold", async () => {
+    const linkWithoutEtag: LinkDocTypeForSource<"webdav"> = {
+      ...storedLink,
+      data: { connectorId: "connector", filePath: "/books/1.epub" },
+    }
+    const ctx = createSyncContext(linkWithoutEtag)
+
+    await updateLinkData(ctx, linkWithoutEtag, {
+      filePath: "/books/1.epub",
+      etag: undefined,
+    })
+
+    expect(ctx.insert).not.toHaveBeenCalled()
+  })
+
   it("writes nothing when an OPDS entry reports the same acquisition", async () => {
     const ctx = createSyncContext(storedOpdsLink)
 

@@ -34,6 +34,8 @@ const koofrFileSchema = z.object({
   modified: z.number(),
   size: z.number(),
   contentType: z.string(),
+  /** The MD5 of a file's content. A folder has none. */
+  hash: z.string().optional(),
 })
 
 export type KoofrFile = z.infer<typeof koofrFileSchema>

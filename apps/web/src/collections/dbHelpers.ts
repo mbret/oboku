@@ -1,7 +1,18 @@
 import { combineLatest, distinctUntilChanged, from, map } from "rxjs"
+import type { DeepReadonlyObject } from "rxdb"
 import type { Database } from "../rxdb"
 import { type CollectionDocType, isShallowEqual } from "@oboku/shared"
 import { observeBooks } from "../books/dbHelpers"
+
+export const observeIsCollectionCoveredByLibrarySync = (
+  database: Database,
+  collection: Pick<DeepReadonlyObject<CollectionDocType>, "librarySyncIds">,
+) =>
+  database.datasource.findByIds([...(collection.librarySyncIds ?? [])]).$.pipe(
+    map(function hasExistingLibrarySync(librarySyncsById) {
+      return librarySyncsById.size > 0
+    }),
+  )
 
 export const getCollectionById = (database: Database, id: string) => {
   return from(database.collections.obokucollection.findOne(id).exec()).pipe(

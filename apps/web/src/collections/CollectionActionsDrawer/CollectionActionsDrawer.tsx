@@ -34,6 +34,7 @@ import { useConfig } from "../../config/useConfig"
 import { useCollectionReadingProgress } from "../useCollectionReadingProgress"
 import { useMarkBooksAsFinished } from "../../books/useMarkBookAs"
 import { useResolvedMetadataFetchEnabled } from "../../metadata/useResolvedMetadataFetchEnabled"
+import { useIsCollectionCoveredByLibrarySync } from "../useIsCollectionCoveredByLibrarySync"
 
 export const CollectionActionsDrawer = memo(function CollectionActionsDrawer() {
   const { openedWith, lastId: collectionId } = useSignalValue(
@@ -83,7 +84,8 @@ export const CollectionActionsDrawer = memo(function CollectionActionsDrawer() {
 
   const isRefreshingMetadata = useIsCollectionMetadataRefreshing(collection)
 
-  const isCollectionFromLibrarySync = !!collection?.linkType
+  const { data: isCollectionCoveredByLibrarySync } =
+    useIsCollectionCoveredByLibrarySync(collection)
 
   return (
     <>
@@ -213,7 +215,7 @@ export const CollectionActionsDrawer = memo(function CollectionActionsDrawer() {
             <ListItemText
               primary="Remove"
               secondary={
-                isCollectionFromLibrarySync
+                isCollectionCoveredByLibrarySync
                   ? "A library sync adds it back, without your changes, if its source still has it"
                   : undefined
               }

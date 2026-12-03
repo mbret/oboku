@@ -47,6 +47,7 @@ export const addNewCollection = async <T extends SourceType>({
     createdAt: new Date().toISOString(),
     modifiedAt: null,
     syncAt: new Date().toISOString(),
+    librarySyncIds: [ctx.dataSourceId],
     type: directiveValues.series ? ("series" as const) : ("shelve" as const),
     rxdbMeta: {
       lwt: Date.now(),

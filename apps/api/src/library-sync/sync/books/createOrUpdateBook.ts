@@ -1,10 +1,9 @@
 import { type BookDocType, directives, getBookCoverKey } from "@oboku/shared"
 import type { SynchronizeAbleItem } from "../../../plugins/types.js"
-import { updateTagsForBook } from "./updateTagsForBook.js"
+import { addTagIdsToBook, updateTagsForBook } from "./updateTagsForBook.js"
 import { synchronizeBookWithParentCollections } from "./synchronizeBookWithParentCollections.js"
 import {
   addLinkToBookIfNotExist,
-  addTagsToBookIfNotExist,
   atomicUpdate,
   createBook,
   findOne,
@@ -15,7 +14,7 @@ import type { CoversService } from "../../../covers/covers.service.js"
 import { firstValueFrom } from "rxjs"
 import { findLinksOfLiveBooks } from "./findLinksOfLiveBooks.js"
 import { updateLinkData } from "../linkData.js"
-import { logger } from "./logger.js"
+import { logger, logMetadataRefreshFailure } from "./logger.js"
 import type { LinkCandidate } from "../../../plugins/types.js"
 
 /**
@@ -28,19 +27,13 @@ function getBestLinkCandidate(links: LinkCandidate[]): LinkCandidate | null {
   return links.find((l) => l.isUsingSameSourceCredentials) ?? links[0] ?? null
 }
 
-/**
- * A metadata refresh is best-effort: its failure must never fail the sync.
- */
-function logMetadataRefreshFailure(error: unknown) {
-  logger.error(error)
-}
-
 export const createOrUpdateBook = async ({
   ctx,
   parents,
   collectionParents,
   item,
   coversService,
+  movedLinkIds,
 }: {
   ctx: Context
   parents: SynchronizeAbleItem[]
@@ -48,6 +41,11 @@ export const createOrUpdateBook = async ({
   collectionParents: SynchronizeAbleItem[]
   item: SynchronizeAbleItem
   coversService: CoversService
+  /**
+   * The book files whose file moved in this sync. A moved file can have a
+   * new name, which a metadata refresh reads.
+   */
+  movedLinkIds: ReadonlySet<string>
 }) => {
   const { sourceType, syncReport, db } = ctx
 
@@ -205,6 +203,11 @@ export const createOrUpdateBook = async ({
         { db, syncReport },
       )
 
+      await addTagIdsToBook({ _id: bookId }, item.tags ?? [], {
+        db,
+        syncReport,
+      })
+
       await synchronizeBookWithParentCollections(
         { _id: bookId },
         collectionParents,
@@ -231,43 +234,6 @@ export const createOrUpdateBook = async ({
        * We already have a link that exist for this library sync with this book.
        * We will try to retrieve the book and update it if needed.
        */
-      // We check the last updated date of the book
-      const lastMetadataUpdatedAt = new Date(
-        existingBook?.lastMetadataUpdatedAt || 0,
-      )
-
-      const metadataAreOlderThanModifiedDate =
-        lastMetadataUpdatedAt < new Date(item.modifiedAt || 0)
-
-      const coverObjectKey = getBookCoverKey(ctx.userNameHex, existingBook._id)
-      const coverExists = await firstValueFrom(
-        coversService.isCoverExist(coverObjectKey),
-      )
-      const metadataRefreshNeeded =
-        metadataAreOlderThanModifiedDate || !coverExists
-
-      const shouldRefreshMetadata =
-        linkMatchingItem.isUsingSameSourceCredentials && metadataRefreshNeeded
-
-      if (shouldRefreshMetadata) {
-        await ctx
-          .refreshBookMetadata({ bookId: existingBook._id })
-          .catch(logMetadataRefreshFailure)
-
-        logger.log(
-          `book ${
-            linkMatchingItem.book
-          } has changed in metadata, refresh triggered ${lastMetadataUpdatedAt} ${new Date(
-            item.modifiedAt || 0,
-          )}`,
-        )
-      } else if (
-        metadataRefreshNeeded &&
-        !linkMatchingItem.isUsingSameSourceCredentials
-      ) {
-        syncReport.bookHasDifferentLink(existingBook._id)
-      }
-
       await synchronizeBookWithParentCollections(
         existingBook,
         collectionParents,
@@ -280,25 +246,47 @@ export const createOrUpdateBook = async ({
         { db, syncReport },
       )
 
-      // Finally we update the tags to the book if needed
-      const { appliedTagIds, bookUpdated, tagsUpdated } =
-        await addTagsToBookIfNotExist(db, existingBook._id, item.tags ?? [])
-
-      if (bookUpdated) {
-        syncReport.addOrUpdateTagsToBook({
-          tags: appliedTagIds.map((_id) => ({ _id })),
-          book: existingBook,
-        })
-      }
-
-      tagsUpdated.forEach((tagUpdated) => {
-        if (tagUpdated) {
-          syncReport.addOrUpdateBookToTag({
-            tag: { _id: tagUpdated.id },
-            book: existingBook,
-          })
-        }
+      await addTagIdsToBook(existingBook, item.tags ?? [], {
+        db,
+        syncReport,
       })
+
+      /**
+       * Start the refresh after the tag writes above: it reads the stored
+       * tags to know whether the book is protected.
+       */
+      const lastMetadataUpdatedAt = new Date(
+        existingBook?.lastMetadataUpdatedAt || 0,
+      )
+
+      const metadataAreOlderThanModifiedDate =
+        lastMetadataUpdatedAt < new Date(item.modifiedAt || 0)
+
+      const coverObjectKey = getBookCoverKey(ctx.userNameHex, existingBook._id)
+      const coverExists = await firstValueFrom(
+        coversService.isCoverExist(coverObjectKey),
+      )
+      const wasFileMoved = movedLinkIds.has(linkMatchingItem._id)
+      const metadataRefreshNeeded =
+        metadataAreOlderThanModifiedDate || !coverExists || wasFileMoved
+
+      const shouldRefreshMetadata =
+        linkMatchingItem.isUsingSameSourceCredentials && metadataRefreshNeeded
+
+      if (shouldRefreshMetadata) {
+        await ctx
+          .refreshBookMetadata({ bookId: existingBook._id })
+          .catch(logMetadataRefreshFailure)
+
+        logger.log(
+          `book ${existingBook._id}: metadata refresh triggered (file modified: ${metadataAreOlderThanModifiedDate}, no cover: ${!coverExists}, file moved: ${wasFileMoved})`,
+        )
+      } else if (
+        metadataRefreshNeeded &&
+        !linkMatchingItem.isUsingSameSourceCredentials
+      ) {
+        syncReport.bookHasDifferentLink(existingBook._id)
+      }
     }
 
     logger.log(`createOrUpdateBook "${item.name}": done`)

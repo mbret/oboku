@@ -3,24 +3,140 @@ title: "Library Syncs"
 description: Keep your library up to date with the books of your sources
 ---
 
-A library sync keeps one or more locations of a source in your library: your whole Google Drive, or two folders on your NAS. Each time it runs, oboku adds the books it finds, keeps them up to date, and turns their folders into collections.
+A library sync keeps your library up to date with the books of a source. It covers one or more locations of that source: a folder on your NAS, your whole Koofr account, or the files that you picked in Google Drive. Each time a library sync runs, oboku adds the books that it finds there and turns their folders into collections.
 
-The whole idea of oboku is to synchronize your contents automatically from various sources.
+Your books stay at their source. oboku keeps a reference to each file, and downloads the file from its source when you read the book. See [Where is my content stored?](/guides/adding-a-book#where-is-my-content-stored).
 
-Although adding a local file is supported on oboku, this makes the book only available on this specific device. Oboku is more than that, it helps you manage your libraries completely hassle free and make it accessible to all your devices.
-
-Whether you put your files on a NAS, a server, Google Drive, etc... oboku can synchronize them automatically and organize them for you.
+You can also add books one at a time. A library sync is the easier way to keep a large library: oboku adds the books and their collections for you.
 
 :::caution
-We obviously cannot synchronize your content from services such as Google Play Book, Rakuten Kobo or Kindle since they are proprietary, not open and doing so would be illegal.
+oboku cannot sync the books of stores such as Google Play Books, Rakuten Kobo or Kindle. These stores lock their books to their own apps.
 :::
-
-## Sharing is Caring!
-
-Because you can use whatever source you want, you can share your libraries with your friends. For example you could create a shared folder on your Google Drive and invite your friends to add content in it. Everyone can then add this shared folder as a library sync in their oboku account and start synchronizing their library.
-
-You all share the same contents but you all have your own library, reading state, preferences, etc.
 
 ## Sources
 
-Visit the [Sources](/sources/webdav) section to see which sources you can use.
+You can create a library sync from these sources:
+
+- [Google Drive](/sources/google-drive)
+- [Dropbox](/sources/dropbox)
+- [OneDrive](/sources/one-drive)
+- [Koofr](/sources/koofr)
+- [WebDAV](/sources/webdav)
+- [Synology Drive](/sources/synology-drive)
+- [OPDS catalog](/sources/opds)
+- [Server files](/sources/server-files-self-host)
+
+The page of a source tells what is specific to its library syncs. On a self-hosted instance, some sources need [configuration](/self-hosting/configuration) first. A book from a web address or from your device has no library sync: add it as a single book.
+
+## What a library sync covers
+
+What a library sync reads depends on its source:
+
+- **Google Drive and OneDrive**: only the files and folders that you pick. A folder that you pick does not add the files inside it, so pick those files too.
+- **The other sources**: the content of the folders, or of the catalog feed, that the library sync covers. Each sync reads that content again, so it finds the files that you added since the last sync.
+
+## Add a library sync
+
+1. Open **Sync**, then select **Add a sync**.
+2. Select a source.
+3. Select the locations to sync. Each source has its own form, and some need a [connector](/guides/connectors) first.
+4. Optionally, set the [options](#options).
+5. Select **Confirm**.
+
+If your device is online, the first sync starts at once.
+
+## When a sync runs
+
+A library sync runs only when you start it:
+
+- When you create the library sync, if your device is online.
+- When you select **Sync now**, in the actions of the library sync or on its details page.
+
+oboku does not sync on a schedule. After you add files at the source, select **Sync now** to add them to your library. With Google Drive or OneDrive, pick the new files in the library sync first.
+
+oboku's server reads the source and writes the result to your library, so a sync needs a connection to the internet. Your devices then receive the changes.
+
+The **Sync** screen shows the state of each library sync: **Syncing...**, the date of its last sync, or why its last sync did not succeed. When a sync ends, you get a **Sync finished** notification. The **Reports** tab shows what each sync did: how long it took, and how many books, collections, tags and book files it created or updated.
+
+## What a sync does
+
+Each sync reads all the locations that its library sync covers:
+
+- **Files become books.** A file that oboku already knows keeps its book, with its reading progress, bookmarks and tags. A new file gets a new book.
+- **Folders become collections.** See [Collections](#collections).
+- **The names of files and folders apply.** oboku reads the [directives](/guides/directives) in them. For example, a folder named `Manga [oboku~tags~manga]` gives the `manga` tag to each book inside it.
+- **Metadata is fetched.** oboku fetches the metadata and the cover of each new book. It fetches them again for a book whose file changed, or that has no cover. See [Metadata providers](/guides/metadata-providers).
+
+### How oboku knows a file
+
+oboku identifies a file in a way that depends on its source:
+
+- oboku identifies a Google Drive file by its ID. If you move or rename the file in Google Drive, it keeps its book.
+- oboku identifies a Koofr file by its place and its path, and keeps the MD5 of its content. If you move or rename the file in Koofr, the next sync finds its book by that MD5, so it keeps its book. The sync then fetches the metadata of the book again. See [Book identity](/sources/koofr#book-identity) for when a moved file gets a new book.
+- oboku identifies a WebDAV file by its path. If you move or rename the file, it gets a new book.
+
+See [Identifier based on resource and source](/guides/resources-matching-and-sync#identifier-based-on-resource-and-source).
+
+### A sync only adds
+
+A sync creates and updates books, collections and tags. It never removes them:
+
+- If you delete a file at its source, its book stays in your library.
+- If you delete a folder at its source, its collection stays and becomes your own. See [Collections that leave a library sync](/guides/collections#collections-that-leave-a-library-sync).
+- If you remove a tag from the name of a file or folder, its books keep the tag.
+- If you remove a book from your library while its file is still at the source, the next sync adds the file again, as a new book. To keep a file out of your library, mark it with the [`ignore`](/guides/directives#ignore) directive.
+
+## Collections
+
+oboku gives each folder of a library sync one of these roles:
+
+- A folder with no collection above it becomes a collection.
+- A folder inside a collection is not a collection. Its books join the collection above it.
+- A folder marked with the [`no_collection`](/guides/directives#no_collection) directive is not a collection. The folders directly inside it can become collections.
+- A file or folder marked with the [`ignore`](/guides/directives#ignore) directive is left out, with everything inside it.
+
+The folders at the top of a library sync depend on its source:
+
+- **Google Drive, OneDrive and Synology Drive**: the folders that you pick.
+- **Koofr**: the places of your account. See [Koofr](/sources/koofr#sync-behavior).
+- **WebDAV, Dropbox and Server files**: the folders inside the folder that the library sync starts from. That folder is not a collection.
+- **OPDS catalog**: see [Which feed to sync](/sources/opds#which-feed-to-sync).
+
+For example, a library sync whose top folder is `Comics`:
+
+```
+Comics/                         collection "Comics"
+  Batman/                       folder, its books join "Comics"
+    Batman 01.cbz               book in "Comics"
+```
+
+The same folder, marked `no_collection`:
+
+```
+Comics [oboku~no_collection]/   not a collection
+  Batman/                       collection "Batman"
+    Batman 01.cbz               book in "Batman"
+```
+
+## Options
+
+Each library sync has these options, on its creation form and on its details page:
+
+- **Name**: the name that the **Sync** screen shows. If you leave it empty, the screen shows a label made from the source and the locations of the library sync.
+- **Tags**: the tags that oboku gives to the books of the library sync.
+- **File download for new books**, under **Metadata fetching**: if you turn it off, oboku does not download the files of new books to read their metadata. The books that the library sync already added keep their setting.
+
+## Manage a library sync
+
+To open the actions of a library sync, select the ⋮ button next to it on the **Sync** screen:
+
+- **Go to details**: change the locations and the options of the library sync, then select **Save**. The changes apply at the next sync.
+- **Sync now**: start a sync.
+- **Mark as protected**: lock the library sync behind your app password. While your library is locked, the **Sync** screen hides the library sync. See [Privacy & Parental (Secure) control](/guides/privacy-and-parental-secure-control).
+- **Remove this sync**: remove the library sync. Its books and collections stay in your library, and its collections become your own.
+
+## Share a library
+
+Several people can sync the same folder. For example, share a Dropbox folder with your friends, and let them add books to it. Each of them adds the folder as a library sync in their own oboku account. With Google Drive or OneDrive, each of them picks the files to sync.
+
+You all read the same books, but each of you has your own library, reading progress and settings.

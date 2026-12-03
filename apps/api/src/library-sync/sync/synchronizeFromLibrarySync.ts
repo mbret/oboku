@@ -4,8 +4,13 @@ import {
   toLibrarySyncItemRoles,
   waitForAll,
 } from "@oboku/shared"
-import { syncCollection } from "./collections/syncCollection.js"
+import {
+  type SyncedCollection,
+  syncCollection,
+} from "./collections/syncCollection.js"
+import { removeLibrarySyncFromUnsyncedCollections } from "./collections/librarySyncIds.js"
 import { createOrUpdateBook } from "./books/createOrUpdateBook.js"
+import { updateLinkData } from "./linkData.js"
 import type { Context } from "./types.js"
 import type {
   SynchronizeAbleLibrarySync,
@@ -16,26 +21,6 @@ import { Logger } from "@nestjs/common"
 import { CoversService } from "../../covers/covers.service.js"
 
 const logger = new Logger("sync")
-
-/**
- * Tracks collection ids whose metadata refresh the caller should emit once
- * the whole sync is done. Emitting after all books exist (and have their tags
- * attached) is what allows protection-aware logic in
- * `processRefreshMetadata` to compute `isCollectionProtected` against the
- * up-to-date data.
- */
-export type CollectionRefreshQueue = {
-  add: (collectionId: string) => void
-  flush: () => string[]
-}
-
-const createCollectionRefreshQueue = (): CollectionRefreshQueue => {
-  const ids = new Set<string>()
-  return {
-    add: (id) => ids.add(id),
-    flush: () => Array.from(ids),
-  }
-}
 
 function isFolder(
   item: SynchronizeAbleLibrarySync | SynchronizeAbleItem,
@@ -50,6 +35,10 @@ function isFile(
 }
 
 /**
+ * Once every item is synced, removes the library sync from the collections
+ * the run did not sync. A run that fails, or that syncs a partial listing,
+ * removes it from none.
+ *
  * @returns the ids of the collections whose metadata refresh the caller must
  * emit now that every book is persisted with its tags.
  */
@@ -75,6 +64,11 @@ export const synchronizeFromLibrarySync = async (
   )
 
   await syncTags({ ctx, roles })
+  const movedLinkIds = await relocateMovedBooks({
+    ctx,
+    items: synchronizeAble.items,
+    roles,
+  })
 
   /**
    * Order matters for protection checks: tags → books → collections.
@@ -82,24 +76,76 @@ export const synchronizeFromLibrarySync = async (
    * - syncItem creates/updates collections (no metadata refresh) and books
    *   (with their tags), so books are tagged before any collection refresh
    *   reads them.
-   * - Collection metadata refreshes are queued and returned to the caller so
-   *   they are only emitted once all books are persisted with their tags and
-   *   `isCollectionProtected` sees the true picture.
+   * - The ids of the collections to refresh are returned to the caller so
+   *   their refreshes are only emitted once all books are persisted with their
+   *   tags and `isCollectionProtected` sees the true picture.
    */
-  const collectionRefreshQueue = createCollectionRefreshQueue()
+  const syncedCollections: SyncedCollection[] = []
 
   for (const item of synchronizeAble.items) {
-    await syncItem({
-      ctx,
-      item,
-      roles,
-      parents: [],
-      coversService,
-      collectionRefreshQueue,
-    })
+    syncedCollections.push(
+      ...(await syncItem({
+        ctx,
+        item,
+        roles,
+        parents: [],
+        coversService,
+        movedLinkIds,
+      })),
+    )
   }
 
-  return collectionRefreshQueue.flush()
+  const isWholeSourceListed = !synchronizeAble.isPartial
+
+  if (isWholeSourceListed) {
+    await removeLibrarySyncFromUnsyncedCollections(
+      ctx,
+      new Set(syncedCollections.map(({ collectionId }) => collectionId)),
+    )
+  }
+
+  const collectionIdsToRefresh = syncedCollections
+    .filter(({ usesSameCredentials }) => usesSameCredentials)
+    .map(({ collectionId }) => collectionId)
+
+  return [...new Set(collectionIdsToRefresh)]
+}
+
+/** Every file of a listing, at any depth, those under an ignored folder too. */
+const toListedFiles = (
+  items: ReadonlyArray<SynchronizeAbleItem>,
+): SynchronizeAbleItem[] =>
+  items.flatMap(function toFiles(item) {
+    return item.type === "file" ? [item] : toListedFiles(item.items ?? [])
+  })
+
+/**
+ * Points the book files whose file moved at their file, before the books are
+ * looked up by where their file is, so each keeps its book.
+ */
+const relocateMovedBooks = async ({
+  ctx,
+  items,
+  roles,
+}: {
+  ctx: Context
+  items: ReadonlyArray<SynchronizeAbleItem>
+  roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>
+}): Promise<ReadonlySet<string>> => {
+  const files = toListedFiles(items)
+  const movedLinks = await ctx.plugin.findMovedLinks(
+    {
+      files,
+      bookFiles: files.filter((file) => roles.get(file) === "book"),
+    },
+    ctx,
+  )
+
+  for (const { link, linkData } of movedLinks) {
+    await updateLinkData(ctx, link, linkData)
+  }
+
+  return new Set(movedLinks.map(({ link }) => link._id))
 }
 
 /**
@@ -152,15 +198,15 @@ const syncItem = async ({
   item,
   parents,
   coversService,
-  collectionRefreshQueue,
+  movedLinkIds,
 }: {
   ctx: Context
   roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>
   item: SynchronizeAbleItem
   parents: SynchronizeAbleItem[]
   coversService: CoversService
-  collectionRefreshQueue: CollectionRefreshQueue
-}) => {
+  movedLinkIds: ReadonlySet<string>
+}): Promise<SyncedCollection[]> => {
   const metadataForFolder = directives.extractDirectivesFromName(item.name)
   logger.log(`syncItem ${item.name}: metadata `)
 
@@ -169,41 +215,46 @@ const syncItem = async ({
 
   if (role === "ignored") {
     logger.log(`syncItem ${item.name}: ignored!`)
-    return
+    return []
   }
 
   await waitForAll(
     metadataForFolder.tags.map((name) => getOrCreateTagFromName(ctx.db, name)),
   )
 
-  if (isCollection) {
-    await syncCollection({ ctx, item, collectionRefreshQueue })
-  }
+  const collectionFromItem = isCollection
+    ? [await syncCollection({ ctx, item })]
+    : []
 
-  if (isFolder(item)) {
-    await waitForAll(
-      (item.items || []).map(async (subItem) => {
-        if (isFile(subItem) && roles.get(subItem) === "book") {
-          await createOrUpdateBook({
-            ctx,
-            item: subItem,
-            parents: [...parents, item],
-            collectionParents: toCollectionParents([...parents, item], roles),
-            coversService,
-          })
-        } else if (isFolder(subItem)) {
-          await syncItem({
-            ctx,
-            roles,
-            item: subItem,
-            parents: [...parents, item],
-            coversService,
-            collectionRefreshQueue,
-          })
-        }
-      }),
-    )
-  }
+  const collectionsSyncedInFolder = isFolder(item)
+    ? await waitForAll(
+        (item.items || []).map(async function syncSubItem(subItem): Promise<
+          SyncedCollection[]
+        > {
+          if (isFile(subItem) && roles.get(subItem) === "book") {
+            await createOrUpdateBook({
+              ctx,
+              item: subItem,
+              parents: [...parents, item],
+              collectionParents: toCollectionParents([...parents, item], roles),
+              coversService,
+              movedLinkIds,
+            })
+          } else if (isFolder(subItem)) {
+            return syncItem({
+              ctx,
+              roles,
+              item: subItem,
+              parents: [...parents, item],
+              coversService,
+              movedLinkIds,
+            })
+          }
+
+          return []
+        }),
+      )
+    : []
 
   if (isFile(item)) {
     await createOrUpdateBook({
@@ -212,10 +263,13 @@ const syncItem = async ({
       parents: [...parents, item],
       collectionParents: toCollectionParents(parents, roles),
       coversService,
+      movedLinkIds,
     })
   }
 
   logger.log(
     `syncItem ${item.name}: with items ${item.items?.length || 0} items, done`,
   )
+
+  return [...collectionFromItem, ...collectionsSyncedInFolder.flat()]
 }

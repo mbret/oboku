@@ -56,7 +56,14 @@ export const listKoofrTree = async ({
       })
 
       return isSupported
-        ? [{ type: "file", name: file.name, modifiedAt, linkData }]
+        ? [
+            {
+              type: "file",
+              name: file.name,
+              modifiedAt,
+              linkData: { ...linkData, hash: file.hash },
+            },
+          ]
         : []
     })
 

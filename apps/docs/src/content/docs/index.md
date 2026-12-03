@@ -29,7 +29,7 @@ If a feature you need is missing, request it. oboku is driven by its community.
 - Hide [sensitive books](/guides/privacy-and-parental-secure-control) until you unlock them, and blur their covers.
 - Compress the images of heavy comics and fix the identifiers of a book, then save it back to its source.
 - Switch to e-ink mode for higher contrast and no animations.
-- [Share a library](/guides/library-syncs#sharing-is-caring) with your friends: each of them gets a library of their own.
+- [Share a library](/guides/library-syncs#share-a-library) with your friends: each of them gets a library of their own.
 - [Self-host](/self-hosting/installation) the whole service with Docker.
 
 ## How do we compare to similar / alternative services { #how-do-we-compare-to-similar-alternative-services }

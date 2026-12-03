@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form"
 import { Navigate, useLocation, useNavigate } from "react-router"
 import { useSignIn } from "../auth/useSignIn"
 import { SignInForm, type SignInFormInputs } from "../auth/SignInForm"
-import { GoogleSignInButton } from "../common/GoogleSignInButton"
+import { GoogleSignInButton } from "../auth/GoogleSignInButton"
 import { useActiveProfile } from "../profiles"
 import { Page } from "../common/Page"
 import { OrDivider } from "../common/OrDivider"
@@ -76,8 +76,9 @@ export const ReLoginScreen = () => {
         />
         <OrDivider title="or" />
         <GoogleSignInButton
-          onClick={() => mutate(undefined)}
-          disabled={isPending}
+          onSignIn={function signInWithGoogle(googleIdToken) {
+            mutate({ googleIdToken })
+          }}
         />
       </ContentContainer>
     </Page>

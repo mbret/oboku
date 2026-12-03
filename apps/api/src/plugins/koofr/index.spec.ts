@@ -362,6 +362,80 @@ describe("Koofr source plugin", () => {
     })
   })
 
+  it("keeps on each book file the MD5 that Koofr gives its file, and none on a folder", async () => {
+    serveKoofr(fetchMock, {
+      places: () => Response.json({ places }),
+      [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
+      [`list ${MOUNT_ID} /`]: () =>
+        Response.json({ files: [toFile("Books", "dir")] }),
+      [`list ${MOUNT_ID} /Books`]: () =>
+        Response.json({
+          files: [
+            toFile("Series", "dir"),
+            {
+              ...toFile("Dune.epub", "file", "application/epub+zip"),
+              hash: "md5-of-dune",
+            },
+          ],
+        }),
+      [`listrecursive ${MOUNT_ID} /Books/Series`]: () =>
+        new Response(
+          toNdjson([
+            { type: "file", path: "/", file: toFile("Series", "dir") },
+            {
+              type: "file",
+              path: "/Emma.pdf",
+              file: {
+                ...toFile("Emma.pdf", "file", "application/pdf"),
+                hash: "md5-of-emma",
+              },
+            },
+          ]),
+        ),
+    })
+
+    const result = await syncLibrary({
+      connectorId: "connector",
+      items: [
+        { mountId: MOUNT_ID, path: "/Books/Series", type: "folder" },
+        { mountId: MOUNT_ID, path: "/Books/Dune.epub", type: "file" },
+      ],
+    })
+    const books = result.items[0]?.items?.[0]
+    const series = books?.items?.[0]
+
+    expect(books?.items?.[1]?.linkData).toEqual({
+      ...toLinkData(MOUNT_ID, "/Books/Dune.epub"),
+      hash: "md5-of-dune",
+    })
+    expect(series?.items?.[0]?.linkData).toEqual({
+      ...toLinkData(MOUNT_ID, "/Books/Series/Emma.pdf"),
+      hash: "md5-of-emma",
+    })
+    expect(books?.linkData).not.toHaveProperty("hash")
+    expect(series?.linkData).not.toHaveProperty("hash")
+  })
+
+  it("reports the MD5 of a file that Koofr gives none as absent, so its book file drops a stale one", async () => {
+    serveKoofr(fetchMock, {
+      places: () => Response.json({ places }),
+      [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
+      [`list ${MOUNT_ID} /`]: () =>
+        Response.json({
+          files: [toFile("Dune.epub", "file", "application/epub+zip")],
+        }),
+    })
+
+    const result = await syncLibrary({
+      connectorId: "connector",
+      items: [{ mountId: MOUNT_ID, path: "/Dune.epub", type: "file" }],
+    })
+    const duneLinkData = result.items[0]?.items?.[0]?.linkData
+
+    expect(duneLinkData).toHaveProperty("hash")
+    expect(duneLinkData).toMatchObject({ hash: undefined })
+  })
+
   it("leaves out a pick that Koofr no longer finds, and the folders that held only it", async () => {
     serveKoofr(fetchMock, {
       places: () => Response.json({ places }),

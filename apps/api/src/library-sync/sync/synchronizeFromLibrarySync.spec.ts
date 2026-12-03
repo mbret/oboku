@@ -1,6 +1,8 @@
 import { firstValueFrom, Subject } from "rxjs"
 import { describe, expect, it, vi } from "vitest"
+import type { LinkDocType } from "@oboku/shared"
 import type { CoversService } from "../../covers/covers.service.js"
+import { findNoMovedLinks } from "../../plugins/helpers.js"
 import type {
   SynchronizeAbleItem,
   SynchronizeAbleLibrarySync,
@@ -9,8 +11,8 @@ import { SyncReport } from "./SyncReport.js"
 import { synchronizeFromLibrarySync } from "./synchronizeFromLibrarySync.js"
 import type { Context } from "./types.js"
 
-const { getOrCreateTagFromName } = vi.hoisted(
-  function createGetOrCreateTagSpy() {
+const { getOrCreateTagFromName, atomicUpdate } = vi.hoisted(
+  function createDbHelperSpies() {
     return {
       getOrCreateTagFromName: vi.fn(async function createTag(
         _db: unknown,
@@ -18,6 +20,7 @@ const { getOrCreateTagFromName } = vi.hoisted(
       ) {
         return { id: `tag-${name}`, created: true }
       }),
+      atomicUpdate: vi.fn(),
     }
   },
 )
@@ -28,6 +31,7 @@ vi.mock(
     return {
       ...(await importOriginal<typeof import("../../couch/dbHelpers.js")>()),
       getOrCreateTagFromName,
+      atomicUpdate,
     }
   },
 )
@@ -65,7 +69,7 @@ describe("synchronizeFromLibrarySync", () => {
     // Both books fail at the link lookup, so the sync reads nothing else from
     // its context.
     const ctx = {
-      plugin: { getLinkCandidatesForItem },
+      plugin: { findMovedLinks: findNoMovedLinks, getLinkCandidatesForItem },
       syncReport: new SyncReport("library-sync", "reader@example.com"),
     } as unknown as Context
     // The sync fails before it reads a cover.
@@ -97,7 +101,7 @@ describe("synchronizeFromLibrarySync", () => {
     // The book fails at the link lookup, so the sync reads nothing else from
     // its context.
     const ctx = {
-      plugin: { getLinkCandidatesForItem },
+      plugin: { findMovedLinks: findNoMovedLinks, getLinkCandidatesForItem },
       syncReport: new SyncReport("library-sync", "reader@example.com"),
     } as unknown as Context
     // The sync fails before it reads a cover.
@@ -134,6 +138,7 @@ describe("synchronizeFromLibrarySync", () => {
     // sync reads nothing else from its context.
     const ctx = {
       plugin: {
+        findMovedLinks: findNoMovedLinks,
         getLinkCandidatesForItem: function failLookup() {
           return Promise.reject(new Error("The lookup failed"))
         },
@@ -172,5 +177,95 @@ describe("synchronizeFromLibrarySync", () => {
     expect(getOrCreateTagFromName.mock.calls.map(([, name]) => name)).toEqual([
       "classics",
     ])
+  })
+
+  it("points each moved book file at its new file before it syncs the books, and leaves the metadata refresh to the sync of its book", async () => {
+    const movedLink: LinkDocType = {
+      _id: "link-dune",
+      _rev: "1-a",
+      rxdbMeta: { lwt: 0 },
+      rx_model: "link",
+      type: "DRIVE",
+      data: { fileId: "dune-before-the-move" },
+      book: "book-dune",
+      modifiedAt: null,
+      createdAt: "2026-10-01T10:00:00.000Z",
+    }
+    const movedFile = fileNamed("dune.epub")
+    const ignoredFile = fileNamed("draft [oboku~ignore].epub")
+    const fileInIgnoredFolder = fileNamed("lost.epub")
+    const findMovedLinks = vi.fn(async function findMovedDune() {
+      return [{ link: movedLink, linkData: movedFile.linkData }]
+    })
+    const getLinkCandidatesForItem = vi.fn(function failLookup() {
+      return Promise.reject(new Error("The lookup failed"))
+    })
+    const refreshBookMetadata = vi.fn(async function queueRefresh() {})
+    atomicUpdate.mockImplementation(async function updateLink(
+      _db: unknown,
+      _model: string,
+      _id: string,
+      update: (link: LinkDocType) => LinkDocType,
+    ) {
+      return update(movedLink)
+    })
+    // The book fails at the link lookup, so the sync reads nothing else from
+    // its context.
+    const ctx = {
+      plugin: { findMovedLinks, getLinkCandidatesForItem },
+      syncReport: new SyncReport("library-sync", "reader@example.com"),
+      db: {},
+      refreshBookMetadata,
+    } as unknown as Context
+    // The sync fails before it reads a cover.
+    const coversService = {} as unknown as CoversService
+
+    await synchronizeFromLibrarySync(
+      {
+        items: [
+          {
+            type: "folder",
+            name: "Fantasy [oboku~no_collection]",
+            modifiedAt: "2026-11-01T10:00:00.000Z",
+            linkData: { fileId: "fantasy" },
+            items: [
+              movedFile,
+              ignoredFile,
+              {
+                type: "folder",
+                name: "Old [oboku~ignore]",
+                modifiedAt: "2026-11-01T10:00:00.000Z",
+                linkData: { fileId: "old" },
+                items: [fileInIgnoredFolder],
+              },
+            ],
+          },
+        ],
+      },
+      ctx,
+      coversService,
+    ).catch(function ignoreLookupFailure() {})
+
+    expect(findMovedLinks).toHaveBeenCalledExactlyOnceWith(
+      {
+        files: [movedFile, ignoredFile, fileInIgnoredFolder],
+        bookFiles: [movedFile],
+      },
+      ctx,
+    )
+    expect(atomicUpdate).toHaveBeenCalledExactlyOnceWith(
+      ctx.db,
+      "link",
+      movedLink._id,
+      expect.any(Function),
+    )
+    await expect(atomicUpdate.mock.results[0]?.value).resolves.toEqual({
+      ...movedLink,
+      data: movedFile.linkData,
+    })
+    expect(refreshBookMetadata).not.toHaveBeenCalled()
+    expect(atomicUpdate.mock.invocationCallOrder[0]).toBeLessThan(
+      getLinkCandidatesForItem.mock.invocationCallOrder[0] ?? 0,
+    )
   })
 })

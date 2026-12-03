@@ -10,12 +10,6 @@ export type GoogleAccessToken = Pick<
   created_at: number
 }
 
-const CANCEL_SKIP_REASONS: readonly string[] = [
-  "auto_cancel",
-  "user_cancel",
-  "tap_outside",
-]
-
 export const googleAccessTokenSignal = signal<GoogleAccessToken | undefined>({})
 
 export const clearGoogleAccessToken = () => {
@@ -141,56 +135,6 @@ export const getTokenExpirationDate = (accessToken: GoogleAccessToken) => {
 
   return addSeconds(accessToken.created_at, expiresInSeconds)
 }
-
-/**
- * Opens Google's sign-in prompt once and resolves with the credential of the
- * account the user picks. Closing or dismissing the prompt rejects with a
- * `CancelError`.
- */
-export const signInWithGooglePrompt = ({
-  gsi,
-  clientId,
-}: {
-  gsi: {
-    accounts: {
-      id: Pick<typeof google.accounts.id, "initialize" | "prompt">
-    }
-  }
-  clientId: string
-}) =>
-  new Promise<google.accounts.id.CredentialResponse>(
-    function promptForGoogleAccount(resolve, reject) {
-      gsi.accounts.id.initialize({
-        client_id: clientId,
-        context: "signin",
-        ux_mode: "popup",
-        use_fedcm_for_prompt: false,
-        callback: resolve,
-      })
-
-      gsi.accounts.id.prompt(function rejectUnansweredPrompt(notification) {
-        if (notification.isSkippedMoment()) {
-          const skippedReason = notification.getSkippedReason()
-
-          if (CANCEL_SKIP_REASONS.includes(skippedReason)) {
-            return reject(new CancelError())
-          }
-
-          console.warn(`Google sign in skipped with reason: ${skippedReason}`)
-
-          return reject(
-            new Error(
-              "Google sign in was skipped. If this error persists make sure your browser is not blocking this site's third party sign-in.",
-            ),
-          )
-        }
-
-        if (notification.isDismissedMoment()) {
-          reject(new CancelError())
-        }
-      })
-    },
-  )
 
 export const useAccessToken = () => {
   return useSignalValue(googleAccessTokenSignal)

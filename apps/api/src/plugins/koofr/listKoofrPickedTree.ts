@@ -98,7 +98,15 @@ const toSyncItems = async ({
   }
 
   if (file.type === "file") {
-    return node.isPicked ? [{ ...item, type: "file" }] : []
+    return node.isPicked
+      ? [
+          {
+            ...item,
+            type: "file",
+            linkData: { ...item.linkData, hash: file.hash },
+          },
+        ]
+      : []
   }
 
   if (node.isPicked) {

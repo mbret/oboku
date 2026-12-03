@@ -11,6 +11,7 @@ import {
   nextPageLink,
   startServer,
   crawlCatalog,
+  crawlCatalogTree,
 } from "./catalog.fixture.js"
 
 const UNKNOWN_MODIFIED_AT = "1970-01-01T00:00:00.000Z"
@@ -908,14 +909,35 @@ describe("OPDS crawl", () => {
     })
     allowServers(catalog)
 
-    const items = await crawlCatalog({
+    const tree = await crawlCatalogTree({
       feedUrl: `${catalog.origin}/opds`,
       connectorUrl: catalog.origin,
     })
 
-    expect(items).toMatchObject([{ name: "A", items: [{ name: "Book A" }] }])
+    expect(tree).toMatchObject({
+      items: [{ name: "A", items: [{ name: "Book A" }] }],
+      isPartial: true,
+    })
     expect(
       catalog.onRequest.mock.calls.map(([request]) => request.path),
     ).toEqual(["/opds", "/opds/a"])
+  })
+
+  it("reports a catalog it read to the end as complete", async () => {
+    const catalog = await startServer({
+      "/opds": {
+        body: feed(
+          bookEntry({ id: "urn:book:a", title: "Book A", href: "/a" }),
+        ),
+      },
+    })
+    allowServers(catalog)
+
+    const tree = await crawlCatalogTree({
+      feedUrl: `${catalog.origin}/opds`,
+      connectorUrl: catalog.origin,
+    })
+
+    expect(tree.isPartial).toBe(false)
   })
 })

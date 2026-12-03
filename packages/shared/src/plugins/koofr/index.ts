@@ -41,14 +41,29 @@ export type KoofrConnectorDocType = {
   passwordAsSecretId: string
 }
 
-/** Koofr has no stable file id: a file is a path inside a place (`mountId`). */
+/**
+ * Koofr has no stable file id: a file is a path inside a place (`mountId`).
+ * `hash` is the MD5 of the file's content when the last sync saw it, which
+ * finds the book of a file moved or renamed since. It is not part of the
+ * book file's identity.
+ */
 export const koofrLinkDataSchema = z.object({
   connectorId: z.string().optional(),
   mountId: z.string(),
   filePath: z.string(),
+  hash: z.string().optional(),
 })
 
 export type KoofrLinkData = z.infer<typeof koofrLinkDataSchema>
+
+/** Where the file of a Koofr book file is. */
+export const toKoofrLinkLocation = ({
+  mountId,
+  filePath,
+}: Pick<KoofrLinkData, "mountId" | "filePath">): KoofrLocation => ({
+  mountId,
+  path: filePath,
+})
 
 export const koofrApiCredentialsSchema = z.object({
   password: z.string().min(1),

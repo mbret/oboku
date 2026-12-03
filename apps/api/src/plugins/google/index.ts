@@ -6,7 +6,7 @@ import { authorize } from "./helpers.js"
 import { google } from "googleapis"
 import { getDataFromLibrarySync } from "@oboku/shared"
 import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../types.js"
-import { findCandidates } from "../helpers.js"
+import { findCandidates, findNoMovedLinks } from "../helpers.js"
 import { getSynchronizeAbleLibrarySyncFromItems } from "./sync.js"
 import { toDecodedContentLength } from "../../http/contentLength.js"
 
@@ -97,6 +97,7 @@ export const sourcePlugin: SourcePlugin<"DRIVE"> = {
       size: toDecodedContentLength(response.headers),
     }
   },
+  findMovedLinks: findNoMovedLinks,
   sync: async (ctx) => {
     const { items = [] } =
       getDataFromLibrarySync<"DRIVE">(ctx.librarySync) ?? {}

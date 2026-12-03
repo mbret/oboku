@@ -189,11 +189,15 @@ export const connectorFor = ({
   allowSelfSigned,
 })
 
-export const crawlCatalog = ({
+export const crawlCatalogTree = ({
   feedUrl,
   ...connector
 }: ConnectorOptions & { feedUrl: string }) =>
   crawlOpdsFeed(connectorFor(connector), new URL(feedUrl))
+
+export const crawlCatalog = async (
+  options: ConnectorOptions & { feedUrl: string },
+) => (await crawlCatalogTree(options)).items
 
 export const createUserDbWithConnector = (connectorUrl: string) =>
   ({

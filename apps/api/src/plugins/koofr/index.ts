@@ -11,6 +11,7 @@ import {
   type KoofrLocation,
   listKoofrPlaces,
   PLUGIN_KOOFR_TYPE,
+  toKoofrLinkLocation,
   toKoofrModifiedAt,
   toKoofrPickedTree,
 } from "@oboku/shared"
@@ -20,6 +21,7 @@ import { isRecord } from "../../http/isRecord.js"
 import { findConnector } from "../connectorHelpers.js"
 import { findConnectorCandidates } from "../helpers.js"
 import type { SourcePlugin } from "../types.js"
+import { findMovedKoofrLinks } from "./findMovedKoofrLinks.js"
 import { listKoofrPickedTree } from "./listKoofrPickedTree.js"
 import { withKoofrDirectives } from "./withKoofrDirectives.js"
 
@@ -63,14 +65,6 @@ const getKoofrFileInfoOrPlaceRoot = async (
   return { ...file, name: place?.name ?? file.name }
 }
 
-const toLocation = ({
-  mountId,
-  filePath,
-}: Pick<KoofrLinkData, "mountId" | "filePath">) => ({
-  mountId,
-  path: filePath,
-})
-
 export const isKoofrConnector = (
   value: unknown,
 ): value is KoofrConnectorDocType =>
@@ -104,7 +98,10 @@ export const downloadFromKoofr = async (
   credentials: KoofrCredentials,
   linkData: Pick<KoofrLinkData, "mountId" | "filePath">,
 ) => {
-  const response = await fetchKoofrFile(credentials, toLocation(linkData))
+  const response = await fetchKoofrFile(
+    credentials,
+    toKoofrLinkLocation(linkData),
+  )
 
   if (!response.body) throw new Error("Koofr sent no file content")
 
@@ -144,7 +141,10 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
       providerCredentials,
       db,
     })
-    const file = await getKoofrFileInfo(credentials, toLocation(link.data))
+    const file = await getKoofrFileInfo(
+      credentials,
+      toKoofrLinkLocation(link.data),
+    )
 
     return {
       name: file.name,
@@ -165,7 +165,7 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
     })
     const folder = await getKoofrFileInfoOrPlaceRoot(
       credentials,
-      toLocation(link.data),
+      toKoofrLinkLocation(link.data),
     )
 
     return { name: folder.name, modifiedAt: toKoofrModifiedAt(folder) }
@@ -205,5 +205,19 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
     })
 
     return { items: withKoofrDirectives(syncItems, directives) }
+  },
+  findMovedLinks: async (listing, { librarySync, providerCredentials, db }) => {
+    const { connector, credentials } = await resolveConnection({
+      connectorId: getDataFromLibrarySync<"koofr">(librarySync)?.connectorId,
+      providerCredentials,
+      db,
+    })
+
+    return findMovedKoofrLinks({
+      ...listing,
+      connectorId: connector.id,
+      credentials,
+      db,
+    })
   },
 }

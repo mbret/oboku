@@ -446,11 +446,13 @@ export async function crawlOpdsFeed(connector: OpdsConnector, feedUrl: URL) {
     new Set([withoutFragment(feedUrl)]),
   )
 
-  if (isOverBudget(crawl)) {
+  const isPartial = isOverBudget(crawl)
+
+  if (isPartial) {
     logger.warn(
       `Stopped crawling ${feedUrl.origin} early: a crawl reads up to ${MAX_FEED_PAGES} pages and ${MAX_FEED_ENTRIES} entries, for ${MAX_CRAWL_MINUTES} minutes`,
     )
   }
 
-  return listEachBookOncePerTopFolder(items)
+  return { items: listEachBookOncePerTopFolder(items), isPartial }
 }

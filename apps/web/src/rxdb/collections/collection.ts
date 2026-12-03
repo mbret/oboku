@@ -27,7 +27,7 @@ export const collectionSchema: RxJsonSchema<
   Omit<CollectionDocType & DeprecatedProps, `_rev` | `rxdbMeta`>
 > = {
   title: "obokucollection",
-  version: 2,
+  version: 3,
   type: "object",
   primaryKey: `_id`,
   properties: {
@@ -45,6 +45,7 @@ export const collectionSchema: RxJsonSchema<
     lastMetadataUpdateError: { type: ["string", "null"] },
     metadataUpdateStatus: { type: ["string"] },
     syncAt: { type: ["string"] },
+    librarySyncIds: { type: "array", items: { type: "string" } },
     dataSourceId: { type: ["string", "null"] },
     metadata: { type: ["array"] },
     metadataFetchEnabled: { type: ["boolean", "null"] },
@@ -84,6 +85,7 @@ export const collectionMigrationStrategies = {
     }
   },
   2: (oldDoc: Record<string, unknown>) => oldDoc,
+  3: (oldDoc: Record<string, unknown>) => oldDoc,
 }
 
 export const collectionCollectionMethods: CollectionCollectionMethods = {

@@ -2,21 +2,28 @@ import { repairCollectionBooks } from "./repairCollectionBooks.js"
 import type { Context } from "../types.js"
 import { addNewCollection } from "./addNewCollection.js"
 import { updateCollection } from "./updateCollection.js"
+import { addLibrarySyncToCollection } from "./librarySyncIds.js"
 import type { SynchronizeAbleItem } from "../../../plugins/types.js"
 import { Logger } from "@nestjs/common"
-import type { CollectionRefreshQueue } from "../synchronizeFromLibrarySync.js"
 
 const logger = new Logger("sync/registerOrUpdateCollection")
+
+export type SyncedCollection = {
+  collectionId: string
+  /**
+   * Whether the collection uses the credentials of the current library sync,
+   * which a metadata refresh needs to read its source.
+   */
+  usesSameCredentials: boolean
+}
 
 export const syncCollection = async ({
   item,
   ctx,
-  collectionRefreshQueue,
 }: {
   ctx: Context
   item: SynchronizeAbleItem
-  collectionRefreshQueue: CollectionRefreshQueue
-}) => {
+}): Promise<SyncedCollection> => {
   /**
    * Try to get existing collection by same resource id and link data.
    * Prefer the one that uses the current library sync's credentials so metadata
@@ -39,36 +46,30 @@ export const syncCollection = async ({
       ctx,
       item,
     })
+
+    await addLibrarySyncToCollection(ctx, bestCandidate)
   }
 
-  let collectionId = bestCandidate?._id
-
-  if (!collectionId) {
-    collectionId = await addNewCollection({
+  const collectionId =
+    bestCandidate?._id ??
+    (await addNewCollection({
       ctx,
       name: item.name,
       linkData: item.linkData,
       linkType: ctx.sourceType,
-    })
-  }
+    }))
 
   await repairCollectionBooks({
     collectionId,
     ctx,
   })
 
-  /**
-   * Only queue a metadata refresh when the collection uses the same
-   * connector/credentials as the current library sync; otherwise record it in the
-   * report like we do for books. The actual emission happens at the end of the
-   * sync (see `LibrarySyncService.sync`) so that protection-aware logic can
-   * read the up-to-date books and tags.
-   */
   const usesSameCredentials =
     !bestCandidate || bestCandidate.isUsingSameSourceCredentials
-  if (usesSameCredentials) {
-    collectionRefreshQueue.add(collectionId)
-  } else {
+
+  if (!usesSameCredentials) {
     ctx.syncReport.collectionHasDifferentLink(collectionId)
   }
+
+  return { collectionId, usesSameCredentials }
 }
