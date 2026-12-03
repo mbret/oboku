@@ -5,10 +5,9 @@ import { type UseLiveQuery$Options, useLiveQuery$ } from "reactjrx"
 import {
   createRxdbQueryDefaultOptions,
   createRxdbQueryKey,
-  waitForDatabase,
 } from "../queries/queryClient"
 import type { DeepReadonlyObject, MangoQuery, MangoQuerySelector } from "rxdb"
-import { useMutation } from "@tanstack/react-query"
+import { skipToken, useMutation } from "@tanstack/react-query"
 
 export const useCreateTag = () => {
   const { db } = useDatabase()
@@ -70,7 +69,7 @@ export const useTag = <TData = DeepReadonlyObject<TagsDocType> | null>(
             .findOne(id)
             .$.pipe(map((result) => result?.toJSON() ?? null))
         }
-      : waitForDatabase,
+      : skipToken,
     ...options,
   })
 }
@@ -93,7 +92,7 @@ export const useTags = ({
             .find(queryObj)
             .$.pipe(map((items) => items.map((item) => item.toJSON())))
         }
-      : waitForDatabase,
+      : skipToken,
     ...options,
   })
 }
@@ -108,7 +107,7 @@ export const useTagIds = () => {
       ? function observeAllTagIds() {
           return observeTagIds(db)
         }
-      : waitForDatabase,
+      : skipToken,
   })
 }
 
@@ -122,7 +121,7 @@ export const useBlurredTagIds = () => {
       ? function observeBlurredTagIds() {
           return observeTagIds(db, { isBlurEnabled: { $eq: true } })
         }
-      : waitForDatabase,
+      : skipToken,
   })
 }
 
@@ -136,7 +135,7 @@ export const useProtectedTagIds = (options: { enabled?: boolean } = {}) => {
       ? function observeProtectedTagIds() {
           return observeTagIds(db, { isProtected: { $eq: true } })
         }
-      : waitForDatabase,
+      : skipToken,
     ...options,
   })
 }

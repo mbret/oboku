@@ -1,3 +1,4 @@
+import { skipToken } from "@tanstack/react-query"
 import { plugins } from "../integrations/plugins/configure"
 import { useLiveQuery$ } from "reactjrx"
 import type { LinkDocType } from "@oboku/shared"
@@ -6,7 +7,6 @@ import {
   createRxdbQueryDefaultOptions,
   createRxdbQueryKey,
   type RxdbQueryOptions,
-  waitForDatabase,
 } from "../queries/queryClient"
 import { useDatabase } from "../rxdb/RxDbProvider"
 import { map } from "rxjs"
@@ -35,7 +35,7 @@ export const createLinkQueryOptions = ({
           })
           .$.pipe(map((entry) => entry?.toJSON() ?? null))
       }
-    : waitForDatabase,
+    : skipToken,
 })
 
 export const useLink = ({ id }: { id?: string }) => {

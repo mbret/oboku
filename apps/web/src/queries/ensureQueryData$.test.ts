@@ -10,11 +10,7 @@ describe("ensureQueryData$", () => {
     const queryFn = vi.fn(() => of("fresh"))
 
     await expect(
-      ensureQueryData$(client, {
-        queryKey: ["cached"],
-        queryFn,
-        signal: new AbortController().signal,
-      }),
+      ensureQueryData$(client, { queryKey: ["cached"], queryFn }),
     ).resolves.toBe("cached-value")
     expect(queryFn).not.toHaveBeenCalled()
   })
@@ -26,7 +22,6 @@ describe("ensureQueryData$", () => {
       ensureQueryData$(client, {
         queryKey: ["cold"],
         queryFn: () => of("first"),
-        signal: new AbortController().signal,
       }),
     ).resolves.toBe("first")
     expect(client.getQueryData(["cold"])).toBe("first")
@@ -39,7 +34,6 @@ describe("ensureQueryData$", () => {
     const pendingFirstValue = ensureQueryData$(client, {
       queryKey: ["race"],
       queryFn: () => source$,
-      signal: new AbortController().signal,
     })
 
     client.setQueryData(["race"], "live-value")
@@ -53,11 +47,7 @@ describe("ensureQueryData$", () => {
     const client = new QueryClient()
 
     await expect(
-      ensureQueryData$(client, {
-        queryKey: ["skipped"],
-        queryFn: skipToken,
-        signal: new AbortController().signal,
-      }),
+      ensureQueryData$(client, { queryKey: ["skipped"], queryFn: skipToken }),
     ).rejects.toThrow("skipToken")
   })
 })

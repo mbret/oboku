@@ -5,7 +5,7 @@ import {
   type SkipToken,
   type UseQueryOptions,
 } from "@tanstack/react-query"
-import { NEVER, type Observable } from "rxjs"
+import type { Observable } from "rxjs"
 import type { Database } from "../rxdb"
 
 declare module "@tanstack/react-query" {
@@ -76,13 +76,6 @@ export const createRxdbQueryDefaultOptions = (): Pick<
   // they run on local database, never on network so they have no network constraints.
   networkMode: "always",
 })
-
-/**
- * The query function of a query on the local database while no database is
- * open. It never emits, so the query reads as loading until a database opens
- * and the query moves to the key of that database.
- */
-export const waitForDatabase = () => NEVER
 
 /**
  * The options of a query on the local database that a factory builds. The

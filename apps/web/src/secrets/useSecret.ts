@@ -1,10 +1,10 @@
+import { skipToken } from "@tanstack/react-query"
 import { useLiveQuery$ } from "reactjrx"
 import { useDatabase } from "../rxdb/RxDbProvider"
 import { map } from "rxjs"
 import {
   createRxdbQueryDefaultOptions,
   createRxdbQueryKey,
-  waitForDatabase,
 } from "../queries/queryClient"
 
 export const useSecret = (secretId?: string) => {
@@ -20,6 +20,6 @@ export const useSecret = (secretId?: string) => {
             .findOne(secretId ?? "-1")
             .$.pipe(map((document) => document?.toJSON() ?? null))
         }
-      : waitForDatabase,
+      : skipToken,
   })
 }

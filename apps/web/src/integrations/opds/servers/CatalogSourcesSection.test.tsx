@@ -220,6 +220,11 @@ describe("CatalogSourcesSection", () => {
       "Loading the sources set up…",
     ],
     [
+      "wait for the database",
+      { data: undefined, isPending: true, fetchStatus: "idle" },
+      "Loading the sources set up…",
+    ],
+    [
       "fail to load",
       { data: undefined, isPending: false, isError: true, fetchStatus: "idle" },
       "The sources set up can't be loaded right now.",

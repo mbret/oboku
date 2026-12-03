@@ -1,10 +1,10 @@
+import { skipToken } from "@tanstack/react-query"
 import type { Annotation } from "@prose-reader/enhancer-annotations"
 import { useLiveQuery$ } from "reactjrx"
 import { map } from "rxjs"
 import {
   createRxdbQueryDefaultOptions,
   createRxdbQueryKey,
-  waitForDatabase,
 } from "../queries/queryClient"
 import type { RxdbAnnotationDocType } from "../rxdb/collections/annotation"
 import { useDatabase } from "../rxdb/RxDbProvider"
@@ -52,6 +52,6 @@ export const useAnnotations = ({
               }),
             )
         }
-      : waitForDatabase,
+      : skipToken,
   })
 }

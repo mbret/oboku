@@ -42,8 +42,8 @@ export function useEnsureQueryData$<
     queryFn:
       options.queryFn === skipToken
         ? skipToken
-        : function resolveFirstResult({ signal }) {
-            return ensureQueryData$(queryClient, { ...options, signal })
+        : function resolveFirstResult() {
+            return ensureQueryData$(queryClient, options)
           },
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: 0,

@@ -1,3 +1,4 @@
+import { skipToken } from "@tanstack/react-query"
 import {
   type CollectionDocType,
   ReadingStateState,
@@ -8,7 +9,6 @@ import { useLiveQuery$, useSignalValue } from "reactjrx"
 import {
   createRxdbQueryDefaultOptions,
   createRxdbQueryKey,
-  waitForDatabase,
 } from "../queries/queryClient"
 import { useDatabase } from "../rxdb/RxDbProvider"
 import { combineLatest, map, switchMap } from "rxjs"
@@ -228,7 +228,7 @@ export const useCollections = ({
             }),
           )
         }
-      : waitForDatabase,
+      : skipToken,
     ...options,
   })
 }

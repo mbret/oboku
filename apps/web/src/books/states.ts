@@ -16,7 +16,6 @@ import {
   createRxdbQueryDefaultOptions,
   createRxdbQueryKey,
   type RxdbQueryOptions,
-  waitForDatabase,
 } from "../queries/queryClient"
 import type { BookDocType } from "@oboku/shared"
 import type { DeepReadonlyArray, DeepReadonlyObject, MangoQuery } from "rxdb"
@@ -74,7 +73,7 @@ export const useBooks = <TData = DeepReadonlyObject<BookDocType>[]>({
             }),
           )
         }
-      : waitForDatabase,
+      : skipToken,
     ...options,
   })
 }
@@ -102,7 +101,7 @@ export const useBookIds = <TData = string[]>(
             }),
           )
         }
-      : waitForDatabase,
+      : skipToken,
     ...options,
   })
 }
@@ -123,25 +122,6 @@ export const selectHeldIds =
 
 type BookQueryOptions = RxdbQueryOptions<DeepReadonlyObject<BookDocType> | null>
 
-const toBookQueryFn = ({
-  db,
-  id,
-}: {
-  db: Database | undefined
-  id?: string
-}): BookQueryOptions["queryFn"] => {
-  if (id === undefined) return skipToken
-  if (!db) return waitForDatabase
-
-  return function observeBookJSON() {
-    return observeBook({ db, queryObj: id }).pipe(
-      map((value) => {
-        return value?.toJSON() ?? null
-      }),
-    )
-  }
-}
-
 export const createBookQueryOptions = ({
   db,
   id,
@@ -151,7 +131,16 @@ export const createBookQueryOptions = ({
 }): BookQueryOptions => ({
   ...createRxdbQueryDefaultOptions(),
   queryKey: createRxdbQueryKey(db, "bookJSON", { id }),
-  queryFn: toBookQueryFn({ db, id }),
+  queryFn:
+    db && id !== undefined
+      ? function observeBookJSON() {
+          return observeBook({ db, queryObj: id }).pipe(
+            map((value) => {
+              return value?.toJSON() ?? null
+            }),
+          )
+        }
+      : skipToken,
 })
 
 export const useBook = ({

@@ -12,7 +12,7 @@ const QUERY_STATES: {
     name: "a disabled query",
     isPending: true,
     fetchStatus: "idle",
-    isUnavailable: true,
+    isUnavailable: false,
   },
   {
     name: "a query paused while offline",

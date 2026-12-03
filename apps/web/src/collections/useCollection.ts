@@ -1,8 +1,8 @@
+import { skipToken } from "@tanstack/react-query"
 import { useLiveQuery$, useSignalValue } from "reactjrx"
 import {
   createRxdbQueryDefaultOptions,
   createRxdbQueryKey,
-  waitForDatabase,
 } from "../queries/queryClient"
 import { map } from "rxjs"
 import { useDatabase } from "../rxdb/RxDbProvider"
@@ -58,6 +58,6 @@ export const useCollection = ({
 
           return collection$.pipe(map((collection) => collection ?? null))
         }
-      : waitForDatabase,
+      : skipToken,
   })
 }
