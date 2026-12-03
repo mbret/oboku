@@ -113,7 +113,10 @@ const isPortAddress = (
   address: string | AddressInfo | null,
 ): address is AddressInfo => typeof address === "object" && address !== null
 
-async function startBooksServer({ challenge, isAuthorized }: ServerAuth) {
+async function startBooksServer(
+  { challenge, isAuthorized }: ServerAuth,
+  listing = booksListing,
+) {
   const server = createServer(
     function answerAuthorizedPropfind(request, response) {
       if (!isAuthorized(request)) {
@@ -126,7 +129,7 @@ async function startBooksServer({ challenge, isAuthorized }: ServerAuth) {
       response.writeHead(207, {
         "content-type": "application/xml; charset=utf-8",
       })
-      response.end(booksListing)
+      response.end(listing)
     },
   ).listen(0, "127.0.0.1")
 
@@ -261,7 +264,51 @@ describe("WebDAV source plugin", () => {
           type: "file",
           name: "book.epub",
           modifiedAt: lastModified.toISOString(),
-          linkData: { connectorId: "connector", filePath: "/books/book.epub" },
+          linkData: {
+            connectorId: "connector",
+            filePath: "/books/book.epub",
+            fileSize: 1024,
+            fileModifiedAt: lastModified.toISOString(),
+          },
+        },
+      ])
+    },
+  )
+
+  it.each([
+    {
+      statedFact: "its size only",
+      prop: "<D:getcontentlength>1024</D:getcontentlength>",
+    },
+    {
+      statedFact: "its date only",
+      prop: `<D:getlastmodified>${lastModified.toUTCString()}</D:getlastmodified>`,
+    },
+  ])(
+    "reports the size and date of a file as absent when its server states $statedFact",
+    async ({ prop }) => {
+      const listing = `<?xml version="1.0" encoding="UTF-8"?>
+<D:multistatus xmlns:D="DAV:">
+  <D:response>
+    <D:href>/books/</D:href>
+    <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat>
+  </D:response>
+  <D:response>
+    <D:href>/books/book.epub</D:href>
+    <D:propstat><D:prop><D:resourcetype/><D:getcontenttype>application/epub+zip</D:getcontenttype>${prop}</D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat>
+  </D:response>
+</D:multistatus>`
+      const host = await startBooksServer(basicAuth, listing)
+      setPrivateNetworkAllowedHosts([host])
+
+      const { items } = await syncBooksFrom(host)
+
+      expect(items.map(({ linkData }) => linkData)).toStrictEqual([
+        {
+          connectorId: "connector",
+          filePath: "/books/book.epub",
+          fileSize: undefined,
+          fileModifiedAt: undefined,
         },
       ])
     },

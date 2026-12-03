@@ -1,6 +1,6 @@
 import { Readable } from "node:stream"
-import { isFileSupported } from "@oboku/shared"
-import type { WebDAVClient } from "webdav"
+import { isFileSupported, type WebdavLinkData } from "@oboku/shared"
+import type { FileStat, WebDAVClient } from "webdav"
 import { toDecodedContentLength } from "../../http/contentLength.js"
 
 /**
@@ -18,11 +18,32 @@ const normalizeLastmod = (lastmod: string): string => {
   return Number.isNaN(parsed.getTime()) ? lastmod : parsed.toISOString()
 }
 
+type FileFacts = Pick<WebdavLinkData, "fileSize" | "fileModifiedAt">
+
+/**
+ * The size and last-modified date of a file, both reported as absent unless
+ * the server states both, so a library sync drops values it stored before.
+ * The webdav client gives a size of 0 for a missing `getcontentlength`, and
+ * `null`, against its `string` type, for a missing `getlastmodified`
+ * (webdav 5.11 `prepareFileFromProps`).
+ */
+export const toStatedFileFacts = ({ size, lastmod }: FileStat): FileFacts => {
+  const isSizeStated = Number.isSafeInteger(size) && size > 0
+  const isDateStated =
+    typeof lastmod === "string" && !Number.isNaN(Date.parse(lastmod))
+
+  return isSizeStated && isDateStated
+    ? { fileSize: size, fileModifiedAt: normalizeLastmod(lastmod) }
+    : { fileSize: undefined, fileModifiedAt: undefined }
+}
+
+export const withoutFileFacts = (): FileFacts => ({})
+
 export type DirectoryWalkItem = {
   type: "file" | "folder"
   name: string
   modifiedAt: string
-  linkData: { connectorId: string; filePath: string }
+  linkData: WebdavLinkData & { connectorId: string }
   items?: DirectoryWalkItem[]
 }
 
@@ -30,6 +51,7 @@ export async function walkDirectoryContents(
   client: WebDAVClient,
   directory: string,
   connectorId: string,
+  toFileFacts: (file: FileStat) => FileFacts,
 ): Promise<DirectoryWalkItem[]> {
   const files = await client.getDirectoryContents(directory)
 
@@ -54,7 +76,11 @@ export async function walkDirectoryContents(
           type: file.type,
           modifiedAt: normalizeLastmod(file.lastmod),
           name: file.basename,
-          linkData: { connectorId, filePath: file.filename },
+          linkData: {
+            connectorId,
+            filePath: file.filename,
+            ...toFileFacts(file),
+          },
         },
       ]
     }
@@ -63,6 +89,7 @@ export async function walkDirectoryContents(
       client,
       file.filename,
       connectorId,
+      toFileFacts,
     )
 
     return [

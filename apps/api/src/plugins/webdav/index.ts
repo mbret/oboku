@@ -1,7 +1,7 @@
 /**
  * @see https://github.com/dropbox/dropbox-sdk-js/tree/main/examples/javascript/download
  */
-import type { SourcePlugin } from "../types.js"
+import type { SourcePlugin, SyncContext } from "../types.js"
 import {
   getDataFromLibrarySync,
   type WebDAVLibrarySyncDocType,
@@ -15,9 +15,11 @@ import {
   getFileMetadataFromWebdav,
   getFolderMetadataFromWebdav,
   downloadFromWebdav,
+  toStatedFileFacts,
   walkDirectoryContents,
 } from "./operations.js"
-import { findConnectorCandidates, findNoMovedLinks } from "../helpers.js"
+import { findConnectorCandidates } from "../helpers.js"
+import { findMovedWebdavLinks } from "./findMovedWebdavLinks.js"
 
 const WEBDAV_TYPE = "webdav" satisfies WebDAVLibrarySyncDocType["type"]
 
@@ -36,13 +38,27 @@ async function resolveClientAndPath(params: {
     )
   }
 
-  const connector = await findConnector({ db, connectorId, type: WEBDAV_TYPE })
-  const client = createWebdavClient({
-    ...connector,
+  const client = await createConnectorClient({
+    db,
+    connectorId,
     password: providerCredentials.password,
   })
 
   return { client, filePath }
+}
+
+const createConnectorClient = async ({
+  db,
+  connectorId,
+  password,
+}: {
+  db: Parameters<typeof getConnectorById>[0]
+  connectorId: string
+  password: string
+}) => {
+  const connector = await findConnector({ db, connectorId, type: WEBDAV_TYPE })
+
+  return createWebdavClient({ ...connector, password })
 }
 
 export const createWebdavClient = (connector: {
@@ -96,6 +112,27 @@ export const signInToWebdav = async ({
   await listWebdavDirectory({ ...connector, password, path: "/", signal })
 }
 
+const resolveLibrarySyncClient = async ({
+  providerCredentials,
+  librarySync,
+  db,
+}: SyncContext<"webdav">) => {
+  const { connectorId, directory } =
+    getDataFromLibrarySync<"webdav">(librarySync) ?? {}
+
+  if (!connectorId || !providerCredentials?.password) {
+    throw new Error("library sync not found or invalid")
+  }
+
+  const client = await createConnectorClient({
+    db,
+    connectorId,
+    password: providerCredentials.password,
+  })
+
+  return { client, connectorId, rootDirectory: `/${directory ?? ""}` }
+}
+
 export const sourcePlugin: SourcePlugin<"webdav"> = {
   type: WEBDAV_TYPE,
   getLinkCandidatesForItem: async (item, ctx) => ({
@@ -143,32 +180,27 @@ export const sourcePlugin: SourcePlugin<"webdav"> = {
 
     return downloadFromWebdav(client, filePath)
   },
-  findMovedLinks: findNoMovedLinks,
-  sync: async (options) => {
-    const { providerCredentials, librarySync, db } = options
-    const { connectorId, directory } =
-      getDataFromLibrarySync<"webdav">(librarySync) ?? {}
+  findMovedLinks: async (listing, ctx) => {
+    const { client, connectorId, rootDirectory } =
+      await resolveLibrarySyncClient(ctx)
 
-    const rootDirectory = `/${directory ?? ""}`
-
-    if (!connectorId || !providerCredentials?.password) {
-      throw new Error("library sync not found or invalid")
-    }
-
-    const connector = await findConnector({
-      db,
+    return findMovedWebdavLinks({
+      ...listing,
       connectorId,
-      type: WEBDAV_TYPE,
+      rootDirectory,
+      client,
+      db: ctx.db,
     })
-    const client = await createWebdavClient({
-      ...connector,
-      password: providerCredentials.password,
-    })
+  },
+  sync: async (options) => {
+    const { client, connectorId, rootDirectory } =
+      await resolveLibrarySyncClient(options)
 
     const items = await walkDirectoryContents(
       client,
       rootDirectory,
       connectorId,
+      toStatedFileFacts,
     )
 
     return {
