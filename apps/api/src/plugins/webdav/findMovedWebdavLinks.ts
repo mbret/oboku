@@ -4,10 +4,10 @@ import type createNano from "nano"
 import type { WebDAVClient } from "webdav"
 import { find } from "../../couch/dbHelpers.js"
 import { toAnsweredStatus } from "../../http/answeredStatus.js"
-import { findMovedConnectorLinks } from "../findMovedConnectorLinks.js"
+import { findMovedLinksByFingerprint } from "../findMovedLinksByFingerprint.js"
 import type { MovedLink, SyncListing } from "../types.js"
 
-/** What a move on a WebDAV server keeps of a file. A server gives no content hash. */
+/** WebDAV defines no content hash. */
 const toFingerprint = ({
   filePath,
   fileSize,
@@ -22,7 +22,8 @@ const toFingerprint = ({
 /**
  * The connector's book files whose file moved or was renamed since the last
  * sync, found by the size, last-modified date and extension of their file. A
- * book file is gone when the server answers 404 for its path.
+ * book file is gone when its path is in the library sync's folder, which the
+ * listing covers whole, or when the server answers 404 for it.
  *
  * @throws the WebDAV client's error when the server fails for another reason
  * than a missing file.
@@ -31,14 +32,19 @@ export const findMovedWebdavLinks = async ({
   files,
   bookFiles,
   connectorId,
+  directory,
   client,
   db,
 }: SyncListing<"webdav"> & {
   connectorId: string
+  /** The library sync's folder, the server's root when none. */
+  directory: string | undefined
   client: WebDAVClient
   db: createNano.DocumentScope<unknown>
-}): Promise<MovedLink<"webdav">[]> =>
-  findMovedConnectorLinks({
+}): Promise<MovedLink<"webdav">[]> => {
+  const librarySyncFolder = posix.join("/", directory ?? "", "/")
+
+  return findMovedLinksByFingerprint({
     db,
     links: await find<"link", LinkDocTypeForSource<"webdav">>(db, "link", {
       selector: { type: "webdav", data: { connectorId } },
@@ -46,8 +52,13 @@ export const findMovedWebdavLinks = async ({
     files,
     bookFiles,
     toFingerprint,
-    toLocationKey: ({ filePath }) => filePath,
+    toPathKey: ({ filePath }) => filePath,
     isGone: async function isGoneFromServer(link) {
+      const isInLibrarySyncFolder =
+        link.data.filePath.startsWith(librarySyncFolder)
+
+      if (isInLibrarySyncFolder) return true
+
       return client.stat(link.data.filePath).then(
         function isFound() {
           return false
@@ -60,3 +71,4 @@ export const findMovedWebdavLinks = async ({
       )
     },
   })
+}

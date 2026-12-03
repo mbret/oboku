@@ -1,5 +1,6 @@
 import type createNano from "nano"
-import { findMovedConnectorLinks } from "./findMovedConnectorLinks.js"
+import { firstValueFrom, Subject } from "rxjs"
+import { findMovedLinksByFingerprint } from "./findMovedLinksByFingerprint.js"
 
 type TestLinkData = { filePath: string; md5?: string }
 
@@ -7,7 +8,6 @@ type TestLink = { _id: string; book: string | null; data: TestLinkData }
 
 const DUNE_MD5 = "f4bb0f5be83d1578c4e27c66a82facdb"
 
-/** `md5` null: a file the source gives no fingerprint. */
 const toFile = (filePath: string, md5: string | null = DUNE_MD5) => ({
   linkData: { filePath, ...(md5 !== null && { md5 }) },
 })
@@ -22,22 +22,21 @@ const toLink = (
   data: { filePath, ...(md5 !== null && { md5 }) },
 })
 
-/** CouchDB's revisions of the books: live unless deleted. */
-const createUserDb = (deletedBookIds: ReadonlyArray<string> = []) =>
-  ({
-    fetchRevs: async function fetchBookRevisions({ keys }: { keys: string[] }) {
-      return {
-        offset: 0,
-        total_rows: keys.length,
-        rows: keys.map(function toRevisionRow(key) {
-          return deletedBookIds.includes(key)
-            ? { id: key, key, value: { rev: "2-b", deleted: true } }
-            : { id: key, key, value: { rev: "1-a" } }
-        }),
-      }
-    },
-    // Partial fake: the matcher only reads the states of the books.
-  }) as unknown as Pick<createNano.DocumentScope<unknown>, "fetchRevs">
+const createUserDb = (
+  deletedBookIds: ReadonlyArray<string> = [],
+): Pick<createNano.DocumentScope<unknown>, "fetchRevs"> => ({
+  fetchRevs: async function fetchBookRevisions({ keys }: { keys: string[] }) {
+    return {
+      offset: 0,
+      total_rows: keys.length,
+      rows: keys.map(function toRevisionRow(key) {
+        return deletedBookIds.includes(key)
+          ? { id: key, key, value: { rev: "2-b", deleted: true } }
+          : { id: key, key, value: { rev: "1-a" } }
+      }),
+    }
+  },
+})
 
 const findMoved = ({
   links,
@@ -45,30 +44,31 @@ const findMoved = ({
   bookFiles = files,
   goneLinkIds = links.map(({ _id }) => _id),
   deletedBookIds,
+  isGone = vi.fn(async function isGoneFromSource(link: TestLink) {
+    return goneLinkIds.includes(link._id)
+  }),
 }: {
   links: ReadonlyArray<TestLink>
   files: ReadonlyArray<{ linkData: TestLinkData }>
   bookFiles?: ReadonlyArray<{ linkData: TestLinkData }>
   goneLinkIds?: ReadonlyArray<string>
   deletedBookIds?: ReadonlyArray<string>
+  isGone?: (link: TestLink) => Promise<boolean>
 }) => {
-  const isGone = vi.fn(async function isGoneFromSource(link: TestLink) {
-    return goneLinkIds.includes(link._id)
-  })
-  const moving = findMovedConnectorLinks({
+  const moving = findMovedLinksByFingerprint({
     db: createUserDb(deletedBookIds),
     links,
     files,
     bookFiles,
     toFingerprint: ({ md5 }) => md5,
-    toLocationKey: ({ filePath }) => filePath,
+    toPathKey: ({ filePath }) => filePath,
     isGone,
   })
 
   return { moving, isGone }
 }
 
-describe("findMovedConnectorLinks", () => {
+describe("findMovedLinksByFingerprint", () => {
   it("finds the book file of a file moved and renamed, once the source no longer has its old path", async () => {
     const link = toLink("dune", "/Books/Dune.epub")
     const movedFile = toFile("/Archive/Dune (1965).epub")
@@ -109,6 +109,71 @@ describe("findMovedConnectorLinks", () => {
     await expect(moving).resolves.toEqual([
       { link, linkData: movedFile.linkData },
     ])
+  })
+
+  it("pairs each gone book file with the new file of its name when a folder holding a copy moves", async () => {
+    const link = toLink("dune", "/Books/Dune.epub")
+    const copyLink = toLink("dune-copy", "/Books/Dune copy.epub")
+    const movedFile = toFile("/Archive/Dune.epub")
+    const movedCopy = toFile("/Archive/Dune copy.epub")
+
+    const { moving } = findMoved({
+      links: [link, copyLink],
+      files: [movedFile, movedCopy],
+    })
+
+    await expect(moving).resolves.toEqual(
+      expect.arrayContaining([
+        { link, linkData: movedFile.linkData },
+        { link: copyLink, linkData: movedCopy.linkData },
+      ]),
+    )
+    await expect(moving).resolves.toHaveLength(2)
+  })
+
+  it("finds the book file of a file renamed by letter case only, without asking the source", async () => {
+    const link = toLink("dune", "/Books/dune.epub")
+    const renamedFile = toFile("/Books/Dune.epub")
+
+    const { moving, isGone } = findMoved({
+      links: [link],
+      files: [renamedFile],
+      goneLinkIds: [],
+    })
+
+    await expect(moving).resolves.toEqual([
+      { link, linkData: renamedFile.linkData },
+    ])
+    expect(isGone).not.toHaveBeenCalled()
+  })
+
+  it("asks the source about four book files at most at a time", async () => {
+    const links = Array.from({ length: 6 }, (_, index) =>
+      toLink(`book-${index}`, `/Books/${index}.epub`, `md5-${index}`),
+    )
+    const files = links.map((_, index) =>
+      toFile(`/Archive/${index}.epub`, `md5-${index}`),
+    )
+    const answers = new Subject<boolean>()
+    const isGone = vi.fn(function waitForAnswer() {
+      return firstValueFrom(answers)
+    })
+
+    const { moving } = findMoved({ links, files, isGone })
+    await vi.waitFor(function expectFourChecks() {
+      expect(isGone).toHaveBeenCalledTimes(4)
+    })
+    await new Promise(setImmediate)
+
+    expect(isGone).toHaveBeenCalledTimes(4)
+
+    answers.next(true)
+    await vi.waitFor(function expectTheOtherChecks() {
+      expect(isGone).toHaveBeenCalledTimes(6)
+    })
+    answers.next(true)
+
+    await expect(moving).resolves.toHaveLength(6)
   })
 
   it.each([

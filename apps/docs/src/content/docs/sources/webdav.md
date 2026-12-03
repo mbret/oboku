@@ -48,7 +48,7 @@ If several new files match, such as two copies of one file, the book goes to the
 A library sync creates a new book instead when:
 
 - in the case above, no single new file has the name of the old file;
-- the file got a new date in the move. A server can give one, and a copy, or a download followed by an upload, always does;
+- the file got a new date in the move. A copy, or a download followed by an upload, usually gives one;
 - no library sync read the file's size and date before the move, such as for a book that you added by hand and that no library sync covers.
 
 In a rare case, a library sync gives a book the wrong file: you delete a book's file, and an unrelated new file with the same size, date and extension appears in the same sync. The new file then gets the old book's reading progress, highlights and tags.

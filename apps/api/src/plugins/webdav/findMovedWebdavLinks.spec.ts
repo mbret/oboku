@@ -30,7 +30,6 @@ const toBookFile = (
   linkData: { connectorId: "connector", filePath, ...facts },
 })
 
-/** `facts` null: a book file no sync gave a size and a date yet. */
 const toLink = (
   id: string,
   filePath: string,
@@ -47,12 +46,11 @@ const toLink = (
   data: { connectorId: "connector", filePath, ...facts },
 })
 
-/** The user's database, holding `links`, whose books are live. */
-const createUserDb = (links: ReadonlyArray<LinkDocTypeForSource<"webdav">>) =>
-  ({
-    find: async function findLinks() {
+const createUserDb = (links: ReadonlyArray<LinkDocTypeForSource<"webdav">>) => {
+  const db = {
+    find: vi.fn(async function findLinks() {
       return { docs: links, bookmark: "nil" }
-    },
+    }),
     fetchRevs: async function fetchBookRevisions({ keys }: { keys: string[] }) {
       return {
         offset: 0,
@@ -60,8 +58,11 @@ const createUserDb = (links: ReadonlyArray<LinkDocTypeForSource<"webdav">>) =>
         rows: keys.map((key) => ({ id: key, key, value: { rev: "1-a" } })),
       }
     },
-    // Partial fake: the step only reads links and the states of their books.
-  }) as unknown as createNano.DocumentScope<unknown>
+  }
+
+  // Partial fake: the step only reads links and the states of their books.
+  return db as unknown as createNano.DocumentScope<unknown> & typeof db
+}
 
 const isPortAddress = (
   address: string | AddressInfo | null,
@@ -141,21 +142,27 @@ async function startServer({
   }
 }
 
+/** By default, the library sync's folder is `/archive`, where the files moved to. */
 const findMoved = ({
   client,
   links,
   files,
+  directory = "archive",
+  db = createUserDb(links),
 }: {
   client: ReturnType<typeof createWebdavClient>
   links: ReadonlyArray<LinkDocTypeForSource<"webdav">>
   files: ReadonlyArray<SynchronizeAbleItem<"webdav">>
+  directory?: string
+  db?: ReturnType<typeof createUserDb>
 }) =>
   findMovedWebdavLinks({
     files,
     bookFiles: files,
     connectorId: "connector",
+    directory,
     client,
-    db: createUserDb(links),
+    db,
   })
 
 describe("findMovedWebdavLinks", () => {
@@ -163,15 +170,42 @@ describe("findMovedWebdavLinks", () => {
     const { client, requestedPaths } = await startServer()
     const link = toLink("dune", "/books/Dune.epub")
     const movedFile = toBookFile("/archive/Dune (1965).EPUB")
+    const db = createUserDb([link])
 
     const movedLinks = await findMoved({
       client,
       links: [link],
       files: [movedFile],
+      db,
     })
 
     expect(movedLinks).toEqual([{ link, linkData: movedFile.linkData }])
     expect(requestedPaths).toEqual(["/books/Dune.epub"])
+    expect(db.find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        selector: {
+          rx_model: "link",
+          type: "webdav",
+          data: { connectorId: "connector" },
+        },
+      }),
+    )
+  })
+
+  it("asks the server nothing about a book file in the library sync's folder, which the listing covers whole", async () => {
+    const { client, requestedPaths } = await startServer()
+    const link = toLink("dune", "/books/Dune.epub")
+    const movedFile = toBookFile("/books/archive/Dune.epub")
+
+    const movedLinks = await findMoved({
+      client,
+      links: [link],
+      files: [movedFile],
+      directory: "books",
+    })
+
+    expect(movedLinks).toEqual([{ link, linkData: movedFile.linkData }])
+    expect(requestedPaths).toEqual([])
   })
 
   it.each([

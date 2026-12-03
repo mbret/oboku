@@ -1,6 +1,6 @@
 import { Readable } from "node:stream"
 import { isFileSupported, type WebdavLinkData } from "@oboku/shared"
-import type { WebDAVClient } from "webdav"
+import type { FileStat, WebDAVClient } from "webdav"
 import { toDecodedContentLength } from "../../http/contentLength.js"
 
 /**
@@ -18,6 +18,26 @@ const normalizeLastmod = (lastmod: string): string => {
   return Number.isNaN(parsed.getTime()) ? lastmod : parsed.toISOString()
 }
 
+type FileFacts = Pick<WebdavLinkData, "fileSize" | "fileModifiedAt">
+
+/**
+ * The size and last-modified date of a file, when the server states them.
+ * The webdav client gives a size of 0 for a missing `getcontentlength`, and
+ * `null`, against its `string` type, for a missing `getlastmodified`
+ * (webdav 5.11 `prepareFileFromProps`).
+ */
+export const toStatedFileFacts = ({ size, lastmod }: FileStat): FileFacts => {
+  const isSizeStated = Number.isSafeInteger(size) && size > 0
+  const isDateStated =
+    typeof lastmod === "string" && !Number.isNaN(Date.parse(lastmod))
+
+  return isSizeStated && isDateStated
+    ? { fileSize: size, fileModifiedAt: normalizeLastmod(lastmod) }
+    : {}
+}
+
+export const withoutFileFacts = (): FileFacts => ({})
+
 export type DirectoryWalkItem = {
   type: "file" | "folder"
   name: string
@@ -30,6 +50,7 @@ export async function walkDirectoryContents(
   client: WebDAVClient,
   directory: string,
   connectorId: string,
+  toFileFacts: (file: FileStat) => FileFacts,
 ): Promise<DirectoryWalkItem[]> {
   const files = await client.getDirectoryContents(directory)
 
@@ -48,19 +69,16 @@ export async function walkDirectoryContents(
         return await acc
       }
 
-      const modifiedAt = normalizeLastmod(file.lastmod)
-
       return [
         ...(await acc),
         {
           type: file.type,
-          modifiedAt,
+          modifiedAt: normalizeLastmod(file.lastmod),
           name: file.basename,
           linkData: {
             connectorId,
             filePath: file.filename,
-            fileSize: file.size,
-            fileModifiedAt: modifiedAt,
+            ...toFileFacts(file),
           },
         },
       ]
@@ -70,6 +88,7 @@ export async function walkDirectoryContents(
       client,
       file.filename,
       connectorId,
+      toFileFacts,
     )
 
     return [

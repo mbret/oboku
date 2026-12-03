@@ -113,7 +113,10 @@ const isPortAddress = (
   address: string | AddressInfo | null,
 ): address is AddressInfo => typeof address === "object" && address !== null
 
-async function startBooksServer({ challenge, isAuthorized }: ServerAuth) {
+async function startBooksServer(
+  { challenge, isAuthorized }: ServerAuth,
+  listing = booksListing,
+) {
   const server = createServer(
     function answerAuthorizedPropfind(request, response) {
       if (!isAuthorized(request)) {
@@ -126,7 +129,7 @@ async function startBooksServer({ challenge, isAuthorized }: ServerAuth) {
       response.writeHead(207, {
         "content-type": "application/xml; charset=utf-8",
       })
-      response.end(booksListing)
+      response.end(listing)
     },
   ).listen(0, "127.0.0.1")
 
@@ -271,6 +274,28 @@ describe("WebDAV source plugin", () => {
       ])
     },
   )
+
+  it("stores no size and date for a file whose server states neither", async () => {
+    const listingWithoutSizeAndDate = `<?xml version="1.0" encoding="UTF-8"?>
+<D:multistatus xmlns:D="DAV:">
+  <D:response>
+    <D:href>/books/</D:href>
+    <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat>
+  </D:response>
+  <D:response>
+    <D:href>/books/book.epub</D:href>
+    <D:propstat><D:prop><D:resourcetype/><D:getcontenttype>application/epub+zip</D:getcontenttype></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat>
+  </D:response>
+</D:multistatus>`
+    const host = await startBooksServer(basicAuth, listingWithoutSizeAndDate)
+    setPrivateNetworkAllowedHosts([host])
+
+    const { items } = await syncBooksFrom(host)
+
+    expect(items.map(({ linkData }) => Object.keys(linkData))).toEqual([
+      ["connectorId", "filePath"],
+    ])
+  })
 
   it.each([basicAuth, digestAuth])(
     "downloads from a server that only accepts $scheme auth",

@@ -15,6 +15,7 @@ import {
   getFileMetadataFromWebdav,
   getFolderMetadataFromWebdav,
   downloadFromWebdav,
+  toStatedFileFacts,
   walkDirectoryContents,
 } from "./operations.js"
 import { findConnectorCandidates } from "../helpers.js"
@@ -37,13 +38,27 @@ async function resolveClientAndPath(params: {
     )
   }
 
-  const connector = await findConnector({ db, connectorId, type: WEBDAV_TYPE })
-  const client = createWebdavClient({
-    ...connector,
+  const client = await createConnectorClient({
+    db,
+    connectorId,
     password: providerCredentials.password,
   })
 
   return { client, filePath }
+}
+
+const createConnectorClient = async ({
+  db,
+  connectorId,
+  password,
+}: {
+  db: Parameters<typeof getConnectorById>[0]
+  connectorId: string
+  password: string
+}) => {
+  const connector = await findConnector({ db, connectorId, type: WEBDAV_TYPE })
+
+  return createWebdavClient({ ...connector, password })
 }
 
 export const createWebdavClient = (connector: {
@@ -97,7 +112,6 @@ export const signInToWebdav = async ({
   await listWebdavDirectory({ ...connector, password, path: "/", signal })
 }
 
-/** The client of a library sync's connector, with the sync's connector and folder. */
 const resolveLibrarySyncClient = async ({
   providerCredentials,
   librarySync,
@@ -110,13 +124,9 @@ const resolveLibrarySyncClient = async ({
     throw new Error("library sync not found or invalid")
   }
 
-  const connector = await findConnector({
+  const client = await createConnectorClient({
     db,
     connectorId,
-    type: WEBDAV_TYPE,
-  })
-  const client = createWebdavClient({
-    ...connector,
     password: providerCredentials.password,
   })
 
@@ -171,9 +181,16 @@ export const sourcePlugin: SourcePlugin<"webdav"> = {
     return downloadFromWebdav(client, filePath)
   },
   findMovedLinks: async (listing, ctx) => {
-    const { client, connectorId } = await resolveLibrarySyncClient(ctx)
+    const { client, connectorId, directory } =
+      await resolveLibrarySyncClient(ctx)
 
-    return findMovedWebdavLinks({ ...listing, connectorId, client, db: ctx.db })
+    return findMovedWebdavLinks({
+      ...listing,
+      connectorId,
+      directory,
+      client,
+      db: ctx.db,
+    })
   },
   sync: async (options) => {
     const { client, connectorId, directory } =
@@ -184,6 +201,7 @@ export const sourcePlugin: SourcePlugin<"webdav"> = {
       client,
       rootDirectory,
       connectorId,
+      toStatedFileFacts,
     )
 
     return {
