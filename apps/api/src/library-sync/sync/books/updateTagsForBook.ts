@@ -10,6 +10,31 @@ import type { BookDocType } from "@oboku/shared"
 
 const logger = new Logger("sync")
 
+export const addTagIdsToBook = async (
+  book: Partial<BookDocType> & { _id: string },
+  tagIds: readonly string[],
+  {
+    db,
+    syncReport,
+  }: { db: nano.DocumentScope<unknown>; syncReport: SyncReport },
+) => {
+  const { appliedTagIds, bookUpdated, tagsUpdated } =
+    await addTagsToBookIfNotExist(db, book._id, tagIds)
+
+  if (bookUpdated) {
+    syncReport.addOrUpdateTagsToBook({
+      tags: appliedTagIds.map((_id) => ({ _id })),
+      book,
+    })
+  }
+
+  tagsUpdated.forEach(function reportBookAddedToTag(tagUpdated) {
+    if (tagUpdated) {
+      syncReport.addOrUpdateBookToTag({ tag: { _id: tagUpdated.id }, book })
+    }
+  })
+}
+
 /**
  * We only add new tags for now, we never remove any old tags.
  * @param tagNames use the name and lookup the id inside the method. Do not pass id.
@@ -44,24 +69,7 @@ export const updateTagsForBook = async (
     )
 
     if (someNewTagsDoesNotExistYet) {
-      const { appliedTagIds, bookUpdated, tagsUpdated } =
-        await addTagsToBookIfNotExist(db, book._id, tagIds)
-
-      if (bookUpdated) {
-        syncReport.addOrUpdateTagsToBook({
-          tags: appliedTagIds.map((_id) => ({ _id })),
-          book,
-        })
-      }
-
-      tagsUpdated.forEach((tagUpdated) => {
-        if (tagUpdated) {
-          syncReport.addOrUpdateBookToTag({
-            tag: { _id: tagUpdated.id },
-            book,
-          })
-        }
-      })
+      await addTagIdsToBook(book, tagIds, { db, syncReport })
 
       logger.log(`book ${book._id} has new tags detected and has been updated`)
     }

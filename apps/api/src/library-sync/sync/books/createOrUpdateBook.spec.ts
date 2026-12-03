@@ -34,9 +34,15 @@ vi.mock(
   },
 )
 
-vi.mock("./updateTagsForBook.js", function mockUpdateTagsForBook() {
-  return { updateTagsForBook: mocks.updateTagsForBook }
-})
+vi.mock(
+  "./updateTagsForBook.js",
+  async function mockUpdateTagsForBook(importOriginal) {
+    return {
+      ...(await importOriginal<typeof import("./updateTagsForBook.js")>()),
+      updateTagsForBook: mocks.updateTagsForBook,
+    }
+  },
+)
 
 vi.mock(
   "./synchronizeBookWithParentCollections.js",

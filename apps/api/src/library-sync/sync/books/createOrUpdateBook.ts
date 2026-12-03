@@ -1,10 +1,9 @@
 import { type BookDocType, directives, getBookCoverKey } from "@oboku/shared"
 import type { SynchronizeAbleItem } from "../../../plugins/types.js"
-import { updateTagsForBook } from "./updateTagsForBook.js"
+import { addTagIdsToBook, updateTagsForBook } from "./updateTagsForBook.js"
 import { synchronizeBookWithParentCollections } from "./synchronizeBookWithParentCollections.js"
 import {
   addLinkToBookIfNotExist,
-  addTagsToBookIfNotExist,
   atomicUpdate,
   createBook,
   findOne,
@@ -26,28 +25,6 @@ import type { LinkCandidate } from "../../../plugins/types.js"
 function getBestLinkCandidate(links: LinkCandidate[]): LinkCandidate | null {
   if (links.length === 0) return null
   return links.find((l) => l.isUsingSameSourceCredentials) ?? links[0] ?? null
-}
-
-const addLibrarySyncTagsToBook = async (
-  book: Partial<BookDocType> & { _id: string },
-  librarySyncTagIds: readonly string[],
-  { db, syncReport }: Pick<Context, "db" | "syncReport">,
-) => {
-  const { appliedTagIds, bookUpdated, tagsUpdated } =
-    await addTagsToBookIfNotExist(db, book._id, librarySyncTagIds)
-
-  if (bookUpdated) {
-    syncReport.addOrUpdateTagsToBook({
-      tags: appliedTagIds.map((_id) => ({ _id })),
-      book,
-    })
-  }
-
-  tagsUpdated.forEach(function reportBookAddedToTag(tagUpdated) {
-    if (tagUpdated) {
-      syncReport.addOrUpdateBookToTag({ tag: { _id: tagUpdated.id }, book })
-    }
-  })
 }
 
 export const createOrUpdateBook = async ({
@@ -226,7 +203,7 @@ export const createOrUpdateBook = async ({
         { db, syncReport },
       )
 
-      await addLibrarySyncTagsToBook({ _id: bookId }, item.tags ?? [], {
+      await addTagIdsToBook({ _id: bookId }, item.tags ?? [], {
         db,
         syncReport,
       })
@@ -269,7 +246,7 @@ export const createOrUpdateBook = async ({
         { db, syncReport },
       )
 
-      await addLibrarySyncTagsToBook(existingBook, item.tags ?? [], {
+      await addTagIdsToBook(existingBook, item.tags ?? [], {
         db,
         syncReport,
       })
