@@ -224,6 +224,22 @@ describe("findMovedWebdavLinks", () => {
     expect(requestedPaths).toEqual(["/books-old/Dune.epub"])
   })
 
+  it("asks the server about a book file whose path differs from a listed one by case only, and keeps it when the server still has it", async () => {
+    const { client, requestedPaths } = await startServer({
+      existingPaths: ["/books/Dune.epub"],
+    })
+
+    const movedLinks = await findMoved({
+      client,
+      links: [toLink("dune", "/books/Dune.epub")],
+      files: [toBookFile("/Books/Dune.epub")],
+      rootDirectory: "/Books",
+    })
+
+    expect(movedLinks).toEqual([])
+    expect(requestedPaths).toEqual(["/books/Dune.epub"])
+  })
+
   it.each([
     {
       case: "the new file has another extension",
