@@ -130,7 +130,7 @@ const resolveLibrarySyncClient = async ({
     password: providerCredentials.password,
   })
 
-  return { client, connectorId, directory }
+  return { client, connectorId, rootDirectory: `/${directory ?? ""}` }
 }
 
 export const sourcePlugin: SourcePlugin<"webdav"> = {
@@ -181,21 +181,20 @@ export const sourcePlugin: SourcePlugin<"webdav"> = {
     return downloadFromWebdav(client, filePath)
   },
   findMovedLinks: async (listing, ctx) => {
-    const { client, connectorId, directory } =
+    const { client, connectorId, rootDirectory } =
       await resolveLibrarySyncClient(ctx)
 
     return findMovedWebdavLinks({
       ...listing,
       connectorId,
-      directory,
+      rootDirectory,
       client,
       db: ctx.db,
     })
   },
   sync: async (options) => {
-    const { client, connectorId, directory } =
+    const { client, connectorId, rootDirectory } =
       await resolveLibrarySyncClient(options)
-    const rootDirectory = `/${directory ?? ""}`
 
     const items = await walkDirectoryContents(
       client,

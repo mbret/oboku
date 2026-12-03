@@ -142,25 +142,25 @@ async function startServer({
   }
 }
 
-/** By default, the library sync's folder is `/archive`, where the files moved to. */
+/** By default, the library sync lists `/archive`, where the files moved to. */
 const findMoved = ({
   client,
   links,
   files,
-  directory = "archive",
+  rootDirectory = "/archive",
   db = createUserDb(links),
 }: {
   client: ReturnType<typeof createWebdavClient>
   links: ReadonlyArray<LinkDocTypeForSource<"webdav">>
   files: ReadonlyArray<SynchronizeAbleItem<"webdav">>
-  directory?: string
+  rootDirectory?: string
   db?: ReturnType<typeof createUserDb>
 }) =>
   findMovedWebdavLinks({
     files,
     bookFiles: files,
     connectorId: "connector",
-    directory,
+    rootDirectory,
     client,
     db,
   })
@@ -201,11 +201,27 @@ describe("findMovedWebdavLinks", () => {
       client,
       links: [link],
       files: [movedFile],
-      directory: "books",
+      rootDirectory: "/books",
     })
 
     expect(movedLinks).toEqual([{ link, linkData: movedFile.linkData }])
     expect(requestedPaths).toEqual([])
+  })
+
+  it("asks the server about a book file in a folder whose name only starts like the library sync's folder", async () => {
+    const { client, requestedPaths } = await startServer({
+      existingPaths: ["/books-old/Dune.epub"],
+    })
+
+    const movedLinks = await findMoved({
+      client,
+      links: [toLink("dune", "/books-old/Dune.epub")],
+      files: [toBookFile("/books/Dune.epub")],
+      rootDirectory: "/books",
+    })
+
+    expect(movedLinks).toEqual([])
+    expect(requestedPaths).toEqual(["/books-old/Dune.epub"])
   })
 
   it.each([

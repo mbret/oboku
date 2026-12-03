@@ -21,7 +21,8 @@ const normalizeLastmod = (lastmod: string): string => {
 type FileFacts = Pick<WebdavLinkData, "fileSize" | "fileModifiedAt">
 
 /**
- * The size and last-modified date of a file, when the server states them.
+ * The size and last-modified date of a file, both reported as absent unless
+ * the server states both, so a library sync drops values it stored before.
  * The webdav client gives a size of 0 for a missing `getcontentlength`, and
  * `null`, against its `string` type, for a missing `getlastmodified`
  * (webdav 5.11 `prepareFileFromProps`).
@@ -33,7 +34,7 @@ export const toStatedFileFacts = ({ size, lastmod }: FileStat): FileFacts => {
 
   return isSizeStated && isDateStated
     ? { fileSize: size, fileModifiedAt: normalizeLastmod(lastmod) }
-    : {}
+    : { fileSize: undefined, fileModifiedAt: undefined }
 }
 
 export const withoutFileFacts = (): FileFacts => ({})

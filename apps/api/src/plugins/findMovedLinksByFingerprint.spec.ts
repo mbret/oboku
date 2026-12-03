@@ -131,22 +131,6 @@ describe("findMovedLinksByFingerprint", () => {
     await expect(moving).resolves.toHaveLength(2)
   })
 
-  it("finds the book file of a file renamed by letter case only, without asking the source", async () => {
-    const link = toLink("dune", "/Books/dune.epub")
-    const renamedFile = toFile("/Books/Dune.epub")
-
-    const { moving, isGone } = findMoved({
-      links: [link],
-      files: [renamedFile],
-      goneLinkIds: [],
-    })
-
-    await expect(moving).resolves.toEqual([
-      { link, linkData: renamedFile.linkData },
-    ])
-    expect(isGone).not.toHaveBeenCalled()
-  })
-
   it("asks the source about four book files at most at a time", async () => {
     const links = Array.from({ length: 6 }, (_, index) =>
       toLink(`book-${index}`, `/Books/${index}.epub`, `md5-${index}`),

@@ -58,8 +58,8 @@ const pairMovedLinks = <
 /**
  * The book files of `links` whose file moved or was renamed since the last
  * sync, each with the link data of its file in `bookFiles`. A book file is
- * gone when `files` no longer holds its path, and either holds it in another
- * letter case or `isGone` confirms it. It moved when it shares its
+ * gone when `files` no longer holds its path and `isGone` confirms it. It
+ * moved when it shares its
  * fingerprint with a file of `bookFiles` that has no book file, as
  * `pairMovedLinks` pairs them.
  *
@@ -91,9 +91,6 @@ export const findMovedLinksByFingerprint = async <
   const liveLinks = await findLinksOfLiveBooks(db, links)
   const linkedKeys = new Set(liveLinks.map(({ data }) => toPathKey(data)))
   const listedKeys = new Set(files.map(({ linkData }) => toPathKey(linkData)))
-  const listedKeysInAnyCase = new Set(
-    [...listedKeys].map((key) => key.toLowerCase()),
-  )
   const newFilesByFingerprint = groupBy(
     bookFiles.flatMap(function toFingerprintedNewFile({ linkData }) {
       const fingerprint = toFingerprint(linkData)
@@ -108,24 +105,18 @@ export const findMovedLinksByFingerprint = async <
   const candidateLinks = liveLinks.flatMap(function toCandidateLink(link) {
     const fingerprint = toFingerprint(link.data)
     const isListed = listedKeys.has(toPathKey(link.data))
+    const sharesFingerprintWithNewFile =
+      fingerprint !== undefined &&
+      newFilesByFingerprint[fingerprint] !== undefined
 
-    return fingerprint === undefined ||
-      isListed ||
-      !newFilesByFingerprint[fingerprint]
+    return isListed || !sharesFingerprintWithNewFile
       ? []
       : [{ fingerprint, link }]
   })
   const goneLinks = await lastValueFrom(
     from(candidateLinks).pipe(
       mergeMap(async function keepIfGone(candidate) {
-        const pathKey = toPathKey(candidate.link.data)
-        const isListedInAnotherCase = listedKeysInAnyCase.has(
-          pathKey.toLowerCase(),
-        )
-
-        return isListedInAnotherCase || (await isGone(candidate.link))
-          ? [candidate]
-          : []
+        return (await isGone(candidate.link)) ? [candidate] : []
       }, GONE_CHECK_CONCURRENCY),
       toArray(),
     ),

@@ -6,6 +6,7 @@ import {
   type LinkDocTypeForSource,
   toKoofrLinkLocation,
   toKoofrLocationKey,
+  toKoofrLooseLocationKey,
 } from "@oboku/shared"
 import type createNano from "nano"
 import { find } from "../../couch/dbHelpers.js"
@@ -22,8 +23,9 @@ const isMissingFromKoofr = (error: unknown) =>
 
 /**
  * The connector's book files whose file moved or was renamed since the last
- * sync, found by the MD5 of their file. A book file is gone when Koofr no
- * longer finds it or its place.
+ * sync, found by the MD5 of their file. A book file is gone when the listing
+ * holds its path in another case, since Koofr ignores the case of paths, or
+ * when Koofr no longer finds it or its place.
  *
  * @throws `KoofrApiError` when Koofr fails for another reason than a missing
  * file or place.
@@ -38,8 +40,12 @@ export const findMovedKoofrLinks = async ({
   connectorId: string
   credentials: KoofrCredentials
   db: createNano.DocumentScope<unknown>
-}): Promise<MovedLink<"koofr">[]> =>
-  findMovedLinksByFingerprint({
+}): Promise<MovedLink<"koofr">[]> => {
+  const listedLooseKeys = new Set(
+    files.map(({ linkData }) => toKoofrLooseLocationKey(toPathKey(linkData))),
+  )
+
+  return findMovedLinksByFingerprint({
     db,
     links: await find<"link", LinkDocTypeForSource<"koofr">>(db, "link", {
       selector: { type: "koofr", data: { connectorId } },
@@ -49,6 +55,11 @@ export const findMovedKoofrLinks = async ({
     toFingerprint: ({ hash }) => hash,
     toPathKey,
     isGone: async function isGoneFromKoofr(link) {
+      const looseKey = toKoofrLooseLocationKey(toPathKey(link.data))
+      const isRenamedByCaseOnly = listedLooseKeys.has(looseKey)
+
+      if (isRenamedByCaseOnly) return true
+
       return getKoofrFileInfo(credentials, toKoofrLinkLocation(link.data)).then(
         function isFound() {
           return false
@@ -61,3 +72,4 @@ export const findMovedKoofrLinks = async ({
       )
     },
   })
+}

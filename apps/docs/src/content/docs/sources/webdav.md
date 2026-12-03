@@ -48,6 +48,7 @@ If several new files match, such as two copies of one file, the book goes to the
 A library sync creates a new book instead when:
 
 - in the case above, no single new file has the name of the old file;
+- your server does not state the file's size or last-modified date;
 - the file got a new date in the move. A copy, or a download followed by an upload, usually gives one;
 - no library sync read the file's size and date before the move, such as for a book that you added by hand and that no library sync covers.
 

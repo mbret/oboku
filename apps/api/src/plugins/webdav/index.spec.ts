@@ -275,8 +275,19 @@ describe("WebDAV source plugin", () => {
     },
   )
 
-  it("stores no size and date for a file whose server states neither", async () => {
-    const listingWithoutSizeAndDate = `<?xml version="1.0" encoding="UTF-8"?>
+  it.each([
+    {
+      statedFact: "its size only",
+      prop: "<D:getcontentlength>1024</D:getcontentlength>",
+    },
+    {
+      statedFact: "its date only",
+      prop: `<D:getlastmodified>${lastModified.toUTCString()}</D:getlastmodified>`,
+    },
+  ])(
+    "reports the size and date of a file as absent when its server states $statedFact",
+    async ({ prop }) => {
+      const listing = `<?xml version="1.0" encoding="UTF-8"?>
 <D:multistatus xmlns:D="DAV:">
   <D:response>
     <D:href>/books/</D:href>
@@ -284,18 +295,24 @@ describe("WebDAV source plugin", () => {
   </D:response>
   <D:response>
     <D:href>/books/book.epub</D:href>
-    <D:propstat><D:prop><D:resourcetype/><D:getcontenttype>application/epub+zip</D:getcontenttype></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat>
+    <D:propstat><D:prop><D:resourcetype/><D:getcontenttype>application/epub+zip</D:getcontenttype>${prop}</D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat>
   </D:response>
 </D:multistatus>`
-    const host = await startBooksServer(basicAuth, listingWithoutSizeAndDate)
-    setPrivateNetworkAllowedHosts([host])
+      const host = await startBooksServer(basicAuth, listing)
+      setPrivateNetworkAllowedHosts([host])
 
-    const { items } = await syncBooksFrom(host)
+      const { items } = await syncBooksFrom(host)
 
-    expect(items.map(({ linkData }) => Object.keys(linkData))).toEqual([
-      ["connectorId", "filePath"],
-    ])
-  })
+      expect(items.map(({ linkData }) => linkData)).toStrictEqual([
+        {
+          connectorId: "connector",
+          filePath: "/books/book.epub",
+          fileSize: undefined,
+          fileModifiedAt: undefined,
+        },
+      ])
+    },
+  )
 
   it.each([basicAuth, digestAuth])(
     "downloads from a server that only accepts $scheme auth",

@@ -32,17 +32,17 @@ export const findMovedWebdavLinks = async ({
   files,
   bookFiles,
   connectorId,
-  directory,
+  rootDirectory,
   client,
   db,
 }: SyncListing<"webdav"> & {
   connectorId: string
-  /** The library sync's folder, the server's root when none. */
-  directory: string | undefined
+  /** The folder the library sync lists. */
+  rootDirectory: string
   client: WebDAVClient
   db: createNano.DocumentScope<unknown>
 }): Promise<MovedLink<"webdav">[]> => {
-  const librarySyncFolder = posix.join("/", directory ?? "", "/")
+  const librarySyncFolder = posix.join(rootDirectory, "/")
 
   return findMovedLinksByFingerprint({
     db,
