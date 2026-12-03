@@ -308,7 +308,7 @@ export class KindleService implements OnModuleInit {
         throw createFileTooLarge()
       }
 
-      if (fileError) return throwSourceHttpException(link.type, fileError)
+      if (fileError) return throwSourceHttpException(link.type)(fileError)
 
       this.logger.warn(
         `The SMTP server refused book ${bookId}: ${toSmtpFailureSummary(emailError)}`,
@@ -334,8 +334,7 @@ export class KindleService implements OnModuleInit {
     { db, link, providerCredentials, maxFileSizeBytes }: LinkFile,
     deadline: AbortSignal,
   ) {
-    const throwSourceFailure = (error: unknown) =>
-      throwSourceHttpException(link.type, error)
+    const throwSourceFailure = throwSourceHttpException(link.type)
 
     const { bookMetadata } = await settleUnlessAborted(
       this.pluginsService.getFileMetadata({ link, providerCredentials, db }),

@@ -10,7 +10,7 @@ import { throwSourceHttpException } from "./toSourceHttpException.js"
 
 const toAnswer = (sourceType: SourceType, error: unknown) => {
   try {
-    return throwSourceHttpException(sourceType, error)
+    return throwSourceHttpException(sourceType)(error)
   } catch (thrown) {
     if (!(thrown instanceof HttpException)) throw thrown
 

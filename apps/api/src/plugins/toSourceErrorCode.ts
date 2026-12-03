@@ -13,8 +13,7 @@ import {
 } from "./connectorHelpers.js"
 import { FileSizeUnstatedError } from "./sourceFile.js"
 
-/** Why a source that goes through a connector failed. */
-export const toConnectorErrorCode = (error: unknown): ObokuErrorCode => {
+const toConnectorErrorCode = (error: unknown): ObokuErrorCode => {
   if (error instanceof ConnectorNotConfiguredError) {
     return ObokuErrorCode.ERROR_CONNECTOR_NOT_CONFIGURED
   }
@@ -43,7 +42,7 @@ export const toConnectorErrorCode = (error: unknown): ObokuErrorCode => {
 }
 
 /** A web address takes no login, so a refusal counts as any other error of its server. */
-export const toWebAddressErrorCode = (error: unknown): ObokuErrorCode =>
+const toWebAddressErrorCode = (error: unknown): ObokuErrorCode =>
   isSignInRefused(error)
     ? ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE
     : toConnectorErrorCode(error)
@@ -56,15 +55,10 @@ export const toWebAddressErrorCode = (error: unknown): ObokuErrorCode =>
 const toRefusedStatus = (error: unknown) =>
   toAnsweredStatus(error) ?? toGoogleApiFailure(error).status
 
-/** OneDrive's client turns a 404 into this error, which carries no status. */
-const isResourceNotFoundError = (error: unknown) =>
-  error instanceof ObokuSharedError &&
-  error.code === ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND
-
 const toAccountSourceErrorCode = (error: unknown): ObokuErrorCode => {
   const refusedStatus = toRefusedStatus(error)
 
-  if (refusedStatus === 404 || isResourceNotFoundError(error)) {
+  if (refusedStatus === 404) {
     return ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND
   }
 
@@ -79,11 +73,18 @@ const toAccountSourceErrorCode = (error: unknown): ObokuErrorCode => {
     : ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN
 }
 
-/** Why a request of oboku's server to a source of type `sourceType` failed. */
+/**
+ * Why a request to a source of type `sourceType` failed. `error` must come
+ * from a request to the source: for a source that goes through a connector,
+ * an error this does not know means that its server could not be reached.
+ * An `ObokuSharedError` keeps its code.
+ */
 export const toSourceErrorCode = (
   sourceType: SourceType,
   error: unknown,
 ): ObokuErrorCode => {
+  if (error instanceof ObokuSharedError) return error.code
+
   switch (sourceType) {
     case "webdav":
     case "synology-drive":
@@ -103,10 +104,6 @@ export const toSourceErrorCode = (
   }
 }
 
-/**
- * Throws a failure of a source of type `sourceType` again, as an
- * `ObokuSharedError` with the code of `toSourceErrorCode`.
- */
 export const throwSourceError = (sourceType: SourceType) =>
   function throwWithSourceErrorCode(error: unknown): never {
     throw new ObokuSharedError(toSourceErrorCode(sourceType, error), error)
