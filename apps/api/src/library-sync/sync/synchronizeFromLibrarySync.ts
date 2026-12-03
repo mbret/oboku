@@ -76,7 +76,7 @@ export const synchronizeFromLibrarySync = async (
   )
 
   await syncTags({ ctx, roles })
-  const movedBookIds = await relocateMovedBooks({
+  const movedLinkIds = await relocateMovedBooks({
     ctx,
     items: synchronizeAble.items,
     roles,
@@ -102,7 +102,7 @@ export const synchronizeFromLibrarySync = async (
       parents: [],
       coversService,
       collectionRefreshQueue,
-      movedBookIds,
+      movedLinkIds,
     })
   }
 
@@ -143,9 +143,7 @@ const relocateMovedBooks = async ({
     await updateLinkData(ctx, link, linkData)
   }
 
-  return new Set(
-    movedLinks.flatMap(({ link }) => (link.book === null ? [] : [link.book])),
-  )
+  return new Set(movedLinks.map(({ link }) => link._id))
 }
 
 /**
@@ -199,7 +197,7 @@ const syncItem = async ({
   parents,
   coversService,
   collectionRefreshQueue,
-  movedBookIds,
+  movedLinkIds,
 }: {
   ctx: Context
   roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>
@@ -207,7 +205,7 @@ const syncItem = async ({
   parents: SynchronizeAbleItem[]
   coversService: CoversService
   collectionRefreshQueue: CollectionRefreshQueue
-  movedBookIds: ReadonlySet<string>
+  movedLinkIds: ReadonlySet<string>
 }) => {
   const metadataForFolder = directives.extractDirectivesFromName(item.name)
   logger.log(`syncItem ${item.name}: metadata `)
@@ -238,7 +236,7 @@ const syncItem = async ({
             parents: [...parents, item],
             collectionParents: toCollectionParents([...parents, item], roles),
             coversService,
-            movedBookIds,
+            movedLinkIds,
           })
         } else if (isFolder(subItem)) {
           await syncItem({
@@ -248,7 +246,7 @@ const syncItem = async ({
             parents: [...parents, item],
             coversService,
             collectionRefreshQueue,
-            movedBookIds,
+            movedLinkIds,
           })
         }
       }),
@@ -262,7 +260,7 @@ const syncItem = async ({
       parents: [...parents, item],
       collectionParents: toCollectionParents(parents, roles),
       coversService,
-      movedBookIds,
+      movedLinkIds,
     })
   }
 

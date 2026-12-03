@@ -33,7 +33,7 @@ export const createOrUpdateBook = async ({
   collectionParents,
   item,
   coversService,
-  movedBookIds,
+  movedLinkIds,
 }: {
   ctx: Context
   parents: SynchronizeAbleItem[]
@@ -42,10 +42,10 @@ export const createOrUpdateBook = async ({
   item: SynchronizeAbleItem
   coversService: CoversService
   /**
-   * The books whose file moved in this sync. A moved file can have a new
-   * name, which a metadata refresh reads.
+   * The book files whose file moved in this sync. A moved file can have a
+   * new name, which a metadata refresh reads.
    */
-  movedBookIds: ReadonlySet<string>
+  movedLinkIds: ReadonlySet<string>
 }) => {
   const { sourceType, syncReport, db } = ctx
 
@@ -252,8 +252,8 @@ export const createOrUpdateBook = async ({
       })
 
       /**
-       * A metadata refresh reads the stored tags of the book to know whether
-       * it is protected, so it starts once the tags above are stored.
+       * Start the refresh after the tag writes above: it reads the stored
+       * tags to know whether the book is protected.
        */
       const lastMetadataUpdatedAt = new Date(
         existingBook?.lastMetadataUpdatedAt || 0,
@@ -266,7 +266,7 @@ export const createOrUpdateBook = async ({
       const coverExists = await firstValueFrom(
         coversService.isCoverExist(coverObjectKey),
       )
-      const wasFileMoved = movedBookIds.has(existingBook._id)
+      const wasFileMoved = movedLinkIds.has(linkMatchingItem._id)
       const metadataRefreshNeeded =
         metadataAreOlderThanModifiedDate || !coverExists || wasFileMoved
 

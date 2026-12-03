@@ -1,7 +1,8 @@
+import type { LinkDocTypeForSource } from "@oboku/shared"
 import { describe, expect, it, vi } from "vitest"
 import type { CoversService } from "../../covers/covers.service.js"
 import { findNoMovedLinks } from "../../plugins/helpers.js"
-import type { SynchronizeAbleItem } from "../../plugins/types.js"
+import type { SourcePlugin, SynchronizeAbleItem } from "../../plugins/types.js"
 import { SyncReport } from "./SyncReport.js"
 import type { Context } from "./types.js"
 
@@ -41,13 +42,17 @@ const folder = (
   ...(directives ? { directives } : {}),
 })
 
-const syncTree = (items: SynchronizeAbleItem[]) =>
+const syncTree = (
+  items: SynchronizeAbleItem[],
+  findMovedLinks: SourcePlugin["findMovedLinks"] = findNoMovedLinks,
+) =>
   synchronizeFromLibrarySync(
     { items },
-    // The book and collection steps are mocked and the source finds no moved
-    // book, so the sync reads no cover and nothing else from its context.
+    // The book and collection steps are mocked, and a moved book file keeps
+    // its link data, so the sync reads no cover and nothing else from its
+    // context.
     {
-      plugin: { findMovedLinks: findNoMovedLinks },
+      plugin: { findMovedLinks },
       syncReport: new SyncReport("library-sync", "reader@example.com"),
     } as unknown as Context,
     {} as unknown as CoversService,
@@ -60,6 +65,11 @@ const collectionParentNamesOf = (bookName: string) =>
   mocks.createOrUpdateBook.mock.calls
     .find(([{ item }]) => item.name === bookName)?.[0]
     .collectionParents.map((parent: SynchronizeAbleItem) => parent.name)
+
+const movedLinkIdsOf = (bookName: string) =>
+  mocks.createOrUpdateBook.mock.calls.find(
+    ([{ item }]) => item.name === bookName,
+  )?.[0].movedLinkIds
 
 describe("synchronizeFromLibrarySync collections", () => {
   it("joins a book only to the folders above it that are collections", async () => {
@@ -99,5 +109,36 @@ describe("synchronizeFromLibrarySync collections", () => {
     expect(collectionParentNamesOf("Dune.epub")).toEqual(["Dune"])
     expect(collectionParentNamesOf("loose.epub")).toEqual([])
     expect(collectionParentNamesOf("Watchmen.cbz")).toEqual(["Comics"])
+  })
+})
+
+describe("synchronizeFromLibrarySync moved book files", () => {
+  it("gives the moved book files to the sync of each book, at any depth", async () => {
+    mocks.createOrUpdateBook.mockReset()
+    mocks.syncCollection.mockReset()
+    const linkOfDune: LinkDocTypeForSource<"DRIVE"> = {
+      _id: "link-dune",
+      _rev: "1-a",
+      rxdbMeta: { lwt: 0 },
+      rx_model: "link",
+      type: "DRIVE",
+      data: { fileId: "dune.epub" },
+      book: "book-dune",
+      modifiedAt: null,
+      createdAt: "2026-10-01T10:00:00.000Z",
+    }
+
+    await syncTree(
+      [
+        folder("Fantasy", [folder("Dune", [file("dune.epub")])]),
+        file("top.epub"),
+      ],
+      async function findMovedDune() {
+        return [{ link: linkOfDune, linkData: linkOfDune.data }]
+      },
+    )
+
+    expect(movedLinkIdsOf("dune.epub")).toEqual(new Set(["link-dune"]))
+    expect(movedLinkIdsOf("top.epub")).toEqual(new Set(["link-dune"]))
   })
 })
