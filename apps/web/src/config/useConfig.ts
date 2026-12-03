@@ -43,7 +43,6 @@ const staticConfig = {
 
 type DerivedConfig = {
   GOOGLE_APP_ID: string | undefined
-  FEATURE_GOOGLE_SIGN_ENABLED: boolean
   FEATURE_GOOGLE_DRIVE_ENABLED: boolean
   FEATURE_GOOGLE_BOOKS_ENABLED: boolean
   FEATURE_DROPBOX_ENABLED: boolean
@@ -65,7 +64,6 @@ export const buildConfig = (server: WebGetConfigResponse): Config => {
     ...staticConfig,
     ...server,
     GOOGLE_APP_ID: googleAppId,
-    FEATURE_GOOGLE_SIGN_ENABLED: !!server.GOOGLE_CLIENT_ID,
     FEATURE_GOOGLE_DRIVE_ENABLED:
       !!server.GOOGLE_API_KEY && !!googleAppId && !!server.GOOGLE_CLIENT_ID,
     FEATURE_GOOGLE_BOOKS_ENABLED: !!server.GOOGLE_API_KEY?.trim(),

@@ -3,7 +3,7 @@ import { PersonAdd, MarkEmailRead } from "@mui/icons-material"
 import { useSignIn } from "../auth/useSignIn"
 import { OrDivider } from "../common/OrDivider"
 import { hasApiErrorCode, isCancelError } from "../errors/errors.shared"
-import { GoogleSignInButton } from "../common/GoogleSignInButton"
+import { GoogleSignInButton } from "../auth/GoogleSignInButton"
 import { SignInForm, type SignInFormInputs } from "../auth/SignInForm"
 import { Link } from "react-router"
 import { ROUTES } from "../navigation/routes"
@@ -104,8 +104,9 @@ export const LoginScreen = () => {
         }}
       >
         <GoogleSignInButton
-          onClick={() => mutate(undefined)}
-          disabled={isPending}
+          onSignIn={function signInWithGoogle(googleIdToken) {
+            mutate({ googleIdToken })
+          }}
         />
         <Button
           component={Link}

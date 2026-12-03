@@ -55,16 +55,6 @@ describe("buildConfig", () => {
     expect(config.GOOGLE_APP_ID).toBe("12345")
   })
 
-  it("enables the google sign-in feature only when a client id is present", () => {
-    expect(buildConfig(baseServerConfig).FEATURE_GOOGLE_SIGN_ENABLED).toBe(
-      false,
-    )
-    expect(
-      buildConfig({ ...baseServerConfig, GOOGLE_CLIENT_ID: "client" })
-        .FEATURE_GOOGLE_SIGN_ENABLED,
-    ).toBe(true)
-  })
-
   it("enables google drive only when client id, api key and derived app id are all present", () => {
     expect(
       buildConfig({
@@ -148,7 +138,6 @@ describe("fetchConfig", () => {
     )
     expect(config.GOOGLE_CLIENT_ID).toBe("12345-client")
     expect(config.GOOGLE_APP_ID).toBe("12345")
-    expect(config.FEATURE_GOOGLE_SIGN_ENABLED).toBe(true)
     expect(config.FEATURE_SERVER_SYNC_ENABLED).toBe(true)
   })
 
