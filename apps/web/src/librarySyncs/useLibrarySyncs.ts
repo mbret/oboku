@@ -1,16 +1,18 @@
-import { filter, map, switchMap } from "rxjs"
-import { isDefined, useLiveQuery$, useSignalValue } from "reactjrx"
+import { map } from "rxjs"
+import { useLiveQuery$, useSignalValue } from "reactjrx"
+import { skipToken } from "@tanstack/react-query"
 import {
   createRxdbQueryDefaultOptions,
-  RXDB_QUERY_KEY_PREFIX,
+  createRxdbQueryKey,
 } from "../queries/queryClient"
-import { latestDatabase$ } from "../rxdb/RxDbProvider"
+import { useDatabase } from "../rxdb/RxDbProvider"
 import {
   libraryStateSignal,
   selectIsLibraryUnlocked,
 } from "../library/books/states"
 
 export const useLibrarySyncs = () => {
+  const { db } = useDatabase()
   const isLibraryUnlocked = useSignalValue(
     libraryStateSignal,
     selectIsLibraryUnlocked,
@@ -18,20 +20,17 @@ export const useLibrarySyncs = () => {
 
   return useLiveQuery$({
     ...createRxdbQueryDefaultOptions(),
-    queryKey: [RXDB_QUERY_KEY_PREFIX, "librarySyncs", { isLibraryUnlocked }],
-    queryFn: () =>
-      latestDatabase$.pipe(
-        filter(isDefined),
-        switchMap((db) => {
-          if (isLibraryUnlocked) {
-            return db.datasource.find().$
-          }
+    queryKey: createRxdbQueryKey(db, "librarySyncs", { isLibraryUnlocked }),
+    queryFn: db
+      ? function observeLibrarySyncs() {
+          const librarySyncs$ = isLibraryUnlocked
+            ? db.datasource.find().$
+            : db.datasource.find({ selector: { isProtected: { $ne: true } } }).$
 
-          return db.datasource.find({
-            selector: { isProtected: { $ne: true } },
-          }).$
-        }),
-        map((items) => items.map((item) => item.toJSON())),
-      ),
+          return librarySyncs$.pipe(
+            map((items) => items.map((item) => item.toJSON())),
+          )
+        }
+      : skipToken,
   })
 }

@@ -28,7 +28,6 @@ vi.mock("../rxdb/RxDbProvider", async function mockRxDbProvider() {
   const { NEVER } = await import("rxjs")
 
   return {
-    latestDatabase$: NEVER,
     getLatestDatabase: () => NEVER,
     reopenDatabase,
     useReCreateDb: () => undefined,

@@ -1,10 +1,11 @@
 import { useLiveQuery$, useSignalValue } from "reactjrx"
+import { skipToken } from "@tanstack/react-query"
 import {
   createRxdbQueryDefaultOptions,
-  RXDB_QUERY_KEY_PREFIX,
+  createRxdbQueryKey,
 } from "../queries/queryClient"
-import { switchMap, map } from "rxjs"
-import { latestDatabase$ } from "../rxdb/RxDbProvider"
+import { map } from "rxjs"
+import { useDatabase } from "../rxdb/RxDbProvider"
 import { observeEmptyCollection } from "./dbHelpers"
 import {
   libraryStateSignal,
@@ -21,6 +22,7 @@ export const useCollection = ({
   isNotInterested?: "with" | "none" | "only" | undefined
   enabled?: boolean
 }) => {
+  const { db } = useDatabase()
   const { data: config } = useConfig()
   const isLibraryUnlocked = useSignalValue(
     libraryStateSignal,
@@ -29,40 +31,38 @@ export const useCollection = ({
 
   return useLiveQuery$({
     ...createRxdbQueryDefaultOptions(),
-    queryKey: [
-      RXDB_QUERY_KEY_PREFIX,
-      "collection",
-      id,
-      { isLibraryUnlocked, isNotInterested },
-    ],
+    queryKey: createRxdbQueryKey(db, "collection", id, {
+      isLibraryUnlocked,
+      isNotInterested,
+    }),
     enabled: !!id && !!enabled,
-    queryFn: () => {
-      const emptyCollectionId = config?.COLLECTION_EMPTY_ID
+    queryFn: db
+      ? function observeCollection() {
+          const emptyCollectionId = config?.COLLECTION_EMPTY_ID
+          const collection$ =
+            emptyCollectionId && id === emptyCollectionId
+              ? observeEmptyCollection({
+                  db,
+                  id: emptyCollectionId,
+                  includeProtected: isLibraryUnlocked,
+                  isNotInterested,
+                })
+              : db.obokucollection
+                  .findOne({
+                    selector: {
+                      _id: id,
+                    },
+                  })
+                  .$.pipe(map((collection) => collection?.toJSON()))
 
-      return latestDatabase$.pipe(
-        switchMap((db) => {
-          if (emptyCollectionId && id === emptyCollectionId)
-            return observeEmptyCollection({
-              db,
-              id: emptyCollectionId,
-              includeProtected: isLibraryUnlocked,
-              isNotInterested,
-            })
+          return collection$.pipe(
+            map((value) => {
+              if (!value) return null
 
-          return db.obokucollection
-            .findOne({
-              selector: {
-                _id: id,
-              },
-            })
-            .$.pipe(map((collection) => collection?.toJSON()))
-        }),
-        map((value) => {
-          if (!value) return null
-
-          return value
-        }),
-      )
-    },
+              return value
+            }),
+          )
+        }
+      : skipToken,
   })
 }

@@ -1,12 +1,12 @@
 import type { CollectionDocType } from "@oboku/shared"
+import { skipToken } from "@tanstack/react-query"
 import type { DeepReadonlyObject } from "rxdb"
 import { useLiveQuery$ } from "reactjrx"
-import { switchMap } from "rxjs"
 import {
   createRxdbQueryDefaultOptions,
-  RXDB_QUERY_KEY_PREFIX,
+  createRxdbQueryKey,
 } from "../queries/queryClient"
-import { latestDatabase$ } from "../rxdb/RxDbProvider"
+import { useDatabase } from "../rxdb/RxDbProvider"
 import { observeIsCollectionCoveredByLibrarySync } from "./dbHelpers"
 
 export const useIsCollectionCoveredByLibrarySync = (
@@ -15,24 +15,23 @@ export const useIsCollectionCoveredByLibrarySync = (
     "librarySyncIds"
   > | null,
 ) => {
+  const { db } = useDatabase()
   const librarySyncIds = collection?.librarySyncIds ?? []
 
   return useLiveQuery$({
     ...createRxdbQueryDefaultOptions(),
-    queryKey: [
-      RXDB_QUERY_KEY_PREFIX,
+    queryKey: createRxdbQueryKey(
+      db,
       "isCollectionCoveredByLibrarySync",
       librarySyncIds,
-    ],
+    ),
     enabled: !!collection,
-    queryFn: function observeIsCollectionCovered() {
-      return latestDatabase$.pipe(
-        switchMap(function observeIsCoveredInDatabase(db) {
+    queryFn: db
+      ? function observeIsCollectionCovered() {
           return observeIsCollectionCoveredByLibrarySync(db, {
             librarySyncIds,
           })
-        }),
-      )
-    },
+        }
+      : skipToken,
   })
 }

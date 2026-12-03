@@ -197,6 +197,7 @@ Use one word for each concept, in code, in the UI and in the docs. Stored names 
 
 - Read and write a query's cache through the key its `queryOptions` returns: `createGoogleConnectionQueryOptions({ httpClientApi, profileId }).queryKey`, `profilesQueryOptions.queryKey`. That key carries the query's data type, so `setQueryData` and `getQueryData` check the value against what the query returns.
 - Never pass `setQueryData` or `getQueryData` a key built on its own, as a literal array or by a function that only builds keys: its data is untyped, so any value type-checks. Build the key once, inside the query's `queryOptions`.
+- A query on the local database reads `db` from `useDatabase()` and builds its key with `createRxdbQueryKey(db, ...)`, which adds the token of the database. A database that is created again then gets new queries and never shows the data of the previous one. Never read the database from a module-level stream in a query.
 
 ### React Compiler
 

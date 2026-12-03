@@ -39,7 +39,7 @@ const selectUsableDatabase = ({
   return isOpenDatabaseStale ? undefined : openDatabase
 }
 
-export const latestDatabase$ = databaseStateSignal.pipe(
+const latestDatabase$ = databaseStateSignal.pipe(
   map(selectUsableDatabase),
   distinctUntilChanged(),
   filter(isDefined),
@@ -80,7 +80,7 @@ const openAndTrackDatabase = async () => {
 }
 
 /**
- * Makes `useDatabase` and `latestDatabase$` give no database at once, so that
+ * Makes `useDatabase` and `getLatestDatabase` give no database at once, so that
  * nothing starts to use the open one. Then, in turn with the other tabs and
  * with the other calls of this tab, disposes of the open database and opens a
  * new instance. If a step fails, the tab stays without a database.

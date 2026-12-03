@@ -1,21 +1,25 @@
-import { map, switchMap } from "rxjs"
-import { latestDatabase$ } from "../rxdb/RxDbProvider"
+import { map } from "rxjs"
+import { useDatabase } from "../rxdb/RxDbProvider"
 import { useLiveQuery$ } from "reactjrx"
+import { skipToken } from "@tanstack/react-query"
 import {
   createRxdbQueryDefaultOptions,
-  RXDB_QUERY_KEY_PREFIX,
+  createRxdbQueryKey,
 } from "../queries/queryClient"
 
-export const useLibrarySync = (id?: string) =>
-  useLiveQuery$({
+export const useLibrarySync = (id?: string) => {
+  const { db } = useDatabase()
+
+  return useLiveQuery$({
     ...createRxdbQueryDefaultOptions(),
-    queryKey: [RXDB_QUERY_KEY_PREFIX, "librarySync", id ?? "-1"],
+    queryKey: createRxdbQueryKey(db, "librarySync", id ?? "-1"),
     enabled: !!id,
-    queryFn: () =>
-      latestDatabase$.pipe(
-        switchMap((db) => {
-          return db.datasource.findOne({ selector: { _id: id } }).$
-        }),
-        map((entry) => entry?.toJSON() ?? null),
-      ),
+    queryFn: db
+      ? function observeLibrarySync() {
+          return db.datasource
+            .findOne({ selector: { _id: id } })
+            .$.pipe(map((entry) => entry?.toJSON() ?? null))
+        }
+      : skipToken,
   })
+}

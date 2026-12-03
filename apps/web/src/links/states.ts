@@ -1,34 +1,52 @@
 import { plugins } from "../integrations/plugins/configure"
 import { useLiveQuery$ } from "reactjrx"
+import { type QueryKey, type SkipToken, skipToken } from "@tanstack/react-query"
+import type { LinkDocType } from "@oboku/shared"
+import type { DeepReadonlyObject } from "rxdb"
 import {
   createRxdbQueryDefaultOptions,
-  RXDB_QUERY_KEY_PREFIX,
+  createRxdbQueryKey,
 } from "../queries/queryClient"
-import { latestDatabase$ } from "../rxdb/RxDbProvider"
-import { map, switchMap } from "rxjs"
+import { useDatabase } from "../rxdb/RxDbProvider"
+import { map, type Observable } from "rxjs"
 import type { Database } from "../rxdb"
 import { isRemovableFromSource } from "./isRemovableFromSource"
 
-export const createLinkQueryOptions = ({ id }: { id?: string }) => ({
+type LinkQueryOptions = ReturnType<typeof createRxdbQueryDefaultOptions> & {
+  queryKey: QueryKey
+  enabled: boolean
+  queryFn:
+    | SkipToken
+    | (() => Observable<DeepReadonlyObject<LinkDocType> | null>)
+}
+
+export const createLinkQueryOptions = ({
+  db,
+  id,
+}: {
+  db: Database | undefined
+  id?: string
+}): LinkQueryOptions => ({
   ...createRxdbQueryDefaultOptions(),
-  queryKey: [RXDB_QUERY_KEY_PREFIX, "get", "single", "link", id],
+  queryKey: createRxdbQueryKey(db, "get", "single", "link", id),
   enabled: !!id,
-  queryFn: () =>
-    latestDatabase$.pipe(
-      switchMap(
-        (db) =>
-          db.collections.link.findOne({
+  queryFn: db
+    ? function observeLink() {
+        return db.collections.link
+          .findOne({
             selector: {
               _id: id,
             },
-          }).$,
-      ),
-      map((entry) => entry?.toJSON() ?? null),
-    ),
+          })
+          .$.pipe(map((entry) => entry?.toJSON() ?? null))
+      }
+    : skipToken,
 })
 
 export const useLink = ({ id }: { id?: string }) => {
-  return useLiveQuery$(createLinkQueryOptions({ id }))
+  const { db } = useDatabase()
+
+  return useLiveQuery$(createLinkQueryOptions({ db, id }))
 }
 
 export const getLinkStateAsync = async ({

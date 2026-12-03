@@ -1,19 +1,24 @@
 import { useLiveQuery$ } from "reactjrx"
-import { latestDatabase$ } from "../rxdb/RxDbProvider"
-import { map, switchMap } from "rxjs"
+import { useDatabase } from "../rxdb/RxDbProvider"
+import { map } from "rxjs"
+import { skipToken } from "@tanstack/react-query"
 import {
   createRxdbQueryDefaultOptions,
-  RXDB_QUERY_KEY_PREFIX,
+  createRxdbQueryKey,
 } from "../queries/queryClient"
 
 export const useSecrets = () => {
+  const { db } = useDatabase()
+
   return useLiveQuery$({
     ...createRxdbQueryDefaultOptions(),
-    queryKey: [RXDB_QUERY_KEY_PREFIX, "secrets", "all"],
-    queryFn: () =>
-      latestDatabase$.pipe(
-        switchMap((db) => db.secret.find({}).$),
-        map((secrets) => secrets.map((secret) => secret.toJSON())),
-      ),
+    queryKey: createRxdbQueryKey(db, "secrets", "all"),
+    queryFn: db
+      ? function observeSecrets() {
+          return db.secret
+            .find({})
+            .$.pipe(map((secrets) => secrets.map((secret) => secret.toJSON())))
+        }
+      : skipToken,
   })
 }
