@@ -7,7 +7,7 @@ import {
 } from "@tanstack/react-query"
 import { act, cleanup, render, waitFor } from "@testing-library/react"
 import { useLiveQuery$ } from "reactjrx"
-import { BehaviorSubject, of } from "rxjs"
+import { BehaviorSubject, NEVER, of } from "rxjs"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { useEnsureQueryData$ } from "./useEnsureQueryData$"
 
@@ -32,6 +32,7 @@ const renderProbe = (options: ProbeOptions) => {
   )
 
   return {
+    client,
     rerenderProbe: (nextOptions: ProbeOptions) =>
       view.rerender(
         <QueryClientProvider client={client}>
@@ -139,5 +140,22 @@ describe("useEnsureQueryData$", () => {
     })
 
     await waitFor(() => expect(latestResult.data).toBe("value-b"))
+  })
+
+  it("stops waiting on the source of a key it no longer uses", async () => {
+    const { client, rerenderProbe } = renderProbe({
+      queryKey: ["moved", "a"],
+      queryFn: () => NEVER,
+    })
+
+    await waitFor(() => expect(client.isFetching()).toBe(1))
+
+    rerenderProbe({
+      queryKey: ["moved", "b"],
+      queryFn: () => of("value-b"),
+    })
+
+    await waitFor(() => expect(latestResult.data).toBe("value-b"))
+    await waitFor(() => expect(client.isFetching()).toBe(0))
   })
 })
