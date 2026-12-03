@@ -1,11 +1,10 @@
 import { Logger } from "@nestjs/common"
-import type { CollectionDocType, TagsDocType } from "@oboku/shared"
 import {
   bufferTime,
   catchError,
   concatMap,
+  defer,
   filter,
-  from,
   groupBy,
   ignoreElements,
   lastValueFrom,
@@ -20,60 +19,54 @@ import type { Context } from "./types.js"
 const logger = new Logger("sync/bookLists")
 
 /**
- * How long the books that join one collection or tag wait to be added to it
- * in one write. A locked library hides a collection once a protected book
- * joins it, so the wait stays short.
+ * Until the write, a locked library still shows a collection that a protected
+ * book joined, so the wait stays short.
  */
 const BOOK_LIST_WRITE_INTERVAL_MS = 5_000
 
-export type BookListJoin =
-  | {
-      rx_model: "obokucollection"
-      list: Partial<CollectionDocType> & { _id: string }
-      bookId: string
-    }
-  | {
-      rx_model: "tag"
-      list: Partial<TagsDocType> & { _id: string }
-      bookId: string
-    }
+export type BookListJoin = {
+  rx_model: "obokucollection" | "tag"
+  listId: string
+  bookId: string
+}
 
-const toListKey = ({ rx_model, list }: BookListJoin) =>
-  `${rx_model}:${list._id}`
+type JoinBatch = [BookListJoin, ...BookListJoin[]]
+
+const toListKey = ({ rx_model, listId }: BookListJoin) =>
+  `${rx_model}:${listId}`
+
+const isJoinBatch = (joins: BookListJoin[]): joins is JoinBatch =>
+  joins.length > 0
 
 const addJoinedBooksToList = async (
   ctx: Pick<Context, "db" | "syncReport">,
-  joins: ReadonlyArray<BookListJoin>,
+  joins: JoinBatch,
 ) => {
-  const [join] = joins
-
-  if (!join) return
-
-  const addedBookIds = await addBooksToList(
+  const [{ rx_model, listId }] = joins
+  const { list, addedBookIds } = await addBooksToList(
     ctx.db,
-    join.rx_model,
-    join.list._id,
+    rx_model,
+    listId,
     joins.map(({ bookId }) => bookId),
   )
   const addedBooks = addedBookIds.map((_id) => ({ _id }))
 
   logger.log(
-    `${join.rx_model} ${join.list._id}: ${addedBooks.length} of ${joins.length} joined books added`,
+    `${rx_model} ${listId}: ${addedBooks.length} of ${joins.length} joined books added`,
   )
 
-  if (join.rx_model === "obokucollection") {
-    if (addedBooks.length > 0) {
-      ctx.syncReport.addBooksToCollection({
-        collection: join.list,
-        books: addedBooks,
-      })
-    }
+  const isAnyBookAdded = addedBooks.length > 0
+
+  if (!list || !isAnyBookAdded) return
+
+  if (list.rx_model === "obokucollection") {
+    ctx.syncReport.addBooksToCollection({ collection: list, books: addedBooks })
 
     return
   }
 
   for (const book of addedBooks) {
-    ctx.syncReport.addOrUpdateBookToTag({ tag: join.list, book })
+    ctx.syncReport.addOrUpdateBookToTag({ tag: list, book })
   }
 }
 
@@ -94,11 +87,13 @@ export const createBookLists = (ctx: Pick<Context, "db" | "syncReport">) => {
       mergeMap(function writeListInBatches(listJoins) {
         return listJoins.pipe(
           bufferTime(BOOK_LIST_WRITE_INTERVAL_MS),
-          filter((batch) => batch.length > 0),
+          filter(isJoinBatch),
           concatMap(function writeBatch(batch) {
-            return from(addJoinedBooksToList(ctx, batch)).pipe(
+            return defer(() => addJoinedBooksToList(ctx, batch)).pipe(
               ignoreElements(),
-              catchError((failure: unknown) => of(failure)),
+              catchError(function keepFailureForClose(failure: unknown) {
+                return of(failure)
+              }),
             )
           }),
         )

@@ -3,9 +3,6 @@ import { describe, expect, it, onTestFinished, vi } from "vitest"
 import { type BookListJoin, createBookLists } from "./bookLists.js"
 import { SyncReport } from "./SyncReport.js"
 
-// A copy of the interval in bookLists.ts, which does not export it.
-const BOOK_LIST_WRITE_INTERVAL_MS = 5_000
-
 type StoredList = {
   _id: string
   _rev: string
@@ -18,8 +15,14 @@ const createListsDb = (
   { failingListId }: { failingListId?: string } = {},
 ) => {
   const listsById = new Map(lists.map((list) => [list._id, list]))
-  const inserted: StoredList[] = []
   const writeFailure = new Error("CouchDB refused the write")
+  const insert = vi.fn(async function writeList(list: StoredList) {
+    if (list._id === failingListId) throw writeFailure
+
+    listsById.set(list._id, list)
+
+    return { ok: true, id: list._id, rev: `${list._rev}-next` }
+  })
 
   const db = {
     fetch: async function readListsById({ keys }: { keys: string[] }) {
@@ -33,18 +36,16 @@ const createListsDb = (
         }),
       }
     },
-    insert: async function writeList(list: StoredList) {
-      if (list._id === failingListId) throw writeFailure
-
-      inserted.push(list)
-      listsById.set(list._id, list)
-
-      return { ok: true, id: list._id, rev: `${list._rev}-next` }
-    },
+    insert,
     // createBookLists reads and writes its lists with fetch and insert only.
   } as unknown as createNano.DocumentScope<unknown>
 
-  return { db, inserted, writeFailure }
+  const writtenBooksOf = (listId: string) =>
+    insert.mock.calls
+      .filter(([list]) => list._id === listId)
+      .map(([list]) => list.books)
+
+  return { db, insert, writtenBooksOf, writeFailure }
 }
 
 const collectionNamed = (_id: string, books: string[] = []): StoredList => ({
@@ -61,28 +62,27 @@ const tagNamed = (_id: string, books: string[] = []): StoredList => ({
   books,
 })
 
-const joinCollection = (
-  collectionId: string,
-  bookId: string,
-): BookListJoin => ({
+const joinCollection = (listId: string, bookId: string): BookListJoin => ({
   rx_model: "obokucollection",
-  list: { _id: collectionId },
+  listId,
   bookId,
 })
 
-const joinTag = (tagId: string, bookId: string): BookListJoin => ({
+const joinTag = (listId: string, bookId: string): BookListJoin => ({
   rx_model: "tag",
-  list: { _id: tagId },
+  listId,
   bookId,
 })
 
 describe("createBookLists", () => {
   it("writes the books that join a list in one write per interval, before it closes", async () => {
-    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] })
+    vi.useFakeTimers()
     onTestFinished(function restoreRealTimers() {
       vi.useRealTimers()
     })
-    const { db, inserted } = createListsDb([collectionNamed("dune")])
+    const { db, insert, writtenBooksOf } = createListsDb([
+      collectionNamed("dune"),
+    ])
     const bookLists = createBookLists({
       db,
       syncReport: new SyncReport("library-sync", "reader@example.com"),
@@ -90,20 +90,20 @@ describe("createBookLists", () => {
 
     bookLists.add(joinCollection("dune", "book-dune"))
     bookLists.add(joinCollection("dune", "book-messiah"))
-    await vi.advanceTimersByTimeAsync(BOOK_LIST_WRITE_INTERVAL_MS)
-    await expect.poll(() => inserted).toHaveLength(1)
+    await vi.advanceTimersToNextTimerAsync()
+    await expect.poll(() => insert).toHaveBeenCalledOnce()
 
     bookLists.add(joinCollection("dune", "book-children"))
     await bookLists.close()
 
-    expect(inserted.map(({ books }) => books)).toEqual([
+    expect(writtenBooksOf("dune")).toEqual([
       ["book-dune", "book-messiah"],
       ["book-dune", "book-messiah", "book-children"],
     ])
   })
 
   it("adds only the books a list lacks, and reports the books it added", async () => {
-    const { db, inserted } = createListsDb([
+    const { db, insert, writtenBooksOf } = createListsDb([
       collectionNamed("dune", ["book-dune"]),
       tagNamed("tag-classic"),
     ])
@@ -117,23 +117,20 @@ describe("createBookLists", () => {
     bookLists.add(joinTag("tag-classic", "book-dune"))
     await bookLists.close()
 
-    expect(inserted).toHaveLength(2)
-    expect(inserted.find(({ _id }) => _id === "dune")?.books).toEqual([
-      "book-dune",
-      "book-messiah",
-    ])
+    expect(insert).toHaveBeenCalledTimes(2)
+    expect(writtenBooksOf("dune")).toEqual([["book-dune", "book-messiah"]])
     expect(addBooksToCollection).toHaveBeenCalledExactlyOnceWith({
-      collection: { _id: "dune" },
+      collection: expect.objectContaining({ _id: "dune" }),
       books: [{ _id: "book-messiah" }],
     })
     expect(addOrUpdateBookToTag).toHaveBeenCalledExactlyOnceWith({
-      tag: { _id: "tag-classic" },
+      tag: expect.objectContaining({ _id: "tag-classic" }),
       book: { _id: "book-dune" },
     })
   })
 
   it("skips a collection or a tag that is gone", async () => {
-    const { db, inserted } = createListsDb([])
+    const { db, insert } = createListsDb([])
     const bookLists = createBookLists({
       db,
       syncReport: new SyncReport("library-sync", "reader@example.com"),
@@ -142,11 +139,11 @@ describe("createBookLists", () => {
     bookLists.add(joinTag("tag-deleted", "book-dune"))
 
     await expect(bookLists.close()).resolves.toBeUndefined()
-    expect(inserted).toEqual([])
+    expect(insert).not.toHaveBeenCalled()
   })
 
   it("fails on close with the write that failed, once the other lists are written", async () => {
-    const { db, inserted, writeFailure } = createListsDb(
+    const { db, writtenBooksOf, writeFailure } = createListsDb(
       [collectionNamed("dune"), tagNamed("tag-classic")],
       { failingListId: "dune" },
     )
@@ -159,6 +156,6 @@ describe("createBookLists", () => {
     bookLists.add(joinTag("tag-classic", "book-dune"))
 
     await expect(bookLists.close()).rejects.toBe(writeFailure)
-    expect(inserted.map(({ _id }) => _id)).toEqual(["tag-classic"])
+    expect(writtenBooksOf("tag-classic")).toEqual([["book-dune"]])
   })
 })

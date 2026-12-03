@@ -222,7 +222,7 @@ const syncItem = async ({
   parents: SynchronizeAbleItem[]
   coversService: CoversService
   movedLinkIds: ReadonlySet<string>
-  bookLists: BookLists
+  bookLists: Pick<BookLists, "add">
 }): Promise<SyncedCollection[]> => {
   const metadataForFolder = directives.extractDirectivesFromName(item.name)
   logger.log(`syncItem ${item.name}: metadata `)

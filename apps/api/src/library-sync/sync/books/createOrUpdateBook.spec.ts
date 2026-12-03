@@ -151,10 +151,7 @@ const syncDune = async ({
     collectionParents: [],
     coversService,
     movedLinkIds,
-    bookLists: {
-      add: vi.fn(),
-      close: vi.fn(async function closeBookLists() {}),
-    },
+    bookLists: { add: vi.fn() },
   })
 
   return { ctx, refreshBookMetadata }

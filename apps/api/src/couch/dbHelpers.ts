@@ -3,11 +3,13 @@ import createNano, { type RequestError } from "nano"
 import {
   type SafeMangoQuery,
   type InsertAbleBookDocType,
+  type CollectionDocType,
   createBookDefaults,
   type DocType,
   type ModelOf,
   type SecretDocType,
   type SettingsDocType,
+  type TagsDocType,
   isShallowEqual,
   waitForAll,
 } from "@oboku/shared"
@@ -335,7 +337,7 @@ export const fetchByIds = async <
   M extends FetchableDocType["rx_model"],
   D extends Extract<FetchableDocType, { rx_model: M }>,
 >(
-  db: createNano.DocumentScope<unknown>,
+  db: Pick<createNano.DocumentScope<unknown>, "fetch">,
   rxModel: M,
   ids: ReadonlyArray<string>,
 ) => {
@@ -371,8 +373,7 @@ export const createBook = async (
  * resolves with their ids as `appliedTagIds`. A library sync can still hold
  * the id of a tag the user deleted.
  *
- * It writes the book only. Every book of a sync can share a tag, so the sync
- * adds its books to a tag in batches (`createBookLists`).
+ * It writes the book only. The caller adds the book to the tags.
  */
 export const addTagsToBookIfNotExist = async (
   db: createNano.DocumentScope<unknown>,
@@ -403,21 +404,41 @@ export const addTagsToBookIfNotExist = async (
   return { appliedTagIds, bookUpdated }
 }
 
+type BookListDb = Pick<createNano.DocumentScope<unknown>, "fetch" | "insert">
+
+type BooksAddedToList<List> = {
+  list: List | undefined
+  addedBookIds: string[]
+}
+
 /**
- * Adds `bookIds` to the `books` of a collection or a tag, in one write.
- * Resolves with the ids it added: none when the list holds them all already,
- * or when the collection or tag is missing or deleted.
+ * Adds `bookIds` to the end of the `books` of a collection or a tag, in one
+ * write. Resolves with the list it read, and with the ids it added: none when
+ * the list holds them all already, or when the collection or tag is missing or
+ * deleted.
  */
-export const addBooksToList = (
-  db: createNano.DocumentScope<unknown>,
+export function addBooksToList(
+  db: BookListDb,
+  rxModel: "obokucollection",
+  listId: string,
+  bookIds: ReadonlyArray<string>,
+): Promise<BooksAddedToList<CollectionDocType>>
+export function addBooksToList(
+  db: BookListDb,
   rxModel: "obokucollection" | "tag",
   listId: string,
   bookIds: ReadonlyArray<string>,
-) =>
-  retryFn(async function addMissingBooksToList() {
+): Promise<BooksAddedToList<CollectionDocType | TagsDocType>>
+export function addBooksToList(
+  db: BookListDb,
+  rxModel: "obokucollection" | "tag",
+  listId: string,
+  bookIds: ReadonlyArray<string>,
+): Promise<BooksAddedToList<CollectionDocType | TagsDocType>> {
+  return retryFn(async function addMissingBooksToList() {
     const [list] = await fetchByIds(db, rxModel, [listId])
 
-    if (!list) return []
+    if (!list) return { list, addedBookIds: [] }
 
     const listedBookIds = new Set(list.books)
     const addedBookIds = [...new Set(bookIds)].filter(
@@ -433,8 +454,9 @@ export const addBooksToList = (
       await db.insert(listWithAddedBooks)
     }
 
-    return addedBookIds
+    return { list, addedBookIds }
   })
+}
 
 export const getOrCreateTagFromName = (
   db: createNano.DocumentScope<unknown>,

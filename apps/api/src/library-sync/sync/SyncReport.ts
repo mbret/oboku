@@ -315,6 +315,10 @@ export class SyncReport {
       report: this.report.report.map((entry) => ({
         ...entry,
         label: entry.label ?? this.references[entry.id] ?? entry.id,
+        linkedTo: entry.linkedTo?.map((linked) => ({
+          ...linked,
+          label: linked.label ?? this.references[linked.id],
+        })),
       })),
       datasource_id: this.librarySyncId,
       user_name: this.userName,

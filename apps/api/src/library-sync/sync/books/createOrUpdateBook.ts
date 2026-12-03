@@ -48,7 +48,7 @@ export const createOrUpdateBook = async ({
    * new name, which a metadata refresh reads.
    */
   movedLinkIds: ReadonlySet<string>
-  bookLists: BookLists
+  bookLists: Pick<BookLists, "add">
 }) => {
   const { sourceType, syncReport, db } = ctx
 

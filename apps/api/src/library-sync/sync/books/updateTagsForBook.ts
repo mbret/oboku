@@ -14,10 +14,19 @@ const logger = new Logger("sync")
 type TagWriteOptions = {
   db: nano.DocumentScope<unknown>
   syncReport: SyncReport
-  bookLists: BookLists
+  bookLists: Pick<BookLists, "add">
 }
 
-/** Adds the tags to the book, and `bookLists` adds the book to the tags. */
+const joinTags = (
+  bookLists: Pick<BookLists, "add">,
+  bookId: string,
+  tagIds: readonly string[],
+) => {
+  for (const tagId of tagIds) {
+    bookLists.add({ rx_model: "tag", listId: tagId, bookId })
+  }
+}
+
 export const addTagIdsToBook = async (
   book: Partial<BookDocType> & { _id: string },
   tagIds: readonly string[],
@@ -36,9 +45,7 @@ export const addTagIdsToBook = async (
     })
   }
 
-  for (const tagId of appliedTagIds) {
-    bookLists.add({ rx_model: "tag", list: { _id: tagId }, bookId: book._id })
-  }
+  joinTags(bookLists, book._id, appliedTagIds)
 }
 
 /**

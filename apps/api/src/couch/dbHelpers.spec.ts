@@ -1,7 +1,8 @@
-import type { Mock } from "vitest"
+import { onTestFinished, type Mock } from "vitest"
 import type createNano from "nano"
 import { User } from "./couchDbEntities.js"
 import {
+  addBooksToList,
   addTagsToBookIfNotExist,
   doesCouchDatabaseExist,
   find,
@@ -19,7 +20,14 @@ type StoredDoc = {
   _deleted?: true
 }
 
-const createFakeDb = (docs: StoredDoc[]) => {
+const createFakeDb = (
+  docs: StoredDoc[],
+  {
+    beforeInsert,
+  }: {
+    beforeInsert?: (store: Map<string, StoredDoc>) => void
+  } = {},
+) => {
   const store = new Map(docs.map((doc) => [doc._id, doc]))
   const inserted: StoredDoc[] = []
 
@@ -29,7 +37,22 @@ const createFakeDb = (docs: StoredDoc[]) => {
       if (!doc || doc._deleted) throw new Error(`missing doc ${id}`)
       return { ...doc }
     },
+    fetch: async ({ keys }: { keys: string[] }) => ({
+      rows: keys.map(function toDocRow(key) {
+        const doc = store.get(key)
+
+        if (!doc) return { key, error: "not_found" }
+
+        return {
+          key,
+          id: key,
+          value: { rev: doc._rev, ...(doc._deleted && { deleted: true }) },
+          doc: doc._deleted ? null : { ...doc },
+        }
+      }),
+    }),
     insert: async (doc: StoredDoc) => {
+      beforeInsert?.(store)
       inserted.push(doc)
       store.set(doc._id, doc)
       return { ok: true, id: doc._id, rev: `${doc._rev}-next` }
@@ -47,8 +70,9 @@ const createFakeDb = (docs: StoredDoc[]) => {
         }
       }),
     }),
-    // Only get, insert and fetchRevs are exercised by addTagsToBookIfNotExist;
-    // nano's full DocumentScope surface is irrelevant to these tests.
+    // addTagsToBookIfNotExist and addBooksToList use only get, fetch, insert
+    // and fetchRevs; nano's full DocumentScope surface is irrelevant to these
+    // tests.
   } as unknown as createNano.DocumentScope<unknown>
 
   return { fakeDb, inserted, store }
@@ -155,6 +179,61 @@ describe("addTagsToBookIfNotExist", () => {
 
 const couchError = (statusCode: number, message: string) =>
   Object.assign(new Error(message), { statusCode })
+
+describe("addBooksToList", () => {
+  it("adds each missing book once, after the books the list holds", async () => {
+    const { fakeDb, store } = createFakeDb([
+      { _id: "tag-classic", _rev: "1", rx_model: "tag", books: ["book-dune"] },
+    ])
+
+    const { addedBookIds } = await addBooksToList(
+      fakeDb,
+      "tag",
+      "tag-classic",
+      ["book-messiah", "book-dune", "book-messiah"],
+    )
+
+    expect(addedBookIds).toEqual(["book-messiah"])
+    expect(store.get("tag-classic")?.books).toEqual([
+      "book-dune",
+      "book-messiah",
+    ])
+  })
+
+  it("reads the list again after a conflict, and keeps the book that the other write added", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] })
+    onTestFinished(function restoreRealTimers() {
+      vi.useRealTimers()
+    })
+    const writeFromDeviceFirst = vi
+      .fn<(store: Map<string, StoredDoc>) => void>()
+      .mockImplementationOnce(function addBookFromDevice(store) {
+        store.set("tag-classic", {
+          _id: "tag-classic",
+          _rev: "2",
+          rx_model: "tag",
+          books: ["book-device"],
+        })
+
+        throw couchError(409, "Document update conflict.")
+      })
+    const { fakeDb, store } = createFakeDb(
+      [{ _id: "tag-classic", _rev: "1", rx_model: "tag", books: [] }],
+      { beforeInsert: writeFromDeviceFirst },
+    )
+
+    const adding = addBooksToList(fakeDb, "tag", "tag-classic", ["book-dune"])
+    await vi.runAllTimersAsync()
+
+    await expect(adding).resolves.toMatchObject({
+      addedBookIds: ["book-dune"],
+    })
+    expect(store.get("tag-classic")?.books).toEqual([
+      "book-device",
+      "book-dune",
+    ])
+  })
+})
 
 const createPagedFind = <D>(docs: D[]) =>
   vi.fn(async function findPage({

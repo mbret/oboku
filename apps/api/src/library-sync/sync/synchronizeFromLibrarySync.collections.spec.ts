@@ -105,7 +105,7 @@ const joinCollectionParents = ({
   for (const parent of collectionParents) {
     bookLists.add({
       rx_model: "obokucollection",
-      list: { _id: parent.name },
+      listId: parent.name,
       bookId: `book-${item.name}`,
     })
   }
@@ -196,7 +196,7 @@ describe("synchronizeFromLibrarySync collections", () => {
     mocks.createOrUpdateBook.mockImplementation(joinCollectionParents)
     const heldWrite = new Subject<void>()
     const holdWrite = vi.fn(function holdWrite() {
-      return firstValueFrom(heldWrite)
+      return firstValueFrom(heldWrite, { defaultValue: undefined })
     })
     const recordResolution = vi.fn()
 
@@ -206,14 +206,12 @@ describe("synchronizeFromLibrarySync collections", () => {
       { beforeWrite: holdWrite },
     )
     const resolving = syncing.then(recordResolution)
-    await vi.waitFor(function expectCollectionWriteStarted() {
-      expect(holdWrite).toHaveBeenCalledOnce()
-    })
+    await expect.poll(() => holdWrite).toHaveBeenCalledOnce()
     await new Promise(setImmediate)
 
     expect(recordResolution).not.toHaveBeenCalled()
 
-    heldWrite.next()
+    heldWrite.complete()
     await resolving
 
     expect(docsById.get("Dune")?.books.toSorted()).toEqual([
@@ -239,6 +237,27 @@ describe("synchronizeFromLibrarySync collections", () => {
 
     await expect(syncing).rejects.toBe(bookFailure)
     expect(docsById.get("Dune")?.books).toEqual(["book-Dune.epub"])
+  })
+
+  it("fails when it cannot add its books to a collection, and keeps its library sync on every collection", async () => {
+    mocks.createOrUpdateBook.mockImplementation(joinCollectionParents)
+    const writeFailure = new Error("CouchDB refused the write")
+
+    const { syncing, docsById } = syncTree(
+      [folder("Dune", [file("Dune.epub")])],
+      [
+        collectionNamed("Dune"),
+        collectionNamed("Comics", { librarySyncIds: ["library-sync"] }),
+      ],
+      {
+        beforeWrite: async function refuseDuneWrite(doc) {
+          if (doc._id === "Dune") throw writeFailure
+        },
+      },
+    )
+
+    await expect(syncing).rejects.toBe(writeFailure)
+    expect(docsById.get("Comics")?.librarySyncIds).toEqual(["library-sync"])
   })
 
   it("keeps its library sync on the collections that a partial listing lacks", async () => {

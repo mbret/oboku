@@ -13,14 +13,13 @@ const logger = new Logger("synchronizeBookWithParentCollections")
 /**
  * For every parent of the book we look up collections that match each parent (same resource / link data)
  * via getCollectionCandidatesForItem, pick the one that uses the current library sync's credentials,
- * then attach the book and those collections together. `bookLists` adds the
- * book to the collections.
+ * then attach the book and those collections together.
  */
 export const synchronizeBookWithParentCollections = async (
   book: Partial<BookDocType> & { _id: string },
   parents: SynchronizeAbleItem[],
   context: Context,
-  bookLists: BookLists,
+  bookLists: Pick<BookLists, "add">,
 ) => {
   if (parents.length === 0) {
     // @todo remove collections from the book ?
@@ -54,7 +53,7 @@ export const synchronizeBookWithParentCollections = async (
     if (!isBookListed) {
       bookLists.add({
         rx_model: "obokucollection",
-        list: collection,
+        listId: collection._id,
         bookId: book._id,
       })
     }
