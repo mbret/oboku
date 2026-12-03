@@ -10,7 +10,7 @@ import {
   toKoofrModifiedAt,
 } from "@oboku/shared"
 import type { SynchronizeAbleItem } from "../types.js"
-import { listKoofrTree, toFileHashLinkData } from "./listKoofrTree.js"
+import { listKoofrTree } from "./listKoofrTree.js"
 
 const isNotFound = (error: unknown) =>
   error instanceof KoofrApiError && error.status === 404
@@ -103,7 +103,7 @@ const toSyncItems = async ({
           {
             ...item,
             type: "file",
-            linkData: { ...item.linkData, ...toFileHashLinkData(file) },
+            linkData: { ...item.linkData, hash: file.hash },
           },
         ]
       : []

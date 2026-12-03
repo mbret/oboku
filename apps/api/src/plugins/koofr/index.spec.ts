@@ -416,6 +416,26 @@ describe("Koofr source plugin", () => {
     expect(series?.linkData).not.toHaveProperty("hash")
   })
 
+  it("reports the MD5 of a file that Koofr gives none as absent, so its book file drops a stale one", async () => {
+    serveKoofr(fetchMock, {
+      places: () => Response.json({ places }),
+      [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
+      [`list ${MOUNT_ID} /`]: () =>
+        Response.json({
+          files: [toFile("Dune.epub", "file", "application/epub+zip")],
+        }),
+    })
+
+    const result = await syncLibrary({
+      connectorId: "connector",
+      items: [{ mountId: MOUNT_ID, path: "/Dune.epub", type: "file" }],
+    })
+    const duneLinkData = result.items[0]?.items?.[0]?.linkData
+
+    expect(duneLinkData).toHaveProperty("hash")
+    expect(duneLinkData).toMatchObject({ hash: undefined })
+  })
+
   it("leaves out a pick that Koofr no longer finds, and the folders that held only it", async () => {
     serveKoofr(fetchMock, {
       places: () => Response.json({ places }),
