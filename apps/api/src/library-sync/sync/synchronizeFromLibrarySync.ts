@@ -127,8 +127,6 @@ const relocateMovedBooks = async ({
   items: ReadonlyArray<SynchronizeAbleItem>
   roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>
 }) => {
-  if (!ctx.plugin.findMovedLinks) return
-
   const files = toListedFiles(items)
   const movedLinks = await ctx.plugin.findMovedLinks(
     {

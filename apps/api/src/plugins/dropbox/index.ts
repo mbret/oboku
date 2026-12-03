@@ -13,7 +13,7 @@ import {
   MODIFIED_AT_UNSUPPORTED,
 } from "../types.js"
 import { createThrottler } from "../createThrottler.js"
-import { createError, findCandidates } from "../helpers.js"
+import { createError, findCandidates, findNoMovedLinks } from "../helpers.js"
 
 const DROPBOX_TYPE = "dropbox"
 
@@ -114,6 +114,7 @@ export const sourcePlugin: SourcePlugin<"dropbox"> = {
       stream,
     }
   },
+  findMovedLinks: findNoMovedLinks,
   sync: async ({ providerCredentials, librarySync }) => {
     const throttle = createThrottler(50)
 

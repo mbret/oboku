@@ -2,6 +2,7 @@ import { firstValueFrom, Subject } from "rxjs"
 import { describe, expect, it, vi } from "vitest"
 import type { LinkDocType } from "@oboku/shared"
 import type { CoversService } from "../../covers/covers.service.js"
+import { findNoMovedLinks } from "../../plugins/helpers.js"
 import type {
   SynchronizeAbleItem,
   SynchronizeAbleLibrarySync,
@@ -68,7 +69,7 @@ describe("synchronizeFromLibrarySync", () => {
     // Both books fail at the link lookup, so the sync reads nothing else from
     // its context.
     const ctx = {
-      plugin: { getLinkCandidatesForItem },
+      plugin: { findMovedLinks: findNoMovedLinks, getLinkCandidatesForItem },
       syncReport: new SyncReport("library-sync", "reader@example.com"),
     } as unknown as Context
     // The sync fails before it reads a cover.
@@ -100,7 +101,7 @@ describe("synchronizeFromLibrarySync", () => {
     // The book fails at the link lookup, so the sync reads nothing else from
     // its context.
     const ctx = {
-      plugin: { getLinkCandidatesForItem },
+      plugin: { findMovedLinks: findNoMovedLinks, getLinkCandidatesForItem },
       syncReport: new SyncReport("library-sync", "reader@example.com"),
     } as unknown as Context
     // The sync fails before it reads a cover.
@@ -137,6 +138,7 @@ describe("synchronizeFromLibrarySync", () => {
     // sync reads nothing else from its context.
     const ctx = {
       plugin: {
+        findMovedLinks: findNoMovedLinks,
         getLinkCandidatesForItem: function failLookup() {
           return Promise.reject(new Error("The lookup failed"))
         },

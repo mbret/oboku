@@ -150,10 +150,13 @@ export type SourcePlugin<TSourceType extends SourceType = SourceType> = {
   /**
    * The book files whose file moved or was renamed since the last sync, each
    * with the link data of its file in `listing`. The sync points them at
-   * their file before it syncs the books, so each keeps its book. A source
-   * without it finds none.
+   * their file before it syncs the books, so each keeps its book.
+   *
+   * A source that identifies a file by its path loses the book of a moved
+   * file without it. A source whose identity survives a move, such as a file
+   * id, or that cannot tell a moved file, uses `findNoMovedLinks`.
    */
-  findMovedLinks?: (
+  findMovedLinks: (
     listing: SyncListing<TSourceType>,
     ctx: SyncContext<TSourceType>,
   ) => Promise<ReadonlyArray<MovedLink<TSourceType>>>

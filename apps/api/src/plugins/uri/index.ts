@@ -1,6 +1,6 @@
 import { getFileNameFromUrl } from "@oboku/shared"
 import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../types.js"
-import { findCandidates } from "../helpers.js"
+import { findCandidates, findNoMovedLinks } from "../helpers.js"
 import { getFromWebAddress } from "./client.js"
 
 const URI_TYPE = "URI"
@@ -53,5 +53,6 @@ export const sourcePlugin: SourcePlugin<"URI"> = {
 
     return { stream }
   },
+  findMovedLinks: findNoMovedLinks,
   sync: async () => ({ items: [], name: "" }),
 }
