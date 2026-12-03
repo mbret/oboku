@@ -17,7 +17,7 @@ import {
   downloadFromWebdav,
   walkDirectoryContents,
 } from "./operations.js"
-import { findConnectorCandidates } from "../helpers.js"
+import { findConnectorCandidates, findNoMovedLinks } from "../helpers.js"
 
 const WEBDAV_TYPE = "webdav" satisfies WebDAVLibrarySyncDocType["type"]
 
@@ -143,6 +143,7 @@ export const sourcePlugin: SourcePlugin<"webdav"> = {
 
     return downloadFromWebdav(client, filePath)
   },
+  findMovedLinks: findNoMovedLinks,
   sync: async (options) => {
     const { providerCredentials, librarySync, db } = options
     const { connectorId, directory } =

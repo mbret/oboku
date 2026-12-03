@@ -10,6 +10,8 @@ import {
 } from "./collections/syncCollection.js"
 import { removeLibrarySyncFromUnsyncedCollections } from "./collections/librarySyncIds.js"
 import { createOrUpdateBook } from "./books/createOrUpdateBook.js"
+import { logMetadataRefreshFailure } from "./books/logger.js"
+import { updateLinkData } from "./linkData.js"
 import type { Context } from "./types.js"
 import type {
   SynchronizeAbleLibrarySync,
@@ -63,6 +65,7 @@ export const synchronizeFromLibrarySync = async (
   )
 
   await syncTags({ ctx, roles })
+  await relocateMovedBooks({ ctx, items: synchronizeAble.items, roles })
 
   /**
    * Order matters for protection checks: tags → books → collections.
@@ -102,6 +105,48 @@ export const synchronizeFromLibrarySync = async (
     .map(({ collectionId }) => collectionId)
 
   return [...new Set(collectionIdsToRefresh)]
+}
+
+/** Every file of a listing, at any depth, those under an ignored folder too. */
+const toListedFiles = (
+  items: ReadonlyArray<SynchronizeAbleItem>,
+): SynchronizeAbleItem[] =>
+  items.flatMap(function toFiles(item) {
+    return item.type === "file" ? [item] : toListedFiles(item.items ?? [])
+  })
+
+/**
+ * Points the book files whose file moved at their file, before the books are
+ * looked up by where their file is, so each keeps its book. A moved file can
+ * have a new name, which a metadata refresh reads.
+ */
+const relocateMovedBooks = async ({
+  ctx,
+  items,
+  roles,
+}: {
+  ctx: Context
+  items: ReadonlyArray<SynchronizeAbleItem>
+  roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>
+}) => {
+  const files = toListedFiles(items)
+  const movedLinks = await ctx.plugin.findMovedLinks(
+    {
+      files,
+      bookFiles: files.filter((file) => roles.get(file) === "book"),
+    },
+    ctx,
+  )
+
+  for (const { link, linkData } of movedLinks) {
+    await updateLinkData(ctx, link, linkData)
+
+    if (link.book !== null) {
+      await ctx
+        .refreshBookMetadata({ bookId: link.book })
+        .catch(logMetadataRefreshFailure)
+    }
+  }
 }
 
 /**

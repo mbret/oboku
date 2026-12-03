@@ -1,5 +1,5 @@
 import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../types.js"
-import { findCandidates } from "../helpers.js"
+import { findCandidates, findNoMovedLinks } from "../helpers.js"
 import { getFileLinkData, PLUGIN_FILE_TYPE } from "@oboku/shared"
 
 export const sourcePlugin: SourcePlugin<"file"> = {
@@ -38,6 +38,7 @@ export const sourcePlugin: SourcePlugin<"file"> = {
   download: async () => {
     throw new Error("file plugin does not support download")
   },
+  findMovedLinks: findNoMovedLinks,
   sync: async () => {
     throw new Error("file plugin does not support sync")
   },

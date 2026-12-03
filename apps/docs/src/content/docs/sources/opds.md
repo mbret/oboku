@@ -1,5 +1,5 @@
 ---
-title: "OPDS"
+title: "OPDS catalog"
 ---
 
 oboku can sync the free books of an OPDS catalog, the protocol that self-hosted library servers such as Komga, Calibre-Web and Kavita share. A sync reads one feed of the catalog and creates books and collections from it, like the other sources.

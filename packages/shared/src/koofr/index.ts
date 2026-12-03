@@ -34,6 +34,8 @@ const koofrFileSchema = z.object({
   modified: z.number(),
   size: z.number(),
   contentType: z.string(),
+  /** The MD5 of a file's content. A folder has none. */
+  hash: z.string().optional(),
 })
 
 export type KoofrFile = z.infer<typeof koofrFileSchema>
@@ -113,8 +115,15 @@ export const joinKoofrPath = (folderPath: string, name: string) =>
 export const toKoofrModifiedAt = ({ modified }: Pick<KoofrFile, "modified">) =>
   new Date(modified).toISOString()
 
-const fetchKoofr = async (credentials: KoofrCredentials, url: string) => {
+type KoofrRequestOptions = Pick<RequestInit, "signal">
+
+const fetchKoofr = async (
+  credentials: KoofrCredentials,
+  url: string,
+  options?: KoofrRequestOptions,
+) => {
   const response = await fetch(url, {
+    ...options,
     headers: getKoofrAuthorizationHeaders(credentials),
   })
 
@@ -127,7 +136,8 @@ const fetchKoofrJson = async <T>(
   credentials: KoofrCredentials,
   url: string,
   schema: z.ZodType<T>,
-) => schema.parse(await (await fetchKoofr(credentials, url)).json())
+  options?: KoofrRequestOptions,
+) => schema.parse(await (await fetchKoofr(credentials, url, options)).json())
 
 /** Koofr's answer with the file's content as its body. */
 export const fetchKoofrFile = (
@@ -135,11 +145,15 @@ export const fetchKoofrFile = (
   location: KoofrLocation,
 ) => fetchKoofr(credentials, buildKoofrFileContentUrl(location))
 
-export const listKoofrPlaces = async (credentials: KoofrCredentials) => {
+export const listKoofrPlaces = async (
+  credentials: KoofrCredentials,
+  options?: KoofrRequestOptions,
+) => {
   const { places } = await fetchKoofrJson(
     credentials,
     `${KOOFR_URL}/api/v2.1/places`,
     koofrPlacesSchema,
+    options,
   )
 
   return places

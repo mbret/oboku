@@ -8,7 +8,7 @@ import {
   downloadFromWebdav,
   walkDirectoryContents,
 } from "../webdav/operations.js"
-import { findConnectorCandidates } from "../helpers.js"
+import { findConnectorCandidates, findNoMovedLinks } from "../helpers.js"
 
 async function createServerWebdavClient(
   db: Parameters<typeof getConnectorById>[0],
@@ -94,6 +94,7 @@ export const sourcePlugin: SourcePlugin<"server"> = {
 
     return downloadFromWebdav(client, filePath)
   },
+  findMovedLinks: findNoMovedLinks,
   sync: async (options) => {
     const { providerCredentials, librarySync, db } = options
     const { connectorId } = getDataFromLibrarySync<"server">(librarySync) ?? {}

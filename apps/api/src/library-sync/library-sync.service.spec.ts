@@ -16,11 +16,14 @@ const { readSource, lookUpLinks } = vi.hoisted(function createPluginSpies() {
   return { readSource: vi.fn(), lookUpLinks: vi.fn() }
 })
 
-vi.mock("../plugins/plugins.js", function mockPlugins() {
+vi.mock("../plugins/plugins.js", async function mockPlugins() {
+  const { findNoMovedLinks } = await import("../plugins/helpers.js")
+
   return {
     getPlugin: () => ({
       type: "URI",
       sync: readSource,
+      findMovedLinks: findNoMovedLinks,
       getLinkCandidatesForItem: lookUpLinks,
     }),
   }

@@ -15,7 +15,7 @@ import type { CoversService } from "../../../covers/covers.service.js"
 import { firstValueFrom } from "rxjs"
 import { findLinksOfLiveBooks } from "./findLinksOfLiveBooks.js"
 import { updateLinkData } from "../linkData.js"
-import { logger } from "./logger.js"
+import { logger, logMetadataRefreshFailure } from "./logger.js"
 import type { LinkCandidate } from "../../../plugins/types.js"
 
 /**
@@ -26,13 +26,6 @@ import type { LinkCandidate } from "../../../plugins/types.js"
 function getBestLinkCandidate(links: LinkCandidate[]): LinkCandidate | null {
   if (links.length === 0) return null
   return links.find((l) => l.isUsingSameSourceCredentials) ?? links[0] ?? null
-}
-
-/**
- * A metadata refresh is best-effort: its failure must never fail the sync.
- */
-function logMetadataRefreshFailure(error: unknown) {
-  logger.error(error)
 }
 
 export const createOrUpdateBook = async ({

@@ -6,6 +6,7 @@ import { APP_GUARD } from "@nestjs/core"
 import { JwtService } from "@nestjs/jwt"
 import { Test } from "@nestjs/testing"
 import {
+  type KoofrConnectorDocType,
   ObokuErrorCode,
   type SecretDocType,
   type SettingsConnectorDocType,
@@ -136,6 +137,42 @@ const toWebdavConnector = (
   username: WEBDAV_USERNAME,
   passwordAsSecretId: "nas-password-secret",
 })
+
+const KOOFR_EMAIL = "reader@koofr.example"
+const KOOFR_APP_PASSWORD = "koofr-app-password-1234"
+const KOOFR_AUTHORIZATION = `Basic ${Buffer.from(`${KOOFR_EMAIL}:${KOOFR_APP_PASSWORD}`).toString("base64")}`
+const KOOFR_PLACES_URL = "https://app.koofr.net/api/v2.1/places"
+
+const KOOFR_CONNECTOR: KoofrConnectorDocType = {
+  id: "koofr-connector",
+  type: "koofr",
+  username: KOOFR_EMAIL,
+  passwordAsSecretId: "koofr-password-secret",
+}
+
+/** Koofr as the API reaches it: `answer` gets each request the API sends. */
+const serveKoofr = (answer: (request: Request) => Promise<Response>) => {
+  const koofrFetch = vi.fn(function answerKoofrRequest(
+    input: RequestInfo | URL,
+    init?: RequestInit,
+  ) {
+    return answer(new Request(input, init))
+  })
+  vi.stubGlobal("fetch", koofrFetch)
+  onTestFinished(function restoreFetch() {
+    vi.unstubAllGlobals()
+  })
+
+  return koofrFetch
+}
+
+/** Koofr listing one place to the reader's app password, refusing any other. */
+const answerPlacesToReader = async (request: Request) =>
+  request.headers.get("authorization") === KOOFR_AUTHORIZATION
+    ? Response.json({
+        places: [{ id: "koofr-place", name: "Koofr", isPrimary: true }],
+      })
+    : new Response(null, { status: 401 })
 
 describe("ConnectorConnectionController", () => {
   let app: INestApplication<App>
@@ -584,6 +621,109 @@ describe("ConnectorConnectionController", () => {
 
     expect((await listConnections(OTHER_READER_SESSION)).body).toEqual({
       connections: [],
+    })
+  })
+
+  describe("Koofr connectors", () => {
+    const koofrRowKey = () =>
+      toConnectionRowKey({
+        userId: READER_ID,
+        provider: "koofr",
+        accountId: KOOFR_CONNECTOR.id,
+      })
+
+    it("signs in to Koofr by listing the account's places, then keeps the connector with its app password, encrypted", async () => {
+      const koofrFetch = serveKoofr(answerPlacesToReader)
+      setReaderConnectors([KOOFR_CONNECTOR])
+
+      const response = await connect(KOOFR_CONNECTOR.id, {
+        password: KOOFR_APP_PASSWORD,
+      })
+
+      expect(response.status).toBe(200)
+      expect(response.body).toEqual({
+        connection: {
+          connectorId: KOOFR_CONNECTOR.id,
+          status: "connected",
+          connectedAt: expect.any(String),
+        },
+      })
+      expect(koofrFetch).toHaveBeenCalledTimes(1)
+      expect(koofrFetch.mock.calls[0]?.[0]).toBe(KOOFR_PLACES_URL)
+      expect(JSON.stringify(rows.get(koofrRowKey()))).not.toContain(
+        KOOFR_APP_PASSWORD,
+      )
+      await expect(
+        sourceConnectionsService.getCredentials({
+          userId: READER_ID,
+          provider: "koofr",
+          accountId: KOOFR_CONNECTOR.id,
+        }),
+      ).resolves.toEqual({
+        connector: KOOFR_CONNECTOR,
+        passwordSecretValue: ENCRYPTED_PASSWORD,
+        password: KOOFR_APP_PASSWORD,
+      })
+      expect((await listConnections()).body).toEqual({
+        connections: [response.body.connection],
+      })
+    })
+
+    it.each([
+      {
+        refusal: "an app password Koofr refuses",
+        password: "revoked-app-password",
+        answer: answerPlacesToReader,
+        code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
+      },
+      {
+        refusal: "a failing Koofr",
+        password: KOOFR_APP_PASSWORD,
+        answer: async () => new Response(null, { status: 500 }),
+        code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+      },
+      {
+        refusal: "a Koofr that cannot be reached",
+        password: KOOFR_APP_PASSWORD,
+        answer: () => Promise.reject(new TypeError("fetch failed")),
+        code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+      },
+    ])(
+      "refuses $refusal and keeps nothing",
+      async ({ password, answer, code }) => {
+        serveKoofr(answer)
+        setReaderConnectors([KOOFR_CONNECTOR])
+
+        const response = await connect(KOOFR_CONNECTOR.id, { password })
+
+        expect(response.status).toBe(400)
+        expect(response.body.errors).toEqual([{ code }])
+        expect(rows.size).toBe(0)
+      },
+    )
+
+    it("lists a connection whose email changed as such", async () => {
+      serveKoofr(answerPlacesToReader)
+      setReaderConnectors([KOOFR_CONNECTOR])
+      await connect(KOOFR_CONNECTOR.id, { password: KOOFR_APP_PASSWORD })
+
+      setReaderConnectors([
+        { ...KOOFR_CONNECTOR, username: "other@koofr.example" },
+      ])
+
+      expect((await listConnections()).body.connections).toEqual([
+        expect.objectContaining({ status: "connector-changed" }),
+      ])
+    })
+
+    it("deletes the stored app password when the user disconnects", async () => {
+      serveKoofr(answerPlacesToReader)
+      setReaderConnectors([KOOFR_CONNECTOR])
+      await connect(KOOFR_CONNECTOR.id, { password: KOOFR_APP_PASSWORD })
+
+      await disconnect(KOOFR_CONNECTOR.id)
+
+      expect(rows.size).toBe(0)
     })
   })
 

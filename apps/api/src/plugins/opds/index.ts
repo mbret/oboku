@@ -9,7 +9,7 @@ import {
 } from "@oboku/shared"
 import type createNano from "nano"
 import { findConnector } from "../connectorHelpers.js"
-import { findConnectorCandidates } from "../helpers.js"
+import { findConnectorCandidates, findNoMovedLinks } from "../helpers.js"
 import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../types.js"
 import { getFromCatalog, type OpdsConnector } from "./client.js"
 import { crawlOpdsFeed } from "./feed.js"
@@ -107,6 +107,7 @@ export const sourcePlugin: SourcePlugin<"opds"> = {
 
     return { stream }
   },
+  findMovedLinks: findNoMovedLinks,
   sync: async ({ librarySync, db, providerCredentials }) => {
     const { connectorId, feedUrl } =
       getDataFromLibrarySync<"opds">(librarySync) ?? {}

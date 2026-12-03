@@ -82,7 +82,7 @@ Instead of an ISBN, the ID we use is built following some rules proper to each s
 
 - A book synced from Google Drive will use its Google ID. which is globally unique.
 - A book synced from Synology Drive will use its Synology ID + host
-- A book from Koofr will use its place and its path, so moving or renaming it creates a new book.
+- A book from Koofr will use its place and its path. A sync finds the book of a file moved or renamed in Koofr by the MD5 of its content: see [Book identity](/sources/koofr#book-identity).
 - A book synced from filesystem will use the file hash + a `filesystem` flag.
 
 Thanks to that system we are still able to match files and books to some extends. IF you move a file around on your filesystem, it will work. If you move it around in your Google Drive it will work as well.

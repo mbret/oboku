@@ -3,6 +3,17 @@ import type { CollectionDocType, LinkData, LinkDocType } from "@oboku/shared"
 import { atomicUpdate } from "../../couch/dbHelpers.js"
 import type { Context } from "./types.js"
 
+/** A field that a sync item reports as `undefined` is absent at its source, so the merge drops it. */
+const toSyncedLinkData = (
+  storedLinkData: object | undefined,
+  syncedLinkData: object,
+) =>
+  Object.fromEntries(
+    Object.entries({ ...storedLinkData, ...syncedLinkData }).filter(
+      ([, value]) => value !== undefined,
+    ),
+  )
+
 /**
  * Whether a sync item reports link data the stored copy does not hold yet.
  * Besides its identity, an item can report how to reach its resource, which
@@ -12,7 +23,10 @@ const isLinkDataOutdated = (
   storedLinkData: object | undefined,
   syncedLinkData: object,
 ) =>
-  !isDeepStrictEqual({ ...storedLinkData, ...syncedLinkData }, storedLinkData)
+  !isDeepStrictEqual(
+    toSyncedLinkData(storedLinkData, syncedLinkData),
+    storedLinkData,
+  )
 
 export const updateLinkData = async (
   { db, syncReport }: Pick<Context, "db" | "syncReport">,
@@ -27,7 +41,7 @@ export const updateLinkData = async (
     // link's source and the item's as two unrelated unions.
     return {
       ...old,
-      data: { ...old.data, ...syncedLinkData },
+      data: toSyncedLinkData(old.data, syncedLinkData),
     } as LinkDocType
   })
 
@@ -46,7 +60,10 @@ export const updateCollectionLinkData = async (
     "obokucollection",
     collection._id,
     function withSyncedCollectionLinkData(old) {
-      return { ...old, linkData: { ...old.linkData, ...syncedLinkData } }
+      return {
+        ...old,
+        linkData: toSyncedLinkData(old.linkData, syncedLinkData),
+      }
     },
   )
 

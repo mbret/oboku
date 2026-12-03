@@ -26,6 +26,13 @@ The form tests the connection while you fill it in.
 
 When you add a book from Koofr, pick a connector, then browse your places and their folders. A place is a storage space of your Koofr account: your own storage, a device you connected to Koofr, or a folder that someone shared with you.
 
+## Connect for OPDS servers
+
+Your [OPDS servers](/guides/opds-servers) can serve the books of a Koofr connector once you connect it: oboku's server then keeps the connector's app password and downloads the books from Koofr itself. See [Connect a connector](/guides/connectors#connect-a-connector) for how, and [Passwords kept by oboku's server](/guides/secrets#passwords-kept-by-obokus-server) for what the server keeps.
+
+- The books that reading apps download through oboku's server count towards your [monthly download quota](/guides/opds-servers#monthly-download-quota).
+- If you delete the app password in Koofr, Koofr refuses it. oboku's server then forgets it the next time a reading app downloads one of the connector's books. To serve the books again, save a new app password in the connector's secret, then connect the connector again.
+
 ## Sync behavior
 
 A Koofr library sync covers either **Everything** or the folders and files that you pick.
@@ -45,7 +52,17 @@ Below the picker, the form shows a tree of what the sync covers, as your library
 
 ## Book identity
 
-oboku identifies a Koofr book by its place and its path. If you move or rename a file in Koofr, oboku sees it as a new book.
+oboku identifies a Koofr book by its place and its path. It also keeps the MD5 of the book's file, which Koofr computes from the file's content.
+
+If you move or rename a file in Koofr, the next library sync of its connector finds its book by that MD5. The book keeps its reading progress, tags and collections. It joins the collections of its new folders, and stays in those of its old ones. A move to another place of the same Koofr account works too.
+
+A library sync creates a new book instead when:
+
+- several new files have the same content, or several books whose file is gone do, such as two copies of one file;
+- you also changed the content of the file;
+- no library sync read the file's MD5 before the move, such as for a book that you added by hand and that no library sync covers.
+
+A folder has no MD5. If you move a folder that is a collection, the next sync makes a new collection of it.
 
 ## Koofr through WebDAV
 

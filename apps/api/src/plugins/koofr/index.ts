@@ -5,19 +5,23 @@ import {
   getDataFromLibrarySync,
   getKoofrFileInfo,
   type KoofrApiCredentials,
+  type KoofrConnectorDocType,
   type KoofrCredentials,
   type KoofrLinkData,
   type KoofrLocation,
   listKoofrPlaces,
   PLUGIN_KOOFR_TYPE,
+  toKoofrLinkLocation,
   toKoofrModifiedAt,
   toKoofrPickedTree,
 } from "@oboku/shared"
 import type createNano from "nano"
 import { toDecodedContentLength } from "../../http/contentLength.js"
+import { isRecord } from "../../http/isRecord.js"
 import { findConnector } from "../connectorHelpers.js"
 import { findConnectorCandidates } from "../helpers.js"
 import type { SourcePlugin } from "../types.js"
+import { findMovedKoofrLinks } from "./findMovedKoofrLinks.js"
 import { listKoofrPickedTree } from "./listKoofrPickedTree.js"
 import { withKoofrDirectives } from "./withKoofrDirectives.js"
 
@@ -61,10 +65,53 @@ const getKoofrFileInfoOrPlaceRoot = async (
   return { ...file, name: place?.name ?? file.name }
 }
 
-const toLocation = ({ mountId, filePath }: KoofrLinkData) => ({
-  mountId,
-  path: filePath,
-})
+export const isKoofrConnector = (
+  value: unknown,
+): value is KoofrConnectorDocType =>
+  isRecord(value) &&
+  value.type === PLUGIN_KOOFR_TYPE &&
+  typeof value.id === "string" &&
+  typeof value.username === "string" &&
+  typeof value.passwordAsSecretId === "string"
+
+/** Lists the account's places, as the app's connection test does. */
+export const signInToKoofr = async ({
+  connector,
+  password,
+  signal,
+}: {
+  connector: KoofrConnectorDocType
+  password: string
+  signal: AbortSignal
+}) => {
+  await listKoofrPlaces({ username: connector.username, password }, { signal })
+}
+
+/**
+ * Streams the file `linkData` names, as Koofr sends it. `size` is the length
+ * Koofr states, none when it compresses the file.
+ *
+ * @throws `KoofrApiError` when Koofr refuses the request, and fetch's errors
+ * as they come.
+ */
+export const downloadFromKoofr = async (
+  credentials: KoofrCredentials,
+  linkData: Pick<KoofrLinkData, "mountId" | "filePath">,
+) => {
+  const response = await fetchKoofrFile(
+    credentials,
+    toKoofrLinkLocation(linkData),
+  )
+
+  if (!response.body) throw new Error("Koofr sent no file content")
+
+  return {
+    // Node's Readable.fromWeb expects the `node:stream/web` stream type, while
+    // fetch() exposes the DOM ReadableStream type. They are compatible here.
+    stream: Readable.fromWeb(response.body as NodeReadableStream),
+    size: toDecodedContentLength(response.headers),
+  }
+}
 
 export const sourcePlugin: SourcePlugin<"koofr"> = {
   type: PLUGIN_KOOFR_TYPE,
@@ -94,7 +141,10 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
       providerCredentials,
       db,
     })
-    const file = await getKoofrFileInfo(credentials, toLocation(link.data))
+    const file = await getKoofrFileInfo(
+      credentials,
+      toKoofrLinkLocation(link.data),
+    )
 
     return {
       name: file.name,
@@ -115,7 +165,7 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
     })
     const folder = await getKoofrFileInfoOrPlaceRoot(
       credentials,
-      toLocation(link.data),
+      toKoofrLinkLocation(link.data),
     )
 
     return { name: folder.name, modifiedAt: toKoofrModifiedAt(folder) }
@@ -126,16 +176,8 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
       providerCredentials,
       db,
     })
-    const response = await fetchKoofrFile(credentials, toLocation(link.data))
 
-    if (!response.body) throw new Error("Koofr sent no file content")
-
-    return {
-      // Node's Readable.fromWeb expects the `node:stream/web` stream type, while
-      // fetch() exposes the DOM ReadableStream type. They are compatible here.
-      stream: Readable.fromWeb(response.body as NodeReadableStream),
-      size: toDecodedContentLength(response.headers),
-    }
+    return downloadFromKoofr(credentials, link.data)
   },
   sync: async ({ providerCredentials, librarySync, db }) => {
     const {
@@ -163,5 +205,19 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
     })
 
     return { items: withKoofrDirectives(syncItems, directives) }
+  },
+  findMovedLinks: async (listing, { librarySync, providerCredentials, db }) => {
+    const { connector, credentials } = await resolveConnection({
+      connectorId: getDataFromLibrarySync<"koofr">(librarySync)?.connectorId,
+      providerCredentials,
+      db,
+    })
+
+    return findMovedKoofrLinks({
+      ...listing,
+      connectorId: connector.id,
+      credentials,
+      db,
+    })
   },
 }

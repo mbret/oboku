@@ -1,5 +1,6 @@
 import {
   type CollectionDocType,
+  type LinkDataForSource,
   type LinkMetadata,
   type LibrarySyncDocTypeFor,
   type SourceType,
@@ -69,6 +70,20 @@ export type GetCollectionCandidatesForItem<
   ctx: SyncContext<TSourceType>,
 ) => Promise<{ collections: CollectionCandidate[] }>
 
+/** The files of a sync's listing. */
+export type SyncListing<TSourceType extends SourceType = SourceType> = {
+  /** Every file the listing holds, those the sync ignores too. */
+  files: ReadonlyArray<SynchronizeAbleItem<TSourceType>>
+  /** The files the sync makes books of. */
+  bookFiles: ReadonlyArray<SynchronizeAbleItem<TSourceType>>
+}
+
+/** A book file whose file moved, with the link data of the file it is now. */
+export type MovedLink<TSourceType extends SourceType = SourceType> = {
+  link: Extract<LinkDocType, { type: TSourceType }>
+  linkData: LinkDataForSource<TSourceType>
+}
+
 /** Per-source params for getFolderMetadata / getFileMetadata. */
 export type PluginMetadataParams<T extends SourceType = SourceType> = {
   link: LinkWithCredentials<T>
@@ -132,4 +147,17 @@ export type SourcePlugin<TSourceType extends SourceType = SourceType> = {
   sync: (
     options: SyncContext<TSourceType>,
   ) => Promise<SynchronizeAbleLibrarySync<TSourceType>>
+  /**
+   * The book files whose file moved or was renamed since the last sync, each
+   * with the link data of its file in `listing`. The sync points them at
+   * their file before it syncs the books, so each keeps its book.
+   *
+   * A source that identifies a file by its path loses the book of a moved
+   * file without it. A source whose identity survives a move, such as a file
+   * id, or that cannot tell a moved file, uses `findNoMovedLinks`.
+   */
+  findMovedLinks: (
+    listing: SyncListing<TSourceType>,
+    ctx: SyncContext<TSourceType>,
+  ) => Promise<ReadonlyArray<MovedLink<TSourceType>>>
 }
