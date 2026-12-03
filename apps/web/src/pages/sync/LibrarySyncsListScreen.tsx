@@ -53,7 +53,7 @@ export const LibrarySyncsListScreen = memo(function LibrarySyncsListScreen() {
             <Alert severity="info">
               Keep your library up to date with the books of a source, such as a
               shared Google Drive folder.{" "}
-              <Link href={links.documentation} target="_blank">
+              <Link href={links.documentationLibrarySyncs} target="_blank">
                 Learn more
               </Link>
             </Alert>
