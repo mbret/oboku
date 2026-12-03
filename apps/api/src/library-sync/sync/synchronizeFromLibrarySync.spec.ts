@@ -179,7 +179,7 @@ describe("synchronizeFromLibrarySync", () => {
     ])
   })
 
-  it("points each moved book file at its new file before it syncs the books, and refreshes the metadata of its book", async () => {
+  it("points each moved book file at its new file before it syncs the books, and leaves the metadata refresh to the sync of its book", async () => {
     const movedLink: LinkDocType = {
       _id: "link-dune",
       _rev: "1-a",
@@ -263,9 +263,7 @@ describe("synchronizeFromLibrarySync", () => {
       ...movedLink,
       data: movedFile.linkData,
     })
-    expect(refreshBookMetadata).toHaveBeenCalledExactlyOnceWith({
-      bookId: "book-dune",
-    })
+    expect(refreshBookMetadata).not.toHaveBeenCalled()
     expect(atomicUpdate.mock.invocationCallOrder[0]).toBeLessThan(
       getLinkCandidatesForItem.mock.invocationCallOrder[0] ?? 0,
     )

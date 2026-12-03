@@ -6,7 +6,6 @@ import {
 } from "@oboku/shared"
 import { syncCollection } from "./collections/syncCollection.js"
 import { createOrUpdateBook } from "./books/createOrUpdateBook.js"
-import { logMetadataRefreshFailure } from "./books/logger.js"
 import { updateLinkData } from "./linkData.js"
 import type { Context } from "./types.js"
 import type {
@@ -77,7 +76,11 @@ export const synchronizeFromLibrarySync = async (
   )
 
   await syncTags({ ctx, roles })
-  await relocateMovedBooks({ ctx, items: synchronizeAble.items, roles })
+  const movedBookIds = await relocateMovedBooks({
+    ctx,
+    items: synchronizeAble.items,
+    roles,
+  })
 
   /**
    * Order matters for protection checks: tags → books → collections.
@@ -99,6 +102,7 @@ export const synchronizeFromLibrarySync = async (
       parents: [],
       coversService,
       collectionRefreshQueue,
+      movedBookIds,
     })
   }
 
@@ -115,8 +119,9 @@ const toListedFiles = (
 
 /**
  * Points the book files whose file moved at their file, before the books are
- * looked up by where their file is, so each keeps its book. A moved file can
- * have a new name, which a metadata refresh reads.
+ * looked up by where their file is, so each keeps its book.
+ *
+ * @returns the ids of the books whose file moved.
  */
 const relocateMovedBooks = async ({
   ctx,
@@ -126,7 +131,7 @@ const relocateMovedBooks = async ({
   ctx: Context
   items: ReadonlyArray<SynchronizeAbleItem>
   roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>
-}) => {
+}): Promise<ReadonlySet<string>> => {
   const files = toListedFiles(items)
   const movedLinks = await ctx.plugin.findMovedLinks(
     {
@@ -138,13 +143,11 @@ const relocateMovedBooks = async ({
 
   for (const { link, linkData } of movedLinks) {
     await updateLinkData(ctx, link, linkData)
-
-    if (link.book !== null) {
-      await ctx
-        .refreshBookMetadata({ bookId: link.book })
-        .catch(logMetadataRefreshFailure)
-    }
   }
+
+  return new Set(
+    movedLinks.flatMap(({ link }) => (link.book === null ? [] : [link.book])),
+  )
 }
 
 /**
@@ -198,6 +201,7 @@ const syncItem = async ({
   parents,
   coversService,
   collectionRefreshQueue,
+  movedBookIds,
 }: {
   ctx: Context
   roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>
@@ -205,6 +209,7 @@ const syncItem = async ({
   parents: SynchronizeAbleItem[]
   coversService: CoversService
   collectionRefreshQueue: CollectionRefreshQueue
+  movedBookIds: ReadonlySet<string>
 }) => {
   const metadataForFolder = directives.extractDirectivesFromName(item.name)
   logger.log(`syncItem ${item.name}: metadata `)
@@ -235,6 +240,7 @@ const syncItem = async ({
             parents: [...parents, item],
             collectionParents: toCollectionParents([...parents, item], roles),
             coversService,
+            movedBookIds,
           })
         } else if (isFolder(subItem)) {
           await syncItem({
@@ -244,6 +250,7 @@ const syncItem = async ({
             parents: [...parents, item],
             coversService,
             collectionRefreshQueue,
+            movedBookIds,
           })
         }
       }),
@@ -257,6 +264,7 @@ const syncItem = async ({
       parents: [...parents, item],
       collectionParents: toCollectionParents(parents, roles),
       coversService,
+      movedBookIds,
     })
   }
 
