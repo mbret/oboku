@@ -106,3 +106,6 @@ export const findConnectorCandidates = async <Model extends CandidateModel>(
 
   return findCandidates(ctx, model, identity, isUsingSameSourceCredentials)
 }
+
+/** `findMovedLinks` for a source that finds no moved book file. */
+export const findNoMovedLinks = async () => []

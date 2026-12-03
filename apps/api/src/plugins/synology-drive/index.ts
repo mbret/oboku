@@ -7,7 +7,7 @@ import {
 import { Logger } from "@nestjs/common"
 import type createNano from "nano"
 import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../types.js"
-import { findConnectorCandidates } from "../helpers.js"
+import { findConnectorCandidates, findNoMovedLinks } from "../helpers.js"
 import { getConnectorById } from "../connectorHelpers.js"
 import {
   downloadSynologyDriveStream,
@@ -118,6 +118,7 @@ export const sourcePlugin: SourcePlugin<"synology-drive"> = {
       session,
     })
   },
+  findMovedLinks: findNoMovedLinks,
   sync: async ({ librarySync, dataSourceId, db, providerCredentials }) => {
     const { connectorId, items = [] } =
       getDataFromLibrarySync<"synology-drive">(librarySync) ?? {}

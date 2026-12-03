@@ -1,15 +1,17 @@
+import type { LinkDocType } from "@oboku/shared"
 import type nano from "nano"
 import { fetchDocumentStates } from "../../../couch/fetchDocumentStates.js"
-import type { LinkCandidate } from "../../../plugins/types.js"
 
 /**
  * Resolves with the links whose book CouchDB holds as live: the links the sync
  * may use. It changes no link. A link without a book, or whose book is deleted
  * or never reached CouchDB, is left out.
  */
-export const findLinksOfLiveBooks = async (
+export const findLinksOfLiveBooks = async <
+  TLink extends Pick<LinkDocType, "book">,
+>(
   db: Pick<nano.DocumentScope<unknown>, "fetchRevs">,
-  links: LinkCandidate[],
+  links: ReadonlyArray<TLink>,
 ) => {
   const { liveIds } = await fetchDocumentStates(
     db,

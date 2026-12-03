@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 import type { CoversService } from "../../covers/covers.service.js"
+import { findNoMovedLinks } from "../../plugins/helpers.js"
 import type { SynchronizeAbleItem } from "../../plugins/types.js"
 import { SyncReport } from "./SyncReport.js"
 import type { Context } from "./types.js"
@@ -43,9 +44,10 @@ const folder = (
 const syncTree = (items: SynchronizeAbleItem[]) =>
   synchronizeFromLibrarySync(
     { items },
-    // The book and collection steps are mocked, so the sync reads no cover
-    // and nothing else from its context.
+    // The book and collection steps are mocked and the source finds no moved
+    // book, so the sync reads no cover and nothing else from its context.
     {
+      plugin: { findMovedLinks: findNoMovedLinks },
       syncReport: new SyncReport("library-sync", "reader@example.com"),
     } as unknown as Context,
     {} as unknown as CoversService,
