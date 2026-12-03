@@ -5,7 +5,11 @@ import {
   type SourceType,
 } from "@oboku/shared"
 import { isSignInRefused, toAnsweredStatus } from "../http/answeredStatus.js"
-import { toGoogleApiFailure } from "../http/googleApiFailure.js"
+import {
+  isDriveRateLimitReason,
+  toDriveRefusal,
+  toGoogleApiFailure,
+} from "../http/googleApiFailure.js"
 import { isNonPublicAddressError } from "../http/publicAddress.js"
 import {
   ConnectorNotConfiguredError,
@@ -62,7 +66,11 @@ const toAccountSourceErrorCode = (error: unknown): ObokuErrorCode => {
     return ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND
   }
 
-  if (refusedStatus === 429) {
+  const isRateLimited =
+    refusedStatus === 429 ||
+    isDriveRateLimitReason(toDriveRefusal(error).reason)
+
+  if (isRateLimited) {
     return ObokuErrorCode.ERROR_DATASOURCE_RATE_LIMIT_EXCEEDED
   }
 

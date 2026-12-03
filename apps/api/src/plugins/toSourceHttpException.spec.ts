@@ -53,6 +53,18 @@ const SOURCE_FAILURES: ReadonlyArray<
     ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED,
   ],
   [
+    "a rate limit Drive answers with 403 with 503",
+    "DRIVE",
+    {
+      response: {
+        status: 403,
+        data: { error: { errors: [{ reason: "userRateLimitExceeded" }] } },
+      },
+    },
+    503,
+    ObokuErrorCode.ERROR_DATASOURCE_RATE_LIMIT_EXCEEDED,
+  ],
+  [
     "a rate limit of Dropbox with 503",
     "dropbox",
     { status: 429 },
