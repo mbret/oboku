@@ -13,7 +13,7 @@ import {
   Subject,
   toArray,
 } from "rxjs"
-import { addBooksToList } from "../../couch/dbHelpers.js"
+import { addBooksToList, type BookListDb } from "../../couch/dbHelpers.js"
 import type { Context } from "./types.js"
 
 const logger = new Logger("sync/bookLists")
@@ -32,6 +32,8 @@ export type BookListJoin = {
 
 type JoinBatch = [BookListJoin, ...BookListJoin[]]
 
+type BookListsContext = Pick<Context, "syncReport"> & { db: BookListDb }
+
 const toListKey = ({ rx_model, listId }: BookListJoin) =>
   `${rx_model}:${listId}`
 
@@ -39,7 +41,7 @@ const isJoinBatch = (joins: BookListJoin[]): joins is JoinBatch =>
   joins.length > 0
 
 const addJoinedBooksToList = async (
-  ctx: Pick<Context, "db" | "syncReport">,
+  ctx: BookListsContext,
   joins: JoinBatch,
 ) => {
   const [{ rx_model, listId }] = joins
@@ -79,7 +81,7 @@ const addJoinedBooksToList = async (
  * `close` writes the books that joined since the last write, and resolves
  * once every write is done. It rejects with the first write that failed.
  */
-export const createBookLists = (ctx: Pick<Context, "db" | "syncReport">) => {
+export const createBookLists = (ctx: BookListsContext) => {
   const joins = new Subject<BookListJoin>()
   const writeFailures = lastValueFrom(
     joins.pipe(
@@ -89,9 +91,18 @@ export const createBookLists = (ctx: Pick<Context, "db" | "syncReport">) => {
           bufferTime(BOOK_LIST_WRITE_INTERVAL_MS),
           filter(isJoinBatch),
           concatMap(function writeBatch(batch) {
-            return defer(() => addJoinedBooksToList(ctx, batch)).pipe(
+            const [{ rx_model, listId }] = batch
+
+            return defer(function addBatchToList() {
+              return addJoinedBooksToList(ctx, batch)
+            }).pipe(
               ignoreElements(),
               catchError(function keepFailureForClose(failure: unknown) {
+                logger.error(
+                  `${rx_model} ${listId}: joined books not added`,
+                  failure,
+                )
+
                 return of(failure)
               }),
             )

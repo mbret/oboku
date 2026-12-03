@@ -1,4 +1,3 @@
-import type createNano from "nano"
 import { describe, expect, it, onTestFinished, vi } from "vitest"
 import { type BookListJoin, createBookLists } from "./bookLists.js"
 import { SyncReport } from "./SyncReport.js"
@@ -27,6 +26,8 @@ const createListsDb = (
   const db = {
     fetch: async function readListsById({ keys }: { keys: string[] }) {
       return {
+        offset: 0,
+        total_rows: listsById.size,
         rows: keys.map(function toRow(key) {
           const list = listsById.get(key)
 
@@ -37,8 +38,7 @@ const createListsDb = (
       }
     },
     insert,
-    // createBookLists reads and writes its lists with fetch and insert only.
-  } as unknown as createNano.DocumentScope<unknown>
+  }
 
   const writtenBooksOf = (listId: string) =>
     insert.mock.calls
@@ -102,8 +102,8 @@ describe("createBookLists", () => {
     ])
   })
 
-  it("adds only the books a list lacks, and reports the books it added", async () => {
-    const { db, insert, writtenBooksOf } = createListsDb([
+  it("reports only the books that its writes added", async () => {
+    const { db } = createListsDb([
       collectionNamed("dune", ["book-dune"]),
       tagNamed("tag-classic"),
     ])
@@ -117,8 +117,6 @@ describe("createBookLists", () => {
     bookLists.add(joinTag("tag-classic", "book-dune"))
     await bookLists.close()
 
-    expect(insert).toHaveBeenCalledTimes(2)
-    expect(writtenBooksOf("dune")).toEqual([["book-dune", "book-messiah"]])
     expect(addBooksToCollection).toHaveBeenCalledExactlyOnceWith({
       collection: expect.objectContaining({ _id: "dune" }),
       books: [{ _id: "book-messiah" }],

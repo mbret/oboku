@@ -404,7 +404,10 @@ export const addTagsToBookIfNotExist = async (
   return { appliedTagIds, bookUpdated }
 }
 
-type BookListDb = Pick<createNano.DocumentScope<unknown>, "fetch" | "insert">
+export type BookListDb = Pick<
+  createNano.DocumentScope<unknown>,
+  "fetch" | "insert"
+>
 
 type BooksAddedToList<List> = {
   list: List | undefined
