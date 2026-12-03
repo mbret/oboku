@@ -28,6 +28,28 @@ function getBestLinkCandidate(links: LinkCandidate[]): LinkCandidate | null {
   return links.find((l) => l.isUsingSameSourceCredentials) ?? links[0] ?? null
 }
 
+const addLibrarySyncTagsToBook = async (
+  book: Partial<BookDocType> & { _id: string },
+  librarySyncTagIds: readonly string[],
+  { db, syncReport }: Pick<Context, "db" | "syncReport">,
+) => {
+  const { appliedTagIds, bookUpdated, tagsUpdated } =
+    await addTagsToBookIfNotExist(db, book._id, librarySyncTagIds)
+
+  if (bookUpdated) {
+    syncReport.addOrUpdateTagsToBook({
+      tags: appliedTagIds.map((_id) => ({ _id })),
+      book,
+    })
+  }
+
+  tagsUpdated.forEach(function reportBookAddedToTag(tagUpdated) {
+    if (tagUpdated) {
+      syncReport.addOrUpdateBookToTag({ tag: { _id: tagUpdated.id }, book })
+    }
+  })
+}
+
 export const createOrUpdateBook = async ({
   ctx,
   parents,
@@ -204,6 +226,11 @@ export const createOrUpdateBook = async ({
         { db, syncReport },
       )
 
+      await addLibrarySyncTagsToBook({ _id: bookId }, item.tags ?? [], {
+        db,
+        syncReport,
+      })
+
       await synchronizeBookWithParentCollections(
         { _id: bookId },
         collectionParents,
@@ -242,23 +269,9 @@ export const createOrUpdateBook = async ({
         { db, syncReport },
       )
 
-      const { appliedTagIds, bookUpdated, tagsUpdated } =
-        await addTagsToBookIfNotExist(db, existingBook._id, item.tags ?? [])
-
-      if (bookUpdated) {
-        syncReport.addOrUpdateTagsToBook({
-          tags: appliedTagIds.map((_id) => ({ _id })),
-          book: existingBook,
-        })
-      }
-
-      tagsUpdated.forEach((tagUpdated) => {
-        if (tagUpdated) {
-          syncReport.addOrUpdateBookToTag({
-            tag: { _id: tagUpdated.id },
-            book: existingBook,
-          })
-        }
+      await addLibrarySyncTagsToBook(existingBook, item.tags ?? [], {
+        db,
+        syncReport,
       })
 
       /**

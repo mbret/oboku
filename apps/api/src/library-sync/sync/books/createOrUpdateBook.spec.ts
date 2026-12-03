@@ -12,6 +12,9 @@ const mocks = vi.hoisted(function createBookSyncMocks() {
   return {
     findOne: vi.fn(),
     addTagsToBookIfNotExist: vi.fn(),
+    createBook: vi.fn(),
+    insert: vi.fn(),
+    addLinkToBookIfNotExist: vi.fn(),
     updateTagsForBook: vi.fn(),
     synchronizeBookWithParentCollections: vi.fn(),
   }
@@ -24,6 +27,9 @@ vi.mock(
       ...(await importOriginal<typeof import("../../../couch/dbHelpers.js")>()),
       findOne: mocks.findOne,
       addTagsToBookIfNotExist: mocks.addTagsToBookIfNotExist,
+      createBook: mocks.createBook,
+      insert: mocks.insert,
+      addLinkToBookIfNotExist: mocks.addLinkToBookIfNotExist,
     }
   },
 )
@@ -94,16 +100,14 @@ const privateFolder: SynchronizeAbleItem = {
 }
 
 const syncDune = async ({
-  movedBookIds,
+  links,
+  item = dune,
+  movedBookIds = new Set(),
 }: {
-  movedBookIds: ReadonlySet<string>
+  links: LinkCandidate[]
+  item?: SynchronizeAbleItem
+  movedBookIds?: ReadonlySet<string>
 }) => {
-  mocks.findOne.mockReset().mockResolvedValue({
-    _id: bookId,
-    isAttachedToDataSource: true,
-    lastMetadataUpdatedAt: metadataUpdatedAfterTheFileChanged,
-    tags: [],
-  })
   mocks.addTagsToBookIfNotExist.mockReset().mockResolvedValue({
     appliedTagIds: [],
     bookUpdated: null,
@@ -113,17 +117,19 @@ const syncDune = async ({
   mocks.synchronizeBookWithParentCollections.mockReset()
 
   const refreshBookMetadata = vi.fn(async function queueRefresh() {})
-  // The book has a link and a stored book, so the sync reads nothing else
-  // from its context.
+  // The sync reads only these members of its context for a book whose
+  // stored book and link the mocks give.
   const ctx = {
     plugin: {
-      getLinkCandidatesForItem: async function findLinkOfDune() {
-        return { links: [linkOfDune] }
+      getLinkCandidatesForItem: async function findLinksOfDune() {
+        return { links }
       },
     },
     syncReport: new SyncReport("library-sync", "reader@example.com"),
     db: {},
     userNameHex: "726561646572",
+    sourceType: "DRIVE",
+    librarySync: {},
     refreshBookMetadata,
   } as unknown as Context
   // The book has a cover, so the sync reads nothing else from the service.
@@ -135,19 +141,31 @@ const syncDune = async ({
 
   await createOrUpdateBook({
     ctx,
-    item: dune,
+    item,
     parents: [privateFolder],
     collectionParents: [],
     coversService,
     movedBookIds,
   })
 
-  return { refreshBookMetadata }
+  return { ctx, refreshBookMetadata }
+}
+
+const storeDune = () => {
+  mocks.findOne.mockReset().mockResolvedValue({
+    _id: bookId,
+    isAttachedToDataSource: true,
+    lastMetadataUpdatedAt: metadataUpdatedAfterTheFileChanged,
+    tags: [],
+  })
 }
 
 describe("createOrUpdateBook", () => {
   it("refreshes the metadata of a book whose file moved, once the tags of its new folders are stored", async () => {
+    storeDune()
+
     const { refreshBookMetadata } = await syncDune({
+      links: [linkOfDune],
       movedBookIds: new Set([bookId]),
     })
 
@@ -166,10 +184,35 @@ describe("createOrUpdateBook", () => {
   })
 
   it("leaves the metadata of an up to date book whose file did not move", async () => {
-    const { refreshBookMetadata } = await syncDune({
-      movedBookIds: new Set(),
-    })
+    storeDune()
+
+    const { refreshBookMetadata } = await syncDune({ links: [linkOfDune] })
 
     expect(refreshBookMetadata).not.toHaveBeenCalled()
+  })
+
+  it("stores the tags of its library sync on a new book before it refreshes its metadata", async () => {
+    const newBookId = "book-new"
+    mocks.createBook.mockReset().mockResolvedValue({ id: newBookId })
+    mocks.insert.mockReset().mockResolvedValue({ id: "link-new" })
+    mocks.findOne.mockReset().mockResolvedValue({ _id: "link-new" })
+    mocks.addLinkToBookIfNotExist.mockReset().mockResolvedValue(null)
+
+    const { ctx, refreshBookMetadata } = await syncDune({
+      links: [],
+      item: { ...dune, tags: ["tag-protected"] },
+    })
+
+    expect(mocks.addTagsToBookIfNotExist).toHaveBeenCalledExactlyOnceWith(
+      ctx.db,
+      newBookId,
+      ["tag-protected"],
+    )
+    expect(refreshBookMetadata).toHaveBeenCalledExactlyOnceWith({
+      bookId: newBookId,
+    })
+    expect(
+      mocks.addTagsToBookIfNotExist.mock.invocationCallOrder[0],
+    ).toBeLessThan(refreshBookMetadata.mock.invocationCallOrder[0] ?? 0)
   })
 })
