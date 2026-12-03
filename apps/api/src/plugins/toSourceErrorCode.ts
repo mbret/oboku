@@ -102,3 +102,12 @@ export const toSourceErrorCode = (
       return assertNever(sourceType)
   }
 }
+
+/**
+ * Throws a failure of a source of type `sourceType` again, as an
+ * `ObokuSharedError` with the code of `toSourceErrorCode`.
+ */
+export const throwSourceError = (sourceType: SourceType) =>
+  function throwWithSourceErrorCode(error: unknown): never {
+    throw new ObokuSharedError(toSourceErrorCode(sourceType, error), error)
+  }

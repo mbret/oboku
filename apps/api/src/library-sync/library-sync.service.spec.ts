@@ -238,4 +238,26 @@ describe("LibrarySyncService", () => {
     )
     expect(collectionQueries).toEqual([])
   })
+
+  it("records why the source of a library sync failed", async () => {
+    readSource.mockRejectedValue(
+      Object.assign(new Error("Invalid response: 404"), { status: 404 }),
+    )
+    const service = await createService()
+
+    await expect(
+      service.sync({
+        dataSourceId: "library-sync-a",
+        providerCredentials: {},
+        user: READER,
+      }),
+    ).rejects.toThrow("Invalid response: 404")
+
+    expect(saveDocument).toHaveBeenCalledWith(
+      expect.objectContaining({
+        _id: "library-sync-a",
+        lastSyncErrorCode: ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
+      }),
+    )
+  })
 })

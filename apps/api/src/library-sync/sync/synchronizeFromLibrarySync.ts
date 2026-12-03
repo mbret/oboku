@@ -17,6 +17,7 @@ import type {
   SynchronizeAbleItem,
 } from "../../plugins/types.js"
 import { getOrCreateTagFromName } from "../../couch/dbHelpers.js"
+import { throwSourceError } from "../../plugins/toSourceErrorCode.js"
 import { Logger } from "@nestjs/common"
 import { CoversService } from "../../covers/covers.service.js"
 
@@ -133,13 +134,15 @@ const relocateMovedBooks = async ({
   roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>
 }): Promise<ReadonlySet<string>> => {
   const files = toListedFiles(items)
-  const movedLinks = await ctx.plugin.findMovedLinks(
-    {
-      files,
-      bookFiles: files.filter((file) => roles.get(file) === "book"),
-    },
-    ctx,
-  )
+  const movedLinks = await ctx.plugin
+    .findMovedLinks(
+      {
+        files,
+        bookFiles: files.filter((file) => roles.get(file) === "book"),
+      },
+      ctx,
+    )
+    .catch(throwSourceError(ctx.sourceType))
 
   for (const { link, linkData } of movedLinks) {
     await updateLinkData(ctx, link, linkData)
