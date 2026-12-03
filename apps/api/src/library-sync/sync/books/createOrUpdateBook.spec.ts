@@ -195,10 +195,13 @@ describe("createOrUpdateBook", () => {
     ).toBeLessThan(refreshBookMetadata.mock.invocationCallOrder[0] ?? 0)
   })
 
-  it("leaves the metadata of an up to date book whose file did not move", async () => {
+  it("leaves the metadata of an up to date book when only another of its files moved", async () => {
     storeDune()
 
-    const { refreshBookMetadata } = await syncDune({ links: [linkOfDune] })
+    const { refreshBookMetadata } = await syncDune({
+      links: [linkOfDune],
+      movedLinkIds: new Set(["link-dune-copy"]),
+    })
 
     expect(refreshBookMetadata).not.toHaveBeenCalled()
   })
