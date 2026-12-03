@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common"
 import type { FileStat } from "webdav"
 import { listWebdavDirectory } from "../plugins/webdav/index.js"
-import { throwConnectorHttpException } from "../plugins/toConnectorHttpException.js"
+import { throwConnectorHttpException } from "../plugins/toSourceHttpException.js"
 import type {
   ListWebdavDirectoryDto,
   WebdavDirectoryItemDto,

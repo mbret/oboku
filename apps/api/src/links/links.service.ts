@@ -20,7 +20,7 @@ import { streamOpdsFile } from "../plugins/opds/streamOpdsFile.js"
 import {
   throwConnectorHttpException,
   throwWebAddressHttpException,
-} from "../plugins/toConnectorHttpException.js"
+} from "../plugins/toSourceHttpException.js"
 import { streamUriFile } from "../plugins/uri/streamUriFile.js"
 import { streamWebdavFile } from "../plugins/webdav/streamWebdavFile.js"
 import type { ProxiedFile } from "../quotas/proxied-download-quota.service.js"
