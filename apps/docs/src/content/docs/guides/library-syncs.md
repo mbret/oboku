@@ -72,7 +72,7 @@ Each sync reads all the locations that its library sync covers:
 oboku identifies a file in a way that depends on its source:
 
 - oboku identifies a Google Drive file by its ID. If you move or rename the file in Google Drive, it keeps its book.
-- oboku identifies a Koofr file by its path, and keeps the MD5 of its content. If you move or rename the file in Koofr, the next sync finds its book by that MD5, so it keeps its book. The sync then fetches the metadata of the book again. See [Book identity](/sources/koofr#book-identity) for when a moved file gets a new book.
+- oboku identifies a Koofr file by its place and its path, and keeps the MD5 of its content. If you move or rename the file in Koofr, the next sync finds its book by that MD5, so it keeps its book. The sync then fetches the metadata of the book again. See [Book identity](/sources/koofr#book-identity) for when a moved file gets a new book.
 - oboku identifies a WebDAV file by its path. If you move or rename the file, it gets a new book.
 
 See [Identifier based on resource and source](/guides/resources-matching-and-sync#identifier-based-on-resource-and-source).
