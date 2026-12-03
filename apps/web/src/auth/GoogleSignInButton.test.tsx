@@ -2,35 +2,40 @@ import { i18n } from "@lingui/core"
 import { I18nProvider } from "@lingui/react"
 import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { userEvent } from "vitest/browser"
 import { activateLocale } from "../i18n/activateLocale"
+import { GSI_NOT_LOADED_MESSAGE } from "../integrations/google/gsi"
+import { toastsSubject } from "../notifications/toasts"
 import { GoogleSignInButton } from "./GoogleSignInButton"
 
 const CLIENT_ID = "123-oboku.apps.googleusercontent.com"
 
-const { useConfig, initialize, renderButton } = vi.hoisted(
-  function createSpies() {
+const { useConfig, initialize, renderButton, loadedGsi, gsiSignal } =
+  await vi.hoisted(async function createSpies() {
+    const { signal } = await import("reactjrx")
+    const initialize = vi.fn<typeof google.accounts.id.initialize>()
+    const renderButton = vi.fn<typeof google.accounts.id.renderButton>()
+    const loadedGsi = { accounts: { id: { initialize, renderButton } } }
+
     return {
       useConfig: vi.fn(),
-      initialize: vi.fn<typeof google.accounts.id.initialize>(),
-      renderButton: vi.fn<typeof google.accounts.id.renderButton>(),
+      initialize,
+      renderButton,
+      loadedGsi,
+      gsiSignal: signal<{ gsi: typeof loadedGsi | undefined }>({
+        default: { gsi: loadedGsi },
+      }),
     }
-  },
-)
+  })
 
 vi.mock("../config/useConfig", function mockConfig() {
   return { useConfig }
 })
 
-vi.mock("../integrations/google/gsi", async function mockLoadedGsi() {
-  const { signal } = await import("reactjrx")
-
+vi.mock("../integrations/google/gsi", async function mockGsi(importOriginal) {
   return {
-    gsiSignal: signal({
-      default: {
-        gsi: { accounts: { id: { initialize, renderButton } } },
-        state: "loaded",
-      },
-    }),
+    ...(await importOriginal<typeof import("../integrations/google/gsi")>()),
+    gsiSignal,
   }
 })
 
@@ -49,12 +54,11 @@ describe("GoogleSignInButton", () => {
     cleanup()
     initialize.mockReset()
     renderButton.mockReset()
+    gsiSignal.update({ gsi: loadedGsi })
   })
 
   it("renders Google's button and signs in with the ID token Google returns", async () => {
-    useConfig.mockReturnValue({
-      data: { GOOGLE_CLIENT_ID: CLIENT_ID, FEATURE_GOOGLE_SIGN_ENABLED: true },
-    })
+    useConfig.mockReturnValue({ data: { GOOGLE_CLIENT_ID: CLIENT_ID } })
     const onSignIn = vi.fn()
 
     await renderGoogleSignInButton(onSignIn)
@@ -76,9 +80,7 @@ describe("GoogleSignInButton", () => {
   })
 
   it("shows a disabled button while the server has no Google client", async () => {
-    useConfig.mockReturnValue({
-      data: { FEATURE_GOOGLE_SIGN_ENABLED: false },
-    })
+    useConfig.mockReturnValue({ data: {} })
 
     await renderGoogleSignInButton(vi.fn())
 
@@ -86,5 +88,25 @@ describe("GoogleSignInButton", () => {
       .element(screen.getByRole("button", { name: "Sign in with Google" }))
       .toBeDisabled()
     expect(renderButton).not.toHaveBeenCalled()
+  })
+
+  it("says that Google's script has not loaded when the user clicks before it loads", async () => {
+    useConfig.mockReturnValue({ data: { GOOGLE_CLIENT_ID: CLIENT_ID } })
+    gsiSignal.update({ gsi: undefined })
+    const showToast = vi.fn()
+    const toastsSubscription = toastsSubject.subscribe(showToast)
+
+    await renderGoogleSignInButton(vi.fn())
+    await userEvent.click(
+      screen.getByRole("button", { name: "Sign in with Google" }),
+    )
+
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        severity: "error",
+        description: GSI_NOT_LOADED_MESSAGE,
+      }),
+    )
+    toastsSubscription.unsubscribe()
   })
 })

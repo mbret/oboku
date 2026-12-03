@@ -11,7 +11,7 @@ export const gsiSignal = signal<
   default: { gsi: undefined, state: "loading" },
 })
 
-const GSI_NOT_LOADED_MESSAGE =
+export const GSI_NOT_LOADED_MESSAGE =
   "Google's sign-in script has not loaded. Make sure nothing blocks accounts.google.com, then try again."
 
 export const getGsiOrThrow = () => {
