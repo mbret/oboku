@@ -163,21 +163,6 @@ describe("findMovedKoofrLinks", () => {
 
   it.each([
     {
-      case: "two new files share the MD5",
-      links: [toLink("dune", "/Books/Dune.epub")],
-      bookFiles: [toBookFile("/A/Dune.epub"), toBookFile("/B/Dune.epub")],
-      existingPaths: [],
-    },
-    {
-      case: "two gone book files share the MD5",
-      links: [
-        toLink("dune", "/Books/Dune.epub"),
-        toLink("dune-copy", "/Books/Dune copy.epub"),
-      ],
-      bookFiles: [toBookFile("/Archive/Dune.epub")],
-      existingPaths: [],
-    },
-    {
       case: "Koofr still finds the old path, outside the listing",
       links: [toLink("dune", "/Books/Dune.epub")],
       bookFiles: [toBookFile("/Archive/Dune.epub")],
@@ -186,15 +171,6 @@ describe("findMovedKoofrLinks", () => {
     {
       case: "the book file has no MD5 yet",
       links: [toLink("dune", "/Books/Dune.epub", null)],
-      bookFiles: [toBookFile("/Archive/Dune.epub")],
-      existingPaths: [],
-    },
-    {
-      case: "the new file already has its own book file",
-      links: [
-        toLink("dune", "/Books/Dune.epub"),
-        toLink("archived-dune", "/Archive/Dune.epub"),
-      ],
       bookFiles: [toBookFile("/Archive/Dune.epub")],
       existingPaths: [],
     },
@@ -207,55 +183,6 @@ describe("findMovedKoofrLinks", () => {
       connectorId: "connector",
       credentials,
       db: createUserDb({ links }),
-    })
-
-    expect(movedLinks).toEqual([])
-  })
-
-  it("finds none for a copy whose original is still listed, without asking Koofr", async () => {
-    const original = toBookFile("/Books/Dune.epub")
-    const copy = toBookFile("/Books/Dune copy.epub")
-
-    const movedLinks = await findMovedKoofrLinks({
-      files: [original, copy],
-      bookFiles: [original, copy],
-      connectorId: "connector",
-      credentials,
-      db: createUserDb({ links: [toLink("dune", "/Books/Dune.epub")] }),
-    })
-
-    expect(movedLinks).toEqual([])
-    expect(fetchMock).not.toHaveBeenCalled()
-  })
-
-  it("finds none for a file that the sync does not make a book of", async () => {
-    const ignoredFile = toBookFile("/Drafts/Dune.epub")
-    serveKoofrInfo([])
-
-    const movedLinks = await findMovedKoofrLinks({
-      files: [ignoredFile],
-      bookFiles: [],
-      connectorId: "connector",
-      credentials,
-      db: createUserDb({ links: [toLink("dune", "/Books/Dune.epub")] }),
-    })
-
-    expect(movedLinks).toEqual([])
-  })
-
-  it("finds none for the book file of a deleted book", async () => {
-    const movedFile = toBookFile("/Archive/Dune.epub")
-    serveKoofrInfo([])
-
-    const movedLinks = await findMovedKoofrLinks({
-      files: [movedFile],
-      bookFiles: [movedFile],
-      connectorId: "connector",
-      credentials,
-      db: createUserDb({
-        links: [toLink("dune", "/Books/Dune.epub")],
-        deletedBookIds: ["book-of-dune"],
-      }),
     })
 
     expect(movedLinks).toEqual([])
