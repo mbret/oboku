@@ -1,27 +1,29 @@
+import { skipToken } from "@tanstack/react-query"
 import { useLiveQuery$ } from "reactjrx"
 import {
   createRxdbQueryDefaultOptions,
-  RXDB_QUERY_KEY_PREFIX,
+  createRxdbQueryKey,
 } from "../queries/queryClient"
-import { latestDatabase$ } from "../rxdb/RxDbProvider"
-import { map, switchMap } from "rxjs"
+import { useDatabase } from "../rxdb/RxDbProvider"
+import { map } from "rxjs"
 
 export const useSettings = (options: { enabled?: boolean } = {}) => {
-  const data = useLiveQuery$({
+  const { db } = useDatabase()
+
+  return useLiveQuery$({
     ...createRxdbQueryDefaultOptions(),
-    queryKey: [RXDB_QUERY_KEY_PREFIX, "settings"],
-    queryFn: () =>
-      latestDatabase$.pipe(
-        switchMap((db) =>
-          db.settings.findOne().$.pipe(map((entry) => entry?.toJSON() ?? null)),
-        ),
-      ),
+    queryKey: createRxdbQueryKey(db, "settings"),
+    queryFn: db
+      ? function observeSettings() {
+          return db.settings
+            .findOne()
+            .$.pipe(map((entry) => entry?.toJSON() ?? null))
+        }
+      : skipToken,
     /**
      * We always want instant feedback for these settings for the user.
      */
     gcTime: Infinity,
     ...options,
   })
-
-  return data
 }

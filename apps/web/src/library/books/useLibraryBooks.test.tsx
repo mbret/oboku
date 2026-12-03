@@ -31,7 +31,6 @@ vi.mock("../../rxdb/RxDbProvider", async function mockRxDbProvider() {
   }
 
   return {
-    latestDatabase$: of(fakeDatabase),
     getLatestDatabase: () => of(fakeDatabase),
     useReCreateDb: () => undefined,
     useDatabase: () => ({ db: fakeDatabase }),

@@ -1,12 +1,13 @@
+import { skipToken } from "@tanstack/react-query"
 import type { Annotation } from "@prose-reader/enhancer-annotations"
 import { useLiveQuery$ } from "reactjrx"
-import { map, switchMap } from "rxjs"
+import { map } from "rxjs"
 import {
   createRxdbQueryDefaultOptions,
-  RXDB_QUERY_KEY_PREFIX,
+  createRxdbQueryKey,
 } from "../queries/queryClient"
 import type { RxdbAnnotationDocType } from "../rxdb/collections/annotation"
-import { latestDatabase$ } from "../rxdb/RxDbProvider"
+import { useDatabase } from "../rxdb/RxDbProvider"
 
 const toAnnotation = (
   document: Pick<
@@ -31,22 +32,26 @@ export const useAnnotations = ({
 }: {
   bookId: string
   enabled: boolean
-}) =>
-  useLiveQuery$({
+}) => {
+  const { db } = useDatabase()
+
+  return useLiveQuery$({
     ...createRxdbQueryDefaultOptions(),
-    queryKey: [RXDB_QUERY_KEY_PREFIX, "annotations", { bookId }],
+    queryKey: createRxdbQueryKey(db, "annotations", { bookId }),
     enabled,
-    queryFn: function observeAnnotationsOfBook() {
-      return latestDatabase$.pipe(
-        switchMap(function observeAnnotationsOfBookIn(database) {
-          return database.annotation.find({
-            selector: { bookId },
-            sort: [{ createdAt: "asc" }],
-          }).$
-        }),
-        map(function toAnnotationsOfBook(documents) {
-          return documents.map(toAnnotation)
-        }),
-      )
-    },
+    queryFn: db
+      ? function observeAnnotationsOfBook() {
+          return db.annotation
+            .find({
+              selector: { bookId },
+              sort: [{ createdAt: "asc" }],
+            })
+            .$.pipe(
+              map(function toAnnotationsOfBook(documents) {
+                return documents.map(toAnnotation)
+              }),
+            )
+        }
+      : skipToken,
   })
+}

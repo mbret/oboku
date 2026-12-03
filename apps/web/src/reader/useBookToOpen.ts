@@ -2,6 +2,7 @@ import type { BookDocType } from "@oboku/shared"
 import type { DeepReadonly } from "rxdb"
 import { createBookQueryOptions } from "../books/states"
 import { useEnsureQueryData$ } from "../queries/useEnsureQueryData$"
+import { useDatabase } from "../rxdb/RxDbProvider"
 
 /**
  * The book the reader opens at its bookmark, read from the database once the
@@ -18,7 +19,9 @@ export const useBookToOpen = ({
   usesReadingData: boolean
   mayOpen: boolean
 }): DeepReadonly<BookDocType> | null | undefined => {
+  const { db } = useDatabase()
   const { queryKey, queryFn } = createBookQueryOptions({
+    db,
     id: usesReadingData && mayOpen ? bookId : undefined,
   })
   const { data: book } = useEnsureQueryData$({

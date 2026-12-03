@@ -3,7 +3,54 @@ import { renderHook } from "@testing-library/react"
 import type { DeepReadonlyArray } from "rxdb"
 import { describe, expect, it, onTestFinished, vi } from "vitest"
 import { openAppTestDatabase } from "../rxdb/appDatabase.fixture"
+import type { Database } from "../rxdb"
+import { useDatabase, useReCreateDb } from "../rxdb/RxDbProvider"
 import { selectHeldIds, useBookIds } from "./states"
+
+describe("useBookIds", () => {
+  it("shows no book of the previous database once the database is created again", async () => {
+    const { database: staleDatabase, wrapper } = await openAppTestDatabase()
+    const staleBook = await staleDatabase.book.post(createBookDefaults())
+    const recordRender =
+      vi.fn<
+        (render: {
+          database: Database | undefined
+          bookIds: string[] | undefined
+        }) => void
+      >()
+    const { result, unmount } = renderHook(
+      function renderBookIdsOfDatabase() {
+        const { db } = useDatabase()
+
+        recordRender({ database: db, bookIds: useBookIds().data })
+
+        return useReCreateDb()
+      },
+      { wrapper },
+    )
+    onTestFinished(unmount)
+    await vi.waitFor(function expectStaleBook() {
+      expect(recordRender.mock.lastCall?.[0].bookIds).toEqual([staleBook._id])
+    })
+
+    const database = await result.current.mutateAsync({ overwrite: true })
+    onTestFinished(async function removeDatabase() {
+      await database.remove()
+    })
+
+    await vi.waitFor(function expectNoBookOfTheNewDatabase() {
+      const lastRender = recordRender.mock.lastCall?.[0]
+
+      expect(lastRender?.database).toBe(database)
+      expect(lastRender?.bookIds).toEqual([])
+    })
+    const bookIdsOfNewDatabase = recordRender.mock.calls
+      .map(([render]) => render)
+      .filter((render) => render.database === database)
+      .map(({ bookIds }) => bookIds)
+    expect(bookIdsOfNewDatabase).not.toContainEqual([staleBook._id])
+  })
+})
 
 describe("useBookIds with selectHeldIds", () => {
   it("returns the ids of the books the device holds, in the order of the ids, and leaves out the id of a missing book", async () => {

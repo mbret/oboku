@@ -1,34 +1,47 @@
+import { skipToken } from "@tanstack/react-query"
 import { plugins } from "../integrations/plugins/configure"
 import { useLiveQuery$ } from "reactjrx"
+import type { LinkDocType } from "@oboku/shared"
+import type { DeepReadonlyObject } from "rxdb"
 import {
   createRxdbQueryDefaultOptions,
-  RXDB_QUERY_KEY_PREFIX,
+  createRxdbQueryKey,
+  type RxdbQueryOptions,
 } from "../queries/queryClient"
-import { latestDatabase$ } from "../rxdb/RxDbProvider"
-import { map, switchMap } from "rxjs"
+import { useDatabase } from "../rxdb/RxDbProvider"
+import { map } from "rxjs"
 import type { Database } from "../rxdb"
 import { isRemovableFromSource } from "./isRemovableFromSource"
 
-export const createLinkQueryOptions = ({ id }: { id?: string }) => ({
+export const createLinkQueryOptions = ({
+  db,
+  id,
+}: {
+  db: Database | undefined
+  id?: string
+}): RxdbQueryOptions<DeepReadonlyObject<LinkDocType> | null> & {
+  enabled: boolean
+} => ({
   ...createRxdbQueryDefaultOptions(),
-  queryKey: [RXDB_QUERY_KEY_PREFIX, "get", "single", "link", id],
+  queryKey: createRxdbQueryKey(db, "get", "single", "link", id),
   enabled: !!id,
-  queryFn: () =>
-    latestDatabase$.pipe(
-      switchMap(
-        (db) =>
-          db.collections.link.findOne({
+  queryFn: db
+    ? function observeLink() {
+        return db.collections.link
+          .findOne({
             selector: {
               _id: id,
             },
-          }).$,
-      ),
-      map((entry) => entry?.toJSON() ?? null),
-    ),
+          })
+          .$.pipe(map((entry) => entry?.toJSON() ?? null))
+      }
+    : skipToken,
 })
 
 export const useLink = ({ id }: { id?: string }) => {
-  return useLiveQuery$(createLinkQueryOptions({ id }))
+  const { db } = useDatabase()
+
+  return useLiveQuery$(createLinkQueryOptions({ db, id }))
 }
 
 export const getLinkStateAsync = async ({
