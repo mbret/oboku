@@ -98,6 +98,13 @@ export class ObokuSharedError extends Error {
         : `ObokuSharedError: ${code}`,
     )
 
+    const previousStack =
+      previousError instanceof Error ? previousError.stack : undefined
+
+    if (previousStack !== undefined) {
+      this.stack = previousStack
+    }
+
     this.severity = severity ?? errorCodeSeverity[code]
 
     Object.setPrototypeOf(this, ObokuSharedError.prototype)
