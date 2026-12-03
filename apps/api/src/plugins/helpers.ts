@@ -1,37 +1,12 @@
 import { find } from "../couch/dbHelpers.js"
 import {
   type SafeMangoQuery,
-  ObokuErrorCode,
-  ObokuSharedError,
   type SourceType,
   type LinkDataForSource,
   type ModelOf,
   type SettingsConnectorType,
 } from "@oboku/shared"
 import type { SyncContext } from "./types.js"
-
-export const createError = (
-  code: "unknown" | "unauthorized" | "rateLimitExceeded" = "unknown",
-  previousError?: Error,
-) => {
-  switch (code) {
-    case "unauthorized":
-      return new ObokuSharedError(
-        ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED,
-        previousError,
-      )
-    case "rateLimitExceeded":
-      return new ObokuSharedError(
-        ObokuErrorCode.ERROR_DATASOURCE_RATE_LIMIT_EXCEEDED,
-        previousError,
-      )
-    default:
-      return new ObokuSharedError(
-        ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
-        previousError,
-      )
-  }
-}
 
 type CandidateModel = "link" | "obokucollection"
 
