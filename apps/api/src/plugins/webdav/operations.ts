@@ -1,5 +1,5 @@
 import { Readable } from "node:stream"
-import { isFileSupported } from "@oboku/shared"
+import { isFileSupported, type WebdavLinkData } from "@oboku/shared"
 import type { WebDAVClient } from "webdav"
 import { toDecodedContentLength } from "../../http/contentLength.js"
 
@@ -22,7 +22,7 @@ export type DirectoryWalkItem = {
   type: "file" | "folder"
   name: string
   modifiedAt: string
-  linkData: { connectorId: string; filePath: string }
+  linkData: WebdavLinkData & { connectorId: string }
   items?: DirectoryWalkItem[]
 }
 
@@ -48,13 +48,20 @@ export async function walkDirectoryContents(
         return await acc
       }
 
+      const modifiedAt = normalizeLastmod(file.lastmod)
+
       return [
         ...(await acc),
         {
           type: file.type,
-          modifiedAt: normalizeLastmod(file.lastmod),
+          modifiedAt,
           name: file.basename,
-          linkData: { connectorId, filePath: file.filename },
+          linkData: {
+            connectorId,
+            filePath: file.filename,
+            fileSize: file.size,
+            fileModifiedAt: modifiedAt,
+          },
         },
       ]
     }

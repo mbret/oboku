@@ -261,7 +261,12 @@ describe("WebDAV source plugin", () => {
           type: "file",
           name: "book.epub",
           modifiedAt: lastModified.toISOString(),
-          linkData: { connectorId: "connector", filePath: "/books/book.epub" },
+          linkData: {
+            connectorId: "connector",
+            filePath: "/books/book.epub",
+            fileSize: 1024,
+            fileModifiedAt: lastModified.toISOString(),
+          },
         },
       ])
     },
