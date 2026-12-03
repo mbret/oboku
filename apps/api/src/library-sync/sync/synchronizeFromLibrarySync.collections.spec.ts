@@ -239,6 +239,29 @@ describe("synchronizeFromLibrarySync collections", () => {
     expect(docsById.get("Dune")?.books).toEqual(["book-Dune.epub"])
   })
 
+  it("fails with the error of its run when it also cannot add its books to a collection", async () => {
+    const bookFailure = new Error("The book failed")
+    mocks.createOrUpdateBook.mockImplementation(
+      async function joinCollectionsOrFail(book: BookSync) {
+        if (book.item.name === "broken.epub") throw bookFailure
+
+        joinCollectionParents(book)
+      },
+    )
+    const refuseWrite = vi.fn(async function refuseWrite() {
+      throw new Error("CouchDB refused the write")
+    })
+
+    const { syncing } = syncTree(
+      [folder("Dune", [file("Dune.epub"), file("broken.epub")])],
+      [collectionNamed("Dune")],
+      { beforeWrite: refuseWrite },
+    )
+
+    await expect(syncing).rejects.toBe(bookFailure)
+    expect(refuseWrite).toHaveBeenCalledOnce()
+  })
+
   it("fails when it cannot add its books to a collection, and keeps its library sync on every collection", async () => {
     mocks.createOrUpdateBook.mockImplementation(joinCollectionParents)
     const writeFailure = new Error("CouchDB refused the write")

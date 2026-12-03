@@ -28,13 +28,15 @@ const db = {} as unknown as Parameters<typeof updateTagsForBook>[2]["db"]
 
 const syncTags = (tagNames: string[]) => {
   const bookLists = { add: vi.fn() }
+  const syncReport = new SyncReport("library-sync", "reader@example.com")
+  const addOrUpdateTagsToBook = vi.spyOn(syncReport, "addOrUpdateTagsToBook")
   const syncing = updateTagsForBook({ _id: "book-dune" }, tagNames, {
     db,
-    syncReport: new SyncReport("library-sync", "reader@example.com"),
+    syncReport,
     bookLists,
   })
 
-  return { syncing, bookLists }
+  return { syncing, bookLists, addOrUpdateTagsToBook }
 }
 
 describe("updateTagsForBook", () => {
@@ -68,6 +70,25 @@ describe("updateTagsForBook", () => {
       [{ rx_model: "tag", listId: "tag-classic", bookId: "book-dune" }],
       [{ rx_model: "tag", listId: "tag-secret", bookId: "book-dune" }],
     ])
+  })
+
+  it("joins the book to its tags when another write gave the book its tags first", async () => {
+    mocks.findOne.mockResolvedValue({ tags: [] })
+    mocks.find.mockResolvedValue([{ _id: "tag-classic" }])
+    mocks.addTagsToBookIfNotExist.mockResolvedValue({
+      appliedTagIds: ["tag-classic"],
+      bookUpdated: null,
+    })
+
+    const { syncing, bookLists, addOrUpdateTagsToBook } = syncTags(["classic"])
+    await syncing
+
+    expect(addOrUpdateTagsToBook).not.toHaveBeenCalled()
+    expect(bookLists.add).toHaveBeenCalledExactlyOnceWith({
+      rx_model: "tag",
+      listId: "tag-classic",
+      bookId: "book-dune",
+    })
   })
 
   it("joins the book only to the live tags it gets", async () => {
