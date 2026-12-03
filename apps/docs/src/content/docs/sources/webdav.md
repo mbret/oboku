@@ -36,3 +36,21 @@ Your [OPDS servers](/guides/opds-servers) can serve the books of a WebDAV connec
 ## Sync behavior
 
 When you sync you can provide a directory as "root" or leave it empty for `/` path. This directory is from where the sync begins and therefore all sub folders will start being detected as collection.
+
+## Book identity
+
+oboku identifies a WebDAV book by its connector and its path. It also keeps the size and the last-modified date of the book's file. A WebDAV server gives no fingerprint of a file's content, so oboku uses these two instead.
+
+If you move or rename a file on the server, the next library sync of its connector finds its book: a new file with the same size, date and extension, while the server no longer has the old path. The book keeps its reading progress, tags and collections. It joins the collections of its new folders, and stays in those of its old ones.
+
+If several new files match, such as two copies of one file, the book goes to the one with the name of its old file, without its [directives](/guides/directives). The same rule applies when several books whose file is gone match.
+
+A library sync creates a new book instead when:
+
+- in the case above, no single new file has the name of the old file;
+- the file got a new date in the move. A server can give one, and a copy, or a download followed by an upload, always does;
+- no library sync read the file's size and date before the move, such as for a book that you added by hand and that no library sync covers.
+
+In a rare case, a library sync gives a book the wrong file: you delete a book's file, and an unrelated new file with the same size, date and extension appears in the same sync. The new file then gets the old book's reading progress, highlights and tags.
+
+If you move a folder that is a collection, the next sync makes a new collection of it.
