@@ -10,7 +10,6 @@ import {
 } from "./collections/syncCollection.js"
 import { removeLibrarySyncFromUnsyncedCollections } from "./collections/librarySyncIds.js"
 import { createOrUpdateBook } from "./books/createOrUpdateBook.js"
-import { logMetadataRefreshFailure } from "./books/logger.js"
 import { updateLinkData } from "./linkData.js"
 import type { Context } from "./types.js"
 import type {
@@ -65,7 +64,11 @@ export const synchronizeFromLibrarySync = async (
   )
 
   await syncTags({ ctx, roles })
-  await relocateMovedBooks({ ctx, items: synchronizeAble.items, roles })
+  const movedLinkIds = await relocateMovedBooks({
+    ctx,
+    items: synchronizeAble.items,
+    roles,
+  })
 
   /**
    * Order matters for protection checks: tags → books → collections.
@@ -87,6 +90,7 @@ export const synchronizeFromLibrarySync = async (
         roles,
         parents: [],
         coversService,
+        movedLinkIds,
       })),
     )
   }
@@ -117,8 +121,7 @@ const toListedFiles = (
 
 /**
  * Points the book files whose file moved at their file, before the books are
- * looked up by where their file is, so each keeps its book. A moved file can
- * have a new name, which a metadata refresh reads.
+ * looked up by where their file is, so each keeps its book.
  */
 const relocateMovedBooks = async ({
   ctx,
@@ -128,7 +131,7 @@ const relocateMovedBooks = async ({
   ctx: Context
   items: ReadonlyArray<SynchronizeAbleItem>
   roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>
-}) => {
+}): Promise<ReadonlySet<string>> => {
   const files = toListedFiles(items)
   const movedLinks = await ctx.plugin.findMovedLinks(
     {
@@ -140,13 +143,9 @@ const relocateMovedBooks = async ({
 
   for (const { link, linkData } of movedLinks) {
     await updateLinkData(ctx, link, linkData)
-
-    if (link.book !== null) {
-      await ctx
-        .refreshBookMetadata({ bookId: link.book })
-        .catch(logMetadataRefreshFailure)
-    }
   }
+
+  return new Set(movedLinks.map(({ link }) => link._id))
 }
 
 /**
@@ -199,12 +198,14 @@ const syncItem = async ({
   item,
   parents,
   coversService,
+  movedLinkIds,
 }: {
   ctx: Context
   roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>
   item: SynchronizeAbleItem
   parents: SynchronizeAbleItem[]
   coversService: CoversService
+  movedLinkIds: ReadonlySet<string>
 }): Promise<SyncedCollection[]> => {
   const metadataForFolder = directives.extractDirectivesFromName(item.name)
   logger.log(`syncItem ${item.name}: metadata `)
@@ -237,6 +238,7 @@ const syncItem = async ({
               parents: [...parents, item],
               collectionParents: toCollectionParents([...parents, item], roles),
               coversService,
+              movedLinkIds,
             })
           } else if (isFolder(subItem)) {
             return syncItem({
@@ -245,6 +247,7 @@ const syncItem = async ({
               item: subItem,
               parents: [...parents, item],
               coversService,
+              movedLinkIds,
             })
           }
 
@@ -260,6 +263,7 @@ const syncItem = async ({
       parents: [...parents, item],
       collectionParents: toCollectionParents(parents, roles),
       coversService,
+      movedLinkIds,
     })
   }
 
