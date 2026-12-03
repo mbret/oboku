@@ -47,34 +47,29 @@ export const updateTagsForBook = async (
     syncReport,
   }: { db: nano.DocumentScope<unknown>; syncReport: SyncReport },
 ) => {
-  try {
-    const { tags: existingTags } =
-      (await findOne(
-        `book`,
-        {
-          selector: { _id: book._id },
-          fields: [`tags`],
-        },
-        { db },
-      )) || {}
+  const { tags: existingTags } =
+    (await findOne(
+      `book`,
+      {
+        selector: { _id: book._id },
+        fields: [`tags`],
+      },
+      { db },
+    )) || {}
 
-    const tags = await find(db, `tag`, {
-      selector: { name: { $in: tagNames } },
-      fields: [`_id`],
-    })
-    const tagIds = tags.map((tag) => tag._id)
+  const tags = await find(db, `tag`, {
+    selector: { name: { $in: tagNames } },
+    fields: [`_id`],
+  })
+  const tagIds = tags.map((tag) => tag._id)
 
-    const someNewTagsDoesNotExistYet = tagIds?.some(
-      (tag) => !existingTags?.includes(tag),
-    )
+  const someNewTagsDoesNotExistYet = tagIds?.some(
+    (tag) => !existingTags?.includes(tag),
+  )
 
-    if (someNewTagsDoesNotExistYet) {
-      await addTagIdsToBook(book, tagIds, { db, syncReport })
+  if (someNewTagsDoesNotExistYet) {
+    await addTagIdsToBook(book, tagIds, { db, syncReport })
 
-      logger.log(`book ${book._id} has new tags detected and has been updated`)
-    }
-  } catch (e) {
-    logger.error(`updateTagsForBook something went wrong for book ${book._id}`)
-    logger.error(e)
+    logger.log(`book ${book._id} has new tags detected and has been updated`)
   }
 }
