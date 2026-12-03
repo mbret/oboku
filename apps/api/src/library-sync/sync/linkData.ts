@@ -3,10 +3,7 @@ import type { CollectionDocType, LinkData, LinkDocType } from "@oboku/shared"
 import { atomicUpdate } from "../../couch/dbHelpers.js"
 import type { Context } from "./types.js"
 
-/**
- * The stored link data with what a sync item reports merged in. A field the
- * item reports as `undefined` is absent at its source, so the result drops it.
- */
+/** A field that a sync item reports as `undefined` is absent at its source, so the merge drops it. */
 const toSyncedLinkData = (
   storedLinkData: object | undefined,
   syncedLinkData: object,
