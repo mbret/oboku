@@ -35,7 +35,8 @@ const toChunkedBody = (
 
       if (chunk) return controller.enqueue(chunk)
 
-      if (stallsAfterLastChunk) return new Promise<void>(() => {})
+      if (stallsAfterLastChunk)
+        return new Promise<void>(function neverSettle() {})
 
       controller.close()
     },
