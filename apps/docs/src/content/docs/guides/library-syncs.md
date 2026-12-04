@@ -56,7 +56,14 @@ oboku does not sync on a schedule. After you add files at the source, select **S
 
 oboku's server reads the source and writes the result to your library, so a sync needs a connection to the internet. Your devices then receive the changes.
 
-The **Sync** screen shows the state of each library sync: **Syncing...**, the date of its last sync, or why its last sync did not succeed. When a sync ends, you get a **Sync finished** notification. The **Reports** tab shows what each sync did: how long it took, and how many books, collections, tags and book files it created or updated. Select **Show details** on a report to see what the sync did to each book, collection, tag and book file.
+The **Sync** screen shows the state of each library sync: **Syncing...**, the date of its last sync, or why its last sync did not succeed. When a sync ends, you get a **Sync finished** notification. The **Reports** tab shows what each sync did: how long it took, and how many books, collections, tags and book files it created or updated.
+
+Select **Show details** on a report to list:
+
+- Each book, collection, tag and book file that the sync created.
+- Each tag and collection that the sync gave to a book.
+- Each book whose metadata the sync fetched.
+- Each book and collection whose metadata the sync did not refresh, because its file or folder is on another connector or account.
 
 ## What a sync does
 
