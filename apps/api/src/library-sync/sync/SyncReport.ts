@@ -18,10 +18,9 @@ const toEntryKey = (rx_model: SyncReportEntryDto["rx_model"], id: string) =>
   `${rx_model}:${id}`
 
 export class SyncReport {
-  protected readonly report = {
-    created_at: new Date().toISOString(),
-    ended_at: new Date().toISOString(),
-  }
+  protected readonly createdAt = new Date().toISOString()
+
+  protected endedAt = new Date().toISOString()
 
   protected readonly entries = new Map<string, RecordedEntry>()
 
@@ -37,26 +36,27 @@ export class SyncReport {
   ) {}
 
   end() {
-    this.report.ended_at = new Date().toISOString()
+    this.endedAt = new Date().toISOString()
   }
 
   fail(errorCode: ObokuErrorCode) {
     this.errorCode = errorCode
   }
 
-  protected hasEntry(rx_model: SyncReportEntryDto["rx_model"], id: string) {
-    return this.entries.has(toEntryKey(rx_model, id))
-  }
+  protected addEntryIfAbsent(entry: RecordedEntry) {
+    const key = toEntryKey(entry.rx_model, entry.id)
 
-  protected addEntry(entry: RecordedEntry) {
-    this.entries.set(toEntryKey(entry.rx_model, entry.id), entry)
+    if (!this.entries.has(key)) {
+      this.entries.set(key, entry)
+    }
   }
 
   protected getOrCreateEntry(
     rx_model: SyncReportEntryDto["rx_model"],
     { id, label }: { id: string; label?: string | null },
   ) {
-    const found = this.entries.get(toEntryKey(rx_model, id))
+    const key = toEntryKey(rx_model, id)
+    const found = this.entries.get(key)
 
     if (found) return found
 
@@ -66,15 +66,28 @@ export class SyncReport {
       label: label || undefined,
     }
 
-    this.addEntry(entry)
+    this.entries.set(key, entry)
 
     return entry
   }
 
-  protected getOrCreateLinkedTo(entry: RecordedEntry) {
+  protected linkRelations(
+    entry: RecordedEntry,
+    relations: SyncReportRelationDto[],
+  ) {
     entry.linkedTo ??= new Map()
 
-    return entry.linkedTo
+    const linkedCountBefore = entry.linkedTo.size
+
+    for (const relation of relations) {
+      if (!entry.linkedTo.has(relation.id)) {
+        entry.linkedTo.set(relation.id, relation)
+      }
+    }
+
+    const hasLinkedNewRelation = entry.linkedTo.size > linkedCountBefore
+
+    return hasLinkedNewRelation
   }
 
   protected getBookLabel(item: Partial<BookDocType>) {
@@ -87,6 +100,28 @@ export class SyncReport {
     const title = item.metadata?.find(({ type }) => type === "link")?.title
 
     return typeof title === "string" ? title : title?.en
+  }
+
+  protected toBookRelation(
+    book: Partial<BookDocType> & { _id: string },
+  ): SyncReportRelationDto {
+    return { id: book._id, label: this.getBookLabel(book), rx_model: "book" }
+  }
+
+  protected toTagRelation(
+    tag: Partial<TagsDocType> & { _id: string },
+  ): SyncReportRelationDto {
+    return { id: tag._id, label: tag.name || undefined, rx_model: "tag" }
+  }
+
+  protected toCollectionRelation(
+    collection: Partial<CollectionDocType> & { _id: string },
+  ): SyncReportRelationDto {
+    return {
+      id: collection._id,
+      label: this.getCollectionLabel(collection),
+      rx_model: "obokucollection",
+    }
   }
 
   upsertReference(id: string | undefined, label: string) {
@@ -147,15 +182,7 @@ export class SyncReport {
   }
 
   updateTag(id: string) {
-    if (this.hasEntry("tag", id)) {
-      return
-    }
-
-    this.addEntry({
-      id,
-      rx_model: "tag",
-      updated: true,
-    })
+    this.addEntryIfAbsent({ id, rx_model: "tag", updated: true })
   }
 
   addOrUpdateBookToTag({
@@ -169,14 +196,11 @@ export class SyncReport {
       id: tag._id,
       label: tag.name,
     })
-    const linkedTo = this.getOrCreateLinkedTo(foundTag)
+    const hasLinkedNewBook = this.linkRelations(foundTag, [
+      this.toBookRelation(book),
+    ])
 
-    if (!linkedTo.has(book._id)) {
-      linkedTo.set(book._id, {
-        id: book._id,
-        label: this.getBookLabel(book),
-        rx_model: "book",
-      })
+    if (hasLinkedNewBook) {
       this.updateTag(tag._id)
     }
   }
@@ -192,30 +216,18 @@ export class SyncReport {
       id: book._id,
       label: this.getBookLabel(book),
     })
-    const linkedTo = this.getOrCreateLinkedTo(item)
+    const hasLinkedNewTag = this.linkRelations(
+      item,
+      tags.map((tag) => this.toTagRelation(tag)),
+    )
 
-    for (const tag of tags) {
-      if (!linkedTo.has(tag._id)) {
-        linkedTo.set(tag._id, {
-          id: tag._id,
-          label: tag.name || undefined,
-          rx_model: "tag",
-        })
-        this.updateBook(book._id)
-      }
+    if (hasLinkedNewTag) {
+      this.updateBook(book._id)
     }
   }
 
   deleteTag(id: string) {
-    if (this.hasEntry("tag", id)) {
-      return
-    }
-
-    this.addEntry({
-      id,
-      rx_model: "tag",
-      deleted: true,
-    })
+    this.addEntryIfAbsent({ id, rx_model: "tag", deleted: true })
   }
 
   addCollection(item: Partial<CollectionDocType> & { _id: string }) {
@@ -226,15 +238,7 @@ export class SyncReport {
   }
 
   updateCollection(id: string) {
-    if (this.hasEntry("obokucollection", id)) {
-      return
-    }
-
-    this.addEntry({
-      id,
-      rx_model: "obokucollection",
-      updated: true,
-    })
+    this.addEntryIfAbsent({ id, rx_model: "obokucollection", updated: true })
   }
 
   addCollectionsToBook({
@@ -248,18 +252,13 @@ export class SyncReport {
       id: book._id,
       label: this.getBookLabel(book),
     })
-    const linkedTo = this.getOrCreateLinkedTo(item)
+    const hasLinkedNewCollection = this.linkRelations(
+      item,
+      collections.map((collection) => this.toCollectionRelation(collection)),
+    )
 
-    for (const collection of collections) {
-      if (!linkedTo.has(collection._id)) {
-        linkedTo.set(collection._id, {
-          id: collection._id,
-          label: this.getCollectionLabel(collection),
-          rx_model: "obokucollection",
-        })
-
-        this.updateBook(book._id)
-      }
+    if (hasLinkedNewCollection) {
+      this.updateBook(book._id)
     }
   }
 
@@ -274,18 +273,13 @@ export class SyncReport {
       id: collection._id,
       label: this.getCollectionLabel(collection),
     })
-    const linkedTo = this.getOrCreateLinkedTo(item)
+    const hasLinkedNewBook = this.linkRelations(
+      item,
+      books.map((book) => this.toBookRelation(book)),
+    )
 
-    for (const book of books) {
-      if (!linkedTo.has(book._id)) {
-        linkedTo.set(book._id, {
-          id: book._id,
-          label: this.getBookLabel(book),
-          rx_model: "book",
-        })
-
-        this.updateCollection(collection._id)
-      }
+    if (hasLinkedNewBook) {
+      this.updateCollection(collection._id)
     }
   }
 
@@ -319,8 +313,8 @@ export class SyncReport {
     const { references } = this
 
     return {
-      created_at: this.report.created_at,
-      ended_at: this.report.ended_at,
+      created_at: this.createdAt,
+      ended_at: this.endedAt,
       report: Array.from(this.entries.values(), function toLabeledEntry(entry) {
         return {
           ...entry,
