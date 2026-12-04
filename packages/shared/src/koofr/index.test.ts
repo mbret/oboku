@@ -61,11 +61,11 @@ const listAll = () =>
 describe("listKoofrFilesRecursively", () => {
   const originalFetch = globalThis.fetch
 
-  beforeEach(() => {
+  beforeEach(function replaceFetchWithMock() {
     globalThis.fetch = vi.fn()
   })
 
-  afterEach(() => {
+  afterEach(function restoreFetch() {
     globalThis.fetch = originalFetch
     vi.resetAllMocks()
   })

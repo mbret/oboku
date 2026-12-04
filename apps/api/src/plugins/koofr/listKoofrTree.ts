@@ -11,7 +11,6 @@ import type { SynchronizeAbleItem } from "../types.js"
 const toParentPath = (path: string) =>
   path.slice(0, path.lastIndexOf("/")) || "/"
 
-/** Filters while Koofr's answer arrives, so that unsupported files never fill memory. */
 const listKoofrFoldersAndSupportedFiles = async (
   credentials: KoofrCredentials,
   directory: KoofrLocation,
