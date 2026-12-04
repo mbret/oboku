@@ -6,15 +6,18 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react"
+import type { UseQueryResult } from "@tanstack/react-query"
 import type { ReactNode } from "react"
 import { afterEach, assert, describe, expect, it, vi } from "vitest"
 import type { SyncReport } from "./useSyncReports"
 
+type SyncReportsQuery = Pick<
+  UseQueryResult<SyncReport[]>,
+  "data" | "isError" | "isPending" | "fetchStatus"
+>
+
 const { useSyncReports } = vi.hoisted(function createSyncReportsMock() {
-  return {
-    useSyncReports:
-      vi.fn<() => { data: SyncReport[] | undefined; isLoading: boolean }>(),
-  }
+  return { useSyncReports: vi.fn<() => SyncReportsQuery>() }
 })
 
 vi.mock("./useSyncReports", function mockSyncReports() {
@@ -50,8 +53,15 @@ const createSyncReport = (
   datasource: noCounts,
 })
 
-const renderScreen = (syncReports: SyncReport[]) => {
-  useSyncReports.mockReturnValue({ data: syncReports, isLoading: false })
+const createLoadedQuery = (syncReports: SyncReport[]): SyncReportsQuery => ({
+  data: syncReports,
+  isError: false,
+  isPending: false,
+  fetchStatus: "idle",
+})
+
+const renderScreen = (syncReportsQuery: SyncReportsQuery) => {
+  useSyncReports.mockReturnValue(syncReportsQuery)
 
   return render(<LibrarySyncsReportsScreen />, {
     wrapper: function withBoundedHeight({ children }: { children: ReactNode }) {
@@ -73,18 +83,20 @@ describe("LibrarySyncsReportsScreen", () => {
   it("shows the lines of a report only once its details are open", async () => {
     const oneBookCreated = { ...noCounts, added: 1 }
 
-    renderScreen([
-      createSyncReport(
-        1,
-        [{ rx_model: "book", id: "book-1", label: "Dune", added: true }],
-        oneBookCreated,
-      ),
-      createSyncReport(
-        2,
-        [{ rx_model: "book", id: "book-2", label: "Emma", added: true }],
-        oneBookCreated,
-      ),
-    ])
+    renderScreen(
+      createLoadedQuery([
+        createSyncReport(
+          1,
+          [{ rx_model: "book", id: "book-1", label: "Dune", added: true }],
+          oneBookCreated,
+        ),
+        createSyncReport(
+          2,
+          [{ rx_model: "book", id: "book-2", label: "Emma", added: true }],
+          oneBookCreated,
+        ),
+      ]),
+    )
 
     const [firstReportButton, secondReportButton] = await waitFor(
       function findTheShowDetailsButtonOfEachReport() {
@@ -127,12 +139,65 @@ describe("LibrarySyncsReportsScreen", () => {
   })
 
   it("offers no details for a report without lines", async () => {
-    renderScreen([
-      createSyncReport(1, [{ rx_model: "book", id: "book-1", deleted: true }]),
-    ])
+    renderScreen(
+      createLoadedQuery([
+        createSyncReport(1, [
+          { rx_model: "book", id: "book-1", deleted: true },
+        ]),
+      ]),
+    )
 
     await screen.findByRole("heading", { level: 2 })
 
     expect(screen.queryByRole("button", { name: "Show details" })).toBeNull()
   })
+
+  it.each([
+    [
+      "fail to load",
+      {
+        data: undefined,
+        isError: true,
+        isPending: false,
+        fetchStatus: "idle",
+      } satisfies SyncReportsQuery,
+      function getFetchErrorAlert() {
+        return screen.getByText(
+          /Something went wrong while loading your reports/,
+        )
+      },
+    ],
+    [
+      "are paused offline",
+      {
+        data: undefined,
+        isError: false,
+        isPending: true,
+        fetchStatus: "paused",
+      } satisfies SyncReportsQuery,
+      function getUnavailableAlert() {
+        return screen.getByText(/Your reports can't be loaded right now/)
+      },
+    ],
+    [
+      "wait for the session",
+      {
+        data: undefined,
+        isError: false,
+        isPending: true,
+        fetchStatus: "idle",
+      } satisfies SyncReportsQuery,
+      function getSkeletonLoader() {
+        return screen.getByRole("status", { name: "Loading reports" })
+      },
+    ],
+  ])(
+    "shows its state while the reports %s, and never says there are none",
+    (_, syncReportsQuery, getStateAlert) => {
+      renderScreen(syncReportsQuery)
+
+      expect(getStateAlert()).toBeTruthy()
+      expect(screen.queryByText(/You don't have any reports yet/)).toBeNull()
+    },
+  )
 })
