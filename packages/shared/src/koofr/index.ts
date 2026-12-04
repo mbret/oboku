@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { isFileSupported } from "../contentType"
 import { toBasicAuthorization } from "../utils/basicAuthorization"
 
 export * from "./pickedTree"
@@ -111,6 +112,10 @@ export const toKoofrLooseLocationKey = (key: string) => key.toLowerCase()
 
 export const joinKoofrPath = (folderPath: string, name: string) =>
   folderPath === "/" ? `/${name}` : `${folderPath}/${name}`
+
+export const isKoofrFolderOrSupportedFile = (file: KoofrFile) =>
+  file.type === "dir" ||
+  isFileSupported({ name: file.name, mimeType: file.contentType })
 
 export const toKoofrModifiedAt = ({ modified }: Pick<KoofrFile, "modified">) =>
   new Date(modified).toISOString()

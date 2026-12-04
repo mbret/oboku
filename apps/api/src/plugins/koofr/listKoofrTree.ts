@@ -1,8 +1,7 @@
 import {
   groupBy,
-  isFileSupported,
+  isKoofrFolderOrSupportedFile,
   type KoofrCredentials,
-  type KoofrFile,
   type KoofrLocation,
   listKoofrFilesRecursively,
   toKoofrModifiedAt,
@@ -12,11 +11,7 @@ import type { SynchronizeAbleItem } from "../types.js"
 const toParentPath = (path: string) =>
   path.slice(0, path.lastIndexOf("/")) || "/"
 
-const isFolderOrSupportedFile = (file: KoofrFile) =>
-  file.type === "dir" ||
-  isFileSupported({ name: file.name, mimeType: file.contentType })
-
-/** Filters each entry as Koofr's answer arrives, so that unsupported files never fill memory. */
+/** Filters while Koofr's answer arrives, so that unsupported files never fill memory. */
 const listKoofrFoldersAndSupportedFiles = async (
   credentials: KoofrCredentials,
   directory: KoofrLocation,
@@ -24,7 +19,7 @@ const listKoofrFoldersAndSupportedFiles = async (
   const entries = []
 
   for await (const entry of listKoofrFilesRecursively(credentials, directory)) {
-    if (isFolderOrSupportedFile(entry.file)) entries.push(entry)
+    if (isKoofrFolderOrSupportedFile(entry.file)) entries.push(entry)
   }
 
   return entries
