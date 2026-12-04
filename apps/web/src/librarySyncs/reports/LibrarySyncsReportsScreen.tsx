@@ -322,9 +322,10 @@ function ReportHeaderRow({
 export const LibrarySyncsReportsScreen = memo(
   function LibrarySyncsReportsScreen() {
     const reportsQuery = useSyncReports()
-    const { data, isLoading, isError } = reportsQuery
+    const { data, isPending, isError } = reportsQuery
     const isUnavailable = isQueryUnavailable(reportsQuery)
-    const hasNoReport = data?.length === 0
+    const isWaitingForReports = isPending && !isUnavailable
+    const hasNoReport = data?.length === 0 && !isError
     const [scrollerEl, setScrollerEl] = useState<HTMLDivElement | null>(null)
     const [expandedReportIds, setExpandedReportIds] = useState<
       ReadonlySet<number>
@@ -351,7 +352,7 @@ export const LibrarySyncsReportsScreen = memo(
       <Page ref={setScrollerEl} bottomGutter={false}>
         <PageContainer>
           <Stack sx={{ py: 2, gap: 2 }}>
-            {isLoading && <SkeletonLoader />}
+            {isWaitingForReports && <SkeletonLoader />}
             {isError && <FetchErrorAlert subject="reports" />}
             {isUnavailable && <UnavailableAlert subject="reports" />}
             {hasNoReport && (

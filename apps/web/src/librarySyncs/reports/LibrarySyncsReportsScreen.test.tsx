@@ -13,7 +13,7 @@ import type { SyncReport } from "./useSyncReports"
 
 type SyncReportsQuery = Pick<
   UseQueryResult<SyncReport[]>,
-  "data" | "isLoading" | "isError" | "isPending" | "fetchStatus"
+  "data" | "isError" | "isPending" | "fetchStatus"
 >
 
 const { useSyncReports } = vi.hoisted(function createSyncReportsMock() {
@@ -55,19 +55,10 @@ const createSyncReport = (
 
 const createLoadedQuery = (syncReports: SyncReport[]): SyncReportsQuery => ({
   data: syncReports,
-  isLoading: false,
   isError: false,
   isPending: false,
   fetchStatus: "idle",
 })
-
-const failedQuery: SyncReportsQuery = {
-  data: undefined,
-  isLoading: false,
-  isError: true,
-  isPending: false,
-  fetchStatus: "idle",
-}
 
 const renderScreen = (syncReportsQuery: SyncReportsQuery) => {
   useSyncReports.mockReturnValue(syncReportsQuery)
@@ -161,10 +152,52 @@ describe("LibrarySyncsReportsScreen", () => {
     expect(screen.queryByRole("button", { name: "Show details" })).toBeNull()
   })
 
-  it("shows an error, not the empty state, when the reports fail to load", () => {
-    renderScreen(failedQuery)
+  it.each([
+    [
+      "fail to load",
+      {
+        data: undefined,
+        isError: true,
+        isPending: false,
+        fetchStatus: "idle",
+      } satisfies SyncReportsQuery,
+      function getFetchErrorAlert() {
+        return screen.getByText(
+          /Something went wrong while loading your reports/,
+        )
+      },
+    ],
+    [
+      "are paused offline",
+      {
+        data: undefined,
+        isError: false,
+        isPending: true,
+        fetchStatus: "paused",
+      } satisfies SyncReportsQuery,
+      function getUnavailableAlert() {
+        return screen.getByText(/Your reports can't be loaded right now/)
+      },
+    ],
+    [
+      "wait for the session",
+      {
+        data: undefined,
+        isError: false,
+        isPending: true,
+        fetchStatus: "idle",
+      } satisfies SyncReportsQuery,
+      function getSkeletonLoader() {
+        return screen.getByRole("status", { name: "Loading reports" })
+      },
+    ],
+  ])(
+    "shows its state while the reports %s, and never says there are none",
+    (_, syncReportsQuery, getStateAlert) => {
+      renderScreen(syncReportsQuery)
 
-    screen.getByText(/Something went wrong while loading your reports/)
-    expect(screen.queryByText(/You don't have any reports yet/)).toBeNull()
-  })
+      expect(getStateAlert()).toBeTruthy()
+      expect(screen.queryByText(/You don't have any reports yet/)).toBeNull()
+    },
+  )
 })
