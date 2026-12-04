@@ -14,7 +14,6 @@ import { type SyncReport, useSyncReports } from "./useSyncReports"
 import { SkeletonLoader } from "./SkeletonLoader"
 import { ReportSummary } from "./ReportSummary"
 import { PageContainer } from "../../common/PageContainer"
-import { PageSection } from "../../common/PageSection"
 
 type ReportItemEvent = {
   hasOccurred: (item: SyncReportEntryDto) => boolean
@@ -49,6 +48,10 @@ const ReportDetailsStack = styled(Stack)(function styleReportDetailsStack({
     gap: theme.spacing(1),
     paddingLeft: theme.spacing(1),
   }
+})
+
+const ReportListBox = styled(Box)(function styleReportListBox({ theme }) {
+  return { padding: theme.spacing(2) }
 })
 
 const ReportEventBox = styled(Box)(function styleReportEventBox({ theme }) {
@@ -284,7 +287,7 @@ export const LibrarySyncsReportsScreen = memo(
               a sync.
             </EmptyAlert>
           ) : (
-            <PageSection variant="stack">
+            <ReportListBox>
               <VirtuosoList
                 data={rowKeys}
                 style={listStyle}
@@ -304,7 +307,7 @@ export const LibrarySyncsReportsScreen = memo(
                   )
                 }}
               />
-            </PageSection>
+            </ReportListBox>
           )}
         </PageContainer>
       </Page>
