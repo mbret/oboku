@@ -20,7 +20,9 @@ const rootLine = toLine("/", toFile("", "dir"))
 
 const toChunkedBody = (
   chunks: ReadonlyArray<Uint8Array<ArrayBuffer>>,
-  { stallsAfterLastChunk = false } = {},
+  {
+    afterLastChunk = "close",
+  }: { afterLastChunk?: "close" | "stall" | Error } = {},
 ) => {
   const remainingChunks = [...chunks]
   const onCancel = vi.fn()
@@ -30,8 +32,11 @@ const toChunkedBody = (
 
       if (chunk) return controller.enqueue(chunk)
 
-      if (stallsAfterLastChunk)
+      if (afterLastChunk === "stall")
         return new Promise<void>(function neverSettle() {})
+
+      if (afterLastChunk instanceof Error)
+        return controller.error(afterLastChunk)
 
       controller.close()
     },
@@ -122,11 +127,23 @@ describe("listKoofrFilesRecursively", () => {
     })
     const { body, onCancel } = toChunkedBody(
       [encoder.encode(`${rootLine}\n${errorLine}\n`)],
-      { stallsAfterLastChunk: true },
+      { afterLastChunk: "stall" },
     )
     answerWith(body)
 
     await expect(listAll()).rejects.toThrow("Access denied")
     await vi.waitFor(() => expect(onCancel).toHaveBeenCalledOnce())
+  })
+
+  it("fails with the error of an answer that breaks off after some lines", async () => {
+    const connectionLost = new TypeError("terminated")
+    const dune = toLine("/Dune.epub", toFile("Dune.epub", "file"))
+    answerWith(
+      toChunkedBody([encoder.encode(`${rootLine}\n${dune}\n`)], {
+        afterLastChunk: connectionLost,
+      }).body,
+    )
+
+    await expect(listAll()).rejects.toBe(connectionLost)
   })
 })
