@@ -182,7 +182,6 @@ export const getKoofrFileInfo = (
     koofrFileSchema,
   )
 
-/** The lines of a UTF-8 body, as they arrive. Stopping early cancels the body. */
 async function* readTextLines(body: ReadableStream<Uint8Array<ArrayBuffer>>) {
   const reader = body.pipeThrough(new TextDecoderStream()).getReader()
 

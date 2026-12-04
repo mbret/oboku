@@ -18,11 +18,6 @@ const toLine = (path: string, file: ReturnType<typeof toFile>) =>
 
 const rootLine = toLine("/", toFile("", "dir"))
 
-/**
- * A body that gives one chunk each time it is read, and records when its
- * reader cancels it. A body that `stallsAfterLastChunk` never ends, like a
- * long answer that is still arriving.
- */
 const toChunkedBody = (
   chunks: ReadonlyArray<Uint8Array<ArrayBuffer>>,
   { stallsAfterLastChunk = false } = {},
