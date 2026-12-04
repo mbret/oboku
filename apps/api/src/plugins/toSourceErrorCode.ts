@@ -16,6 +16,7 @@ import {
   ConnectorNotFoundError,
 } from "./connectorHelpers.js"
 import { FileSizeUnstatedError } from "./sourceFile.js"
+import type { SourcePlugin } from "./types.js"
 
 const toConnectorErrorCode = (error: unknown): ObokuErrorCode => {
   if (error instanceof ConnectorNotConfiguredError) {
@@ -112,7 +113,34 @@ export const toSourceErrorCode = (
   }
 }
 
-export const throwSourceError = (sourceType: SourceType) =>
-  function throwWithSourceErrorCode(error: unknown): never {
-    throw new ObokuSharedError(toSourceErrorCode(sourceType, error), error)
+const toSourceRequest = <TArgs extends unknown[], TAnswer>(
+  sourceType: SourceType,
+  request: (...args: TArgs) => Promise<TAnswer>,
+) =>
+  async function requestSourceWithErrorCode(...args: TArgs) {
+    try {
+      return await request(...args)
+    } catch (error) {
+      throw new ObokuSharedError(toSourceErrorCode(sourceType, error), error)
+    }
   }
+
+/**
+ * `plugin`, with each member that requests the source rejecting with an
+ * `ObokuSharedError` that says why the request failed. The candidate lookups
+ * only read CouchDB, so they keep their errors. Every member of `SourcePlugin`
+ * is listed, so a new required member does not compile until it is listed.
+ */
+export const withSourceErrorCodes = <T extends SourceType>(
+  sourceType: T,
+  plugin: SourcePlugin<T>,
+): SourcePlugin<T> => ({
+  type: plugin.type,
+  getLinkCandidatesForItem: plugin.getLinkCandidatesForItem,
+  getCollectionCandidatesForItem: plugin.getCollectionCandidatesForItem,
+  getFolderMetadata: toSourceRequest(sourceType, plugin.getFolderMetadata),
+  getFileMetadata: toSourceRequest(sourceType, plugin.getFileMetadata),
+  download: toSourceRequest(sourceType, plugin.download),
+  sync: toSourceRequest(sourceType, plugin.sync),
+  findMovedLinks: toSourceRequest(sourceType, plugin.findMovedLinks),
+})
