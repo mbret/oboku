@@ -18,9 +18,9 @@ import {
   Events,
 } from "../events.js"
 import { SyncReportPostgresService } from "../features/postgres/SyncReportPostgresService.js"
-import { isNonPublicAddressError } from "../http/publicAddress.js"
 import { NotificationsService } from "../notifications/notifications.service.js"
 import { getPlugin } from "../plugins/plugins.js"
+import { throwSourceError } from "../plugins/toSourceErrorCode.js"
 import { InMemoryTaskQueueService } from "../queue/in-memory-task-queue.service.js"
 import type {
   SynchronizeAbleLibrarySync,
@@ -29,17 +29,10 @@ import type {
 import { SyncReport } from "./sync/SyncReport.js"
 import { synchronizeFromLibrarySync } from "./sync/synchronizeFromLibrarySync.js"
 
-function toSyncErrorCode(error: unknown) {
-  if (isNonPublicAddressError(error)) {
-    return ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED
-  }
-
-  if (error instanceof ObokuSharedError) {
-    return error.code
-  }
-
-  return ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN
-}
+const toSyncErrorCode = (error: unknown) =>
+  error instanceof ObokuSharedError
+    ? error.code
+    : ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN
 
 const WRITE_QUEUE_NAME = "datasources.sync.write"
 
@@ -164,7 +157,9 @@ export class LibrarySyncService implements OnModuleInit {
         items: item.items?.map(applyTags),
       })
 
-      const synchronizeAbleLibrarySync = await plugin.sync(syncOptions)
+      const synchronizeAbleLibrarySync = await plugin
+        .sync(syncOptions)
+        .catch(throwSourceError(type))
       const synchronizeAbleLibrarySyncWithTags: SynchronizeAbleLibrarySync = {
         ...synchronizeAbleLibrarySync,
         items: synchronizeAbleLibrarySync.items.map(applyTags),

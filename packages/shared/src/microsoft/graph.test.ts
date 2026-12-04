@@ -107,7 +107,7 @@ describe("Microsoft Graph helpers", () => {
     expect(error).toEqual(
       expect.objectContaining({
         code: ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
-        previousError: expect.any(MicrosoftGraphError),
+        cause: expect.any(MicrosoftGraphError),
       }),
     )
 

@@ -13,7 +13,7 @@ import {
   MODIFIED_AT_UNSUPPORTED,
 } from "../types.js"
 import { createThrottler } from "../createThrottler.js"
-import { createError, findCandidates, findNoMovedLinks } from "../helpers.js"
+import { findCandidates, findNoMovedLinks } from "../helpers.js"
 
 const DROPBOX_TYPE = "dropbox"
 
@@ -126,7 +126,7 @@ export const sourcePlugin: SourcePlugin<"dropbox"> = {
     const { folderId } = getDataFromLibrarySync<"dropbox">(librarySync) ?? {}
 
     if (!folderId) {
-      throw createError("unknown")
+      throw new Error("library sync not found or invalid")
     }
 
     const getContentsFromFolder = throttle(
