@@ -194,11 +194,11 @@ async function* readTextLines(body: ReadableStream<Uint8Array<ArrayBuffer>>) {
     let unfinishedLine = ""
 
     while (true) {
-      const chunk = await reader.read()
+      const { done, value } = await reader.read()
 
-      if (chunk.done) break
+      if (done) break
 
-      const lines = (unfinishedLine + chunk.value).split("\n")
+      const lines = (unfinishedLine + value).split("\n")
       unfinishedLine = lines.pop() ?? ""
 
       yield* lines
