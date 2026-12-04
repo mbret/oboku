@@ -5,7 +5,6 @@ export const SkeletonLoader = memo(function SkeletonLoader() {
   return (
     <Stack
       sx={{
-        p: 2,
         gap: 2,
         maxWidth: 600,
       }}

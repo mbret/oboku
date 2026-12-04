@@ -1,4 +1,13 @@
-import { Alert, Box, Chip, Stack, styled, Typography } from "@mui/material"
+import { ExpandLessRounded, ExpandMoreRounded } from "@mui/icons-material"
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  Stack,
+  styled,
+  Typography,
+} from "@mui/material"
 import type { SyncReportEntryDto } from "@oboku/shared"
 import { memo, type ReactNode, useState } from "react"
 import { EmptyAlert } from "../../common/alerts/EmptyAlert"
@@ -14,7 +23,6 @@ import { type SyncReport, useSyncReports } from "./useSyncReports"
 import { SkeletonLoader } from "./SkeletonLoader"
 import { ReportSummary } from "./ReportSummary"
 import { PageContainer } from "../../common/PageContainer"
-import { PageSection } from "../../common/PageSection"
 
 type ReportItemEvent = {
   hasOccurred: (item: SyncReportEntryDto) => boolean
@@ -22,7 +30,13 @@ type ReportItemEvent = {
 }
 
 type ReportRow =
-  | { type: "report"; key: string; entry: SyncReport }
+  | {
+      type: "report"
+      key: string
+      entry: SyncReport
+      hasEventLines: boolean
+      isExpanded: boolean
+    }
   | {
       type: "event"
       key: string
@@ -49,6 +63,10 @@ const ReportDetailsStack = styled(Stack)(function styleReportDetailsStack({
     gap: theme.spacing(1),
     paddingLeft: theme.spacing(1),
   }
+})
+
+const ReportDetailsToggleButton = styled(Button)({
+  alignSelf: "flex-start",
 })
 
 const ReportEventBox = styled(Box)(function styleReportEventBox({ theme }) {
@@ -178,24 +196,40 @@ const reportItemEvents: ReportItemEvent[] = [
   },
 ]
 
-const toReportRows = (entries: SyncReport[]) =>
-  entries.flatMap(function toRowsOfReport(entry): ReportRow[] {
-    const eventRows = entry.report.report.flatMap(
-      function toEventRowsOfItem(item, itemIndex) {
-        return reportItemEvents
-          .filter((event) => event.hasOccurred(item))
-          .map(function toEventRow(event, eventIndex): ReportRow {
-            return {
-              type: "event",
-              key: `${entry.report.id}-${itemIndex}-${eventIndex}`,
-              item,
-              event,
-            }
-          })
-      },
-    )
+const reportHasEventLines = (entry: SyncReport) =>
+  entry.report.report.some((item) =>
+    reportItemEvents.some((event) => event.hasOccurred(item)),
+  )
 
-    return [{ type: "report", key: `${entry.report.id}`, entry }, ...eventRows]
+const toEventRows = (entry: SyncReport) =>
+  entry.report.report.flatMap(function toEventRowsOfItem(item, itemIndex) {
+    return reportItemEvents
+      .filter((event) => event.hasOccurred(item))
+      .map(function toEventRow(event, eventIndex): ReportRow {
+        return {
+          type: "event",
+          key: `${entry.report.id}-${itemIndex}-${eventIndex}`,
+          item,
+          event,
+        }
+      })
+  })
+
+const toReportRows = (
+  entries: SyncReport[],
+  expandedReportIds: ReadonlySet<number>,
+) =>
+  entries.flatMap(function toRowsOfReport(entry): ReportRow[] {
+    const isExpanded = expandedReportIds.has(entry.report.id)
+    const reportRow: ReportRow = {
+      type: "report",
+      key: `${entry.report.id}`,
+      entry,
+      hasEventLines: reportHasEventLines(entry),
+      isExpanded,
+    }
+
+    return isExpanded ? [reportRow, ...toEventRows(entry)] : [reportRow]
   })
 
 function ReportItemEventRow({
@@ -224,12 +258,18 @@ function ReportItemEventRow({
 function ReportHeaderRow({
   entry,
   isFirst,
+  hasEventLines,
+  isExpanded,
+  onToggleDetails,
 }: {
   entry: SyncReport
   isFirst: boolean
+  hasEventLines: boolean
+  isExpanded: boolean
+  onToggleDetails: () => void
 }) {
   return (
-    <Stack sx={{ pt: isFirst ? 0 : 2, pb: 1 }}>
+    <Stack sx={{ pt: isFirst ? 0 : 2, pb: isExpanded ? 1 : 0 }}>
       <ReportTitleStack direction="row">
         <Chip size="small" label="sync" variant="filled" />
         <ReportDateTypography variant="body1" component="h2">
@@ -261,6 +301,16 @@ function ReportHeaderRow({
           </Alert>
         )}
         <ReportSummary entry={entry} />
+        {hasEventLines && (
+          <ReportDetailsToggleButton
+            size="small"
+            aria-expanded={isExpanded}
+            endIcon={isExpanded ? <ExpandLessRounded /> : <ExpandMoreRounded />}
+            onClick={onToggleDetails}
+          >
+            {isExpanded ? "Hide details" : "Show details"}
+          </ReportDetailsToggleButton>
+        )}
       </ReportDetailsStack>
     </Stack>
   )
@@ -270,41 +320,61 @@ export const LibrarySyncsReportsScreen = memo(
   function LibrarySyncsReportsScreen() {
     const { data, isLoading } = useSyncReports()
     const [scrollerEl, setScrollerEl] = useState<HTMLDivElement | null>(null)
-    const rows = toReportRows(data ?? [])
+    const [expandedReportIds, setExpandedReportIds] = useState<
+      ReadonlySet<number>
+    >(() => new Set())
+    const rows = toReportRows(data ?? [], expandedReportIds)
     const rowKeys = rows.map((row) => row.key)
+
+    function toggleReportDetails(reportId: number) {
+      setExpandedReportIds(function toggleReportId(reportIds) {
+        const nextReportIds = new Set(reportIds)
+
+        if (nextReportIds.has(reportId)) {
+          nextReportIds.delete(reportId)
+        } else {
+          nextReportIds.add(reportId)
+        }
+
+        return nextReportIds
+      })
+    }
 
     return (
       <Page ref={setScrollerEl} bottomGutter={false}>
-        <PageContainer disableGutters>
+        <PageContainer sx={{ py: 2 }}>
           {isLoading ? (
             <SkeletonLoader />
           ) : !data?.length ? (
-            <EmptyAlert sx={{ m: 2 }}>
+            <EmptyAlert>
               You don't have any reports yet. They will appears after you start
               a sync.
             </EmptyAlert>
           ) : (
-            <PageSection variant="stack">
-              <VirtuosoList
-                data={rowKeys}
-                style={listStyle}
-                customScrollParent={scrollerEl ?? undefined}
-                rowRenderer={function renderReportRow(rowIndex) {
-                  const row = rows[rowIndex]
+            <VirtuosoList
+              data={rowKeys}
+              style={listStyle}
+              customScrollParent={scrollerEl ?? undefined}
+              rowRenderer={function renderReportRow(rowIndex) {
+                const row = rows[rowIndex]
 
-                  if (!row) return null
+                if (!row) return null
 
-                  return row.type === "report" ? (
-                    <ReportHeaderRow
-                      entry={row.entry}
-                      isFirst={rowIndex === 0}
-                    />
-                  ) : (
-                    <ReportItemEventRow item={row.item} event={row.event} />
-                  )
-                }}
-              />
-            </PageSection>
+                return row.type === "report" ? (
+                  <ReportHeaderRow
+                    entry={row.entry}
+                    isFirst={rowIndex === 0}
+                    hasEventLines={row.hasEventLines}
+                    isExpanded={row.isExpanded}
+                    onToggleDetails={function toggleDetailsOfRow() {
+                      toggleReportDetails(row.entry.report.id)
+                    }}
+                  />
+                ) : (
+                  <ReportItemEventRow item={row.item} event={row.event} />
+                )
+              }}
+            />
           )}
         </PageContainer>
       </Page>
