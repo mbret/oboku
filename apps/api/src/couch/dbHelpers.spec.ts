@@ -7,6 +7,7 @@ import {
   doesCouchDatabaseExist,
   find,
   FIND_PAGE_SIZE,
+  getOrCreateTagFromName,
   getOrCreateUserFromEmail,
   getSettings,
 } from "./dbHelpers.js"
@@ -19,6 +20,9 @@ type StoredDoc = {
   books?: string[]
   _deleted?: true
 }
+
+const couchError = (statusCode: number, message: string) =>
+  Object.assign(new Error(message), { statusCode })
 
 const createFakeDb = (
   docs: StoredDoc[],
@@ -34,23 +38,9 @@ const createFakeDb = (
   const fakeDb = {
     get: async (id: string) => {
       const doc = store.get(id)
-      if (!doc || doc._deleted) throw new Error(`missing doc ${id}`)
+      if (!doc || doc._deleted) throw couchError(404, "not_found")
       return { ...doc }
     },
-    fetch: async ({ keys }: { keys: string[] }) => ({
-      rows: keys.map(function toDocRow(key) {
-        const doc = store.get(key)
-
-        if (!doc) return { key, error: "not_found" }
-
-        return {
-          key,
-          id: key,
-          value: { rev: doc._rev, ...(doc._deleted && { deleted: true }) },
-          doc: doc._deleted ? null : { ...doc },
-        }
-      }),
-    }),
     insert: async (doc: StoredDoc) => {
       beforeInsert?.(store)
       inserted.push(doc)
@@ -70,8 +60,8 @@ const createFakeDb = (
         }
       }),
     }),
-    // addTagsToBookIfNotExist and addBooksToList use only get, fetch, insert
-    // and fetchRevs; nano's full DocumentScope surface is irrelevant to these
+    // addTagsToBookIfNotExist and addBooksToList use only get, insert and
+    // fetchRevs; nano's full DocumentScope surface is irrelevant to these
     // tests.
   } as unknown as createNano.DocumentScope<unknown>
 
@@ -177,8 +167,76 @@ describe("addTagsToBookIfNotExist", () => {
   })
 })
 
-const couchError = (statusCode: number, message: string) =>
-  Object.assign(new Error(message), { statusCode })
+type StoredTag = { _id: string; _rev: string; rx_model: "tag"; name: string }
+
+const createTagsDb = (tags: StoredTag[]) => {
+  const insert = vi.fn(async function writeTag() {
+    return { ok: true, id: "tag-new", rev: "1" }
+  })
+  const find = vi.fn(async function findTagsNamed({
+    selector,
+  }: {
+    selector: { rx_model?: unknown; name?: unknown }
+  }) {
+    return {
+      docs: tags.filter(
+        (tag) =>
+          tag.rx_model === selector.rx_model && tag.name === selector.name,
+      ),
+    }
+  })
+
+  return { db: { find, insert }, find, insert }
+}
+
+describe("getOrCreateTagFromName", () => {
+  it("gives the tag that has the name, and creates no tag", async () => {
+    const { db, insert } = createTagsDb([
+      { _id: "tag-1", _rev: "1", rx_model: "tag", name: "classic" },
+      { _id: "tag-2", _rev: "1", rx_model: "tag", name: "sci-fi" },
+    ])
+
+    await expect(getOrCreateTagFromName(db, "sci-fi")).resolves.toEqual({
+      id: "tag-2",
+      created: false,
+    })
+    expect(insert).not.toHaveBeenCalled()
+  })
+
+  it("creates the tag when no tag has the name", async () => {
+    const { db, insert } = createTagsDb([
+      { _id: "tag-1", _rev: "1", rx_model: "tag", name: "classic" },
+    ])
+
+    await expect(getOrCreateTagFromName(db, "sci-fi")).resolves.toEqual({
+      id: "tag-new",
+      created: true,
+    })
+    expect(insert).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ rx_model: "tag", name: "sci-fi", books: [] }),
+    )
+  })
+
+  it("fails after the retries of one lookup while CouchDB fails", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] })
+    onTestFinished(function restoreRealTimers() {
+      vi.useRealTimers()
+    })
+    const serverError = couchError(500, "Internal Server Error")
+    const find = vi.fn(async function failLookup() {
+      throw serverError
+    })
+    const firstLookupAndHundredRetries = 101
+
+    const failing = expect(
+      getOrCreateTagFromName({ find, insert: vi.fn() }, "classic"),
+    ).rejects.toBe(serverError)
+    await vi.runAllTimersAsync()
+    await failing
+
+    expect(find).toHaveBeenCalledTimes(firstLookupAndHundredRetries)
+  })
+})
 
 describe("addBooksToList", () => {
   it("adds each missing book once, after the books the list holds", async () => {
@@ -232,6 +290,28 @@ describe("addBooksToList", () => {
       "book-device",
       "book-dune",
     ])
+  })
+
+  it("fails after the retries of one read while CouchDB fails", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] })
+    onTestFinished(function restoreRealTimers() {
+      vi.useRealTimers()
+    })
+    const serverError = couchError(500, "Internal Server Error")
+    const get = vi.fn(async function failRead() {
+      throw serverError
+    })
+    const firstReadAndHundredRetries = 101
+
+    const failing = expect(
+      addBooksToList({ get, insert: vi.fn() }, "tag", "tag-classic", [
+        "book-dune",
+      ]),
+    ).rejects.toBe(serverError)
+    await vi.runAllTimersAsync()
+    await failing
+
+    expect(get).toHaveBeenCalledTimes(firstReadAndHundredRetries)
   })
 })
 

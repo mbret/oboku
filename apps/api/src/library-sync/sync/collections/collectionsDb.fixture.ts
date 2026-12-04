@@ -44,26 +44,12 @@ export const createCollectionsDb = (
 
       return { docs: structuredClone(docs), bookmark: "last-page" }
     },
-    fetch: async function readCollectionsById({ keys }: { keys: string[] }) {
-      return {
-        rows: keys.map(function toRow(key) {
-          const doc = docsById.get(key)
-
-          return doc
-            ? {
-                id: key,
-                key,
-                value: { rev: doc._rev },
-                doc: structuredClone(doc),
-              }
-            : { key, error: "not_found" }
-        }),
-      }
-    },
     get: async function readCollection(id: string) {
       const doc = docsById.get(id)
 
-      if (!doc) throw new Error(`No document ${id}`)
+      if (!doc) {
+        throw Object.assign(new Error("not_found"), { statusCode: 404 })
+      }
 
       return structuredClone(doc)
     },

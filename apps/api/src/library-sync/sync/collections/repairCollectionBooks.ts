@@ -17,7 +17,7 @@ export const repairCollectionBooks = async ({
   collectionId,
 }: {
   ctx: Pick<Context, "syncReport"> & {
-    db: Pick<nano.DocumentScope<unknown>, "find" | "fetch" | "insert">
+    db: Pick<nano.DocumentScope<unknown>, "find" | "get" | "insert">
   }
   collectionId: string
 }) => {
