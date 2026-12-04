@@ -3,11 +3,13 @@ import createNano, { type RequestError } from "nano"
 import {
   type SafeMangoQuery,
   type InsertAbleBookDocType,
+  type CollectionDocType,
   createBookDefaults,
   type DocType,
   type ModelOf,
   type SecretDocType,
   type SettingsDocType,
+  type TagsDocType,
   isShallowEqual,
   waitForAll,
 } from "@oboku/shared"
@@ -335,7 +337,7 @@ export const fetchByIds = async <
   M extends FetchableDocType["rx_model"],
   D extends Extract<FetchableDocType, { rx_model: M }>,
 >(
-  db: createNano.DocumentScope<unknown>,
+  db: Pick<createNano.DocumentScope<unknown>, "fetch">,
   rxModel: M,
   ids: ReadonlyArray<string>,
 ) => {
@@ -370,6 +372,8 @@ export const createBook = async (
  * Adds to the book the tags of `tagIds` that CouchDB holds as live, and
  * resolves with their ids as `appliedTagIds`. A library sync can still hold
  * the id of a tag the user deleted.
+ *
+ * It writes the book only. The caller adds the book to the tags.
  */
 export const addTagsToBookIfNotExist = async (
   db: createNano.DocumentScope<unknown>,
@@ -380,40 +384,81 @@ export const addTagsToBookIfNotExist = async (
   const appliedTagIds = tagIds.filter((tagId) => liveIds.has(tagId))
 
   if (appliedTagIds.length === 0) {
-    return { appliedTagIds, bookUpdated: null, tagsUpdated: [] }
+    return { appliedTagIds, bookUpdated: null }
   }
 
-  const [bookUpdated, tagsUpdated] = await waitForAll([
-    atomicUpdate(db, "book", bookId, (old) => {
-      const tags = appliedTagIds.every((tagId) => old.tags.includes(tagId))
-        ? old.tags
-        : [
-            ...old.tags.filter((tag) => !appliedTagIds.includes(tag)),
-            ...appliedTagIds,
-          ]
+  const bookUpdated = await atomicUpdate(db, "book", bookId, (old) => {
+    const tags = appliedTagIds.every((tagId) => old.tags.includes(tagId))
+      ? old.tags
+      : [
+          ...old.tags.filter((tag) => !appliedTagIds.includes(tag)),
+          ...appliedTagIds,
+        ]
 
-      return {
-        ...old,
-        tags,
+    return {
+      ...old,
+      tags,
+    }
+  })
+
+  return { appliedTagIds, bookUpdated }
+}
+
+export type BookListDb = Pick<
+  createNano.DocumentScope<unknown>,
+  "fetch" | "insert"
+>
+
+type BooksAddedToList<List> = {
+  list: List | undefined
+  addedBookIds: string[]
+}
+
+/**
+ * Adds `bookIds` to the end of the `books` of a collection or a tag, in one
+ * write. Resolves with the list it read, and with the ids it added: none when
+ * the list holds them all already, or when the collection or tag is missing or
+ * deleted.
+ */
+export function addBooksToList(
+  db: BookListDb,
+  rxModel: "obokucollection",
+  listId: string,
+  bookIds: ReadonlyArray<string>,
+): Promise<BooksAddedToList<CollectionDocType>>
+export function addBooksToList(
+  db: BookListDb,
+  rxModel: "obokucollection" | "tag",
+  listId: string,
+  bookIds: ReadonlyArray<string>,
+): Promise<BooksAddedToList<CollectionDocType | TagsDocType>>
+export function addBooksToList(
+  db: BookListDb,
+  rxModel: "obokucollection" | "tag",
+  listId: string,
+  bookIds: ReadonlyArray<string>,
+): Promise<BooksAddedToList<CollectionDocType | TagsDocType>> {
+  return retryFn(async function addMissingBooksToList() {
+    const [list] = await fetchByIds(db, rxModel, [listId])
+
+    if (!list) return { list, addedBookIds: [] }
+
+    const listedBookIds = new Set(list.books)
+    const addedBookIds = [...new Set(bookIds)].filter(
+      (bookId) => !listedBookIds.has(bookId),
+    )
+
+    if (addedBookIds.length > 0) {
+      const listWithAddedBooks = {
+        ...list,
+        books: [...list.books, ...addedBookIds],
       }
-    }),
-    waitForAll(
-      appliedTagIds.map((tagId) =>
-        atomicUpdate(db, "tag", tagId, (old) => {
-          const books = old.books.find((id) => id === bookId)
-            ? old.books
-            : [...old.books.filter((id) => id !== bookId), bookId]
 
-          return {
-            ...old,
-            books,
-          }
-        }),
-      ),
-    ),
-  ])
+      await db.insert(listWithAddedBooks)
+    }
 
-  return { appliedTagIds, bookUpdated, tagsUpdated }
+    return { list, addedBookIds }
+  })
 }
 
 export const getOrCreateTagFromName = (

@@ -20,6 +20,7 @@ import { getOrCreateTagFromName } from "../../couch/dbHelpers.js"
 import { throwSourceError } from "../../plugins/toSourceErrorCode.js"
 import { Logger } from "@nestjs/common"
 import { CoversService } from "../../covers/covers.service.js"
+import { type BookLists, createBookLists } from "./bookLists.js"
 
 const logger = new Logger("sync")
 
@@ -80,21 +81,35 @@ export const synchronizeFromLibrarySync = async (
    * - The ids of the collections to refresh are returned to the caller so
    *   their refreshes are only emitted once all books are persisted with their
    *   tags and `isCollectionProtected` sees the true picture.
+   * - `bookLists` is closed before this returns, so the collections list every
+   *   book of the run when their refreshes read them.
    */
+  const bookLists = createBookLists(ctx)
   const syncedCollections: SyncedCollection[] = []
 
-  for (const item of synchronizeAble.items) {
-    syncedCollections.push(
-      ...(await syncItem({
-        ctx,
-        item,
-        roles,
-        parents: [],
-        coversService,
-        movedLinkIds,
-      })),
-    )
+  try {
+    for (const item of synchronizeAble.items) {
+      syncedCollections.push(
+        ...(await syncItem({
+          ctx,
+          item,
+          roles,
+          parents: [],
+          coversService,
+          movedLinkIds,
+          bookLists,
+        })),
+      )
+    }
+  } catch (error) {
+    await bookLists.close().catch(function logBookListsFailure(listsError) {
+      logger.error(listsError)
+    })
+
+    throw error
   }
+
+  await bookLists.close()
 
   const isWholeSourceListed = !synchronizeAble.isPartial
 
@@ -202,6 +217,7 @@ const syncItem = async ({
   parents,
   coversService,
   movedLinkIds,
+  bookLists,
 }: {
   ctx: Context
   roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>
@@ -209,6 +225,7 @@ const syncItem = async ({
   parents: SynchronizeAbleItem[]
   coversService: CoversService
   movedLinkIds: ReadonlySet<string>
+  bookLists: Pick<BookLists, "add">
 }): Promise<SyncedCollection[]> => {
   const metadataForFolder = directives.extractDirectivesFromName(item.name)
   logger.log(`syncItem ${item.name}: metadata `)
@@ -242,6 +259,7 @@ const syncItem = async ({
               collectionParents: toCollectionParents([...parents, item], roles),
               coversService,
               movedLinkIds,
+              bookLists,
             })
           } else if (isFolder(subItem)) {
             return syncItem({
@@ -251,6 +269,7 @@ const syncItem = async ({
               parents: [...parents, item],
               coversService,
               movedLinkIds,
+              bookLists,
             })
           }
 
@@ -267,6 +286,7 @@ const syncItem = async ({
       collectionParents: toCollectionParents(parents, roles),
       coversService,
       movedLinkIds,
+      bookLists,
     })
   }
 
