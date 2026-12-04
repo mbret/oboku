@@ -48,9 +48,6 @@ const syncDuneInto = async (candidates: CollectionCandidate[]) => {
       },
     },
     db: {
-      find: async function findDune() {
-        return { docs: [structuredClone(dune)], bookmark: "last-page" }
-      },
       get: async function readDune() {
         return structuredClone(dune)
       },

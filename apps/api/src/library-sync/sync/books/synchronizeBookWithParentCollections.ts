@@ -1,6 +1,6 @@
 import { Logger } from "@nestjs/common"
 import type { SynchronizeAbleItem } from "../../../plugins/types.js"
-import { atomicUpdate, findOne } from "../../../couch/dbHelpers.js"
+import { atomicUpdate } from "../../../couch/dbHelpers.js"
 import type { BookDocType } from "@oboku/shared"
 import type { BookLists } from "../bookLists.js"
 import type { CollectionCandidate, SyncCandidates } from "../candidates.js"
@@ -12,9 +12,11 @@ const logger = new Logger("synchronizeBookWithParentCollections")
  * For every parent of the book we look up collections that match each parent (same resource / link data),
  * pick the one that uses the current library sync's credentials,
  * then attach the book and those collections together.
+ *
+ * @param book its `collections` decide whether the book needs a write.
  */
 export const synchronizeBookWithParentCollections = async (
-  book: Partial<BookDocType> & { _id: string },
+  book: Pick<BookDocType, "_id" | "collections">,
   parents: SynchronizeAbleItem[],
   context: Context,
   {
@@ -75,21 +77,8 @@ export const synchronizeBookWithParentCollections = async (
    * Result:
    * We attach all the parent collections to the book.
    */
-  const bookWithCollections = await findOne(
-    "book",
-    {
-      selector: { _id: book._id },
-      fields: ["collections", "_id"],
-    },
-    { db: context.db },
-  )
-
-  if (!bookWithCollections) return
-
-  const { collections: bookCollections } = bookWithCollections
-
   const collectionsNotInBookYet = parentCollections.filter(
-    ({ _id }) => !bookCollections.includes(_id),
+    ({ _id }) => !book.collections.includes(_id),
   )
 
   if (collectionsNotInBookYet.length > 0) {

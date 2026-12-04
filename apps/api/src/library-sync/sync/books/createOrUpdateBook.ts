@@ -1,4 +1,9 @@
-import { type BookDocType, directives, getBookCoverKey } from "@oboku/shared"
+import {
+  type BookDocType,
+  createBookDefaults,
+  directives,
+  getBookCoverKey,
+} from "@oboku/shared"
 import type { SynchronizeAbleItem } from "../../../plugins/types.js"
 import { addTagIdsToBook, updateTagsForBook } from "./updateTagsForBook.js"
 import { synchronizeBookWithParentCollections } from "./synchronizeBookWithParentCollections.js"
@@ -6,7 +11,7 @@ import {
   addLinkToBookIfNotExist,
   atomicUpdate,
   createBook,
-  findOne,
+  fetchByIds,
   insert,
 } from "../../../couch/dbHelpers.js"
 import type { Context } from "../types.js"
@@ -92,11 +97,8 @@ export const createOrUpdateBook = async ({
     }
 
     if (linkMatchingItem?.book) {
-      existingBook = await findOne(
-        "book",
-        { selector: { _id: linkMatchingItem.book } },
-        { db },
-      )
+      const [storedBook] = await fetchByIds(db, "book", [linkMatchingItem.book])
+      existingBook = storedBook ?? null
 
       if (!existingBook) {
         logger.log(`Phantom book found for link ${linkMatchingItem._id}`)
@@ -157,6 +159,8 @@ export const createOrUpdateBook = async ({
       if (!bookId) throw new Error("Book not found or not created")
 
       const newBookId = bookId
+      const { tags, collections } = createBookDefaults()
+      const newBook = { _id: newBookId, tags, collections }
 
       const relinkToNewBook = async (
         link: LinkCandidate,
@@ -213,15 +217,11 @@ export const createOrUpdateBook = async ({
         syncReport.updateBook(bookId)
       }
 
-      await updateTagsForBook(
-        { _id: bookId },
-        [...metadata.tags, ...parentTagNames],
-        {
-          db,
-          syncReport,
-          bookLists,
-        },
-      )
+      await updateTagsForBook(newBook, [...metadata.tags, ...parentTagNames], {
+        db,
+        syncReport,
+        bookLists,
+      })
 
       await addTagIdsToBook({ _id: bookId }, item.tags ?? [], {
         db,
@@ -230,7 +230,7 @@ export const createOrUpdateBook = async ({
       })
 
       await synchronizeBookWithParentCollections(
-        { _id: bookId },
+        newBook,
         collectionParents,
         ctx,
         { bookLists, candidates },

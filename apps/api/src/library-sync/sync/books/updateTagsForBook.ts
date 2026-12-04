@@ -1,8 +1,4 @@
-import {
-  addTagsToBookIfNotExist,
-  find,
-  findOne,
-} from "../../../couch/dbHelpers.js"
+import { addTagsToBookIfNotExist, find } from "../../../couch/dbHelpers.js"
 import { Logger } from "@nestjs/common"
 import type nano from "nano"
 import type { BookLists } from "../bookLists.js"
@@ -53,30 +49,21 @@ export const addTagIdsToBook = async (
  *
  * It joins the book to its tags on every sync, also to the tags the book
  * has already, so a tag that missed the book lists it again.
+ * @param book its `tags` decide whether the book needs a write.
  * @param tagNames use the name and lookup the id inside the method. Do not pass id.
  */
 export const updateTagsForBook = async (
-  book: Partial<BookDocType> & { _id: string },
+  book: Pick<BookDocType, "_id" | "tags">,
   tagNames: string[],
   { db, syncReport, bookLists }: TagWriteOptions,
 ) => {
-  const { tags: existingTags } =
-    (await findOne(
-      `book`,
-      {
-        selector: { _id: book._id },
-        fields: [`tags`],
-      },
-      { db },
-    )) || {}
-
   const tags = await find(db, `tag`, {
     selector: { name: { $in: tagNames } },
     fields: [`_id`],
   })
   const tagIds = tags.map((tag) => tag._id)
 
-  const hasEveryTag = tagIds.every((tagId) => existingTags?.includes(tagId))
+  const hasEveryTag = tagIds.every((tagId) => book.tags.includes(tagId))
 
   if (hasEveryTag) {
     joinTags(bookLists, book._id, tagIds)

@@ -12,7 +12,7 @@ import type { Context } from "../types.js"
 
 const mocks = vi.hoisted(function createBookSyncMocks() {
   return {
-    findOne: vi.fn(),
+    fetchByIds: vi.fn(),
     addTagsToBookIfNotExist: vi.fn(),
     createBook: vi.fn(),
     insert: vi.fn(),
@@ -27,7 +27,7 @@ vi.mock(
   async function mockDbHelpers(importOriginal) {
     return {
       ...(await importOriginal<typeof import("../../../couch/dbHelpers.js")>()),
-      findOne: mocks.findOne,
+      fetchByIds: mocks.fetchByIds,
       addTagsToBookIfNotExist: mocks.addTagsToBookIfNotExist,
       createBook: mocks.createBook,
       insert: mocks.insert,
@@ -174,13 +174,15 @@ const syncDune = async ({
 }
 
 const storeDune = () => {
-  mocks.findOne.mockReset().mockResolvedValue({
-    _id: bookId,
-    isAttachedToDataSource: true,
-    lastMetadataUpdatedAt: metadataUpdatedAfterTheFileChanged,
-    tags: [],
-    collections: [],
-  })
+  mocks.fetchByIds.mockReset().mockResolvedValue([
+    {
+      _id: bookId,
+      isAttachedToDataSource: true,
+      lastMetadataUpdatedAt: metadataUpdatedAfterTheFileChanged,
+      tags: [],
+      collections: [],
+    },
+  ])
 }
 
 describe("createOrUpdateBook", () => {
@@ -252,13 +254,15 @@ describe("createOrUpdateBook", () => {
     mocks.createBook.mockReset().mockResolvedValue({ id: newBookId })
     mocks.insert.mockReset().mockResolvedValue({ id: "link-new" })
     mocks.addLinkToBookIfNotExist.mockReset().mockResolvedValue(null)
-    mocks.findOne.mockReset().mockResolvedValue({
-      _id: newBookId,
-      isAttachedToDataSource: true,
-      lastMetadataUpdatedAt: metadataUpdatedAfterTheFileChanged,
-      tags: [],
-      collections: [],
-    })
+    mocks.fetchByIds.mockReset().mockResolvedValue([
+      {
+        _id: newBookId,
+        isAttachedToDataSource: true,
+        lastMetadataUpdatedAt: metadataUpdatedAfterTheFileChanged,
+        tags: [],
+        collections: [],
+      },
+    ])
     const candidates = await readCandidates({
       db: {
         find: async function findNoDocument() {
@@ -272,10 +276,8 @@ describe("createOrUpdateBook", () => {
     const { ctx } = await syncDune({ candidates })
 
     expect(mocks.createBook).toHaveBeenCalledTimes(1)
-    expect(mocks.findOne).toHaveBeenCalledExactlyOnceWith(
-      "book",
-      { selector: { _id: newBookId } },
-      { db: ctx.db },
-    )
+    expect(mocks.fetchByIds).toHaveBeenCalledExactlyOnceWith(ctx.db, "book", [
+      newBookId,
+    ])
   })
 })
