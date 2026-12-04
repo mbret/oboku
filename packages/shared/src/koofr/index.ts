@@ -182,29 +182,61 @@ export const getKoofrFileInfo = (
     koofrFileSchema,
   )
 
-/** Every file and folder under `folder`, at any depth. Each path starts at the place's root. */
-export const listKoofrFilesRecursively = async (
+/** The lines of a UTF-8 body, as they arrive. Stopping early cancels the body. */
+async function* readTextLines(body: ReadableStream<Uint8Array<ArrayBuffer>>) {
+  const reader = body.pipeThrough(new TextDecoderStream()).getReader()
+
+  try {
+    let unfinishedLine = ""
+
+    while (true) {
+      const chunk = await reader.read()
+
+      if (chunk.done) break
+
+      const lines = (unfinishedLine + chunk.value).split("\n")
+      unfinishedLine = lines.pop() ?? ""
+
+      yield* lines
+    }
+
+    yield unfinishedLine
+  } finally {
+    await reader.cancel()
+  }
+}
+
+/**
+ * Every file and folder under `folder`, at any depth, as Koofr sends them.
+ * Each path starts at the place's root.
+ *
+ * @throws with Koofr's message as soon as Koofr cannot list part of `folder`.
+ */
+export async function* listKoofrFilesRecursively(
   credentials: KoofrCredentials,
   folder: KoofrLocation,
-) => {
+) {
   const response = await fetchKoofr(
     credentials,
     toMountFilesUrl("content/api", "listrecursive", folder),
   )
-  const lines = (await response.text())
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => koofrRecursiveListLineSchema.parse(JSON.parse(line)))
 
-  return lines.flatMap(function toFileUnderFolder(line) {
-    if (line.type === "error") throw new Error(line.error.message)
+  if (!response.body) return
 
-    const isListedFolder = line.path === "/"
+  for await (const line of readTextLines(response.body)) {
+    if (line === "") continue
 
-    if (isListedFolder) return []
+    const listLine = koofrRecursiveListLineSchema.parse(JSON.parse(line))
 
-    return [
-      { path: joinKoofrPath(folder.path, line.path.slice(1)), file: line.file },
-    ]
-  })
+    if (listLine.type === "error") throw new Error(listLine.error.message)
+
+    const isListedFolder = listLine.path === "/"
+
+    if (isListedFolder) continue
+
+    yield {
+      path: joinKoofrPath(folder.path, listLine.path.slice(1)),
+      file: listLine.file,
+    }
+  }
 }
