@@ -65,7 +65,7 @@ export class LibrarySyncService implements OnModuleInit {
    * before it reads can outlive the credentials of its request.
    *
    * `write` must settle only when all its steps are done. This is why a sync
-   * waits for each of its parallel steps to settle before it fails, never
+   * lets all its parallel steps settle before it fails, and never uses
    * `Promise.all`.
    */
   private writeOneUserAtATime<Written>(
