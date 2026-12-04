@@ -93,7 +93,7 @@ function createSyncContext() {
     librarySync,
     providerCredentials: { password },
     syncReport: new SyncReport("data-source", "user"),
-    // The steps under test refuse the link data before they read the database.
+    // No step under test reads the database.
     db: {} as unknown as createNano.DocumentScope<unknown>,
   }
 

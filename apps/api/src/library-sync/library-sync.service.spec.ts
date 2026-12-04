@@ -129,15 +129,15 @@ describe("LibrarySyncService", () => {
   })
 
   it("reads the source of a library sync while another one of the user writes, and writes after it", async () => {
-    const firstFailure = new Error("The first write failed")
-    const secondFailure = new Error("The second write failed")
-    const firstWrite = new Subject<never>()
+    const firstFailure = new Error("The first lookup of moved files failed")
+    const secondFailure = new Error("The second lookup of moved files failed")
+    const firstMovedFilesLookup = new Subject<never>()
     findMovedFiles.mockImplementation(function findMovedFilesOf(
       _listing: unknown,
       { dataSourceId }: { dataSourceId: string },
     ) {
       return dataSourceId === "library-sync-a"
-        ? firstValueFrom(firstWrite)
+        ? firstValueFrom(firstMovedFilesLookup)
         : Promise.reject(secondFailure)
     })
     const service = await createService()
@@ -168,7 +168,7 @@ describe("LibrarySyncService", () => {
 
     expect(findMovedFiles).toHaveBeenCalledTimes(1)
 
-    firstWrite.error(firstFailure)
+    firstMovedFilesLookup.error(firstFailure)
     await firstSync
     await secondSync
 
@@ -190,14 +190,16 @@ describe("LibrarySyncService", () => {
   })
 
   it("lets a library sync of another user write at the same time", async () => {
-    const heldWrite = new Subject<never>()
+    const heldMovedFilesLookup = new Subject<never>()
     findMovedFiles.mockImplementation(function findMovedFilesOf(
       _listing: unknown,
       { dataSourceId }: { dataSourceId: string },
     ) {
       return dataSourceId === "library-sync-a"
-        ? firstValueFrom(heldWrite)
-        : Promise.reject(new Error("The other reader's write failed"))
+        ? firstValueFrom(heldMovedFilesLookup)
+        : Promise.reject(
+            new Error("The other reader's lookup of moved files failed"),
+          )
     })
     const service = await createService()
     const ignoreFailure = () => {}
@@ -226,7 +228,9 @@ describe("LibrarySyncService", () => {
       expect.objectContaining({ dataSourceId: "library-sync-c" }),
     )
 
-    heldWrite.error(new Error("The reader's write failed"))
+    heldMovedFilesLookup.error(
+      new Error("The reader's lookup of moved files failed"),
+    )
     await readerSync
   })
 

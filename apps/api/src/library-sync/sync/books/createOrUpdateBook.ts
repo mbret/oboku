@@ -1,9 +1,4 @@
-import {
-  type BookDocType,
-  createBookDefaults,
-  directives,
-  getBookCoverKey,
-} from "@oboku/shared"
+import { type BookDocType, directives, getBookCoverKey } from "@oboku/shared"
 import type { SynchronizeAbleItem } from "../../../plugins/types.js"
 import { addTagIdsToBook, updateTagsForBook } from "./updateTagsForBook.js"
 import { synchronizeBookWithParentCollections } from "./synchronizeBookWithParentCollections.js"
@@ -122,45 +117,39 @@ export const createOrUpdateBook = async ({
     syncReport.upsertReference(existingBook?._id, item.name)
 
     if (!linkMatchingItem || !existingBook) {
-      let bookId = existingBook?._id
+      logger.log(
+        `createOrUpdateBook "${item.name}": new file detected, creating book`,
+      )
 
-      if (!bookId) {
-        logger.log(
-          `createOrUpdateBook "${item.name}": new file detected, creating book`,
-        )
+      /**
+       * Library sync-level default for `metadataFileDownloadEnabled`. We only
+       * apply it to brand-new books, and only when the user explicitly
+       * opted out at the library sync level (`false`). Any other value
+       * (`undefined`, `null`, `true`) is treated as "no override" so the
+       * book keeps the system default.
+       */
+      const librarySyncFileDownloadOverride =
+        ctx.librarySync.metadataFileDownloadEnabled === false
+          ? { metadataFileDownloadEnabled: false as const }
+          : {}
 
-        /**
-         * Library sync-level default for `metadataFileDownloadEnabled`. We only
-         * apply it to brand-new books, and only when the user explicitly
-         * opted out at the library sync level (`false`). Any other value
-         * (`undefined`, `null`, `true`) is treated as "no override" so the
-         * book keeps the system default.
-         */
-        const librarySyncFileDownloadOverride =
-          ctx.librarySync.metadataFileDownloadEnabled === false
-            ? { metadataFileDownloadEnabled: false as const }
-            : {}
-
-        const insertedBook = await createBook(db, {
-          isAttachedToDataSource: true,
-          metadata: [
-            {
-              title: item.name,
-              type: "link",
-            },
-          ],
-          ...librarySyncFileDownloadOverride,
-        })
-        bookId = insertedBook.id
-
-        syncReport.addBook(bookId, item.name)
+      const { id: bookId, book: insertedBook } = await createBook(db, {
+        isAttachedToDataSource: true,
+        metadata: [
+          {
+            title: item.name,
+            type: "link",
+          },
+        ],
+        ...librarySyncFileDownloadOverride,
+      })
+      const newBook = {
+        _id: bookId,
+        tags: insertedBook.tags,
+        collections: insertedBook.collections,
       }
 
-      if (!bookId) throw new Error("Book not found or not created")
-
-      const newBookId = bookId
-      const { tags, collections } = createBookDefaults()
-      const newBook = { _id: newBookId, tags, collections }
+      syncReport.addBook(bookId, item.name)
 
       const relinkToNewBook = async (
         link: LinkCandidate,
@@ -171,18 +160,18 @@ export const createOrUpdateBook = async ({
 
         await atomicUpdate(ctx.db, "link", link._id, (old) => ({
           ...old,
-          book: newBookId,
+          book: bookId,
         }))
 
         syncReport.updateLink(link._id)
 
-        return { ...link, book: newBookId }
+        return { ...link, book: bookId }
       }
 
       const insertLinkOfNewBook = async (): Promise<StoredLink> => {
         const newlyCreatedLink = await insert(db, "link", {
           type: sourceType,
-          book: newBookId,
+          book: bookId,
           data: item.linkData,
           createdAt: new Date().toISOString(),
           modifiedAt: null,
@@ -196,7 +185,7 @@ export const createOrUpdateBook = async ({
         return {
           _id: newlyCreatedLink.id,
           type: sourceType,
-          book: newBookId,
+          book: bookId,
           data: item.linkData,
         }
       }

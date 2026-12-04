@@ -50,10 +50,7 @@ export type LinkIdentity<T extends SourceType = SourceType> =
 export type SyncItemIdentity<T extends SourceType = SourceType> =
   LinkIdentity<T> & { isUsingSameSourceCredentials: boolean }
 
-/**
- * The identity under which the sync finds the stored book files or
- * collections of an item. `undefined` when the item can match none.
- */
+/** `undefined` when the item can match no stored resource. */
 export type ToSyncItemIdentity<TSourceType extends SourceType = SourceType> = (
   item: SynchronizeAbleItem<TSourceType>,
   ctx: SyncContext<TSourceType>,

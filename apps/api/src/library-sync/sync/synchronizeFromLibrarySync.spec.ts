@@ -43,7 +43,6 @@ const fileNamed = (name: string): SynchronizeAbleItem => ({
   linkData: { fileId: name },
 })
 
-/** A user database where the sync finds no book file and no collection. */
 const createEmptyUserDb = () => ({
   find: vi.fn(async function findNoDocument() {
     return { docs: [] }

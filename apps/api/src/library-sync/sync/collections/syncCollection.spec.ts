@@ -113,7 +113,7 @@ describe("syncCollection", () => {
   })
 
   it("creates a collection when the one it matched is deleted since the sync read it", async () => {
-    const { syncing, docsById, syncCandidates } = syncDuneFolder({
+    const { syncing, docsById } = syncDuneFolder({
       candidates: [collectionNamed("dune")],
       storedCollections: [],
     })
@@ -121,7 +121,6 @@ describe("syncCollection", () => {
 
     expect(collectionId).not.toBe("dune")
     expect(docsById.get(collectionId)?.librarySyncIds).toEqual(["library-sync"])
-    expect(syncCandidates.setCollection).toHaveBeenCalledWith("dune", undefined)
   })
 
   it("finds the collection that an earlier item of the run created, so a folder listed twice makes one collection", async () => {

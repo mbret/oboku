@@ -29,21 +29,17 @@ const storedCollectionFields = [
 type LinksOfSourceSelector<T extends SourceType = SourceType> =
   T extends SourceType ? { type: T } : never
 
-/** The fields of a book file that the sync reads. */
 export type StoredLink = Pick<LinkDocType, (typeof storedLinkFields)[number]>
 
-/** The fields of a collection that the sync reads. */
 export type StoredCollection = Pick<
   CollectionDocType,
   (typeof storedCollectionFields)[number]
 >
 
-/** A book file that matches a sync item, with whether the library sync's credentials reach it. */
 export type LinkCandidate = StoredLink & {
   isUsingSameSourceCredentials: boolean
 }
 
-/** A collection that matches a sync item, with whether the library sync's credentials reach it. */
 export type CollectionCandidate = StoredCollection & {
   isUsingSameSourceCredentials: boolean
 }
@@ -61,9 +57,9 @@ const toDefinedFields = (data: Record<string, unknown>) =>
     .toSorted()
 
 /**
- * The key under which a resource answers the identities that set `fields`,
- * or `undefined` when no such identity selects it. It follows the Mango
- * selector `{ type, data }` that each lookup used to send:
+ * The key of a resource for the identities whose `data` defines `fields`, or
+ * `undefined` when no such identity matches the resource. It matches as the
+ * Mango selector `{ type, data }` does:
  * - a nested object selects on each of its fields, and the resource can hold
  *   other fields;
  * - an empty object selects only an empty object;
@@ -98,14 +94,8 @@ const toResourceKey = (
 
 type IdsByKey = Map<string, Set<string>>
 
-/** One lookup table per set of identity fields that a lookup used. */
 type FieldsIndex = { fields: ReadonlyArray<string>; idsByKey: IdsByKey }
 
-/**
- * The resources of a sync, found by identity in memory. `set` and `delete`
- * keep it in step with the writes of the run, so a later item finds what an
- * earlier item created or changed.
- */
 const createResourceIndex = <Resource extends { _id: string }>(
   resources: ReadonlyArray<Resource>,
   toResourceIdentity: (resource: Resource) => ResourceIdentity,
@@ -152,7 +142,7 @@ const createResourceIndex = <Resource extends { _id: string }>(
   }
 
   return {
-    /** In the order of their ids, the order Mango returns them in. */
+    /** Sorted by id, so a caller that falls back to the first candidate picks the same one on every run. */
     find: function findResources(identity: {
       type: string
       data: Record<string, unknown>
@@ -179,14 +169,6 @@ const createResourceIndex = <Resource extends { _id: string }>(
         addToFieldsIndex(fieldsIndex, resource)
       }
     },
-    delete: function deleteResource(id: string) {
-      const previous = resourcesById.get(id)
-
-      if (!previous) return
-
-      removeFromFieldsIndexes(previous)
-      resourcesById.delete(id)
-    },
   }
 }
 
@@ -194,12 +176,14 @@ const createResourceIndex = <Resource extends { _id: string }>(
  * Reads the book files and collections of the library sync's source once, so
  * each item of the sync finds its candidates in memory.
  *
- * - Read it after the moved book files are pointed at their new files.
- * - A write of the run that creates a book file or a collection, or gives a
- *   book file another book, goes through `setLink` or `setCollection`, so a
- *   later item finds it.
- * - A device's write during the run is not in it. Before the sync uses a
- *   candidate, it checks that CouchDB still holds it as live.
+ * - Call it after `relocateMovedBooks`, so a moved book file matches its new
+ *   file.
+ * - The run passes each book file that it creates or gives another book to
+ *   `setLink`, and each collection that it syncs to `setCollection`. A later
+ *   item then finds the change.
+ * - A device's write during the run is not in the index. Before the sync
+ *   uses a book file or a collection, it checks that CouchDB still holds it
+ *   as live.
  * - A book file keeps the `data` read here: `updateLinkData` checks the
  *   stored copy before it writes.
  * - A collection's `books` lacks the joins that `bookLists` writes during the
@@ -224,12 +208,15 @@ export const readCandidates = async ({
         fields: [...storedCollectionFields],
       }),
     ])
-  const links = createResourceIndex(storedLinks, function toLinkIdentity(link) {
-    return { type: link.type, data: link.data }
-  })
+  const links = createResourceIndex(
+    storedLinks,
+    function toStoredLinkIdentity(link) {
+      return { type: link.type, data: link.data }
+    },
+  )
   const collections = createResourceIndex(
     storedCollections,
-    function toCollectionIdentity(collection) {
+    function toStoredCollectionIdentity(collection) {
       return { type: collection.linkType, data: collection.linkData }
     },
   )
@@ -260,13 +247,8 @@ export const readCandidates = async ({
     setLink: function setLink(link: StoredLink) {
       links.set(link)
     },
-    /** `undefined` when the collection is gone. */
-    setCollection: function setCollection(
-      collectionId: string,
-      collection: StoredCollection | undefined,
-    ) {
-      if (collection) collections.set(collection)
-      else collections.delete(collectionId)
+    setCollection: function setCollection(collection: StoredCollection) {
+      collections.set(collection)
     },
   }
 }

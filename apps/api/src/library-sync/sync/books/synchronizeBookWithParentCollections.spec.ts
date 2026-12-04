@@ -28,11 +28,17 @@ const candidateNamed = (_id: string, books: string[]): CollectionCandidate => ({
   isUsingSameSourceCredentials: true,
 })
 
-const syncDuneInto = async (candidates: CollectionCandidate[]) => {
+const syncDuneInto = async (
+  candidates: CollectionCandidate[],
+  { deletedCollectionIds = [] }: { deletedCollectionIds?: string[] } = {},
+) => {
   const candidatesById = new Map(
     candidates.map((candidate) => [candidate._id, candidate]),
   )
   const bookLists = { add: vi.fn() }
+  const writeBook = vi.fn(async function writeDune() {
+    return { ok: true, id: dune._id, rev: "2-a" }
+  })
   // synchronizeBookWithParentCollections reads the plugin, the database and
   // the sync report only.
   const context = {
@@ -51,8 +57,15 @@ const syncDuneInto = async (candidates: CollectionCandidate[]) => {
       get: async function readDune() {
         return structuredClone(dune)
       },
-      insert: async function writeDune() {
-        return { ok: true, id: dune._id, rev: "2-a" }
+      insert: writeBook,
+      fetchRevs: async function fetchRevisions({ keys }: { keys: string[] }) {
+        return {
+          rows: keys.map(function toRevisionRow(key) {
+            const isDeleted = deletedCollectionIds.includes(key)
+
+            return { id: key, key, value: { rev: "1-a", deleted: isDeleted } }
+          }),
+        }
       },
     },
     syncReport: new SyncReport("library-sync", "reader@example.com"),
@@ -76,7 +89,7 @@ const syncDuneInto = async (candidates: CollectionCandidate[]) => {
     },
   )
 
-  return { bookLists }
+  return { bookLists, writeBook }
 }
 
 describe("synchronizeBookWithParentCollections", () => {
@@ -91,5 +104,21 @@ describe("synchronizeBookWithParentCollections", () => {
       listId: "Dune",
       bookId: "book-dune",
     })
+  })
+
+  it("joins no parent collection deleted since the sync read it", async () => {
+    const { bookLists, writeBook } = await syncDuneInto(
+      [candidateNamed("Dune", []), candidateNamed("Sci-Fi", [])],
+      { deletedCollectionIds: ["Sci-Fi"] },
+    )
+
+    expect(bookLists.add).toHaveBeenCalledExactlyOnceWith({
+      rx_model: "obokucollection",
+      listId: "Dune",
+      bookId: "book-dune",
+    })
+    expect(writeBook).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ collections: ["Dune"] }),
+    )
   })
 })

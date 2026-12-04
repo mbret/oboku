@@ -237,7 +237,7 @@ describe("readCandidates", () => {
     ])
   })
 
-  it("finds a collection by its link type and link data, and no longer once it is gone", async () => {
+  it("finds a collection by its link type and link data", async () => {
     const series = { connectorId: "connector", filePath: "/series" }
     const candidates = await readCandidates({
       db: createUserDb({
@@ -252,10 +252,6 @@ describe("readCandidates", () => {
     expect(idsOf(candidates.findCollections(webdavIdentity(series)))).toEqual([
       "collection-series",
     ])
-
-    candidates.setCollection("collection-series", undefined)
-
-    expect(candidates.findCollections(webdavIdentity(series))).toEqual([])
   })
 
   it("finds nothing for an item without an identity", async () => {
@@ -273,12 +269,9 @@ describe("readCandidates", () => {
 
 type SourceCase<T extends SourceType> = {
   type: T
-  /** What the source reports for the item, as the sync gets it. */
   reported: LinkDataForSource<T>
-  /** The stored data of the same file or folder, from an earlier sync. */
   stored: LinkDataForSource<T>
-  /** The stored data of another file or folder. */
-  other: LinkDataForSource<T>
+  storedOfOtherItem: LinkDataForSource<T>
 }
 
 const sourceCase = <T extends SourceType>(sourceCase: SourceCase<T>) =>
@@ -289,25 +282,25 @@ const fileCases = [
     type: "DRIVE",
     reported: { fileId: "dune" },
     stored: { fileId: "dune" },
-    other: { fileId: "emma" },
+    storedOfOtherItem: { fileId: "emma" },
   }),
   sourceCase({
     type: "dropbox",
     reported: { fileId: "dune" },
     stored: { fileId: "dune" },
-    other: { fileId: "emma" },
+    storedOfOtherItem: { fileId: "emma" },
   }),
   sourceCase({
     type: "one-drive",
     reported: { driveId: "drive", fileId: "dune" },
     stored: { driveId: "drive", fileId: "dune" },
-    other: { driveId: "other-drive", fileId: "dune" },
+    storedOfOtherItem: { driveId: "other-drive", fileId: "dune" },
   }),
   sourceCase({
     type: "file",
     reported: { filename: "dune.epub" },
     stored: { filename: "dune.epub" },
-    other: { filename: "emma.epub" },
+    storedOfOtherItem: { filename: "emma.epub" },
   }),
   sourceCase({
     type: "URI",
@@ -316,13 +309,16 @@ const fileCases = [
       proxyThroughServer: true,
     },
     stored: { url: "https://example.com/dune.epub" },
-    other: { url: "https://example.com/emma.epub" },
+    storedOfOtherItem: { url: "https://example.com/emma.epub" },
   }),
   sourceCase({
     type: "webdav",
     reported: { connectorId: "connector", filePath: "/dune.epub", etag: "2" },
     stored: { connectorId: "connector", filePath: "/dune.epub", etag: "1" },
-    other: { connectorId: "other-connector", filePath: "/dune.epub" },
+    storedOfOtherItem: {
+      connectorId: "other-connector",
+      filePath: "/dune.epub",
+    },
   }),
   sourceCase({
     type: "koofr",
@@ -338,7 +334,7 @@ const fileCases = [
       filePath: "/dune.epub",
       hash: "1",
     },
-    other: {
+    storedOfOtherItem: {
       connectorId: "connector",
       mountId: "other-mount",
       filePath: "/dune.epub",
@@ -348,13 +344,13 @@ const fileCases = [
     type: "server",
     reported: { connectorId: "connector", filePath: "/dune.epub", etag: "2" },
     stored: { connectorId: "connector", filePath: "/dune.epub", etag: "1" },
-    other: { connectorId: "connector", filePath: "/emma.epub" },
+    storedOfOtherItem: { connectorId: "connector", filePath: "/emma.epub" },
   }),
   sourceCase({
     type: "synology-drive",
     reported: { connectorId: "connector", fileId: "882" },
     stored: { connectorId: "connector", fileId: "882" },
-    other: { connectorId: "connector", fileId: "883" },
+    storedOfOtherItem: { connectorId: "connector", fileId: "883" },
   }),
   sourceCase({
     type: "opds",
@@ -376,7 +372,7 @@ const fileCases = [
         type: "application/epub+zip",
       },
     },
-    other: {
+    storedOfOtherItem: {
       connectorId: "connector",
       entryId: "urn:book:2",
       title: "Emma",
@@ -400,7 +396,7 @@ const folderOfOpdsCase = sourceCase({
     feedUrl: "https://catalog.example.com/series/1",
     title: "Series",
   },
-  other: {
+  storedOfOtherItem: {
     connectorId: "connector",
     feedUrl: "https://catalog.example.com/series/2",
     title: "Series 2",
@@ -414,7 +410,7 @@ const toSyncContext = (connectorId: string) =>
   }) as unknown as SyncContext
 
 const readCandidatesOfSource = async (
-  { type, stored, other }: SourceCase<SourceType>,
+  { type, stored, storedOfOtherItem }: SourceCase<SourceType>,
   { connectorId = "connector" }: { connectorId?: string } = {},
 ) => {
   const plugin = getPlugin(type)
@@ -425,11 +421,11 @@ const readCandidatesOfSource = async (
     db: createUserDb({
       links: [
         linkOf("link-same", type, stored),
-        linkOf("link-other", type, other),
+        linkOf("link-other", type, storedOfOtherItem),
       ],
       collections: [
         collectionOf("collection-same", type, stored),
-        collectionOf("collection-other", type, other),
+        collectionOf("collection-other", type, storedOfOtherItem),
       ],
     }),
     sourceType: type,
@@ -519,7 +515,7 @@ describe("the identity of each source", () => {
       type: "webdav",
       reported: { filePath: "/dune.epub" },
       stored: { filePath: "/dune.epub" },
-      other: { connectorId: "connector", filePath: "/dune.epub" },
+      storedOfOtherItem: { connectorId: "connector", filePath: "/dune.epub" },
     })
 
     await expect(findLinksOfSource(webdavCase)).resolves.toEqual([])

@@ -127,9 +127,10 @@ const toSourceRequest = <TArgs extends unknown[], TAnswer>(
 
 /**
  * `plugin`, with each member that requests the source rejecting with an
- * `ObokuSharedError` that says why the request failed. The identities
- * request nothing, so they keep their errors. Every member of `SourcePlugin`
- * is listed, so a new required member does not compile until it is listed.
+ * `ObokuSharedError` that says why the request failed. `toLinkIdentity` and
+ * `toCollectionIdentity` request nothing from the source, so they keep their
+ * errors. Every member of `SourcePlugin` is listed, so a new required member
+ * does not compile until it is listed.
  */
 export const withSourceErrorCodes = <T extends SourceType>(
   sourceType: T,

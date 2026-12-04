@@ -1,3 +1,4 @@
+import { createBookDefaults } from "@oboku/shared"
 import { of } from "rxjs"
 import { describe, expect, it, vi } from "vitest"
 import type { CoversService } from "../../../covers/covers.service.js"
@@ -227,7 +228,9 @@ describe("createOrUpdateBook", () => {
 
   it("stores the tags of its library sync on a new book before it refreshes its metadata", async () => {
     const newBookId = "book-new"
-    mocks.createBook.mockReset().mockResolvedValue({ id: newBookId })
+    mocks.createBook
+      .mockReset()
+      .mockResolvedValue({ id: newBookId, book: createBookDefaults() })
     mocks.insert.mockReset().mockResolvedValue({ id: "link-new" })
     mocks.addLinkToBookIfNotExist.mockReset().mockResolvedValue(null)
 
@@ -251,7 +254,9 @@ describe("createOrUpdateBook", () => {
 
   it("finds the book file that an earlier item of the run created, so a file listed twice makes one book", async () => {
     const newBookId = "book-new"
-    mocks.createBook.mockReset().mockResolvedValue({ id: newBookId })
+    mocks.createBook
+      .mockReset()
+      .mockResolvedValue({ id: newBookId, book: createBookDefaults() })
     mocks.insert.mockReset().mockResolvedValue({ id: "link-new" })
     mocks.addLinkToBookIfNotExist.mockReset().mockResolvedValue(null)
     mocks.fetchByIds.mockReset().mockResolvedValue([

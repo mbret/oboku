@@ -49,7 +49,6 @@ export const addTagIdsToBook = async (
  *
  * It joins the book to its tags on every sync, also to the tags the book
  * has already, so a tag that missed the book lists it again.
- * @param book its `tags` decide whether the book needs a write.
  * @param tagNames use the name and lookup the id inside the method. Do not pass id.
  */
 export const updateTagsForBook = async (

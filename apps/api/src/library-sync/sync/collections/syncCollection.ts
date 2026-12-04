@@ -41,10 +41,6 @@ export const syncCollection = async ({
   )
   const collections = matchingCollections.filter(({ _id }) => liveIds.has(_id))
 
-  for (const { _id } of matchingCollections) {
-    if (!liveIds.has(_id)) candidates.setCollection(_id, undefined)
-  }
-
   const bestCandidate =
     collections.find((c) => c.isUsingSameSourceCredentials) ?? collections[0]
 
@@ -76,7 +72,7 @@ export const syncCollection = async ({
     ctx,
   })
 
-  candidates.setCollection(collectionId, repairedCollection)
+  if (repairedCollection) candidates.setCollection(repairedCollection)
 
   const usesSameCredentials =
     !bestCandidate || bestCandidate.isUsingSameSourceCredentials

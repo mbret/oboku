@@ -3,10 +3,9 @@ import type nano from "nano"
 import { fetchDocumentStates } from "../../../couch/fetchDocumentStates.js"
 
 /**
- * Resolves with the links that CouchDB holds as live, whose book it holds as
- * live too: the links the sync may use. It changes no link. A link without a
- * book, or whose book is deleted or never reached CouchDB, is left out. So is
- * a link deleted since the sync read it.
+ * Resolves with the links the sync may use. It changes no link. A book that
+ * CouchDB never received is not live. A device can delete a link or its book
+ * after the sync reads them.
  */
 export const findLiveLinksOfLiveBooks = async <
   TLink extends Pick<LinkDocType, "_id" | "book">,
