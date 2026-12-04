@@ -23,6 +23,45 @@ describe("SyncReport", () => {
     })
   })
 
+  it("lists each entry and each linked item once, in the order first recorded", () => {
+    const report = new SyncReport("data-source-1", "reader@example.com")
+    const classic = { _id: "tag-classic", name: "classic" }
+    const scifi = { _id: "tag-scifi", name: "sci-fi" }
+
+    report.addBook("book-dune", "Dune.epub")
+    report.addTag(classic)
+    report.addOrUpdateTagsToBook({
+      book: { _id: "book-dune" },
+      tags: [classic, scifi],
+    })
+    report.addOrUpdateTagsToBook({
+      book: { _id: "book-dune" },
+      tags: [classic],
+    })
+    report.addOrUpdateBookToTag({ tag: classic, book: { _id: "book-dune" } })
+    report.addOrUpdateBookToTag({ tag: classic, book: { _id: "book-dune" } })
+
+    expect(report.prepare().report).toEqual([
+      {
+        id: "book-dune",
+        rx_model: "book",
+        label: "Dune.epub",
+        added: true,
+        linkedTo: [
+          { id: "tag-classic", label: "classic", rx_model: "tag" },
+          { id: "tag-scifi", label: "sci-fi", rx_model: "tag" },
+        ],
+      },
+      {
+        id: "tag-classic",
+        rx_model: "tag",
+        label: "classic",
+        added: true,
+        linkedTo: [{ id: "book-dune", label: "Dune.epub", rx_model: "book" }],
+      },
+    ])
+  })
+
   it("labels a linked book with the name the sync recorded for it", () => {
     const report = new SyncReport("data-source-1", "reader@example.com")
 
