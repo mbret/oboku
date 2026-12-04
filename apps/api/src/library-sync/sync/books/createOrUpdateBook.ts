@@ -12,11 +12,15 @@ import {
 import type { Context } from "../types.js"
 import type { CoversService } from "../../../covers/covers.service.js"
 import { firstValueFrom } from "rxjs"
-import { findLinksOfLiveBooks } from "./findLinksOfLiveBooks.js"
+import { findLiveLinksOfLiveBooks } from "./findLiveLinksOfLiveBooks.js"
 import { updateLinkData } from "../linkData.js"
 import { logger, logMetadataRefreshFailure } from "./logger.js"
-import type { LinkCandidate } from "../../../plugins/types.js"
 import type { BookLists } from "../bookLists.js"
+import type {
+  LinkCandidate,
+  StoredLink,
+  SyncCandidates,
+} from "../candidates.js"
 
 /**
  * Picks the best link for the current sync from candidates that have a valid
@@ -36,6 +40,7 @@ export const createOrUpdateBook = async ({
   coversService,
   movedLinkIds,
   bookLists,
+  candidates,
 }: {
   ctx: Context
   parents: SynchronizeAbleItem[]
@@ -49,6 +54,7 @@ export const createOrUpdateBook = async ({
    */
   movedLinkIds: ReadonlySet<string>
   bookLists: Pick<BookLists, "add">
+  candidates: SyncCandidates
 }) => {
   const { sourceType, syncReport, db } = ctx
 
@@ -64,13 +70,10 @@ export const createOrUpdateBook = async ({
     )
     const metadata = directives.extractDirectivesFromName(item.name)
 
-    const { links: linkCandidates } = await ctx.plugin.getLinkCandidatesForItem(
-      item,
-      ctx,
-    )
-
-    const linksOfLiveBooks = await findLinksOfLiveBooks(db, linkCandidates)
-    const linkMatchingItem = getBestLinkCandidate(linksOfLiveBooks)
+    const linkIdentity = ctx.plugin.toLinkIdentity(item, ctx)
+    const linkCandidates = candidates.findLinks(linkIdentity)
+    const liveLinks = await findLiveLinksOfLiveBooks(db, linkCandidates)
+    const linkMatchingItem = getBestLinkCandidate(liveLinks)
 
     if (!linkMatchingItem) {
       logger.log(`No link found for ${item.name}`)
@@ -153,21 +156,29 @@ export const createOrUpdateBook = async ({
 
       if (!bookId) throw new Error("Book not found or not created")
 
-      if (linkMatchingItem) {
+      const newBookId = bookId
+
+      const relinkToNewBook = async (
+        link: LinkCandidate,
+      ): Promise<StoredLink> => {
         logger.log(
           `Update link book reference for ${item.name} to a valid book id`,
         )
 
-        await atomicUpdate(ctx.db, "link", linkMatchingItem._id, (old) => ({
+        await atomicUpdate(ctx.db, "link", link._id, (old) => ({
           ...old,
-          book: bookId,
+          book: newBookId,
         }))
 
-        syncReport.updateLink(linkMatchingItem._id)
-      } else {
+        syncReport.updateLink(link._id)
+
+        return { ...link, book: newBookId }
+      }
+
+      const insertLinkOfNewBook = async (): Promise<StoredLink> => {
         const newlyCreatedLink = await insert(db, "link", {
           type: sourceType,
-          book: bookId,
+          book: newBookId,
           data: item.linkData,
           createdAt: new Date().toISOString(),
           modifiedAt: null,
@@ -177,18 +188,20 @@ export const createOrUpdateBook = async ({
         })
 
         syncReport.addLink(newlyCreatedLink.id)
+
+        return {
+          _id: newlyCreatedLink.id,
+          type: sourceType,
+          book: newBookId,
+          data: item.linkData,
+        }
       }
 
-      const bookLink = await findOne(
-        "link",
-        {
-          selector: { book: bookId },
-        },
-        {
-          db: ctx.db,
-          throwOnNotFound: true,
-        },
-      )
+      const bookLink = linkMatchingItem
+        ? await relinkToNewBook(linkMatchingItem)
+        : await insertLinkOfNewBook()
+
+      candidates.setLink(bookLink)
 
       const addedLinkResponse = await addLinkToBookIfNotExist(
         db,
@@ -203,7 +216,11 @@ export const createOrUpdateBook = async ({
       await updateTagsForBook(
         { _id: bookId },
         [...metadata.tags, ...parentTagNames],
-        { db, syncReport, bookLists },
+        {
+          db,
+          syncReport,
+          bookLists,
+        },
       )
 
       await addTagIdsToBook({ _id: bookId }, item.tags ?? [], {
@@ -216,7 +233,7 @@ export const createOrUpdateBook = async ({
         { _id: bookId },
         collectionParents,
         ctx,
-        bookLists,
+        { bookLists, candidates },
       )
 
       /**
@@ -243,7 +260,7 @@ export const createOrUpdateBook = async ({
         existingBook,
         collectionParents,
         ctx,
-        bookLists,
+        { bookLists, candidates },
       )
 
       await updateTagsForBook(

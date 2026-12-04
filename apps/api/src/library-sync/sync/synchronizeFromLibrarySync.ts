@@ -20,6 +20,7 @@ import { getOrCreateTagFromName } from "../../couch/dbHelpers.js"
 import { Logger } from "@nestjs/common"
 import { CoversService } from "../../covers/covers.service.js"
 import { type BookLists, createBookLists } from "./bookLists.js"
+import { readCandidates, type SyncCandidates } from "./candidates.js"
 
 const logger = new Logger("sync")
 
@@ -70,6 +71,7 @@ export const synchronizeFromLibrarySync = async (
     items: synchronizeAble.items,
     roles,
   })
+  const candidates = await readCandidates(ctx)
 
   /**
    * Order matters for protection checks: tags → books → collections.
@@ -97,6 +99,7 @@ export const synchronizeFromLibrarySync = async (
           coversService,
           movedLinkIds,
           bookLists,
+          candidates,
         })),
       )
     }
@@ -215,6 +218,7 @@ const syncItem = async ({
   coversService,
   movedLinkIds,
   bookLists,
+  candidates,
 }: {
   ctx: Context
   roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>
@@ -223,6 +227,7 @@ const syncItem = async ({
   coversService: CoversService
   movedLinkIds: ReadonlySet<string>
   bookLists: Pick<BookLists, "add">
+  candidates: SyncCandidates
 }): Promise<SyncedCollection[]> => {
   const metadataForFolder = directives.extractDirectivesFromName(item.name)
   logger.log(`syncItem ${item.name}: metadata `)
@@ -240,7 +245,7 @@ const syncItem = async ({
   )
 
   const collectionFromItem = isCollection
-    ? [await syncCollection({ ctx, item })]
+    ? [await syncCollection({ ctx, item, candidates })]
     : []
 
   const collectionsSyncedInFolder = isFolder(item)
@@ -257,6 +262,7 @@ const syncItem = async ({
               coversService,
               movedLinkIds,
               bookLists,
+              candidates,
             })
           } else if (isFolder(subItem)) {
             return syncItem({
@@ -267,6 +273,7 @@ const syncItem = async ({
               coversService,
               movedLinkIds,
               bookLists,
+              candidates,
             })
           }
 
@@ -284,6 +291,7 @@ const syncItem = async ({
       coversService,
       movedLinkIds,
       bookLists,
+      candidates,
     })
   }
 

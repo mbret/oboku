@@ -1,5 +1,4 @@
 import {
-  type CollectionDocType,
   type LinkDataForSource,
   type LinkMetadata,
   type LibrarySyncDocTypeFor,
@@ -33,42 +32,32 @@ export type SyncContext<T extends SourceType = SourceType> = {
   db: createNano.DocumentScope<unknown>
 }
 
-/** Link candidate returned by getLinkCandidatesForItem; includes whether current sync credentials apply. */
-export type LinkCandidate = LinkDocType & {
-  isUsingSameSourceCredentials: boolean
-}
+/**
+ * A sync item's identity in a link's shape: its source `type` and the `data`
+ * fields that identify its resource. Every field given must match, so `data`
+ * holds the identity fields only. A collection holds them as `linkType` and
+ * `linkData`.
+ *
+ * Distributive over `T`, so each source's identity is checked against its
+ * own link data.
+ */
+export type LinkIdentity<T extends SourceType = SourceType> =
+  T extends SourceType
+    ? { type: T; data: Partial<LinkDataForSource<T>> }
+    : never
+
+/** A sync item's identity, with whether the library sync's credentials reach its resource. */
+export type SyncItemIdentity<T extends SourceType = SourceType> =
+  LinkIdentity<T> & { isUsingSameSourceCredentials: boolean }
 
 /**
- * Find all links that match this sync item (same resource). Caller will
- * clean/merge (keep one with valid book, delete dangling duplicates) then
- * use the single link to resolve the book. Each link includes
- * isUsingSameSourceCredentials so the sync can decide whether to refresh metadata.
+ * The identity under which the sync finds the stored book files or
+ * collections of an item. `undefined` when the item can match none.
  */
-export type GetLinkCandidatesForItem<
-  TSourceType extends SourceType = SourceType,
-> = (
+export type ToSyncItemIdentity<TSourceType extends SourceType = SourceType> = (
   item: SynchronizeAbleItem<TSourceType>,
   ctx: SyncContext<TSourceType>,
-) => Promise<{ links: LinkCandidate[] }>
-
-/** Collection candidate with same-credentials flag for sync and metadata refresh. */
-export type CollectionCandidate = CollectionDocType & {
-  _id: string
-  _rev: string
-  isUsingSameSourceCredentials: boolean
-}
-
-/**
- * Find all collections that match this sync item (same resource / link data).
- * Each includes isUsingSameSourceCredentials so the caller can pick the one
- * that matches the current library sync (e.g. for metadata refresh).
- */
-export type GetCollectionCandidatesForItem<
-  TSourceType extends SourceType = SourceType,
-> = (
-  item: SynchronizeAbleItem<TSourceType>,
-  ctx: SyncContext<TSourceType>,
-) => Promise<{ collections: CollectionCandidate[] }>
+) => SyncItemIdentity<TSourceType> | undefined
 
 /** The files of a sync's listing. */
 export type SyncListing<TSourceType extends SourceType = SourceType> = {
@@ -140,10 +129,10 @@ export type SourcePlugin<TSourceType extends SourceType = SourceType> = {
     /** The number of bytes `stream` yields, when the source's answer states it. */
     size?: number
   }>
-  /** Find all links that match this item (same resource). Caller cleans/merges and uses one. */
-  getLinkCandidatesForItem: GetLinkCandidatesForItem<TSourceType>
-  /** Find all collections that match this item (same resource / link data). Caller picks one or creates. */
-  getCollectionCandidatesForItem: GetCollectionCandidatesForItem<TSourceType>
+  /** The identity of a file, under which the sync finds its book files. */
+  toLinkIdentity: ToSyncItemIdentity<TSourceType>
+  /** The identity of a folder, under which the sync finds its collections. */
+  toCollectionIdentity: ToSyncItemIdentity<TSourceType>
   sync: (
     options: SyncContext<TSourceType>,
   ) => Promise<SynchronizeAbleLibrarySync<TSourceType>>

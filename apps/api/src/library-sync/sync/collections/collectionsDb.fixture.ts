@@ -44,6 +44,19 @@ export const createCollectionsDb = (
 
       return { docs: structuredClone(docs), bookmark: "last-page" }
     },
+    fetchRevs: async function readCollectionRevisions({
+      keys,
+    }: {
+      keys: string[]
+    }) {
+      return {
+        rows: keys.map(function toRevisionRow(key) {
+          return docsById.has(key)
+            ? { id: key, key, value: { rev: "1-a" } }
+            : { key, error: "not_found" }
+        }),
+      }
+    },
     get: async function readCollection(id: string) {
       const doc = docsById.get(id)
 

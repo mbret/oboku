@@ -1,6 +1,7 @@
 import type { CollectionDocType } from "@oboku/shared"
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, onTestFinished, vi } from "vitest"
 import type { SynchronizeAbleItem } from "../../../plugins/types.js"
+import { readCandidates, type SyncCandidates } from "../candidates.js"
 import { SyncReport } from "../SyncReport.js"
 import type { Context } from "../types.js"
 import {
@@ -16,7 +17,9 @@ vi.mock("./repairCollectionBooks.js", function mockRepairCollectionBooks() {
   return { repairCollectionBooks: vi.fn() }
 })
 
+import { repairCollectionBooks } from "./repairCollectionBooks.js"
 import { syncCollection } from "./syncCollection.js"
+import { updateCollection } from "./updateCollection.js"
 
 const duneFolder: SynchronizeAbleItem = {
   type: "folder",
@@ -24,6 +27,27 @@ const duneFolder: SynchronizeAbleItem = {
   modifiedAt: "2026-11-01T10:00:00.000Z",
   linkData: { fileId: "dune" },
 }
+
+const createDuneFolderContext = (
+  db: ReturnType<typeof createCollectionsDb>["db"],
+) =>
+  // updateCollection and repairCollectionBooks are mocked, so the collection
+  // step reads nothing else from its context.
+  ({
+    dataSourceId: "library-sync",
+    sourceType: "DRIVE",
+    db,
+    plugin: {
+      toCollectionIdentity: function toDuneIdentity() {
+        return {
+          type: "DRIVE",
+          data: { fileId: "dune" },
+          isUsingSameSourceCredentials: true,
+        }
+      },
+    },
+    syncReport: new SyncReport("library-sync", "reader@example.com"),
+  }) as unknown as Context
 
 const syncDuneFolder = ({
   candidates,
@@ -33,26 +57,29 @@ const syncDuneFolder = ({
   storedCollections: CollectionDocType[]
 }) => {
   const { db, docsById } = createCollectionsDb(storedCollections)
-  // updateCollection and repairCollectionBooks are mocked, so the collection
-  // step reads nothing else from its context.
-  const ctx = {
-    dataSourceId: "library-sync",
-    sourceType: "DRIVE",
-    db,
-    plugin: {
-      getCollectionCandidatesForItem: async function findDuneCandidates() {
-        return {
-          collections: candidates.map((candidate) => ({
-            ...candidate,
-            isUsingSameSourceCredentials: true,
-          })),
-        }
-      },
+  const ctx = createDuneFolderContext(db)
+  const syncCandidates: Pick<
+    SyncCandidates,
+    "findCollections" | "setCollection"
+  > = {
+    findCollections: function findDuneCandidates() {
+      return candidates.map((candidate) => ({
+        ...candidate,
+        isUsingSameSourceCredentials: true,
+      }))
     },
-    syncReport: new SyncReport("library-sync", "reader@example.com"),
-  } as unknown as Context
+    setCollection: vi.fn(),
+  }
 
-  return { syncing: syncCollection({ ctx, item: duneFolder }), docsById }
+  return {
+    syncing: syncCollection({
+      ctx,
+      item: duneFolder,
+      candidates: syncCandidates,
+    }),
+    docsById,
+    syncCandidates,
+  }
 }
 
 describe("syncCollection", () => {
@@ -83,6 +110,48 @@ describe("syncCollection", () => {
     await syncing
 
     expect(docsById.get("dune")?.librarySyncIds).toEqual(["library-sync"])
+  })
+
+  it("creates a collection when the one it matched is deleted since the sync read it", async () => {
+    const { syncing, docsById, syncCandidates } = syncDuneFolder({
+      candidates: [collectionNamed("dune")],
+      storedCollections: [],
+    })
+    const { collectionId } = await syncing
+
+    expect(collectionId).not.toBe("dune")
+    expect(docsById.get(collectionId)?.librarySyncIds).toEqual(["library-sync"])
+    expect(syncCandidates.setCollection).toHaveBeenCalledWith("dune", undefined)
+  })
+
+  it("finds the collection that an earlier item of the run created, so a folder listed twice makes one collection", async () => {
+    const { db, docsById } = createCollectionsDb([])
+    const ctx = createDuneFolderContext(db)
+    vi.mocked(updateCollection).mockClear()
+    vi.mocked(repairCollectionBooks).mockImplementation(
+      async function readStoredCollection({ collectionId }) {
+        return docsById.get(collectionId)
+      },
+    )
+    onTestFinished(function resetCollectionRepair() {
+      vi.mocked(repairCollectionBooks).mockReset()
+    })
+    const candidates = await readCandidates({ db, sourceType: "DRIVE" })
+
+    const firstSync = await syncCollection({
+      ctx,
+      item: duneFolder,
+      candidates,
+    })
+    const secondSync = await syncCollection({
+      ctx,
+      item: duneFolder,
+      candidates,
+    })
+
+    expect(secondSync.collectionId).toBe(firstSync.collectionId)
+    expect([...docsById.keys()]).toEqual([firstSync.collectionId])
+    expect(updateCollection).toHaveBeenCalledOnce()
   })
 
   it("creates a collection that lists its library sync", async () => {

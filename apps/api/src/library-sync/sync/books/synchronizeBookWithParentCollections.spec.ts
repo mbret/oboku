@@ -1,9 +1,7 @@
 import { type BookDocType, createBookDefaults } from "@oboku/shared"
 import { describe, expect, it, vi } from "vitest"
-import type {
-  CollectionCandidate,
-  SynchronizeAbleItem,
-} from "../../../plugins/types.js"
+import type { SynchronizeAbleItem } from "../../../plugins/types.js"
+import type { CollectionCandidate } from "../candidates.js"
 import { collectionNamed } from "../collections/collectionsDb.fixture.js"
 import { SyncReport } from "../SyncReport.js"
 import type { Context } from "../types.js"
@@ -39,12 +37,14 @@ const syncDuneInto = async (candidates: CollectionCandidate[]) => {
   // the sync report only.
   const context = {
     plugin: {
-      getCollectionCandidatesForItem: async function findCollectionOfFolder(
+      toCollectionIdentity: function toFolderIdentity(
         parent: SynchronizeAbleItem,
       ) {
-        const candidate = candidatesById.get(parent.name)
-
-        return { collections: candidate ? [candidate] : [] }
+        return {
+          type: "DRIVE",
+          data: { fileId: parent.name },
+          isUsingSameSourceCredentials: true,
+        }
       },
     },
     db: {
@@ -65,7 +65,18 @@ const syncDuneInto = async (candidates: CollectionCandidate[]) => {
     dune,
     candidates.map(({ _id }) => folder(_id)),
     context,
-    bookLists,
+    {
+      bookLists,
+      candidates: {
+        findCollections: function findCollectionOfFolder(identity) {
+          const folderId =
+            identity?.type === "DRIVE" ? identity.data.fileId : undefined
+          const candidate = folderId && candidatesById.get(folderId)
+
+          return candidate ? [candidate] : []
+        },
+      },
+    },
   )
 
   return { bookLists }

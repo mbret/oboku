@@ -1,25 +1,29 @@
 import { Logger } from "@nestjs/common"
-import type {
-  CollectionCandidate,
-  SynchronizeAbleItem,
-} from "../../../plugins/types.js"
+import type { SynchronizeAbleItem } from "../../../plugins/types.js"
 import { atomicUpdate, findOne } from "../../../couch/dbHelpers.js"
-import { type BookDocType, waitForAll } from "@oboku/shared"
+import type { BookDocType } from "@oboku/shared"
 import type { BookLists } from "../bookLists.js"
+import type { CollectionCandidate, SyncCandidates } from "../candidates.js"
 import type { Context } from "../types.js"
 
 const logger = new Logger("synchronizeBookWithParentCollections")
 
 /**
- * For every parent of the book we look up collections that match each parent (same resource / link data)
- * via getCollectionCandidatesForItem, pick the one that uses the current library sync's credentials,
+ * For every parent of the book we look up collections that match each parent (same resource / link data),
+ * pick the one that uses the current library sync's credentials,
  * then attach the book and those collections together.
  */
 export const synchronizeBookWithParentCollections = async (
   book: Partial<BookDocType> & { _id: string },
   parents: SynchronizeAbleItem[],
   context: Context,
-  bookLists: Pick<BookLists, "add">,
+  {
+    bookLists,
+    candidates,
+  }: {
+    bookLists: Pick<BookLists, "add">
+    candidates: Pick<SyncCandidates, "findCollections">
+  },
 ) => {
   if (parents.length === 0) {
     // @todo remove collections from the book ?
@@ -30,15 +34,18 @@ export const synchronizeBookWithParentCollections = async (
     `[synchronizeBookWithParentCollections] ${book._id} with ${parents.length} parents`,
   )
 
-  const collectionResults = await waitForAll(
-    parents.map((parent) =>
-      context.plugin.getCollectionCandidatesForItem(parent, context),
-    ),
-  )
+  const collectionResults = parents.map(function findParentCollections(parent) {
+    const collectionIdentity = context.plugin.toCollectionIdentity(
+      parent,
+      context,
+    )
+
+    return candidates.findCollections(collectionIdentity)
+  })
 
   const collectionById = new Map<string, CollectionCandidate>()
 
-  for (const { collections } of collectionResults) {
+  for (const collections of collectionResults) {
     const best =
       collections.find((c) => c.isUsingSameSourceCredentials) ?? collections[0]
 
