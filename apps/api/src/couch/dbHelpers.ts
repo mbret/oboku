@@ -357,10 +357,6 @@ export const fetchByIds = async <M extends FetchableDocType["rx_model"]>(
   })
 }
 
-/**
- * The document `id` of `rxModel`, or none when it is missing, deleted or of
- * another model. It sends one request and does not retry it.
- */
 const getDocumentOfModel = async <M extends FetchableDocType["rx_model"]>(
   db: Pick<createNano.DocumentScope<unknown>, "get">,
   rxModel: M,
