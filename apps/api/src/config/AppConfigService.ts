@@ -237,13 +237,12 @@ export class AppConfigService {
   }
 
   /**
-   * How many items one library sync syncs at the same time: books, and folders
-   * with their collection. The API runs up to
-   * `QUEUE_DATASOURCES_SYNC_MAX_CONCURRENT` library syncs at the same time,
-   * each with this many items in progress.
+   * How many books and collections one library sync syncs at the same time.
+   * The API runs up to `QUEUE_DATASOURCES_SYNC_MAX_CONCURRENT` library syncs at
+   * the same time, so it holds up to that many times this number in progress.
    */
   get LIBRARY_SYNC_MAX_CONCURRENT_ITEMS() {
-    return 10
+    return 20
   }
 
   /**
