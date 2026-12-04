@@ -146,6 +146,22 @@ describe("synchronizeFromLibrarySync collections", () => {
     expect(collectionParentNamesOf("top.epub")).toEqual([])
   })
 
+  it("syncs nothing that is ignored or under an ignored folder", async () => {
+    await syncTree([
+      folder("Drafts [oboku~ignore]", [file("draft.epub")]),
+      file("notes [oboku~ignore].epub"),
+      folder("Dune", [
+        folder("Old [oboku~ignore]", [file("lost.epub")]),
+        file("Dune.epub"),
+      ]),
+    ]).syncing
+
+    expect(collectionNames()).toEqual(["Dune"])
+    expect(
+      mocks.createOrUpdateBook.mock.calls.map(([{ item }]) => item.name),
+    ).toEqual(["Dune.epub"])
+  })
+
   it("makes collections of the folders inside the folders stored as not a collection, and joins their books to them only", async () => {
     await syncTree([
       folder(

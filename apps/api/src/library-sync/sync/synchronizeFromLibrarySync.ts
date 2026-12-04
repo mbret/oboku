@@ -210,7 +210,7 @@ type CollectionFolder = {
 
 /**
  * The collection folders under `items`, each with the books under it, and the
- * books under no collection. A collection holds no other collection.
+ * books under no collection.
  */
 const toSyncPlan = (
   items: ReadonlyArray<SynchronizeAbleItem>,
@@ -228,9 +228,15 @@ const toSyncPlan = (
     if (role === "folder") return toSyncPlan(children, itemParents, roles)
 
     if (role === "collection") {
-      const { books } = toSyncPlan(children, itemParents, roles)
+      const childPlan = toSyncPlan(children, itemParents, roles)
 
-      return { collectionFolders: [{ item, books }], books: [] }
+      return {
+        collectionFolders: [
+          { item, books: childPlan.books },
+          ...childPlan.collectionFolders,
+        ],
+        books: [],
+      }
     }
 
     return { collectionFolders: [], books: [] }
