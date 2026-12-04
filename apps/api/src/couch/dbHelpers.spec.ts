@@ -7,6 +7,7 @@ import {
   doesCouchDatabaseExist,
   find,
   FIND_PAGE_SIZE,
+  getOrCreateTagFromName,
   getOrCreateUserFromEmail,
   getSettings,
 } from "./dbHelpers.js"
@@ -163,6 +164,77 @@ describe("addTagsToBookIfNotExist", () => {
     await addTagsToBookIfNotExist(fakeDb, "book-1", ["tag-a", "tag-b"])
 
     expect(store.get("book-1")?.tags).toEqual(["tag-a", "tag-b"])
+  })
+})
+
+type StoredTag = { _id: string; _rev: string; rx_model: "tag"; name: string }
+
+const createTagsDb = (tags: StoredTag[]) => {
+  const insert = vi.fn(async function writeTag() {
+    return { ok: true, id: "tag-new", rev: "1" }
+  })
+  const find = vi.fn(async function findTagsNamed({
+    selector,
+  }: {
+    selector: { rx_model?: unknown; name?: unknown }
+  }) {
+    return {
+      docs: tags.filter(
+        (tag) =>
+          tag.rx_model === selector.rx_model && tag.name === selector.name,
+      ),
+    }
+  })
+
+  return { db: { find, insert }, find, insert }
+}
+
+describe("getOrCreateTagFromName", () => {
+  it("gives the tag that has the name, and creates no tag", async () => {
+    const { db, insert } = createTagsDb([
+      { _id: "tag-1", _rev: "1", rx_model: "tag", name: "classic" },
+      { _id: "tag-2", _rev: "1", rx_model: "tag", name: "sci-fi" },
+    ])
+
+    await expect(getOrCreateTagFromName(db, "sci-fi")).resolves.toEqual({
+      id: "tag-2",
+      created: false,
+    })
+    expect(insert).not.toHaveBeenCalled()
+  })
+
+  it("creates the tag when no tag has the name", async () => {
+    const { db, insert } = createTagsDb([
+      { _id: "tag-1", _rev: "1", rx_model: "tag", name: "classic" },
+    ])
+
+    await expect(getOrCreateTagFromName(db, "sci-fi")).resolves.toEqual({
+      id: "tag-new",
+      created: true,
+    })
+    expect(insert).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ rx_model: "tag", name: "sci-fi", books: [] }),
+    )
+  })
+
+  it("fails after the retries of one lookup while CouchDB fails", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] })
+    onTestFinished(function restoreRealTimers() {
+      vi.useRealTimers()
+    })
+    const serverError = couchError(500, "Internal Server Error")
+    const find = vi.fn(async function failLookup() {
+      throw serverError
+    })
+    const firstLookupAndHundredRetries = 101
+
+    const failing = expect(
+      getOrCreateTagFromName({ find, insert: vi.fn() }, "classic"),
+    ).rejects.toBe(serverError)
+    await vi.runAllTimersAsync()
+    await failing
+
+    expect(find).toHaveBeenCalledTimes(firstLookupAndHundredRetries)
   })
 })
 
