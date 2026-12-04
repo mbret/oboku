@@ -11,6 +11,8 @@ import {
 import type { SyncReportEntryDto } from "@oboku/shared"
 import { memo, type ReactNode, useState } from "react"
 import { EmptyAlert } from "../../common/alerts/EmptyAlert"
+import { FetchErrorAlert } from "../../common/alerts/FetchErrorAlert"
+import { UnavailableAlert } from "../../common/alerts/UnavailableAlert"
 import { VirtuosoList } from "../../common/lists/VirtuosoList"
 import { Page } from "../../common/Page"
 import { ErrorAlert } from "../../errors/ErrorMessage"
@@ -23,6 +25,7 @@ import { type SyncReport, useSyncReports } from "./useSyncReports"
 import { SkeletonLoader } from "./SkeletonLoader"
 import { ReportSummary } from "./ReportSummary"
 import { PageContainer } from "../../common/PageContainer"
+import { isQueryUnavailable } from "../../queries/isQueryUnavailable"
 
 type ReportItemEvent = {
   hasOccurred: (item: SyncReportEntryDto) => boolean
@@ -318,13 +321,17 @@ function ReportHeaderRow({
 
 export const LibrarySyncsReportsScreen = memo(
   function LibrarySyncsReportsScreen() {
-    const { data, isLoading } = useSyncReports()
+    const reportsQuery = useSyncReports()
+    const { data, isLoading, isError } = reportsQuery
+    const isUnavailable = isQueryUnavailable(reportsQuery)
+    const hasNoReport = data?.length === 0
     const [scrollerEl, setScrollerEl] = useState<HTMLDivElement | null>(null)
     const [expandedReportIds, setExpandedReportIds] = useState<
       ReadonlySet<number>
     >(() => new Set())
     const rows = toReportRows(data ?? [], expandedReportIds)
     const rowKeys = rows.map((row) => row.key)
+    const hasReports = rows.length > 0
 
     function toggleReportDetails(reportId: number) {
       setExpandedReportIds(function toggleReportId(reportIds) {
@@ -342,40 +349,44 @@ export const LibrarySyncsReportsScreen = memo(
 
     return (
       <Page ref={setScrollerEl} bottomGutter={false}>
-        <PageContainer sx={{ py: 2 }}>
-          {isLoading ? (
-            <SkeletonLoader />
-          ) : !data?.length ? (
-            <EmptyAlert>
-              You don't have any reports yet. They will appears after you start
-              a sync.
-            </EmptyAlert>
-          ) : (
-            <VirtuosoList
-              data={rowKeys}
-              style={listStyle}
-              customScrollParent={scrollerEl ?? undefined}
-              rowRenderer={function renderReportRow(rowIndex) {
-                const row = rows[rowIndex]
+        <PageContainer>
+          <Stack sx={{ py: 2, gap: 2 }}>
+            {isLoading && <SkeletonLoader />}
+            {isError && <FetchErrorAlert subject="reports" />}
+            {isUnavailable && <UnavailableAlert subject="reports" />}
+            {hasNoReport && (
+              <EmptyAlert>
+                You don't have any reports yet. They will appear after you start
+                a sync.
+              </EmptyAlert>
+            )}
+            {hasReports && (
+              <VirtuosoList
+                data={rowKeys}
+                style={listStyle}
+                customScrollParent={scrollerEl ?? undefined}
+                rowRenderer={function renderReportRow(rowIndex) {
+                  const row = rows[rowIndex]
 
-                if (!row) return null
+                  if (!row) return null
 
-                return row.type === "report" ? (
-                  <ReportHeaderRow
-                    entry={row.entry}
-                    isFirst={rowIndex === 0}
-                    hasEventLines={row.hasEventLines}
-                    isExpanded={row.isExpanded}
-                    onToggleDetails={function toggleDetailsOfRow() {
-                      toggleReportDetails(row.entry.report.id)
-                    }}
-                  />
-                ) : (
-                  <ReportItemEventRow item={row.item} event={row.event} />
-                )
-              }}
-            />
-          )}
+                  return row.type === "report" ? (
+                    <ReportHeaderRow
+                      entry={row.entry}
+                      isFirst={rowIndex === 0}
+                      hasEventLines={row.hasEventLines}
+                      isExpanded={row.isExpanded}
+                      onToggleDetails={function toggleDetailsOfRow() {
+                        toggleReportDetails(row.entry.report.id)
+                      }}
+                    />
+                  ) : (
+                    <ReportItemEventRow item={row.item} event={row.event} />
+                  )
+                }}
+              />
+            )}
+          </Stack>
         </PageContainer>
       </Page>
     )

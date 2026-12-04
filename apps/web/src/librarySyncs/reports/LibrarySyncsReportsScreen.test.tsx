@@ -6,15 +6,18 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react"
+import type { UseQueryResult } from "@tanstack/react-query"
 import type { ReactNode } from "react"
 import { afterEach, assert, describe, expect, it, vi } from "vitest"
 import type { SyncReport } from "./useSyncReports"
 
+type SyncReportsQuery = Pick<
+  UseQueryResult<SyncReport[]>,
+  "data" | "isLoading" | "isError" | "isPending" | "fetchStatus"
+>
+
 const { useSyncReports } = vi.hoisted(function createSyncReportsMock() {
-  return {
-    useSyncReports:
-      vi.fn<() => { data: SyncReport[] | undefined; isLoading: boolean }>(),
-  }
+  return { useSyncReports: vi.fn<() => SyncReportsQuery>() }
 })
 
 vi.mock("./useSyncReports", function mockSyncReports() {
@@ -50,8 +53,24 @@ const createSyncReport = (
   datasource: noCounts,
 })
 
-const renderScreen = (syncReports: SyncReport[]) => {
-  useSyncReports.mockReturnValue({ data: syncReports, isLoading: false })
+const createLoadedQuery = (syncReports: SyncReport[]): SyncReportsQuery => ({
+  data: syncReports,
+  isLoading: false,
+  isError: false,
+  isPending: false,
+  fetchStatus: "idle",
+})
+
+const failedQuery: SyncReportsQuery = {
+  data: undefined,
+  isLoading: false,
+  isError: true,
+  isPending: false,
+  fetchStatus: "idle",
+}
+
+const renderScreen = (syncReportsQuery: SyncReportsQuery) => {
+  useSyncReports.mockReturnValue(syncReportsQuery)
 
   return render(<LibrarySyncsReportsScreen />, {
     wrapper: function withBoundedHeight({ children }: { children: ReactNode }) {
@@ -73,18 +92,20 @@ describe("LibrarySyncsReportsScreen", () => {
   it("shows the lines of a report only once its details are open", async () => {
     const oneBookCreated = { ...noCounts, added: 1 }
 
-    renderScreen([
-      createSyncReport(
-        1,
-        [{ rx_model: "book", id: "book-1", label: "Dune", added: true }],
-        oneBookCreated,
-      ),
-      createSyncReport(
-        2,
-        [{ rx_model: "book", id: "book-2", label: "Emma", added: true }],
-        oneBookCreated,
-      ),
-    ])
+    renderScreen(
+      createLoadedQuery([
+        createSyncReport(
+          1,
+          [{ rx_model: "book", id: "book-1", label: "Dune", added: true }],
+          oneBookCreated,
+        ),
+        createSyncReport(
+          2,
+          [{ rx_model: "book", id: "book-2", label: "Emma", added: true }],
+          oneBookCreated,
+        ),
+      ]),
+    )
 
     const [firstReportButton, secondReportButton] = await waitFor(
       function findTheShowDetailsButtonOfEachReport() {
@@ -127,12 +148,23 @@ describe("LibrarySyncsReportsScreen", () => {
   })
 
   it("offers no details for a report without lines", async () => {
-    renderScreen([
-      createSyncReport(1, [{ rx_model: "book", id: "book-1", deleted: true }]),
-    ])
+    renderScreen(
+      createLoadedQuery([
+        createSyncReport(1, [
+          { rx_model: "book", id: "book-1", deleted: true },
+        ]),
+      ]),
+    )
 
     await screen.findByRole("heading", { level: 2 })
 
     expect(screen.queryByRole("button", { name: "Show details" })).toBeNull()
+  })
+
+  it("shows an error, not the empty state, when the reports fail to load", () => {
+    renderScreen(failedQuery)
+
+    screen.getByText(/Something went wrong while loading your reports/)
+    expect(screen.queryByText(/You don't have any reports yet/)).toBeNull()
   })
 })
