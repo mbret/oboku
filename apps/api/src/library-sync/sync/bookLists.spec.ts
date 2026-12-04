@@ -24,18 +24,14 @@ const createListsDb = (
   })
 
   const db = {
-    fetch: async function readListsById({ keys }: { keys: string[] }) {
-      return {
-        offset: 0,
-        total_rows: listsById.size,
-        rows: keys.map(function toRow(key) {
-          const list = listsById.get(key)
+    get: async function readList(id: string) {
+      const list = listsById.get(id)
 
-          return list
-            ? { id: key, key, value: { rev: list._rev }, doc: { ...list } }
-            : { key, error: "not_found" }
-        }),
+      if (!list) {
+        throw Object.assign(new Error("not_found"), { statusCode: 404 })
       }
+
+      return { ...list }
     },
     insert,
   }

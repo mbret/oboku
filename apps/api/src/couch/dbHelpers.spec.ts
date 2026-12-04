@@ -20,6 +20,9 @@ type StoredDoc = {
   _deleted?: true
 }
 
+const couchError = (statusCode: number, message: string) =>
+  Object.assign(new Error(message), { statusCode })
+
 const createFakeDb = (
   docs: StoredDoc[],
   {
@@ -34,23 +37,9 @@ const createFakeDb = (
   const fakeDb = {
     get: async (id: string) => {
       const doc = store.get(id)
-      if (!doc || doc._deleted) throw new Error(`missing doc ${id}`)
+      if (!doc || doc._deleted) throw couchError(404, "not_found")
       return { ...doc }
     },
-    fetch: async ({ keys }: { keys: string[] }) => ({
-      rows: keys.map(function toDocRow(key) {
-        const doc = store.get(key)
-
-        if (!doc) return { key, error: "not_found" }
-
-        return {
-          key,
-          id: key,
-          value: { rev: doc._rev, ...(doc._deleted && { deleted: true }) },
-          doc: doc._deleted ? null : { ...doc },
-        }
-      }),
-    }),
     insert: async (doc: StoredDoc) => {
       beforeInsert?.(store)
       inserted.push(doc)
@@ -70,8 +59,8 @@ const createFakeDb = (
         }
       }),
     }),
-    // addTagsToBookIfNotExist and addBooksToList use only get, fetch, insert
-    // and fetchRevs; nano's full DocumentScope surface is irrelevant to these
+    // addTagsToBookIfNotExist and addBooksToList use only get, insert and
+    // fetchRevs; nano's full DocumentScope surface is irrelevant to these
     // tests.
   } as unknown as createNano.DocumentScope<unknown>
 
@@ -177,9 +166,6 @@ describe("addTagsToBookIfNotExist", () => {
   })
 })
 
-const couchError = (statusCode: number, message: string) =>
-  Object.assign(new Error(message), { statusCode })
-
 describe("addBooksToList", () => {
   it("adds each missing book once, after the books the list holds", async () => {
     const { fakeDb, store } = createFakeDb([
@@ -232,6 +218,28 @@ describe("addBooksToList", () => {
       "book-device",
       "book-dune",
     ])
+  })
+
+  it("fails after the retries of one read while CouchDB fails", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] })
+    onTestFinished(function restoreRealTimers() {
+      vi.useRealTimers()
+    })
+    const serverError = couchError(500, "Internal Server Error")
+    const get = vi.fn(async function failRead() {
+      throw serverError
+    })
+    const firstReadAndHundredRetries = 101
+
+    const failing = expect(
+      addBooksToList({ get, insert: vi.fn() }, "tag", "tag-classic", [
+        "book-dune",
+      ]),
+    ).rejects.toBe(serverError)
+    await vi.runAllTimersAsync()
+    await failing
+
+    expect(get).toHaveBeenCalledTimes(firstReadAndHundredRetries)
   })
 })
 

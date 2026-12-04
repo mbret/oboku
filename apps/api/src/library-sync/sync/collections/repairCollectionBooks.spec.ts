@@ -42,19 +42,8 @@ const createSyncContext = ({
       find: async function findBooksListingCollection() {
         return { docs: booksListingCollection, bookmark: "last-page" }
       },
-      fetch: async function readCollectionById() {
-        return {
-          offset: 0,
-          total_rows: 1,
-          rows: [
-            {
-              id: collection._id,
-              key: collection._id,
-              value: { rev: collection._rev },
-              doc: structuredClone(collection),
-            },
-          ],
-        }
+      get: async function readCollection() {
+        return structuredClone(collection)
       },
       insert,
     },

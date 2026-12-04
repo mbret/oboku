@@ -328,15 +328,20 @@ export const find = async <M extends DocType["rx_model"], D extends ModelOf<M>>(
 
 type FetchableDocType = DocType | SecretDocType
 
+type DocumentOfModel<M extends FetchableDocType["rx_model"]> =
+  createNano.Document & Extract<FetchableDocType, { rx_model: M }>
+
+const isDocumentOfModel = <M extends FetchableDocType["rx_model"]>(
+  doc: unknown,
+  rxModel: M,
+): doc is DocumentOfModel<M> => isRecord(doc) && doc.rx_model === rxModel
+
 /**
  * The documents of `rxModel` among `ids`, in the order of `ids`, read by id:
  * a Mango `$in` on `_id` scans every document. An id of a missing, deleted or
  * other model's document has none.
  */
-export const fetchByIds = async <
-  M extends FetchableDocType["rx_model"],
-  D extends Extract<FetchableDocType, { rx_model: M }>,
->(
+export const fetchByIds = async <M extends FetchableDocType["rx_model"]>(
   db: Pick<createNano.DocumentScope<unknown>, "fetch">,
   rxModel: M,
   ids: ReadonlyArray<string>,
@@ -347,11 +352,29 @@ export const fetchByIds = async <
 
   return rows.flatMap(function toModelDocument(row) {
     const doc: unknown = "doc" in row ? row.doc : undefined
-    const isModelDocument = isRecord(doc) && doc.rx_model === rxModel
 
-    // db is untyped; the rx_model check is what makes this a D document.
-    return isModelDocument ? [doc as createNano.Document & D] : []
+    return isDocumentOfModel(doc, rxModel) ? [doc] : []
   })
+}
+
+/**
+ * The document `id` of `rxModel`, or none when it is missing, deleted or of
+ * another model. It sends one request and does not retry it.
+ */
+const getDocumentOfModel = async <M extends FetchableDocType["rx_model"]>(
+  db: Pick<createNano.DocumentScope<unknown>, "get">,
+  rxModel: M,
+  id: string,
+) => {
+  try {
+    const doc = await db.get(id)
+
+    return isDocumentOfModel(doc, rxModel) ? doc : undefined
+  } catch (error) {
+    if (isCouchNotFound(error)) return undefined
+
+    throw error
+  }
 }
 
 export const createBook = async (
@@ -406,7 +429,7 @@ export const addTagsToBookIfNotExist = async (
 
 export type BookListDb = Pick<
   createNano.DocumentScope<unknown>,
-  "fetch" | "insert"
+  "get" | "insert"
 >
 
 type BooksAddedToList<List> = {
@@ -439,7 +462,7 @@ export function addBooksToList(
   bookIds: ReadonlyArray<string>,
 ): Promise<BooksAddedToList<CollectionDocType | TagsDocType>> {
   return retryFn(async function addMissingBooksToList() {
-    const [list] = await fetchByIds(db, rxModel, [listId])
+    const list = await getDocumentOfModel(db, rxModel, listId)
 
     if (!list) return { list, addedBookIds: [] }
 
