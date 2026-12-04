@@ -2,9 +2,10 @@ import { isBookProtected } from "@oboku/shared"
 import { useProtectedTagIds } from "../tags/helpers"
 import { createLinkQueryOptions, useLink } from "../links/states"
 import { isRemovableFromSource } from "../links/isRemovableFromSource"
-import { map, type Observable, switchMap } from "rxjs"
+import { map } from "rxjs"
 import { plugin as localPlugin } from "../integrations/plugins/local"
-import { latestDatabase$ } from "../rxdb/RxDbProvider"
+import { useDatabase } from "../rxdb/RxDbProvider"
+import type { Database } from "../rxdb"
 import {
   type UseLiveQuery$Options,
   useLiveQueries$,
@@ -13,7 +14,8 @@ import {
 } from "reactjrx"
 import {
   createRxdbQueryDefaultOptions,
-  RXDB_QUERY_KEY_PREFIX,
+  createRxdbQueryKey,
+  type RxdbQueryOptions,
 } from "../queries/queryClient"
 import type { BookDocType } from "@oboku/shared"
 import type { DeepReadonlyArray, DeepReadonlyObject, MangoQuery } from "rxdb"
@@ -22,7 +24,7 @@ import {
   libraryStateSignal,
   selectIsLibraryUnlocked,
 } from "../library/books/states"
-import { type SkipToken, skipToken } from "@tanstack/react-query"
+import { skipToken } from "@tanstack/react-query"
 
 type UseBooksOptions<TData = DeepReadonlyObject<BookDocType>[]> =
   UseLiveQuery$Options<DeepReadonlyObject<BookDocType>[], unknown, TData>
@@ -39,6 +41,7 @@ export const useBooks = <TData = DeepReadonlyObject<BookDocType>[]>({
   ids?: DeepReadonlyArray<string>
   includeProtected?: boolean
 } & Omit<UseBooksOptions<TData>, "queryFn" | "queryKey"> = {}) => {
+  const { db } = useDatabase()
   const serializedIds = JSON.stringify(ids)
   const isLibraryUnlocked = useSignalValue(
     libraryStateSignal,
@@ -48,30 +51,29 @@ export const useBooks = <TData = DeepReadonlyObject<BookDocType>[]>({
 
   return useLiveQuery$<DeepReadonlyObject<BookDocType>[], unknown, TData>({
     ...createRxdbQueryDefaultOptions(),
-    queryKey: [
-      RXDB_QUERY_KEY_PREFIX,
+    queryKey: createRxdbQueryKey(
+      db,
       "get",
       "many",
       "books",
       { isNotInterested, serializedIds, includeProtected },
       queryObj,
-    ],
-    queryFn: () => {
-      return latestDatabase$.pipe(
-        switchMap((db) =>
-          observeBooks({
+    ),
+    queryFn: db
+      ? function observeBooksJSON() {
+          return observeBooks({
             db,
             protected: includeProtected ? "with" : "none",
             ids,
             isNotInterested,
             queryObj,
-          }),
-        ),
-        map((items) => {
-          return items.map((item) => item.toJSON())
-        }),
-      )
-    },
+          }).pipe(
+            map((items) => {
+              return items.map((item) => item.toJSON())
+            }),
+          )
+        }
+      : skipToken,
     ...options,
   })
 }
@@ -85,21 +87,24 @@ export const useBookIds = <TData = string[]>(
     UseLiveQuery$Options<string[], unknown, TData>,
     "queryKey" | "queryFn"
   > = {},
-) =>
-  useLiveQuery$<string[], unknown, TData>({
+) => {
+  const { db } = useDatabase()
+
+  return useLiveQuery$<string[], unknown, TData>({
     ...createRxdbQueryDefaultOptions(),
-    queryKey: [RXDB_QUERY_KEY_PREFIX, "bookIds"],
-    queryFn: () =>
-      latestDatabase$.pipe(
-        switchMap(function observeAllBooks(database) {
-          return database.book.find({}).$
-        }),
-        map(function toBookIds(books) {
-          return books.map(({ _id }) => _id)
-        }),
-      ),
+    queryKey: createRxdbQueryKey(db, "bookIds"),
+    queryFn: db
+      ? function observeAllBookIds() {
+          return db.book.find({}).$.pipe(
+            map(function toBookIds(books) {
+              return books.map(({ _id }) => _id)
+            }),
+          )
+        }
+      : skipToken,
     ...options,
   })
+}
 
 /**
  * A `useBookIds` selector: the ids in `ids` of the books this device holds, in
@@ -115,41 +120,28 @@ export const selectHeldIds =
     return ids.filter((id) => heldBookIds.has(id))
   }
 
-type BookQueryOptions = ReturnType<typeof createRxdbQueryDefaultOptions> & {
-  queryKey: (string | { id: string | undefined })[]
-  queryFn:
-    | SkipToken
-    | (() => Observable<DeepReadonlyObject<BookDocType> | null>)
-}
+type BookQueryOptions = RxdbQueryOptions<DeepReadonlyObject<BookDocType> | null>
 
 export const createBookQueryOptions = ({
+  db,
   id,
 }: {
+  db: Database | undefined
   id?: string
-}): BookQueryOptions => {
-  const queryFn: BookQueryOptions["queryFn"] =
-    id === undefined
-      ? skipToken
-      : () => {
-          return latestDatabase$.pipe(
-            switchMap((db) =>
-              observeBook({
-                db,
-                queryObj: id,
-              }),
-            ),
+}): BookQueryOptions => ({
+  ...createRxdbQueryDefaultOptions(),
+  queryKey: createRxdbQueryKey(db, "bookJSON", { id }),
+  queryFn:
+    db && id !== undefined
+      ? function observeBookJSON() {
+          return observeBook({ db, queryObj: id }).pipe(
             map((value) => {
               return value?.toJSON() ?? null
             }),
           )
         }
-
-  return {
-    ...createRxdbQueryDefaultOptions(),
-    queryKey: [RXDB_QUERY_KEY_PREFIX, "bookJSON", { id }],
-    queryFn,
-  }
-}
+      : skipToken,
+})
 
 export const useBook = ({
   id,
@@ -164,8 +156,10 @@ export const useBook = ({
   >,
   "queryKey" | "queryFn"
 >) => {
+  const { db } = useDatabase()
+
   return useLiveQuery$({
-    ...createBookQueryOptions({ id }),
+    ...createBookQueryOptions({ db, id }),
     ...rest,
   })
 }
@@ -194,12 +188,15 @@ export const useHasBooksRemovableFromSource = ({
 }: {
   ids?: DeepReadonlyArray<string>
 }) => {
+  const { db } = useDatabase()
   const { data: books } = useBooks({ ids, includeProtected: true })
 
   return useLiveQueries$({
     queries:
       books?.flatMap((book) =>
-        book.links[0] ? [createLinkQueryOptions({ id: book.links[0] })] : [],
+        book.links[0]
+          ? [createLinkQueryOptions({ db, id: book.links[0] })]
+          : [],
       ) ?? [],
     combine: combineBooksRemovableFromSource,
   })

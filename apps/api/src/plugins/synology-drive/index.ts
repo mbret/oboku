@@ -8,7 +8,7 @@ import { Logger } from "@nestjs/common"
 import type createNano from "nano"
 import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../types.js"
 import { findConnectorCandidates, findNoMovedLinks } from "../helpers.js"
-import { getConnectorById } from "../connectorHelpers.js"
+import { findConnector } from "../connectorHelpers.js"
 import {
   downloadSynologyDriveStream,
   getSynchronizeAbleLibrarySyncFromItems,
@@ -33,10 +33,11 @@ const openSynologyDriveSessionForLink = async ({
       "Synology Drive credentials (password) and connector are required",
     )
   }
-  const connector = await getConnectorById(db, connectorId, "synology-drive")
-  if (!connector) {
-    throw new Error("Synology Drive connector not found")
-  }
+  const connector = await findConnector({
+    db,
+    connectorId,
+    type: "synology-drive",
+  })
   const session = await getSynologyDriveSession({
     connector: {
       allowSelfSigned: connector.allowSelfSigned,
@@ -131,10 +132,11 @@ export const sourcePlugin: SourcePlugin<"synology-drive"> = {
       `Starting Synology Drive sync for library sync ${dataSourceId} with ${items.length} selected item(s)`,
     )
 
-    const connector = await getConnectorById(db, connectorId, "synology-drive")
-    if (!connector) {
-      throw new Error("Synology Drive connector not found")
-    }
+    const connector = await findConnector({
+      db,
+      connectorId,
+      type: "synology-drive",
+    })
 
     const session = await getSynologyDriveSession({
       connector: {

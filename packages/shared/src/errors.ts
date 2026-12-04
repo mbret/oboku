@@ -89,13 +89,14 @@ export class ObokuSharedError extends Error {
 
   constructor(
     public code: ObokuErrorCode,
-    public previousError?: unknown,
+    previousError?: unknown,
     severity?: ObokuErrorSeverity,
   ) {
     super(
       previousError instanceof Error
         ? previousError.message
         : `ObokuSharedError: ${code}`,
+      previousError === undefined ? undefined : { cause: previousError },
     )
 
     this.severity = severity ?? errorCodeSeverity[code]

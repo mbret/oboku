@@ -56,9 +56,11 @@ oboku identifies a Koofr book by its place and its path. It also keeps the MD5 o
 
 If you move or rename a file in Koofr, the next library sync of its connector finds its book by that MD5. The book keeps its reading progress, tags and collections. It joins the collections of its new folders, and stays in those of its old ones. A move to another place of the same Koofr account works too.
 
+If several new files have the same content, such as two copies of one file, the book goes to the one with the name of its old file, without its [directives](/guides/directives). The same rule applies when several books whose file is gone have the same content.
+
 A library sync creates a new book instead when:
 
-- several new files have the same content, or several books whose file is gone do, such as two copies of one file;
+- in the case above, no single new file has the name of the old file;
 - you also changed the content of the file;
 - no library sync read the file's MD5 before the move, such as for a book that you added by hand and that no library sync covers.
 

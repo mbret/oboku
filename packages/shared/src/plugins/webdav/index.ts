@@ -24,10 +24,17 @@ export type WebdavConnectorDocType = {
   type: "webdav"
 }
 
+/**
+ * `fileSize` and `fileModifiedAt` are the file's size and last-modified date
+ * when the last sync saw it, which find the book of a file moved or renamed
+ * since. They are not part of the book file's identity.
+ */
 export const webdavLinkDataSchema = z.object({
   connectorId: z.string().optional(),
   filePath: z.string(),
   etag: z.string().optional(),
+  fileSize: z.number().optional(),
+  fileModifiedAt: z.string().optional(),
 })
 
 /**

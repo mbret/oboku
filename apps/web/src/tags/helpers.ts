@@ -1,14 +1,13 @@
 import type { TagsDocType } from "@oboku/shared"
-import { ensureDatabase, useDatabase } from "../rxdb"
-import { map, mergeMap, switchMap } from "rxjs"
+import { type Database, ensureDatabase, useDatabase } from "../rxdb"
+import { map } from "rxjs"
 import { type UseLiveQuery$Options, useLiveQuery$ } from "reactjrx"
 import {
   createRxdbQueryDefaultOptions,
-  RXDB_QUERY_KEY_PREFIX,
+  createRxdbQueryKey,
 } from "../queries/queryClient"
-import { getLatestDatabase, latestDatabase$ } from "../rxdb/RxDbProvider"
-import type { DeepReadonlyObject, MangoQuery } from "rxdb"
-import { useMutation } from "@tanstack/react-query"
+import type { DeepReadonlyObject, MangoQuery, MangoQuerySelector } from "rxdb"
+import { skipToken, useMutation } from "@tanstack/react-query"
 
 export const useCreateTag = () => {
   const { db } = useDatabase()
@@ -37,14 +36,15 @@ export const useUpdateTag = () => {
   })
 }
 
-const tags$ = latestDatabase$.pipe(
-  switchMap((database) => database.tag.find({}).$),
-  map((tags) => tags.map((item) => item.toJSON())),
-)
-
-const protectedTags$ = tags$.pipe(
-  map((tag) => tag.filter(({ isProtected }) => isProtected)),
-)
+const observeTagIds = (
+  db: Database,
+  selector: MangoQuerySelector<TagsDocType> = {},
+) =>
+  db.tag.find({ selector }).$.pipe(
+    map(function toTagIds(tags) {
+      return tags.map(({ _id }) => _id)
+    }),
+  )
 
 export const useTag = <TData = DeepReadonlyObject<TagsDocType> | null>(
   id?: string,
@@ -57,18 +57,19 @@ export const useTag = <TData = DeepReadonlyObject<TagsDocType> | null>(
     "queryKey" | "queryFn"
   > = {},
 ) => {
+  const { db } = useDatabase()
+
   return useLiveQuery$<DeepReadonlyObject<TagsDocType> | null, unknown, TData>({
     ...createRxdbQueryDefaultOptions(),
-    queryKey: [RXDB_QUERY_KEY_PREFIX, "tag", id],
+    queryKey: createRxdbQueryKey(db, "tag", id),
     enabled: !!id,
-    queryFn: () =>
-      latestDatabase$.pipe(
-        switchMap((db) => {
+    queryFn: db
+      ? function observeTag() {
           return db.tag
             .findOne(id)
             .$.pipe(map((result) => result?.toJSON() ?? null))
-        }),
-      ),
+        }
+      : skipToken,
     ...options,
   })
 }
@@ -79,41 +80,62 @@ export const useTags = ({
 }: {
   enabled?: boolean
   queryObj?: MangoQuery<TagsDocType> | undefined
-} = {}) =>
-  useLiveQuery$({
+} = {}) => {
+  const { db } = useDatabase()
+
+  return useLiveQuery$({
     ...createRxdbQueryDefaultOptions(),
-    queryKey: [RXDB_QUERY_KEY_PREFIX, "tags", queryObj],
-    queryFn: () =>
-      getLatestDatabase().pipe(
-        mergeMap((database) => database.tag.find(queryObj).$),
-        map((items) => items.map((item) => item.toJSON())),
-      ),
+    queryKey: createRxdbQueryKey(db, "tags", queryObj),
+    queryFn: db
+      ? function observeTags() {
+          return db.tag
+            .find(queryObj)
+            .$.pipe(map((items) => items.map((item) => item.toJSON())))
+        }
+      : skipToken,
     ...options,
   })
+}
 
-export const useTagIds = () =>
-  useLiveQuery$({
+export const useTagIds = () => {
+  const { db } = useDatabase()
+
+  return useLiveQuery$({
     ...createRxdbQueryDefaultOptions(),
-    queryFn: () => tags$.pipe(map((tags) => tags.map(({ _id }) => _id))),
-    queryKey: [RXDB_QUERY_KEY_PREFIX, "tagsIds"],
+    queryKey: createRxdbQueryKey(db, "tagsIds"),
+    queryFn: db
+      ? function observeAllTagIds() {
+          return observeTagIds(db)
+        }
+      : skipToken,
   })
+}
 
-const blurredTags$ = tags$.pipe(
-  map((tags) => tags.filter(({ isBlurEnabled }) => isBlurEnabled)),
-)
+export const useBlurredTagIds = () => {
+  const { db } = useDatabase()
 
-export const useBlurredTagIds = () =>
-  useLiveQuery$({
+  return useLiveQuery$({
     ...createRxdbQueryDefaultOptions(),
-    queryFn: () => blurredTags$.pipe(map((tags) => tags.map(({ _id }) => _id))),
-    queryKey: [RXDB_QUERY_KEY_PREFIX, "blurredTagIds"],
+    queryKey: createRxdbQueryKey(db, "blurredTagIds"),
+    queryFn: db
+      ? function observeBlurredTagIds() {
+          return observeTagIds(db, { isBlurEnabled: { $eq: true } })
+        }
+      : skipToken,
   })
+}
 
-export const useProtectedTagIds = (options: { enabled?: boolean } = {}) =>
-  useLiveQuery$({
+export const useProtectedTagIds = (options: { enabled?: boolean } = {}) => {
+  const { db } = useDatabase()
+
+  return useLiveQuery$({
     ...createRxdbQueryDefaultOptions(),
-    queryKey: [RXDB_QUERY_KEY_PREFIX, "protectedTagIds"],
-    queryFn: () =>
-      protectedTags$.pipe(map((tags) => tags.map(({ _id }) => _id))),
+    queryKey: createRxdbQueryKey(db, "protectedTagIds"),
+    queryFn: db
+      ? function observeProtectedTagIds() {
+          return observeTagIds(db, { isProtected: { $eq: true } })
+        }
+      : skipToken,
     ...options,
   })
+}

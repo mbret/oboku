@@ -1,5 +1,4 @@
 import { text } from "node:stream/consumers"
-import { ObokuErrorCode, ObokuSharedError } from "@oboku/shared"
 import { isNonPublicAddressError } from "../../http/publicAddress.js"
 import { getUserAddressRequestOptions } from "../../http/userAddressAgents.js"
 import {
@@ -162,21 +161,18 @@ describe("getFromCatalog", () => {
     })
   })
 
-  it("reports a catalog refusing the login as an unauthorized source", async () => {
+  it("reports a catalog refusing the login with the status it answered", async () => {
     const catalog = await startServer({
       "/opds": { status: 401, headers: { "www-authenticate": "Basic" } },
     })
     allowServers(catalog)
 
-    const request = readFromCatalog({
-      url: `${catalog.origin}/opds`,
-      connectorUrl: catalog.origin,
-    })
-
-    await expect(request).rejects.toBeInstanceOf(ObokuSharedError)
-    await expect(request).rejects.toMatchObject({
-      code: ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED,
-    })
+    await expect(
+      readFromCatalog({
+        url: `${catalog.origin}/opds`,
+        connectorUrl: catalog.origin,
+      }),
+    ).rejects.toMatchObject({ status: 401 })
   })
 
   it("gives up after five redirects", async () => {

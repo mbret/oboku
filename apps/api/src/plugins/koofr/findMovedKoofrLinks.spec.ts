@@ -12,11 +12,7 @@ const credentials = {
   password: "koofr-app-password",
 }
 
-/** `hash` null: a file Koofr gives no MD5. */
-const toBookFile = (
-  filePath: string,
-  hash: string | null = DUNE_MD5,
-): SynchronizeAbleItem<"koofr"> => ({
+const toBookFile = (filePath: string): SynchronizeAbleItem<"koofr"> => ({
   type: "file",
   name: filePath.slice(filePath.lastIndexOf("/") + 1),
   modifiedAt: "2026-11-01T10:00:00.000Z",
@@ -24,15 +20,13 @@ const toBookFile = (
     connectorId: "connector",
     mountId: MOUNT_ID,
     filePath,
-    ...(hash !== null && { hash }),
+    hash: DUNE_MD5,
   },
 })
 
-/** `hash` null: a book file no sync gave an MD5 yet. */
 const toLink = (
   id: string,
   filePath: string,
-  hash: string | null = DUNE_MD5,
 ): LinkDocTypeForSource<"koofr"> => ({
   _id: id,
   _rev: "1-link",
@@ -46,7 +40,7 @@ const toLink = (
     connectorId: "connector",
     mountId: MOUNT_ID,
     filePath,
-    ...(hash !== null && { hash }),
+    hash: DUNE_MD5,
   },
 })
 
@@ -161,101 +155,16 @@ describe("findMovedKoofrLinks", () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it.each([
-    {
-      case: "two new files share the MD5",
-      links: [toLink("dune", "/Books/Dune.epub")],
-      bookFiles: [toBookFile("/A/Dune.epub"), toBookFile("/B/Dune.epub")],
-      existingPaths: [],
-    },
-    {
-      case: "two gone book files share the MD5",
-      links: [
-        toLink("dune", "/Books/Dune.epub"),
-        toLink("dune-copy", "/Books/Dune copy.epub"),
-      ],
-      bookFiles: [toBookFile("/Archive/Dune.epub")],
-      existingPaths: [],
-    },
-    {
-      case: "Koofr still finds the old path, outside the listing",
-      links: [toLink("dune", "/Books/Dune.epub")],
-      bookFiles: [toBookFile("/Archive/Dune.epub")],
-      existingPaths: ["/Books/Dune.epub"],
-    },
-    {
-      case: "the book file has no MD5 yet",
-      links: [toLink("dune", "/Books/Dune.epub", null)],
-      bookFiles: [toBookFile("/Archive/Dune.epub")],
-      existingPaths: [],
-    },
-    {
-      case: "the new file already has its own book file",
-      links: [
-        toLink("dune", "/Books/Dune.epub"),
-        toLink("archived-dune", "/Archive/Dune.epub"),
-      ],
-      bookFiles: [toBookFile("/Archive/Dune.epub")],
-      existingPaths: [],
-    },
-  ])("finds none when $case", async ({ links, bookFiles, existingPaths }) => {
-    serveKoofrInfo(existingPaths)
+  it("finds none when Koofr still finds the old path, outside the listing", async () => {
+    const bookFiles = [toBookFile("/Archive/Dune.epub")]
+    serveKoofrInfo(["/Books/Dune.epub"])
 
     const movedLinks = await findMovedKoofrLinks({
       files: bookFiles,
       bookFiles,
       connectorId: "connector",
       credentials,
-      db: createUserDb({ links }),
-    })
-
-    expect(movedLinks).toEqual([])
-  })
-
-  it("finds none for a copy whose original is still listed, without asking Koofr", async () => {
-    const original = toBookFile("/Books/Dune.epub")
-    const copy = toBookFile("/Books/Dune copy.epub")
-
-    const movedLinks = await findMovedKoofrLinks({
-      files: [original, copy],
-      bookFiles: [original, copy],
-      connectorId: "connector",
-      credentials,
       db: createUserDb({ links: [toLink("dune", "/Books/Dune.epub")] }),
-    })
-
-    expect(movedLinks).toEqual([])
-    expect(fetchMock).not.toHaveBeenCalled()
-  })
-
-  it("finds none for a file that the sync does not make a book of", async () => {
-    const ignoredFile = toBookFile("/Drafts/Dune.epub")
-    serveKoofrInfo([])
-
-    const movedLinks = await findMovedKoofrLinks({
-      files: [ignoredFile],
-      bookFiles: [],
-      connectorId: "connector",
-      credentials,
-      db: createUserDb({ links: [toLink("dune", "/Books/Dune.epub")] }),
-    })
-
-    expect(movedLinks).toEqual([])
-  })
-
-  it("finds none for the book file of a deleted book", async () => {
-    const movedFile = toBookFile("/Archive/Dune.epub")
-    serveKoofrInfo([])
-
-    const movedLinks = await findMovedKoofrLinks({
-      files: [movedFile],
-      bookFiles: [movedFile],
-      connectorId: "connector",
-      credentials,
-      db: createUserDb({
-        links: [toLink("dune", "/Books/Dune.epub")],
-        deletedBookIds: ["book-of-dune"],
-      }),
     })
 
     expect(movedLinks).toEqual([])

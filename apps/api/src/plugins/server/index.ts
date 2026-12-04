@@ -1,25 +1,22 @@
 import { getDataFromLibrarySync, PLUGIN_SERVER_TYPE } from "@oboku/shared"
 import type { SourcePlugin, PluginMetadataParams } from "../types.js"
 import { createClient, type WebDAVClient } from "webdav"
-import { getConnectorById } from "../connectorHelpers.js"
+import { findConnector } from "../connectorHelpers.js"
 import {
   getFileMetadataFromWebdav,
   getFolderMetadataFromWebdav,
   downloadFromWebdav,
   walkDirectoryContents,
+  withoutFileFacts,
 } from "../webdav/operations.js"
 import { findConnectorCandidates, findNoMovedLinks } from "../helpers.js"
 
 async function createServerWebdavClient(
-  db: Parameters<typeof getConnectorById>[0],
+  db: Parameters<typeof findConnector>[0]["db"],
   connectorId: string,
   password: string,
 ): Promise<WebDAVClient> {
-  const connector = await getConnectorById(db, connectorId, "server")
-
-  if (!connector) {
-    throw new Error("Server connector not found")
-  }
+  const connector = await findConnector({ db, connectorId, type: "server" })
 
   return createClient(`http://localhost:${process.env.PORT}/webdav`, {
     username: connector.username,
@@ -109,7 +106,12 @@ export const sourcePlugin: SourcePlugin<"server"> = {
       providerCredentials.password,
     )
 
-    const sourceItems = await walkDirectoryContents(client, "/", connectorId)
+    const sourceItems = await walkDirectoryContents(
+      client,
+      "/",
+      connectorId,
+      withoutFileFacts,
+    )
 
     /**
      * The WebDAV root "/" lists each server source as a top-level folder.

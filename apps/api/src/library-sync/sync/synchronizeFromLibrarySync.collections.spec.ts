@@ -1,4 +1,5 @@
 import type { CollectionDocType, LinkDocTypeForSource } from "@oboku/shared"
+import { firstValueFrom, Subject } from "rxjs"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { CoversService } from "../../covers/covers.service.js"
 import { findNoMovedLinks } from "../../plugins/helpers.js"
@@ -7,6 +8,7 @@ import {
   collectionNamed,
   createCollectionsDb,
 } from "./collections/collectionsDb.fixture.js"
+import type { createOrUpdateBook } from "./books/createOrUpdateBook.js"
 import type { SyncedCollection } from "./collections/syncCollection.js"
 import { SyncReport } from "./SyncReport.js"
 import type { Context } from "./types.js"
@@ -53,12 +55,16 @@ const syncTree = (
   {
     isPartial,
     findMovedLinks = findNoMovedLinks,
+    beforeWrite,
   }: {
     isPartial?: boolean
     findMovedLinks?: SourcePlugin["findMovedLinks"]
+    beforeWrite?: (doc: CollectionDocType) => Promise<void>
   } = {},
 ) => {
-  const { db, docsById } = createCollectionsDb(storedCollections)
+  const { db, docsById } = createCollectionsDb(storedCollections, {
+    beforeWrite,
+  })
   const syncing = synchronizeFromLibrarySync(
     { items, isPartial },
     // The book and collection steps are mocked, and a moved book file keeps
@@ -88,6 +94,22 @@ const collectionParentNamesOf = (bookName: string) =>
   mocks.createOrUpdateBook.mock.calls
     .find(([{ item }]) => item.name === bookName)?.[0]
     .collectionParents.map((parent: SynchronizeAbleItem) => parent.name)
+
+type BookSync = Parameters<typeof createOrUpdateBook>[0]
+
+const joinCollectionParents = ({
+  item,
+  collectionParents,
+  bookLists,
+}: BookSync) => {
+  for (const parent of collectionParents) {
+    bookLists.add({
+      rx_model: "obokucollection",
+      listId: parent.name,
+      bookId: `book-${item.name}`,
+    })
+  }
+}
 
 const movedLinkIdsOf = (bookName: string) =>
   mocks.createOrUpdateBook.mock.calls.find(
@@ -167,6 +189,97 @@ describe("synchronizeFromLibrarySync collections", () => {
     )
 
     await expect(syncing).rejects.toThrow("The book failed")
+    expect(docsById.get("Comics")?.librarySyncIds).toEqual(["library-sync"])
+  })
+
+  it("resolves once its books are in their collections", async () => {
+    mocks.createOrUpdateBook.mockImplementation(joinCollectionParents)
+    const heldWrite = new Subject<void>()
+    const holdWrite = vi.fn(function holdWrite() {
+      return firstValueFrom(heldWrite, { defaultValue: undefined })
+    })
+    const recordResolution = vi.fn()
+
+    const { syncing, docsById } = syncTree(
+      [folder("Dune", [file("Dune.epub"), file("Dune Messiah.epub")])],
+      [collectionNamed("Dune")],
+      { beforeWrite: holdWrite },
+    )
+    const resolving = syncing.then(recordResolution)
+    await expect.poll(() => holdWrite).toHaveBeenCalledOnce()
+    await new Promise(setImmediate)
+
+    expect(recordResolution).not.toHaveBeenCalled()
+
+    heldWrite.complete()
+    await resolving
+
+    expect(docsById.get("Dune")?.books.toSorted()).toEqual([
+      "book-Dune Messiah.epub",
+      "book-Dune.epub",
+    ])
+  })
+
+  it("adds the books that synced to their collections when another book fails", async () => {
+    const bookFailure = new Error("The book failed")
+    mocks.createOrUpdateBook.mockImplementation(
+      async function joinCollectionsOrFail(book: BookSync) {
+        if (book.item.name === "broken.epub") throw bookFailure
+
+        joinCollectionParents(book)
+      },
+    )
+
+    const { syncing, docsById } = syncTree(
+      [folder("Dune", [file("Dune.epub"), file("broken.epub")])],
+      [collectionNamed("Dune")],
+    )
+
+    await expect(syncing).rejects.toBe(bookFailure)
+    expect(docsById.get("Dune")?.books).toEqual(["book-Dune.epub"])
+  })
+
+  it("fails with the error of its run when it also cannot add its books to a collection", async () => {
+    const bookFailure = new Error("The book failed")
+    mocks.createOrUpdateBook.mockImplementation(
+      async function joinCollectionsOrFail(book: BookSync) {
+        if (book.item.name === "broken.epub") throw bookFailure
+
+        joinCollectionParents(book)
+      },
+    )
+    const refuseWrite = vi.fn(async function refuseWrite() {
+      throw new Error("CouchDB refused the write")
+    })
+
+    const { syncing } = syncTree(
+      [folder("Dune", [file("Dune.epub"), file("broken.epub")])],
+      [collectionNamed("Dune")],
+      { beforeWrite: refuseWrite },
+    )
+
+    await expect(syncing).rejects.toBe(bookFailure)
+    expect(refuseWrite).toHaveBeenCalledOnce()
+  })
+
+  it("fails when it cannot add its books to a collection, and keeps its library sync on every collection", async () => {
+    mocks.createOrUpdateBook.mockImplementation(joinCollectionParents)
+    const writeFailure = new Error("CouchDB refused the write")
+
+    const { syncing, docsById } = syncTree(
+      [folder("Dune", [file("Dune.epub")])],
+      [
+        collectionNamed("Dune"),
+        collectionNamed("Comics", { librarySyncIds: ["library-sync"] }),
+      ],
+      {
+        beforeWrite: async function refuseDuneWrite(doc) {
+          if (doc._id === "Dune") throw writeFailure
+        },
+      },
+    )
+
+    await expect(syncing).rejects.toBe(writeFailure)
     expect(docsById.get("Comics")?.librarySyncIds).toEqual(["library-sync"])
   })
 

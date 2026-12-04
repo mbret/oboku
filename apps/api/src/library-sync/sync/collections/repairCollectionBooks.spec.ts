@@ -3,7 +3,6 @@ import {
   type BookDocType,
   type CollectionDocType,
 } from "@oboku/shared"
-import type createNano from "nano"
 import { describe, expect, it, vi } from "vitest"
 import { SyncReport } from "../SyncReport.js"
 import { repairCollectionBooks } from "./repairCollectionBooks.js"
@@ -40,13 +39,8 @@ const createSyncContext = ({
 
   return {
     db: {
-      find: async function findDocumentsOfModel(query: createNano.MangoQuery) {
-        const docs =
-          query.selector.rx_model === "obokucollection"
-            ? [collection]
-            : booksListingCollection
-
-        return { docs, bookmark: "last-page" }
+      find: async function findBooksListingCollection() {
+        return { docs: booksListingCollection, bookmark: "last-page" }
       },
       get: async function readCollection() {
         return structuredClone(collection)
@@ -76,7 +70,7 @@ describe("repairCollectionBooks", () => {
 
     expect(ctx.insert).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
-        books: ["book-not-listed", "book-live", "book-deleted"],
+        books: ["book-live", "book-deleted", "book-not-listed"],
       }),
     )
     expect(addBooksToCollection).toHaveBeenCalledExactlyOnceWith(

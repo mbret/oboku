@@ -22,4 +22,21 @@ describe("SyncReport", () => {
       error_code: ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED,
     })
   })
+
+  it("labels a linked book with the name the sync recorded for it", () => {
+    const report = new SyncReport("data-source-1", "reader@example.com")
+
+    report.upsertReference("book-dune", "Dune.epub")
+    report.addOrUpdateBookToTag({
+      tag: { _id: "tag-classic", name: "classic" },
+      book: { _id: "book-dune" },
+    })
+
+    expect(report.prepare().report).toEqual([
+      expect.objectContaining({
+        id: "tag-classic",
+        linkedTo: [{ id: "book-dune", label: "Dune.epub", rx_model: "book" }],
+      }),
+    ])
+  })
 })

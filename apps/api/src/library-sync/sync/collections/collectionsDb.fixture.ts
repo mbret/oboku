@@ -21,7 +21,12 @@ export const collectionNamed = (
   ...collection,
 })
 
-export const createCollectionsDb = (collections: CollectionDocType[]) => {
+export const createCollectionsDb = (
+  collections: CollectionDocType[],
+  {
+    beforeWrite,
+  }: { beforeWrite?: (doc: CollectionDocType) => Promise<void> } = {},
+) => {
   const docsById = new Map<string, CollectionDocType>(
     collections.map((collection) => [collection._id, collection]),
   )
@@ -42,11 +47,15 @@ export const createCollectionsDb = (collections: CollectionDocType[]) => {
     get: async function readCollection(id: string) {
       const doc = docsById.get(id)
 
-      if (!doc) throw new Error(`No document ${id}`)
+      if (!doc) {
+        throw Object.assign(new Error("not_found"), { statusCode: 404 })
+      }
 
       return structuredClone(doc)
     },
     insert: async function writeCollection(doc: CollectionDocType) {
+      await beforeWrite?.(doc)
+
       const _id = doc._id ?? `created-${docsById.size}`
 
       docsById.set(_id, structuredClone({ ...doc, _id }))

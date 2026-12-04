@@ -3,11 +3,13 @@ import createNano, { type RequestError } from "nano"
 import {
   type SafeMangoQuery,
   type InsertAbleBookDocType,
+  type CollectionDocType,
   createBookDefaults,
   type DocType,
   type ModelOf,
   type SecretDocType,
   type SettingsDocType,
+  type TagsDocType,
   isShallowEqual,
   waitForAll,
 } from "@oboku/shared"
@@ -232,7 +234,7 @@ export const insert = async <
   M extends DocType["rx_model"],
   D extends ModelOf<M>,
 >(
-  db: createNano.DocumentScope<unknown>,
+  db: Pick<createNano.DocumentScope<unknown>, "insert">,
   rxModel: M,
   data: Omit<D, "rx_model" | "_id" | "_rev">,
 ) => {
@@ -326,16 +328,21 @@ export const find = async <M extends DocType["rx_model"], D extends ModelOf<M>>(
 
 type FetchableDocType = DocType | SecretDocType
 
+type DocumentOfModel<M extends FetchableDocType["rx_model"]> =
+  createNano.Document & Extract<FetchableDocType, { rx_model: M }>
+
+const isDocumentOfModel = <M extends FetchableDocType["rx_model"]>(
+  doc: unknown,
+  rxModel: M,
+): doc is DocumentOfModel<M> => isRecord(doc) && doc.rx_model === rxModel
+
 /**
  * The documents of `rxModel` among `ids`, in the order of `ids`, read by id:
  * a Mango `$in` on `_id` scans every document. An id of a missing, deleted or
  * other model's document has none.
  */
-export const fetchByIds = async <
-  M extends FetchableDocType["rx_model"],
-  D extends Extract<FetchableDocType, { rx_model: M }>,
->(
-  db: createNano.DocumentScope<unknown>,
+export const fetchByIds = async <M extends FetchableDocType["rx_model"]>(
+  db: Pick<createNano.DocumentScope<unknown>, "fetch">,
   rxModel: M,
   ids: ReadonlyArray<string>,
 ) => {
@@ -345,11 +352,25 @@ export const fetchByIds = async <
 
   return rows.flatMap(function toModelDocument(row) {
     const doc: unknown = "doc" in row ? row.doc : undefined
-    const isModelDocument = isRecord(doc) && doc.rx_model === rxModel
 
-    // db is untyped; the rx_model check is what makes this a D document.
-    return isModelDocument ? [doc as createNano.Document & D] : []
+    return isDocumentOfModel(doc, rxModel) ? [doc] : []
   })
+}
+
+const getDocumentOfModel = async <M extends FetchableDocType["rx_model"]>(
+  db: Pick<createNano.DocumentScope<unknown>, "get">,
+  rxModel: M,
+  id: string,
+) => {
+  try {
+    const doc = await db.get(id)
+
+    return isDocumentOfModel(doc, rxModel) ? doc : undefined
+  } catch (error) {
+    if (isCouchNotFound(error)) return undefined
+
+    throw error
+  }
 }
 
 export const createBook = async (
@@ -370,6 +391,8 @@ export const createBook = async (
  * Adds to the book the tags of `tagIds` that CouchDB holds as live, and
  * resolves with their ids as `appliedTagIds`. A library sync can still hold
  * the id of a tag the user deleted.
+ *
+ * It writes the book only. The caller adds the book to the tags.
  */
 export const addTagsToBookIfNotExist = async (
   db: createNano.DocumentScope<unknown>,
@@ -380,50 +403,93 @@ export const addTagsToBookIfNotExist = async (
   const appliedTagIds = tagIds.filter((tagId) => liveIds.has(tagId))
 
   if (appliedTagIds.length === 0) {
-    return { appliedTagIds, bookUpdated: null, tagsUpdated: [] }
+    return { appliedTagIds, bookUpdated: null }
   }
 
-  const [bookUpdated, tagsUpdated] = await waitForAll([
-    atomicUpdate(db, "book", bookId, (old) => {
-      const tags = appliedTagIds.every((tagId) => old.tags.includes(tagId))
-        ? old.tags
-        : [
-            ...old.tags.filter((tag) => !appliedTagIds.includes(tag)),
-            ...appliedTagIds,
-          ]
+  const bookUpdated = await atomicUpdate(db, "book", bookId, (old) => {
+    const tags = appliedTagIds.every((tagId) => old.tags.includes(tagId))
+      ? old.tags
+      : [
+          ...old.tags.filter((tag) => !appliedTagIds.includes(tag)),
+          ...appliedTagIds,
+        ]
 
-      return {
-        ...old,
-        tags,
+    return {
+      ...old,
+      tags,
+    }
+  })
+
+  return { appliedTagIds, bookUpdated }
+}
+
+export type BookListDb = Pick<
+  createNano.DocumentScope<unknown>,
+  "get" | "insert"
+>
+
+type BooksAddedToList<List> = {
+  list: List | undefined
+  addedBookIds: string[]
+}
+
+/**
+ * Adds `bookIds` to the end of the `books` of a collection or a tag, in one
+ * write. Resolves with the list it read, and with the ids it added: none when
+ * the list holds them all already, or when the collection or tag is missing or
+ * deleted.
+ */
+export function addBooksToList(
+  db: BookListDb,
+  rxModel: "obokucollection",
+  listId: string,
+  bookIds: ReadonlyArray<string>,
+): Promise<BooksAddedToList<CollectionDocType>>
+export function addBooksToList(
+  db: BookListDb,
+  rxModel: "obokucollection" | "tag",
+  listId: string,
+  bookIds: ReadonlyArray<string>,
+): Promise<BooksAddedToList<CollectionDocType | TagsDocType>>
+export function addBooksToList(
+  db: BookListDb,
+  rxModel: "obokucollection" | "tag",
+  listId: string,
+  bookIds: ReadonlyArray<string>,
+): Promise<BooksAddedToList<CollectionDocType | TagsDocType>> {
+  return retryFn(async function addMissingBooksToList() {
+    const list = await getDocumentOfModel(db, rxModel, listId)
+
+    if (!list) return { list, addedBookIds: [] }
+
+    const listedBookIds = new Set(list.books)
+    const addedBookIds = [...new Set(bookIds)].filter(
+      (bookId) => !listedBookIds.has(bookId),
+    )
+
+    if (addedBookIds.length > 0) {
+      const listWithAddedBooks = {
+        ...list,
+        books: [...list.books, ...addedBookIds],
       }
-    }),
-    waitForAll(
-      appliedTagIds.map((tagId) =>
-        atomicUpdate(db, "tag", tagId, (old) => {
-          const books = old.books.find((id) => id === bookId)
-            ? old.books
-            : [...old.books.filter((id) => id !== bookId), bookId]
 
-          return {
-            ...old,
-            books,
-          }
-        }),
-      ),
-    ),
-  ])
+      await db.insert(listWithAddedBooks)
+    }
 
-  return { appliedTagIds, bookUpdated, tagsUpdated }
+    return { list, addedBookIds }
+  })
 }
 
 export const getOrCreateTagFromName = (
-  db: createNano.DocumentScope<unknown>,
+  db: Pick<createNano.DocumentScope<unknown>, "find" | "insert">,
   name: string,
 ) => {
-  return retryFn(async () => {
-    const existingTag = await findOne("tag", { selector: { name } }, { db })
+  return retryFn(async function getOrCreateTag() {
+    const {
+      docs: [existingTag],
+    } = await db.find({ selector: { rx_model: "tag", name }, limit: 1 })
 
-    if (existingTag) {
+    if (isDocumentOfModel(existingTag, "tag")) {
       return { id: existingTag._id, created: false }
     }
 

@@ -1,8 +1,12 @@
 import {
   defaultShouldDehydrateQuery,
   type Query,
+  type QueryKey,
+  type SkipToken,
   type UseQueryOptions,
 } from "@tanstack/react-query"
+import type { Observable } from "rxjs"
+import type { Database } from "../rxdb"
 
 declare module "@tanstack/react-query" {
   interface Register {
@@ -41,7 +45,21 @@ declare module "@tanstack/react-query" {
 }
 
 export const API_QUERY_KEY_PREFIX = "api" as const
-export const RXDB_QUERY_KEY_PREFIX = "rxdb" as const
+const RXDB_QUERY_KEY_PREFIX = "rxdb" as const
+
+/**
+ * The key of a query on the local database. It holds the token of `db`, so
+ * the query of a database that is opened again never shares a key with the
+ * query of the previous instance.
+ */
+export const createRxdbQueryKey = <TParts extends ReadonlyArray<unknown>>(
+  db: Pick<Database, "token"> | undefined,
+  ...parts: TParts
+): [typeof RXDB_QUERY_KEY_PREFIX, string | null, ...TParts] => [
+  RXDB_QUERY_KEY_PREFIX,
+  db?.token ?? null,
+  ...parts,
+]
 
 /**
  * Whether a query's current state is worth writing to the shared offline
@@ -58,3 +76,14 @@ export const createRxdbQueryDefaultOptions = (): Pick<
   // they run on local database, never on network so they have no network constraints.
   networkMode: "always",
 })
+
+/**
+ * The options of a query on the local database that a factory builds. The
+ * explicit type keeps `skipToken` from widening to `symbol`.
+ */
+export type RxdbQueryOptions<TData> = ReturnType<
+  typeof createRxdbQueryDefaultOptions
+> & {
+  queryKey: QueryKey
+  queryFn: SkipToken | (() => Observable<TData>)
+}

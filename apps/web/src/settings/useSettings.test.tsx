@@ -10,13 +10,15 @@ const { observeSettingsEntry } = vi.hoisted(() => ({
   observeSettingsEntry: vi.fn(),
 }))
 
-vi.mock("../rxdb/RxDbProvider", async () => {
-  const { of } = await import("rxjs")
+vi.mock("../rxdb/RxDbProvider", function mockRxDbProvider() {
+  const database = {
+    settings: { findOne: () => ({ $: observeSettingsEntry() }) },
+  }
 
   return {
-    latestDatabase$: of({
-      settings: { findOne: () => ({ $: observeSettingsEntry() }) },
-    }),
+    useDatabase: function useOpenDatabase() {
+      return { db: database }
+    },
   }
 })
 

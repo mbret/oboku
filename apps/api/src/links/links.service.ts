@@ -17,10 +17,7 @@ import { toObokuErrorBody } from "../http/obokuBadRequest.js"
 import { findConnector } from "../plugins/connectorHelpers.js"
 import { resolveOpdsConnector } from "../plugins/opds/index.js"
 import { streamOpdsFile } from "../plugins/opds/streamOpdsFile.js"
-import {
-  throwConnectorHttpException,
-  throwWebAddressHttpException,
-} from "../plugins/toConnectorHttpException.js"
+import { throwSourceHttpException } from "../plugins/toSourceHttpException.js"
 import { streamUriFile } from "../plugins/uri/streamUriFile.js"
 import { streamWebdavFile } from "../plugins/webdav/streamWebdavFile.js"
 import type { ProxiedFile } from "../quotas/proxied-download-quota.service.js"
@@ -113,7 +110,7 @@ export class LinksService {
           db,
           link,
           password: requireConnectorPassword(providerCredentials),
-        }).catch(throwConnectorHttpException)
+        }).catch(throwSourceHttpException(link.type))
       case "opds":
         if (!isOpdsBookLinkData(link.data)) throw new BadRequestException()
 
@@ -121,9 +118,11 @@ export class LinksService {
           db,
           bookLinkData: link.data,
           password: requireConnectorPassword(providerCredentials),
-        }).catch(throwConnectorHttpException)
+        }).catch(throwSourceHttpException(link.type))
       case "URI":
-        return streamUriFile(link.data).catch(throwWebAddressHttpException)
+        return streamUriFile(link.data).catch(
+          throwSourceHttpException(link.type),
+        )
       default:
         throw new BadRequestException()
     }

@@ -30,8 +30,10 @@ import {
 } from "../source-connections/connectors/connector-connection.service.js"
 import { GoogleConnectionService } from "../source-connections/google/google-connection.service.js"
 import { toByteCount } from "../http/contentLength.js"
-import { toGoogleApiFailure } from "../http/googleApiFailure.js"
-import { isRecord } from "../http/isRecord.js"
+import {
+  isDriveRateLimitReason,
+  toDriveRefusal,
+} from "../http/googleApiFailure.js"
 import {
   compareByTitle,
   compareNewestFirst,
@@ -46,23 +48,6 @@ import {
   toServedTitle,
   toShelfTitle,
 } from "./opds-books.js"
-
-/** Drive's reasons for a 403 that a later request may not get. */
-const DRIVE_RATE_LIMIT_REASONS: ReadonlyArray<string> = [
-  "rateLimitExceeded",
-  "userRateLimitExceeded",
-]
-
-/** The status Drive answered a refused request with, and its first error's reason. */
-const toDriveRefusal = (error: unknown) => {
-  const { status, body } = toGoogleApiFailure(error)
-  const driveError = isRecord(body) ? body.error : undefined
-  const errors = isRecord(driveError) ? driveError.errors : undefined
-  const firstError: unknown = Array.isArray(errors) ? errors[0] : undefined
-  const reason = isRecord(firstError) ? firstError.reason : undefined
-
-  return { status, reason: typeof reason === "string" ? reason : undefined }
-}
 
 /** Drive's answer to an access token that is no longer valid, such as one revoked. */
 const isAccessTokenRefusal = (error: unknown) =>
@@ -101,8 +86,7 @@ const toDriveFailure = ({
   refusal: ReturnType<typeof toDriveRefusal>
   isFileReadable: boolean
 }) => {
-  const isRateLimitReason =
-    reason !== undefined && DRIVE_RATE_LIMIT_REASONS.includes(reason)
+  const isRateLimitReason = isDriveRateLimitReason(reason)
   const isRateLimited =
     status === 429 || (status === 403 && (isFileReadable || isRateLimitReason))
   const isFileUnreachable = status === 404 || status === 403

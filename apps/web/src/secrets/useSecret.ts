@@ -1,20 +1,25 @@
+import { skipToken } from "@tanstack/react-query"
 import { useLiveQuery$ } from "reactjrx"
-import { latestDatabase$ } from "../rxdb/RxDbProvider"
-import { map, switchMap } from "rxjs"
+import { useDatabase } from "../rxdb/RxDbProvider"
+import { map } from "rxjs"
 import {
   createRxdbQueryDefaultOptions,
-  RXDB_QUERY_KEY_PREFIX,
+  createRxdbQueryKey,
 } from "../queries/queryClient"
 
 export const useSecret = (secretId?: string) => {
+  const { db } = useDatabase()
+
   return useLiveQuery$({
     ...createRxdbQueryDefaultOptions(),
-    queryKey: [RXDB_QUERY_KEY_PREFIX, "secrets", "byId", secretId],
+    queryKey: createRxdbQueryKey(db, "secrets", "byId", secretId),
     enabled: !!secretId,
-    queryFn: () =>
-      latestDatabase$.pipe(
-        switchMap((db) => db.secret.findOne(secretId ?? "-1").$),
-        map((document) => document?.toJSON() ?? null),
-      ),
+    queryFn: db
+      ? function observeSecret() {
+          return db.secret
+            .findOne(secretId ?? "-1")
+            .$.pipe(map((document) => document?.toJSON() ?? null))
+        }
+      : skipToken,
   })
 }

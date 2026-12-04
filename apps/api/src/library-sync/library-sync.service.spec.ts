@@ -12,18 +12,22 @@ import { NotificationsService } from "../notifications/notifications.service.js"
 import type { SynchronizeAbleItem } from "../plugins/types.js"
 import { InMemoryTaskQueueService } from "../queue/in-memory-task-queue.service.js"
 
-const { readSource, lookUpLinks } = vi.hoisted(function createPluginSpies() {
-  return { readSource: vi.fn(), lookUpLinks: vi.fn() }
-})
+const { readSource, findMovedFiles, lookUpLinks } = vi.hoisted(
+  function createPluginSpies() {
+    return {
+      readSource: vi.fn(),
+      findMovedFiles: vi.fn(),
+      lookUpLinks: vi.fn(),
+    }
+  },
+)
 
-vi.mock("../plugins/plugins.js", async function mockPlugins() {
-  const { findNoMovedLinks } = await import("../plugins/helpers.js")
-
+vi.mock("../plugins/plugins.js", function mockPlugins() {
   return {
     getPlugin: () => ({
       type: "URI",
       sync: readSource,
-      findMovedLinks: findNoMovedLinks,
+      findMovedLinks: findMovedFiles,
       getLinkCandidatesForItem: lookUpLinks,
     }),
   }
@@ -115,6 +119,7 @@ const createService = async () => {
 describe("LibrarySyncService", () => {
   beforeEach(() => {
     readSource.mockReset()
+    findMovedFiles.mockReset()
     lookUpLinks.mockReset()
     saveDocument.mockClear()
     findDocuments.mockClear()
@@ -125,6 +130,7 @@ describe("LibrarySyncService", () => {
     }) {
       return { items: [folderOfOneBook(`${dataSourceId}.epub`)] }
     })
+    findMovedFiles.mockResolvedValue([])
   })
 
   it("reads the source of a library sync while another one of the user writes, and writes after it", async () => {
@@ -237,5 +243,61 @@ describe("LibrarySyncService", () => {
       ([query]) => query.selector.rx_model === "obokucollection",
     )
     expect(collectionQueries).toEqual([])
+  })
+
+  it("records why the source of a library sync failed, with the source's error as the cause", async () => {
+    const refusedPassword = Object.assign(
+      new Error("Invalid response: 401 Unauthorized"),
+      { status: 401 },
+    )
+    readSource.mockRejectedValue(refusedPassword)
+    findDocuments.mockResolvedValueOnce({
+      docs: [{ ...librarySyncNamed("library-sync-a"), type: "webdav" }],
+    })
+    const service = await createService()
+
+    await expect(
+      service.sync({
+        dataSourceId: "library-sync-a",
+        providerCredentials: { password: "wrong" },
+        user: READER,
+      }),
+    ).rejects.toMatchObject({
+      message: refusedPassword.message,
+      cause: refusedPassword,
+    })
+
+    expect(saveDocument).toHaveBeenCalledWith(
+      expect.objectContaining({
+        _id: "library-sync-a",
+        lastSyncErrorCode:
+          ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
+      }),
+    )
+  })
+
+  it("records why the source failed while the sync looked for moved files", async () => {
+    findMovedFiles.mockRejectedValue(
+      Object.assign(new Error("Invalid response: 404 Not Found"), {
+        status: 404,
+      }),
+    )
+    const service = await createService()
+    const ignoreFailure = () => {}
+
+    await service
+      .sync({
+        dataSourceId: "library-sync-a",
+        providerCredentials: {},
+        user: READER,
+      })
+      .catch(ignoreFailure)
+
+    expect(saveDocument).toHaveBeenCalledWith(
+      expect.objectContaining({
+        _id: "library-sync-a",
+        lastSyncErrorCode: ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
+      }),
+    )
   })
 })

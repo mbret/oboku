@@ -1,11 +1,13 @@
-import type { Mock } from "vitest"
+import { onTestFinished, type Mock } from "vitest"
 import type createNano from "nano"
 import { User } from "./couchDbEntities.js"
 import {
+  addBooksToList,
   addTagsToBookIfNotExist,
   doesCouchDatabaseExist,
   find,
   FIND_PAGE_SIZE,
+  getOrCreateTagFromName,
   getOrCreateUserFromEmail,
   getSettings,
 } from "./dbHelpers.js"
@@ -19,17 +21,28 @@ type StoredDoc = {
   _deleted?: true
 }
 
-const createFakeDb = (docs: StoredDoc[]) => {
+const couchError = (statusCode: number, message: string) =>
+  Object.assign(new Error(message), { statusCode })
+
+const createFakeDb = (
+  docs: StoredDoc[],
+  {
+    beforeInsert,
+  }: {
+    beforeInsert?: (store: Map<string, StoredDoc>) => void
+  } = {},
+) => {
   const store = new Map(docs.map((doc) => [doc._id, doc]))
   const inserted: StoredDoc[] = []
 
   const fakeDb = {
     get: async (id: string) => {
       const doc = store.get(id)
-      if (!doc || doc._deleted) throw new Error(`missing doc ${id}`)
+      if (!doc || doc._deleted) throw couchError(404, "not_found")
       return { ...doc }
     },
     insert: async (doc: StoredDoc) => {
+      beforeInsert?.(store)
       inserted.push(doc)
       store.set(doc._id, doc)
       return { ok: true, id: doc._id, rev: `${doc._rev}-next` }
@@ -47,15 +60,16 @@ const createFakeDb = (docs: StoredDoc[]) => {
         }
       }),
     }),
-    // Only get, insert and fetchRevs are exercised by addTagsToBookIfNotExist;
-    // nano's full DocumentScope surface is irrelevant to these tests.
+    // addTagsToBookIfNotExist and addBooksToList use only get, insert and
+    // fetchRevs; nano's full DocumentScope surface is irrelevant to these
+    // tests.
   } as unknown as createNano.DocumentScope<unknown>
 
   return { fakeDb, inserted, store }
 }
 
 describe("addTagsToBookIfNotExist", () => {
-  it("adds the missing tags when the book already has one of them", async () => {
+  it("adds the missing tags to the book when it already has one of them, and writes no tag", async () => {
     const { fakeDb, inserted, store } = createFakeDb([
       { _id: "book-1", _rev: "1", rx_model: "book", tags: ["tag-existing"] },
       {
@@ -70,8 +84,7 @@ describe("addTagsToBookIfNotExist", () => {
     await addTagsToBookIfNotExist(fakeDb, "book-1", ["tag-existing", "tag-new"])
 
     expect(store.get("book-1")?.tags).toEqual(["tag-existing", "tag-new"])
-    expect(store.get("tag-new")?.books).toEqual(["book-1"])
-    expect(inserted.filter((doc) => doc._id === "tag-existing")).toHaveLength(0)
+    expect(inserted.map((doc) => doc._id)).toEqual(["book-1"])
   })
 
   it("does not write the book when it already has every tag", async () => {
@@ -96,7 +109,7 @@ describe("addTagsToBookIfNotExist", () => {
   })
 
   it("adds only the live tags, without a deleted tag or one CouchDB never received", async () => {
-    const { fakeDb, inserted, store } = createFakeDb([
+    const { fakeDb, store } = createFakeDb([
       { _id: "book-1", _rev: "1", rx_model: "book", tags: [] },
       { _id: "tag-live", _rev: "1", rx_model: "tag", books: [] },
       {
@@ -116,11 +129,6 @@ describe("addTagsToBookIfNotExist", () => {
 
     expect(appliedTagIds).toEqual(["tag-live"])
     expect(store.get("book-1")?.tags).toEqual(["tag-live"])
-    expect(store.get("tag-live")?.books).toEqual(["book-1"])
-    expect(inserted.map((doc) => doc._id).sort()).toEqual([
-      "book-1",
-      "tag-live",
-    ])
   })
 
   it("writes nothing when none of the tags is live", async () => {
@@ -156,13 +164,156 @@ describe("addTagsToBookIfNotExist", () => {
     await addTagsToBookIfNotExist(fakeDb, "book-1", ["tag-a", "tag-b"])
 
     expect(store.get("book-1")?.tags).toEqual(["tag-a", "tag-b"])
-    expect(store.get("tag-a")?.books).toEqual(["book-1"])
-    expect(store.get("tag-b")?.books).toEqual(["book-1"])
   })
 })
 
-const couchError = (statusCode: number, message: string) =>
-  Object.assign(new Error(message), { statusCode })
+type StoredTag = { _id: string; _rev: string; rx_model: "tag"; name: string }
+
+const createTagsDb = (tags: StoredTag[]) => {
+  const insert = vi.fn(async function writeTag() {
+    return { ok: true, id: "tag-new", rev: "1" }
+  })
+  const find = vi.fn(async function findTagsNamed({
+    selector,
+  }: {
+    selector: { rx_model?: unknown; name?: unknown }
+  }) {
+    return {
+      docs: tags.filter(
+        (tag) =>
+          tag.rx_model === selector.rx_model && tag.name === selector.name,
+      ),
+    }
+  })
+
+  return { db: { find, insert }, find, insert }
+}
+
+describe("getOrCreateTagFromName", () => {
+  it("gives the tag that has the name, and creates no tag", async () => {
+    const { db, insert } = createTagsDb([
+      { _id: "tag-1", _rev: "1", rx_model: "tag", name: "classic" },
+      { _id: "tag-2", _rev: "1", rx_model: "tag", name: "sci-fi" },
+    ])
+
+    await expect(getOrCreateTagFromName(db, "sci-fi")).resolves.toEqual({
+      id: "tag-2",
+      created: false,
+    })
+    expect(insert).not.toHaveBeenCalled()
+  })
+
+  it("creates the tag when no tag has the name", async () => {
+    const { db, insert } = createTagsDb([
+      { _id: "tag-1", _rev: "1", rx_model: "tag", name: "classic" },
+    ])
+
+    await expect(getOrCreateTagFromName(db, "sci-fi")).resolves.toEqual({
+      id: "tag-new",
+      created: true,
+    })
+    expect(insert).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ rx_model: "tag", name: "sci-fi", books: [] }),
+    )
+  })
+
+  it("fails after the retries of one lookup while CouchDB fails", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] })
+    onTestFinished(function restoreRealTimers() {
+      vi.useRealTimers()
+    })
+    const serverError = couchError(500, "Internal Server Error")
+    const find = vi.fn(async function failLookup() {
+      throw serverError
+    })
+    const firstLookupAndHundredRetries = 101
+
+    const failing = expect(
+      getOrCreateTagFromName({ find, insert: vi.fn() }, "classic"),
+    ).rejects.toBe(serverError)
+    await vi.runAllTimersAsync()
+    await failing
+
+    expect(find).toHaveBeenCalledTimes(firstLookupAndHundredRetries)
+  })
+})
+
+describe("addBooksToList", () => {
+  it("adds each missing book once, after the books the list holds", async () => {
+    const { fakeDb, store } = createFakeDb([
+      { _id: "tag-classic", _rev: "1", rx_model: "tag", books: ["book-dune"] },
+    ])
+
+    const { addedBookIds } = await addBooksToList(
+      fakeDb,
+      "tag",
+      "tag-classic",
+      ["book-messiah", "book-dune", "book-messiah"],
+    )
+
+    expect(addedBookIds).toEqual(["book-messiah"])
+    expect(store.get("tag-classic")?.books).toEqual([
+      "book-dune",
+      "book-messiah",
+    ])
+  })
+
+  it("reads the list again after a conflict, and keeps the book that the other write added", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] })
+    onTestFinished(function restoreRealTimers() {
+      vi.useRealTimers()
+    })
+    const writeFromDeviceFirst = vi
+      .fn<(store: Map<string, StoredDoc>) => void>()
+      .mockImplementationOnce(function addBookFromDevice(store) {
+        store.set("tag-classic", {
+          _id: "tag-classic",
+          _rev: "2",
+          rx_model: "tag",
+          books: ["book-device"],
+        })
+
+        throw couchError(409, "Document update conflict.")
+      })
+    const { fakeDb, store } = createFakeDb(
+      [{ _id: "tag-classic", _rev: "1", rx_model: "tag", books: [] }],
+      { beforeInsert: writeFromDeviceFirst },
+    )
+
+    const adding = addBooksToList(fakeDb, "tag", "tag-classic", ["book-dune"])
+    await vi.runAllTimersAsync()
+
+    await expect(adding).resolves.toMatchObject({
+      addedBookIds: ["book-dune"],
+    })
+    expect(store.get("tag-classic")?.books).toEqual([
+      "book-device",
+      "book-dune",
+    ])
+  })
+
+  it("fails after the retries of one read while CouchDB fails", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] })
+    onTestFinished(function restoreRealTimers() {
+      vi.useRealTimers()
+    })
+    const serverError = couchError(500, "Internal Server Error")
+    const get = vi.fn(async function failRead() {
+      throw serverError
+    })
+    const firstReadAndHundredRetries = 101
+
+    const failing = expect(
+      addBooksToList({ get, insert: vi.fn() }, "tag", "tag-classic", [
+        "book-dune",
+      ]),
+    ).rejects.toBe(serverError)
+    await vi.runAllTimersAsync()
+    await failing
+
+    expect(get).toHaveBeenCalledTimes(firstReadAndHundredRetries)
+  })
+})
 
 const createPagedFind = <D>(docs: D[]) =>
   vi.fn(async function findPage({

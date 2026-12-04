@@ -1,8 +1,6 @@
 import {
   getOpdsCredentialHeaders,
   isOpdsConnectorOrigin,
-  ObokuErrorCode,
-  ObokuSharedError,
   type SettingsResolvedConnectorData,
 } from "@oboku/shared"
 import {
@@ -29,8 +27,7 @@ const MAX_REDIRECTS = 5
  * @returns `url`, the address that answered after the redirects.
  * @throws the errors of `requestUserAddress`, and an error with the `status`
  * the catalog answered with when it answered neither a success nor a
- * redirect: an `ObokuSharedError` with `ERROR_DATASOURCE_UNAUTHORIZED` for a
- * 401.
+ * redirect.
  */
 export async function getFromCatalog(
   connector: OpdsConnector,
@@ -56,13 +53,6 @@ export async function getFromCatalog(
     }
 
     answer.stream.destroy()
-
-    if (answer.status === 401) {
-      throw Object.assign(
-        new ObokuSharedError(ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED),
-        { status: answer.status },
-      )
-    }
 
     const { location } = answer.headers
     const isRedirect =

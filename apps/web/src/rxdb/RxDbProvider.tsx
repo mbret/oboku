@@ -5,14 +5,7 @@ import {
   removeStoredDatabase,
 } from "./databases.shared"
 import { isDefined, signal, useMutation$, useSignalValue } from "reactjrx"
-import {
-  distinctUntilChanged,
-  filter,
-  first,
-  firstValueFrom,
-  from,
-  map,
-} from "rxjs"
+import { first, firstValueFrom, from, map } from "rxjs"
 import { withDatabaseLifecycleLock } from "./databaseLifecycleLock.shared"
 import { Logger } from "./logger"
 
@@ -39,13 +32,8 @@ const selectUsableDatabase = ({
   return isOpenDatabaseStale ? undefined : openDatabase
 }
 
-export const latestDatabase$ = databaseStateSignal.pipe(
-  map(selectUsableDatabase),
-  distinctUntilChanged(),
-  filter(isDefined),
-)
-
-export const getLatestDatabase = () => latestDatabase$.pipe(first())
+export const getLatestDatabase = () =>
+  databaseStateSignal.pipe(map(selectUsableDatabase), first(isDefined))
 
 const setOpenDatabase = (openDatabase: Database | undefined) => {
   databaseStateSignal.update(function withOpenDatabase(state) {
@@ -80,7 +68,7 @@ const openAndTrackDatabase = async () => {
 }
 
 /**
- * Makes `useDatabase` and `latestDatabase$` give no database at once, so that
+ * Makes `useDatabase` and `getLatestDatabase` give no database at once, so that
  * nothing starts to use the open one. Then, in turn with the other tabs and
  * with the other calls of this tab, disposes of the open database and opens a
  * new instance. If a step fails, the tab stays without a database.

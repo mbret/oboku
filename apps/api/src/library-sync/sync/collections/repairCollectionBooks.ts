@@ -1,8 +1,7 @@
 import { Logger } from "@nestjs/common"
 import type nano from "nano"
-import { difference } from "@oboku/shared"
 import type { Context } from "../types.js"
-import { atomicUpdate, find, findOne } from "../../../couch/dbHelpers.js"
+import { addBooksToList, find } from "../../../couch/dbHelpers.js"
 
 const logger = new Logger("sync/repairCollectionBooks")
 
@@ -22,46 +21,24 @@ export const repairCollectionBooks = async ({
   }
   collectionId: string
 }) => {
-  const collection = await findOne(
+  const booksListingCollection = await find(ctx.db, "book", {
+    selector: { collections: { $elemMatch: { $eq: collectionId } } },
+    fields: ["_id"],
+  })
+  const { list: collection, addedBookIds } = await addBooksToList(
+    ctx.db,
     "obokucollection",
-    {
-      selector: { _id: collectionId },
-    },
-    {
-      db: ctx.db,
-    },
+    collectionId,
+    booksListingCollection.map(({ _id }) => _id),
   )
+  const isAnyBookAdded = addedBookIds.length > 0
 
-  if (collection) {
-    const booksHavingCollectionAttached = await find(ctx.db, `book`, {
-      selector: {
-        collections: {
-          $elemMatch: {
-            $eq: collection._id,
-          },
-        },
-      },
-    })
+  if (!collection || !isAnyBookAdded) return
 
-    const missingsBooksInCollection = difference(
-      booksHavingCollectionAttached.map(({ _id }) => _id),
-      collection.books,
-    )
+  logger.log(`${collectionId} has ${addedBookIds.join(",")} missed books`)
 
-    if (missingsBooksInCollection.length > 0) {
-      logger.log(
-        `${collectionId} has ${missingsBooksInCollection.join(`,`)} missed books`,
-      )
-
-      await atomicUpdate(ctx.db, "obokucollection", collection._id, (old) => ({
-        ...old,
-        books: [...new Set([...missingsBooksInCollection, ...old.books])],
-      }))
-
-      ctx.syncReport.addBooksToCollection({
-        collection,
-        books: missingsBooksInCollection.map((_id) => ({ _id })),
-      })
-    }
-  }
+  ctx.syncReport.addBooksToCollection({
+    collection,
+    books: addedBookIds.map((_id) => ({ _id })),
+  })
 }

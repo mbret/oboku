@@ -1,3 +1,4 @@
+import { skipToken } from "@tanstack/react-query"
 import {
   type CollectionDocType,
   ReadingStateState,
@@ -7,9 +8,9 @@ import { useLocalSettings } from "../settings/useLocalSettings"
 import { useLiveQuery$, useSignalValue } from "reactjrx"
 import {
   createRxdbQueryDefaultOptions,
-  RXDB_QUERY_KEY_PREFIX,
+  createRxdbQueryKey,
 } from "../queries/queryClient"
-import { latestDatabase$ } from "../rxdb/RxDbProvider"
+import { useDatabase } from "../rxdb/RxDbProvider"
 import { combineLatest, map, switchMap } from "rxjs"
 import type { DeepReadonlyArray, MangoQuery } from "rxdb"
 import {
@@ -63,6 +64,7 @@ export const useCollections = ({
   readingState?: CollectionReadingState | "any"
   ids?: DeepReadonlyArray<string>
 } = {}) => {
+  const { db } = useDatabase()
   const serializedBookIds = JSON.stringify(bookIds)
   const serializedIds = JSON.stringify(ids)
   const isLibraryUnlocked = useSignalValue(
@@ -74,8 +76,8 @@ export const useCollections = ({
 
   return useLiveQuery$({
     ...createRxdbQueryDefaultOptions(),
-    queryKey: [
-      RXDB_QUERY_KEY_PREFIX,
+    queryKey: createRxdbQueryKey(
+      db,
       "get",
       "collections",
       {
@@ -87,10 +89,9 @@ export const useCollections = ({
         readingState,
       },
       queryObj,
-    ],
-    queryFn: () => {
-      return latestDatabase$.pipe(
-        switchMap((db) => {
+    ),
+    queryFn: db
+      ? function observeCollections() {
           const protectedBooks$ = observeBooks({
             db,
             protected: "only",
@@ -226,9 +227,8 @@ export const useCollections = ({
               )
             }),
           )
-        }),
-      )
-    },
+        }
+      : skipToken,
     ...options,
   })
 }
