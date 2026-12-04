@@ -69,10 +69,6 @@ const ReportDetailsToggleButton = styled(Button)({
   alignSelf: "flex-start",
 })
 
-const ReportListBox = styled(Box)(function styleReportListBox({ theme }) {
-  return { padding: theme.spacing(2) }
-})
-
 const ReportEventBox = styled(Box)(function styleReportEventBox({ theme }) {
   return { paddingLeft: theme.spacing(1) }
 })
@@ -346,41 +342,39 @@ export const LibrarySyncsReportsScreen = memo(
 
     return (
       <Page ref={setScrollerEl} bottomGutter={false}>
-        <PageContainer disableGutters>
+        <PageContainer sx={{ py: 2 }}>
           {isLoading ? (
             <SkeletonLoader />
           ) : !data?.length ? (
-            <EmptyAlert sx={{ m: 2 }}>
+            <EmptyAlert>
               You don't have any reports yet. They will appears after you start
               a sync.
             </EmptyAlert>
           ) : (
-            <ReportListBox>
-              <VirtuosoList
-                data={rowKeys}
-                style={listStyle}
-                customScrollParent={scrollerEl ?? undefined}
-                rowRenderer={function renderReportRow(rowIndex) {
-                  const row = rows[rowIndex]
+            <VirtuosoList
+              data={rowKeys}
+              style={listStyle}
+              customScrollParent={scrollerEl ?? undefined}
+              rowRenderer={function renderReportRow(rowIndex) {
+                const row = rows[rowIndex]
 
-                  if (!row) return null
+                if (!row) return null
 
-                  return row.type === "report" ? (
-                    <ReportHeaderRow
-                      entry={row.entry}
-                      isFirst={rowIndex === 0}
-                      hasEventLines={row.hasEventLines}
-                      isExpanded={row.isExpanded}
-                      onToggleDetails={function toggleDetailsOfRow() {
-                        toggleReportDetails(row.entry.report.id)
-                      }}
-                    />
-                  ) : (
-                    <ReportItemEventRow item={row.item} event={row.event} />
-                  )
-                }}
-              />
-            </ReportListBox>
+                return row.type === "report" ? (
+                  <ReportHeaderRow
+                    entry={row.entry}
+                    isFirst={rowIndex === 0}
+                    hasEventLines={row.hasEventLines}
+                    isExpanded={row.isExpanded}
+                    onToggleDetails={function toggleDetailsOfRow() {
+                      toggleReportDetails(row.entry.report.id)
+                    }}
+                  />
+                ) : (
+                  <ReportItemEventRow item={row.item} event={row.event} />
+                )
+              }}
+            />
           )}
         </PageContainer>
       </Page>
