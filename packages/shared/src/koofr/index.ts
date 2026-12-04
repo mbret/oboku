@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { isFileSupported } from "../contentType"
 import { toBasicAuthorization } from "../utils/basicAuthorization"
 
 export * from "./pickedTree"
@@ -112,6 +113,10 @@ export const toKoofrLooseLocationKey = (key: string) => key.toLowerCase()
 export const joinKoofrPath = (folderPath: string, name: string) =>
   folderPath === "/" ? `/${name}` : `${folderPath}/${name}`
 
+export const isKoofrFolderOrSupportedFile = (file: KoofrFile) =>
+  file.type === "dir" ||
+  isFileSupported({ name: file.name, mimeType: file.contentType })
+
 export const toKoofrModifiedAt = ({ modified }: Pick<KoofrFile, "modified">) =>
   new Date(modified).toISOString()
 
@@ -182,29 +187,60 @@ export const getKoofrFileInfo = (
     koofrFileSchema,
   )
 
-/** Every file and folder under `folder`, at any depth. Each path starts at the place's root. */
-export const listKoofrFilesRecursively = async (
+async function* readTextLines(body: ReadableStream<Uint8Array<ArrayBuffer>>) {
+  const reader = body.pipeThrough(new TextDecoderStream()).getReader()
+
+  try {
+    let unfinishedLine = ""
+
+    while (true) {
+      const { done, value } = await reader.read()
+
+      if (done) break
+
+      const lines = (unfinishedLine + value).split("\n")
+      unfinishedLine = lines.pop() ?? ""
+
+      yield* lines
+    }
+
+    yield unfinishedLine
+  } finally {
+    await reader.cancel()
+  }
+}
+
+/**
+ * Every file and folder under `folder`, at any depth, as Koofr sends them.
+ * Each path starts at the place's root.
+ *
+ * @throws with Koofr's message as soon as Koofr cannot list part of `folder`.
+ */
+export async function* listKoofrFilesRecursively(
   credentials: KoofrCredentials,
   folder: KoofrLocation,
-) => {
+) {
   const response = await fetchKoofr(
     credentials,
     toMountFilesUrl("content/api", "listrecursive", folder),
   )
-  const lines = (await response.text())
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => koofrRecursiveListLineSchema.parse(JSON.parse(line)))
 
-  return lines.flatMap(function toFileUnderFolder(line) {
-    if (line.type === "error") throw new Error(line.error.message)
+  if (!response.body) return
 
-    const isListedFolder = line.path === "/"
+  for await (const line of readTextLines(response.body)) {
+    if (line === "") continue
 
-    if (isListedFolder) return []
+    const listLine = koofrRecursiveListLineSchema.parse(JSON.parse(line))
 
-    return [
-      { path: joinKoofrPath(folder.path, line.path.slice(1)), file: line.file },
-    ]
-  })
+    if (listLine.type === "error") throw new Error(listLine.error.message)
+
+    const isListedFolder = listLine.path === "/"
+
+    if (isListedFolder) continue
+
+    yield {
+      path: joinKoofrPath(folder.path, listLine.path.slice(1)),
+      file: listLine.file,
+    }
+  }
 }

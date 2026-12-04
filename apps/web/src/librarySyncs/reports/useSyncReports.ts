@@ -3,6 +3,10 @@ import { useQuery } from "@tanstack/react-query"
 import { useHttpClientApi } from "../../http"
 import { useQueryOptionsWithAuthentication } from "../../auth"
 
+export type SyncReport = NonNullable<
+  ReturnType<typeof useSyncReports>["data"]
+>[number]
+
 const emptyCounts = () => ({
   added: 0,
   deleted: 0,
