@@ -21,8 +21,8 @@ export const getBookCoverKey = (userNameHex: string, bookId: string) =>
  * same helper can run on the web client and the node API.
  *
  * Named with the `Book` prefix to match {@link getBookCoverKey} and to
- * leave room for an analogous `buildCollectionBucketCoverKey` if/when
- * collections grow the same identity-tracking concern.
+ * leave room for an analogous `buildShelfBucketCoverKey` if/when
+ * shelves grow the same identity-tracking concern.
  */
 export const buildBookBucketCoverKey = ({
   type,

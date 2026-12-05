@@ -1,7 +1,7 @@
 import type { SourceType, SourceApiCredentials } from "@oboku/shared"
 import { IsBoolean, IsObject, IsOptional, IsString } from "class-validator"
 
-export class RefreshCollectionMetadataDto {
+export class RefreshShelfMetadataDto {
   @IsString()
   collectionId!: string
 

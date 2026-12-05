@@ -1,4 +1,4 @@
-import type { CollectionMetadata } from "@oboku/shared"
+import type { ShelfMetadata } from "@oboku/shared"
 import { URL } from "node:url"
 import axios from "axios"
 import { Logger } from "@nestjs/common"
@@ -62,7 +62,7 @@ export const getSeriesMetadata = async ({
   title: string
   year?: string
   comicVineApiKey: string
-}): Promise<CollectionMetadata | undefined> => {
+}): Promise<ShelfMetadata | undefined> => {
   try {
     const url = new URL(`https://comicvine.gamespot.com/api/search`)
 
@@ -99,7 +99,7 @@ export const getSeriesMetadata = async ({
           uri: result.image?.original_url,
         },
       }),
-    } satisfies CollectionMetadata
+    } satisfies ShelfMetadata
   } catch (e) {
     Logger.error(e)
 

@@ -229,7 +229,7 @@ export const isBookProtected = (
 
 /**
  * A book nothing has happened to yet: no metadata fetched, never opened, in
- * no collection. The web app and the API create their books from it, with
+ * no shelf. The web app and the API create their books from it, with
  * what they know of each on top.
  */
 export const createBookDefaults = (): Omit<

@@ -65,7 +65,7 @@ describe("SyncReport", () => {
   it("gives an empty linkedTo to an entry linked to no item", () => {
     const report = new SyncReport("data-source-1", "reader@example.com")
 
-    report.addCollectionsToBook({ book: { _id: "book-dune" }, collections: [] })
+    report.addShelvesToBook({ book: { _id: "book-dune" }, shelves: [] })
 
     expect(report.prepare().report).toEqual([
       { id: "book-dune", rx_model: "book", label: "book-dune", linkedTo: [] },

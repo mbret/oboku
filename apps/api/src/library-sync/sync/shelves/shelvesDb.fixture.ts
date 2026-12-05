@@ -1,16 +1,16 @@
-import type { CollectionDocType } from "@oboku/shared"
+import type { ShelfDocType } from "@oboku/shared"
 
-type CollectionsQuery = {
+type ShelvesQuery = {
   selector: {
     rx_model: string
     librarySyncIds?: { $elemMatch: { $eq: string } }
   }
 }
 
-export const collectionNamed = (
+export const shelfNamed = (
   _id: string,
-  collection: Partial<CollectionDocType> = {},
-): CollectionDocType => ({
+  shelf: Partial<ShelfDocType> = {},
+): ShelfDocType => ({
   _id,
   _rev: "1-a",
   rxdbMeta: { lwt: 0 },
@@ -18,21 +18,19 @@ export const collectionNamed = (
   books: [],
   modifiedAt: null,
   createdAt: "2026-11-01T10:00:00.000Z",
-  ...collection,
+  ...shelf,
 })
 
-export const createCollectionsDb = (
-  collections: CollectionDocType[],
-  {
-    beforeWrite,
-  }: { beforeWrite?: (doc: CollectionDocType) => Promise<void> } = {},
+export const createShelvesDb = (
+  shelves: ShelfDocType[],
+  { beforeWrite }: { beforeWrite?: (doc: ShelfDocType) => Promise<void> } = {},
 ) => {
-  const docsById = new Map<string, CollectionDocType>(
-    collections.map((collection) => [collection._id, collection]),
+  const docsById = new Map<string, ShelfDocType>(
+    shelves.map((shelf) => [shelf._id, shelf]),
   )
 
   const db = {
-    find: async function findCollections(query: CollectionsQuery) {
+    find: async function findShelves(query: ShelvesQuery) {
       const listedLibrarySyncId = query.selector.librarySyncIds?.$elemMatch?.$eq
       const docs = [...docsById.values()].filter(function matchesSelector(doc) {
         const isListingLibrarySync =
@@ -44,11 +42,7 @@ export const createCollectionsDb = (
 
       return { docs: structuredClone(docs), bookmark: "last-page" }
     },
-    fetchRevs: async function readCollectionRevisions({
-      keys,
-    }: {
-      keys: string[]
-    }) {
+    fetchRevs: async function readShelfRevisions({ keys }: { keys: string[] }) {
       return {
         offset: 0,
         total_rows: keys.length,
@@ -59,7 +53,7 @@ export const createCollectionsDb = (
         }),
       }
     },
-    get: async function readCollection(id: string) {
+    get: async function readShelf(id: string) {
       const doc = docsById.get(id)
 
       if (!doc) {
@@ -68,7 +62,7 @@ export const createCollectionsDb = (
 
       return structuredClone(doc)
     },
-    insert: async function writeCollection(doc: CollectionDocType) {
+    insert: async function writeShelf(doc: ShelfDocType) {
       await beforeWrite?.(doc)
 
       const _id = doc._id ?? `created-${docsById.size}`

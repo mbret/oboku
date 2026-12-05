@@ -1,11 +1,11 @@
-import type { CollectionDocType } from "@oboku/shared"
+import type { ShelfDocType } from "@oboku/shared"
 import type { DeepReadonlyObject } from "rxdb"
 import { useBookCoverUrl } from "../books/useBookCover"
 import { useConfig } from "../config/useConfig"
 import { selectHeldIds, useBookIds } from "../books/states"
 
 export const useCollectionCoverUri = (
-  collection?: DeepReadonlyObject<CollectionDocType> | null,
+  collection?: DeepReadonlyObject<ShelfDocType> | null,
 ) => {
   const { data: config } = useConfig()
   const assetHash = collection?.lastMetadataUpdatedAt?.toString()

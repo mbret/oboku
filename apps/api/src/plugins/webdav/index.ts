@@ -143,7 +143,7 @@ export const sourcePlugin: SourcePlugin<"webdav"> = {
         filePath: item.linkData.filePath,
       },
     }),
-  toCollectionIdentity: (item, ctx) =>
+  toShelfIdentity: (item, ctx) =>
     toConnectorIdentity(ctx, {
       type: WEBDAV_TYPE,
       data: {

@@ -1,9 +1,9 @@
-import type { CollectionDocType } from "@oboku/shared"
+import type { ShelfDocType } from "@oboku/shared"
 import type nano from "nano"
 import { of } from "rxjs"
 import { describe, expect, it, vi } from "vitest"
 import type { CoversService } from "../../../covers/covers.service.js"
-import { collectionNamed } from "../../../library-sync/sync/collections/collectionsDb.fixture.js"
+import { shelfNamed } from "../../../library-sync/sync/shelves/shelvesDb.fixture.js"
 import type { PluginsService } from "../../../plugins/plugins.service.js"
 
 const mocks = vi.hoisted(function createRefreshMocks() {
@@ -28,17 +28,17 @@ vi.mock("../../../couch/findOne.js", function mockFindOne() {
   return { findOne: mocks.findOne }
 })
 
-vi.mock("../../../couch/isCollectionProtected.js", function mockProtection() {
+vi.mock("../../../couch/isShelfProtected.js", function mockProtection() {
   return {
-    isCollectionProtected: async function isNeverProtected() {
+    isShelfProtected: async function isNeverProtected() {
       return false
     },
   }
 })
 
-vi.mock("./collections.js", function mockFetchingStatus() {
+vi.mock("./shelves.js", function mockFetchingStatus() {
   return {
-    markCollectionAsFetching: function markAsFetching() {
+    markShelfAsFetching: function markAsFetching() {
       return of(null)
     },
   }
@@ -54,12 +54,12 @@ vi.mock("./fetchMetadata.js", function mockFetchMetadata() {
 
 import { processRefreshMetadata } from "./processRefreshMetadata.js"
 
-const duneSeries = (collection: Partial<CollectionDocType> = {}) =>
-  collectionNamed("dune", {
+const duneSeries = (shelf: Partial<ShelfDocType> = {}) =>
+  shelfNamed("dune", {
     linkType: "koofr",
     linkData: { mountId: "mount", filePath: "/Dune [oboku~series]" },
     metadata: [{ type: "link", title: "Dune [oboku~series]" }],
-    ...collection,
+    ...shelf,
   })
 
 // The other steps are mocked, so the refresh reads the user database only
@@ -78,22 +78,22 @@ const dbHoldingLibrarySyncs = (librarySyncIds: string[]) =>
   }) as unknown as nano.DocumentScope<unknown>
 
 const refresh = async ({
-  collection,
+  shelf,
   librarySyncIdsInDb,
 }: {
-  collection: CollectionDocType
+  shelf: ShelfDocType
   librarySyncIdsInDb: string[]
 }) => {
   mocks.atomicUpdate.mockReset()
   mocks.fetchMetadata.mockReset()
   mocks.fetchMetadata.mockResolvedValue([])
-  mocks.findOne.mockResolvedValue(collection)
+  mocks.findOne.mockResolvedValue(shelf)
   const getFolderMetadata = vi.fn(async function readFolder() {
     return { name: "Dune Saga [oboku~series]" }
   })
 
   await processRefreshMetadata(
-    collection,
+    shelf,
     {
       db: dbHoldingLibrarySyncs(librarySyncIdsInDb),
       providerCredentials: {},
@@ -105,32 +105,32 @@ const refresh = async ({
     { getFolderMetadata } as unknown as PluginsService,
   )
 
-  const toWrittenCollection = mocks.atomicUpdate.mock.lastCall?.[3]
+  const toWrittenShelf = mocks.atomicUpdate.mock.lastCall?.[3]
 
-  if (!toWrittenCollection) throw new Error("The refresh wrote no collection")
+  if (!toWrittenShelf) throw new Error("The refresh wrote no shelf")
 
-  const writtenCollection: CollectionDocType = toWrittenCollection(collection)
+  const writtenShelf: ShelfDocType = toWrittenShelf(shelf)
 
-  return { getFolderMetadata, writtenCollection }
+  return { getFolderMetadata, writtenShelf }
 }
 
 describe("processRefreshMetadata", () => {
-  it("reads the folder name from the source of a collection that a library sync covers", async () => {
-    const { getFolderMetadata, writtenCollection } = await refresh({
-      collection: duneSeries({ librarySyncIds: ["library-sync"] }),
+  it("reads the folder name from the source of a shelf that a library sync covers", async () => {
+    const { getFolderMetadata, writtenShelf } = await refresh({
+      shelf: duneSeries({ librarySyncIds: ["library-sync"] }),
       librarySyncIdsInDb: ["library-sync"],
     })
 
     expect(getFolderMetadata).toHaveBeenCalledOnce()
-    expect(writtenCollection.metadata).toContainEqual({
+    expect(writtenShelf.metadata).toContainEqual({
       type: "link",
       title: "Dune Saga [oboku~series]",
     })
   })
 
-  it("uses the folder name of the last sync, and not the source, for a collection that lists no library sync", async () => {
-    const { getFolderMetadata, writtenCollection } = await refresh({
-      collection: duneSeries(),
+  it("uses the folder name of the last sync, and not the source, for a shelf that lists no library sync", async () => {
+    const { getFolderMetadata, writtenShelf } = await refresh({
+      shelf: duneSeries(),
       librarySyncIdsInDb: ["library-sync"],
     })
 
@@ -139,16 +139,16 @@ describe("processRefreshMetadata", () => {
       expect.objectContaining({ title: "Dune" }),
       expect.anything(),
     )
-    expect(writtenCollection.type).toBe("series")
-    expect(writtenCollection.metadata).toContainEqual({
+    expect(writtenShelf.type).toBe("series")
+    expect(writtenShelf.metadata).toContainEqual({
       type: "link",
       title: "Dune [oboku~series]",
     })
   })
 
-  it("does not read the source of a collection whose library syncs were all removed", async () => {
+  it("does not read the source of a shelf whose library syncs were all removed", async () => {
     const { getFolderMetadata } = await refresh({
-      collection: duneSeries({ librarySyncIds: ["removed-sync"] }),
+      shelf: duneSeries({ librarySyncIds: ["removed-sync"] }),
       librarySyncIdsInDb: ["library-sync"],
     })
 

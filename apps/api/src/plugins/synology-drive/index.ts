@@ -60,7 +60,7 @@ export const sourcePlugin: SourcePlugin<"synology-drive"> = {
         fileId: item.linkData.fileId,
       },
     }),
-  toCollectionIdentity: (item, ctx) =>
+  toShelfIdentity: (item, ctx) =>
     toConnectorIdentity(ctx, {
       type: PLUGIN_SYNOLOGY_DRIVE_TYPE,
       data: {

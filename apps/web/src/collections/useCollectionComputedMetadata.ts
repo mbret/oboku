@@ -1,11 +1,11 @@
-import type { CollectionDocType } from "@oboku/shared"
+import type { ShelfDocType } from "@oboku/shared"
 import { useMemo } from "react"
 import { getCollectionComputedMetadata } from "./getCollectionComputedMetadata"
 import type { DeepReadonlyObject } from "rxdb"
 import { useCollectionDisplayTitle } from "./useCollectionDisplayTitle"
 
 export const useCollectionComputedMetadata = (
-  collection?: DeepReadonlyObject<CollectionDocType> | null,
+  collection?: DeepReadonlyObject<ShelfDocType> | null,
 ) => {
   const metadata = useMemo(
     () => getCollectionComputedMetadata(collection),

@@ -1,4 +1,4 @@
-import { type CollectionDocType, getCollectionCoverKey } from "@oboku/shared"
+import { type ShelfDocType, getShelfCoverKey } from "@oboku/shared"
 import { Logger } from "@nestjs/common"
 import { CoversService } from "../../../covers/covers.service.js"
 import { firstValueFrom } from "rxjs"
@@ -6,21 +6,19 @@ import { firstValueFrom } from "rxjs"
 const logger = new Logger("saveOrUpdateCover")
 
 export const saveOrUpdateCover = async (
-  prevCollection: Pick<CollectionDocType, "_id" | "metadata">,
-  currentCollection: Pick<CollectionDocType, "_id" | "metadata">,
+  prevShelf: Pick<ShelfDocType, "_id" | "metadata">,
+  currentShelf: Pick<ShelfDocType, "_id" | "metadata">,
   coversService: CoversService,
   userNameHex: string,
 ) => {
-  const existingCover = prevCollection.metadata?.find(
+  const existingCover = prevShelf.metadata?.find(
     (metadata) => metadata.cover,
   )?.cover
-  const cover = currentCollection.metadata?.find(
-    (metadata) => metadata.cover,
-  )?.cover
+  const cover = currentShelf.metadata?.find((metadata) => metadata.cover)?.cover
 
   if (!cover) return
 
-  const coverKey = getCollectionCoverKey(userNameHex, currentCollection._id)
+  const coverKey = getShelfCoverKey(userNameHex, currentShelf._id)
 
   if (
     existingCover &&

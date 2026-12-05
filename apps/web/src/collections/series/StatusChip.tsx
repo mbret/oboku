@@ -6,14 +6,14 @@ import {
   Typography,
   capitalize,
 } from "@mui/material"
-import type { CollectionMetadata } from "@oboku/shared"
+import type { ShelfMetadata } from "@oboku/shared"
 import { memo } from "react"
 
 export const StatusChip = memo(function StatusChip({
   rating,
   status,
   ...rest
-}: Pick<CollectionMetadata, "status" | "rating"> & ChipProps) {
+}: Pick<ShelfMetadata, "status" | "rating"> & ChipProps) {
   return (
     <Chip
       variant="filled"

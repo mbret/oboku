@@ -35,7 +35,7 @@ export type SyncContext<T extends SourceType = SourceType> = {
 /**
  * A sync item's identity in a link's shape: its source `type` and the `data`
  * fields that identify its resource. Every field given must match, so `data`
- * holds the identity fields only. A collection holds them as `linkType` and
+ * holds the identity fields only. A shelf holds them as `linkType` and
  * `linkData`.
  *
  * Distributive over `T`, so each source's identity is checked against its
@@ -128,8 +128,8 @@ export type SourcePlugin<TSourceType extends SourceType = SourceType> = {
   }>
   /** The identity of a file, under which the sync finds its book files. */
   toLinkIdentity: ToSyncItemIdentity<TSourceType>
-  /** The identity of a folder, under which the sync finds its collections. */
-  toCollectionIdentity: ToSyncItemIdentity<TSourceType>
+  /** The identity of a folder, under which the sync finds its shelves. */
+  toShelfIdentity: ToSyncItemIdentity<TSourceType>
   sync: (
     options: SyncContext<TSourceType>,
   ) => Promise<SynchronizeAbleLibrarySync<TSourceType>>

@@ -1,11 +1,11 @@
 import { type BookDocType, createBookDefaults } from "@oboku/shared"
 import { describe, expect, it, vi } from "vitest"
 import type { SynchronizeAbleItem } from "../../../plugins/types.js"
-import type { StoredCollection } from "../candidates.js"
-import { collectionNamed } from "../collections/collectionsDb.fixture.js"
+import type { StoredShelf } from "../candidates.js"
+import { shelfNamed } from "../shelves/shelvesDb.fixture.js"
 import { SyncReport } from "../SyncReport.js"
 import type { Context } from "../types.js"
-import { synchronizeBookWithParentCollections } from "./synchronizeBookWithParentCollections.js"
+import { synchronizeBookWithParentShelves } from "./synchronizeBookWithParentShelves.js"
 
 const dune: BookDocType = {
   ...createBookDefaults(),
@@ -24,19 +24,17 @@ const folder = (name: string): SynchronizeAbleItem => ({
 })
 
 const syncDuneInto = async (
-  collectionByFolderName: Record<string, StoredCollection | undefined>,
+  shelfByFolderName: Record<string, StoredShelf | undefined>,
 ) => {
   const bookLists = { add: vi.fn() }
   const writeBook = vi.fn(async function writeDune() {
     return { ok: true, id: dune._id, rev: "2-a" }
   })
-  // synchronizeBookWithParentCollections reads the plugin, the database and
+  // synchronizeBookWithParentShelves reads the plugin, the database and
   // the sync report only.
   const context = {
     plugin: {
-      toCollectionIdentity: function toFolderIdentity(
-        parent: SynchronizeAbleItem,
-      ) {
+      toShelfIdentity: function toFolderIdentity(parent: SynchronizeAbleItem) {
         return {
           type: "DRIVE",
           data: { fileId: parent.name },
@@ -53,25 +51,23 @@ const syncDuneInto = async (
     syncReport: new SyncReport("library-sync", "reader@example.com"),
   } as unknown as Context
 
-  await synchronizeBookWithParentCollections(
+  await synchronizeBookWithParentShelves(
     dune,
-    Object.keys(collectionByFolderName).map(folder),
+    Object.keys(shelfByFolderName).map(folder),
     context,
     {
       bookLists,
       candidates: {
-        findCollections: async function findCollectionOfEachFolder(identities) {
-          return identities.flatMap(function toCollectionMatch(identity) {
+        findShelves: async function findShelfOfEachFolder(identities) {
+          return identities.flatMap(function toShelfMatch(identity) {
             const folderName =
               identity?.type === "DRIVE" ? identity.data.fileId : undefined
-            const collection =
+            const shelf =
               folderName === undefined
                 ? undefined
-                : collectionByFolderName[folderName]
+                : shelfByFolderName[folderName]
 
-            return collection
-              ? [{ collection, isUsingSameSourceCredentials: true }]
-              : []
+            return shelf ? [{ shelf, isUsingSameSourceCredentials: true }] : []
           })
         },
       },
@@ -81,11 +77,11 @@ const syncDuneInto = async (
   return { bookLists, writeBook }
 }
 
-describe("synchronizeBookWithParentCollections", () => {
-  it("joins the book to the parent collections that do not list it", async () => {
+describe("synchronizeBookWithParentShelves", () => {
+  it("joins the book to the parent shelves that do not list it", async () => {
     const { bookLists } = await syncDuneInto({
-      Dune: collectionNamed("Dune"),
-      "Sci-Fi": collectionNamed("Sci-Fi", { books: ["book-dune"] }),
+      Dune: shelfNamed("Dune"),
+      "Sci-Fi": shelfNamed("Sci-Fi", { books: ["book-dune"] }),
     })
 
     expect(bookLists.add).toHaveBeenCalledExactlyOnceWith({
@@ -95,9 +91,9 @@ describe("synchronizeBookWithParentCollections", () => {
     })
   })
 
-  it("joins no collection for a parent that the lookup finds none for", async () => {
+  it("joins no shelf for a parent that the lookup finds none for", async () => {
     const { bookLists, writeBook } = await syncDuneInto({
-      Dune: collectionNamed("Dune"),
+      Dune: shelfNamed("Dune"),
       "Sci-Fi": undefined,
     })
 

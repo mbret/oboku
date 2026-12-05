@@ -64,7 +64,7 @@ export const sourcePlugin: SourcePlugin<"opds"> = {
       data: { connectorId, entryId },
     })
   },
-  toCollectionIdentity: ({ linkData }, ctx) => {
+  toShelfIdentity: ({ linkData }, ctx) => {
     const { connectorId, feedUrl } = toFolderLinkData(linkData)
 
     return toConnectorIdentity(ctx, {

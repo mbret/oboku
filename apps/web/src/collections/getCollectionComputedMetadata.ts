@@ -1,7 +1,7 @@
 import {
-  type CollectionComputedMetadata,
-  type CollectionDocType,
-  computeCollectionMetadata,
+  type ShelfComputedMetadata,
+  type ShelfDocType,
+  computeShelfMetadata,
 } from "@oboku/shared"
 import type { DeepReadonlyObject } from "rxdb"
 
@@ -10,7 +10,5 @@ type DeprecatedDocType = {
 }
 
 export const getCollectionComputedMetadata = (
-  item?: DeepReadonlyObject<
-    CollectionDocType & Partial<DeprecatedDocType>
-  > | null,
-): CollectionComputedMetadata => computeCollectionMetadata(item?.metadata ?? [])
+  item?: DeepReadonlyObject<ShelfDocType & Partial<DeprecatedDocType>> | null,
+): ShelfComputedMetadata => computeShelfMetadata(item?.metadata ?? [])

@@ -1,20 +1,20 @@
 import { Body, Controller, Logger, OnModuleInit, Post } from "@nestjs/common"
 import { OnEvent } from "@nestjs/event-emitter"
-import { CollectionMetadataRefreshEvent, Events } from "../../events.js"
-import { CollectionMetadataService } from "./CollectionMetadataService.js"
+import { ShelfMetadataRefreshEvent, Events } from "../../events.js"
+import { ShelfMetadataService } from "./ShelfMetadataService.js"
 import { InMemoryTaskQueueService } from "../../queue/in-memory-task-queue.service.js"
 import { AppConfigService } from "../../config/AppConfigService.js"
 import { WithAuthUser, type AuthUser } from "../../auth/auth.guard.js"
 import { EmptyResponseDto } from "../../openapi/empty-response.dto.js"
-import { RefreshCollectionMetadataDto } from "./collections.dto.js"
+import { RefreshShelfMetadataDto } from "./shelves.dto.js"
 
 @Controller("collections")
-export class CollectionsController implements OnModuleInit {
-  private logger = new Logger(CollectionsController.name)
-  private QUEUE_NAME = "collections.metadata.refresh"
+export class ShelvesController implements OnModuleInit {
+  private logger = new Logger(ShelvesController.name)
+  private QUEUE_NAME = "shelves.metadata.refresh"
 
   constructor(
-    private collectionMetadataService: CollectionMetadataService,
+    private shelfMetadataService: ShelfMetadataService,
     private readonly taskQueueService: InMemoryTaskQueueService,
     private readonly appConfig: AppConfigService,
   ) {}
@@ -23,7 +23,7 @@ export class CollectionsController implements OnModuleInit {
     this.taskQueueService.createQueue({
       name: this.QUEUE_NAME,
       maxConcurrent:
-        this.appConfig.QUEUE_COLLECTIONS_METADATA_REFRESH_MAX_CONCURRENT,
+        this.appConfig.QUEUE_SHELVES_METADATA_REFRESH_MAX_CONCURRENT,
       deduplicate: true,
     })
   }
@@ -31,13 +31,17 @@ export class CollectionsController implements OnModuleInit {
   @Post("metadata/refresh")
   async refreshMetadata(
     @Body()
-    { collectionId, providerCredentials, soft }: RefreshCollectionMetadataDto,
+    {
+      collectionId: shelfId,
+      providerCredentials,
+      soft,
+    }: RefreshShelfMetadataDto,
     @WithAuthUser() user: AuthUser,
   ): Promise<EmptyResponseDto> {
-    this.logger.log(`metadataRefresh ${collectionId}`)
+    this.logger.log(`metadataRefresh ${shelfId}`)
 
     this.queueMetadataRefresh({
-      collectionId,
+      shelfId,
       providerCredentials,
       soft,
       email: user.email,
@@ -46,22 +50,22 @@ export class CollectionsController implements OnModuleInit {
     return {}
   }
 
-  @OnEvent(Events.COLLECTION_METADATA_REFRESH)
-  async handleMetadataRefresh(event: CollectionMetadataRefreshEvent) {
-    this.logger.log(`handleMetadataRefresh ${event.data.collectionId}`)
+  @OnEvent(Events.SHELF_METADATA_REFRESH)
+  async handleMetadataRefresh(event: ShelfMetadataRefreshEvent) {
+    this.logger.log(`handleMetadataRefresh ${event.data.shelfId}`)
 
     return this.queueMetadataRefresh(event.data)
   }
 
   private queueMetadataRefresh(
-    refresh: Parameters<CollectionMetadataService["refreshMetadata"]>[0],
+    refresh: Parameters<ShelfMetadataService["refreshMetadata"]>[0],
   ) {
     const refreshMetadata = () =>
-      this.collectionMetadataService.refreshMetadata(refresh)
+      this.shelfMetadataService.refreshMetadata(refresh)
 
     return this.taskQueueService.enqueue(this.QUEUE_NAME, refreshMetadata, {
-      id: refresh.collectionId,
-      sequentialKey: refresh.collectionId,
+      id: refresh.shelfId,
+      sequentialKey: refresh.shelfId,
     })
   }
 }

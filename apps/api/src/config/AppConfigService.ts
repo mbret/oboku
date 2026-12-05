@@ -228,7 +228,7 @@ export class AppConfigService {
     return 3
   }
 
-  get QUEUE_COLLECTIONS_METADATA_REFRESH_MAX_CONCURRENT() {
+  get QUEUE_SHELVES_METADATA_REFRESH_MAX_CONCURRENT() {
     return 3
   }
 
@@ -237,7 +237,7 @@ export class AppConfigService {
   }
 
   /**
-   * How many books and collections one library sync syncs at the same time.
+   * How many books and shelves one library sync syncs at the same time.
    * The API runs up to `QUEUE_DATASOURCES_SYNC_MAX_CONCURRENT` library syncs at
    * the same time, so it holds up to that many times this number in progress.
    */

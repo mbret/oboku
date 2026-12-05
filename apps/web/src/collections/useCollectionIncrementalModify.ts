@@ -1,4 +1,4 @@
-import type { CollectionDocType } from "@oboku/shared"
+import type { ShelfDocType } from "@oboku/shared"
 import { ensureDatabase, useDatabase } from "../rxdb"
 import { type UseMutationOptions, useMutation } from "@tanstack/react-query"
 
@@ -13,7 +13,7 @@ export const useCollectionIncrementalModify = (
       _id,
       name,
       ...rest
-    }: Partial<CollectionDocType> & { _id: string; name?: string }) =>
+    }: Partial<ShelfDocType> & { _id: string; name?: string }) =>
       ensureDatabase(db)
         .obokucollection.findOne(_id)
         .incrementalModify((old) => ({

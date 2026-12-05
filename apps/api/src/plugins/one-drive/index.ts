@@ -14,7 +14,7 @@ export const sourcePlugin: SourcePlugin<"one-drive"> = {
         fileId: item.linkData.fileId,
       },
     }),
-  toCollectionIdentity: (item) =>
+  toShelfIdentity: (item) =>
     toSourceIdentity({
       type: PLUGIN_ONE_DRIVE_TYPE,
       data: {

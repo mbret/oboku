@@ -24,7 +24,7 @@ export const sourcePlugin: SourcePlugin<"URI"> = {
       type: URI_TYPE,
       data: { url: item.linkData.url },
     }),
-  toCollectionIdentity: (item) =>
+  toShelfIdentity: (item) =>
     toSourceIdentity({
       type: URI_TYPE,
       data: { url: item.linkData.url },

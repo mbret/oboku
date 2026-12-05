@@ -3,9 +3,10 @@ import type { SynchronizeAbleItem } from "./types"
 
 /**
  * What an item of a library sync becomes in the library:
- * - `collection`: a folder with no collection above it, unless it has the
+ * - `shelf`: a folder with no shelf above it, unless it has the
  *   `no_collection` directive.
- * - `folder`: any other folder. Its books join the collection above it.
+ * - `folder`: any other folder. Its books join the shelf above it, if there
+ *   is one.
  * - `book`: a file.
  * - `ignored`: an item with the `ignore` directive. Nothing under it is
  *   synced.
@@ -13,7 +14,7 @@ import type { SynchronizeAbleItem } from "./types"
  * The directives of an item are those in its name and those that the library
  * sync stores for it.
  */
-export type LibrarySyncItemRole = "collection" | "folder" | "book" | "ignored"
+export type LibrarySyncItemRole = "shelf" | "folder" | "book" | "ignored"
 
 type LibrarySyncTreeItem<T> = {
   name: string
@@ -27,9 +28,9 @@ const toLibrarySyncItemRole = ({
   name,
   type,
   directives = [],
-  hasCollectionAsParent,
+  hasShelfAsParent,
 }: Omit<LibrarySyncTreeItem<unknown>, "children"> & {
-  hasCollectionAsParent: boolean
+  hasShelfAsParent: boolean
 }): LibrarySyncItemRole => {
   const { isIgnored, isNotACollection } = extractDirectives([
     ...toDirectivesOfName(name),
@@ -40,9 +41,9 @@ const toLibrarySyncItemRole = ({
 
   if (type === "file") return "book"
 
-  const isCollection = !hasCollectionAsParent && !isNotACollection
+  const isShelf = !hasShelfAsParent && !isNotACollection
 
-  return isCollection ? "collection" : "folder"
+  return isShelf ? "shelf" : "folder"
 }
 
 /**
@@ -56,18 +57,15 @@ export const toLibrarySyncItemRoles = <T>(
 ) => {
   const toRoleEntries = (
     items: ReadonlyArray<T>,
-    hasCollectionAsParent: boolean,
+    hasShelfAsParent: boolean,
   ): Array<[T, LibrarySyncItemRole]> =>
     items.flatMap(function toItemAndChildrenRoles(item) {
       const { children, ...treeItem } = toTreeItem(item)
-      const role = toLibrarySyncItemRole({ ...treeItem, hasCollectionAsParent })
+      const role = toLibrarySyncItemRole({ ...treeItem, hasShelfAsParent })
       const childRoles =
         role === "ignored"
           ? []
-          : toRoleEntries(
-              children,
-              hasCollectionAsParent || role === "collection",
-            )
+          : toRoleEntries(children, hasShelfAsParent || role === "shelf")
 
       return [[item, role], ...childRoles]
     })

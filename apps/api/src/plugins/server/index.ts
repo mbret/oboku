@@ -62,7 +62,7 @@ export const sourcePlugin: SourcePlugin<"server"> = {
         filePath: item.linkData.filePath,
       },
     }),
-  toCollectionIdentity: (item, ctx) =>
+  toShelfIdentity: (item, ctx) =>
     toConnectorIdentity(ctx, {
       type: PLUGIN_SERVER_TYPE,
       data: {
@@ -116,7 +116,7 @@ export const sourcePlugin: SourcePlugin<"server"> = {
      * These sources are administrative mount points, not user-organized
      * folders, so we flatten them out. This way the folders *within*
      * each source become the first-level items and are treated as
-     * collections by the sync logic.
+     * shelves by the sync logic.
      */
     const items = sourceItems.flatMap((item) =>
       item.type === "folder" && item.items ? item.items : [item],

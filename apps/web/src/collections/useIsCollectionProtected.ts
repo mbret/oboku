@@ -1,4 +1,4 @@
-import { type CollectionDocType, isBookProtected } from "@oboku/shared"
+import { type ShelfDocType, isBookProtected } from "@oboku/shared"
 import type { DeepReadonlyObject } from "rxdb"
 import { useBooks } from "../books/states"
 import { useProtectedTagIds } from "../tags/helpers"
@@ -9,7 +9,7 @@ import { useProtectedTagIds } from "../tags/helpers"
  * collection's `books` array.
  */
 export const useIsCollectionProtected = (
-  collection?: Pick<DeepReadonlyObject<CollectionDocType>, "books"> | null,
+  collection?: Pick<DeepReadonlyObject<ShelfDocType>, "books"> | null,
 ) => {
   const enabled = !!collection
   const bookIds = collection?.books

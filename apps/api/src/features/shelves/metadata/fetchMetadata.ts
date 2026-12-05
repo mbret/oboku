@@ -1,4 +1,4 @@
-import type { CollectionMetadata } from "@oboku/shared"
+import type { ShelfMetadata } from "@oboku/shared"
 import { getSeriesMetadata } from "../../metadata/biblioreads/getSeriesMetadata.js"
 import { getSeriesMetadata as getMangadexSeriesMetadata } from "../../metadata/mangadex/getSeriesMetadata.js"
 import { getSeriesMetadata as getComicVineSeriesMetadata } from "../../metadata/comicvine/getSeriesMetadata.js"
@@ -11,9 +11,9 @@ export const fetchMetadata = async (
     comicVineApiKey,
   }: {
     comicVineApiKey: undefined | string
-    providers: CollectionMetadata["type"][]
+    providers: ShelfMetadata["type"][]
   },
-): Promise<CollectionMetadata[]> => {
+): Promise<ShelfMetadata[]> => {
   const list = []
 
   const biblioreadsPromise = providers.includes("biblioreads")
