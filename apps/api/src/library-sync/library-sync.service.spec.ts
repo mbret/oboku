@@ -189,7 +189,7 @@ describe("LibrarySyncService", () => {
     expect(saveDocument).toHaveBeenCalledWith(
       expect.objectContaining({
         _id: "library-sync-a",
-        lastSyncErrorCode: ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+        lastSyncErrorCode: ObokuErrorCode.ERROR_LIBRARY_SYNC_INTERNAL,
       }),
     )
   })

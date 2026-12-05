@@ -48,6 +48,8 @@ const fromObokuErrorCode = (error: ObokuErrorCode) => {
       return "This magic link is invalid, expired, or no longer applicable to this account."
     case ObokuErrorCode.ERROR_MAGIC_LINK_MISSING_TOKEN:
       return "This magic link is missing a token. Please request a new one."
+    case ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN:
+      return "oboku's server could not reach the source, or the source answered with an error. Try again later."
     case ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED:
       return "We could not connect to the source. If the problem persists, try to reload the app."
     case ObokuErrorCode.ERROR_DATASOURCE_RATE_LIMIT_EXCEEDED:
@@ -56,6 +58,8 @@ const fromObokuErrorCode = (error: ObokuErrorCode) => {
       return "Our server seems unreachable, make sure you are online to start the sync."
     case ObokuErrorCode.ERROR_DATASOURCE_DOWNLOAD_DIFFERENT_DEVICE:
       return "You cannot download this book since it has been added on a different device. Please use your other device to read or synchronize your book from a cloud source."
+    case ObokuErrorCode.ERROR_LIBRARY_SYNC_INTERNAL:
+      return "oboku's server could not finish the sync. The source did not cause the problem. Try again later."
     case ObokuErrorCode.ERROR_CONNECTOR_NOT_CONFIGURED:
       return "No connector is configured. Please set one up first."
     case ObokuErrorCode.ERROR_KOREADER_SYNC_SERVER_UNAUTHORIZED:
