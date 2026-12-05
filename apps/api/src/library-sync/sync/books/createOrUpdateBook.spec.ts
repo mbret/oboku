@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest"
 import type { CoversService } from "../../../covers/covers.service.js"
 import type { SynchronizeAbleItem } from "../../../plugins/types.js"
 import {
-  type LinkCandidate,
+  type LinkMatch,
   readCandidates,
   type SyncCandidates,
 } from "../candidates.js"
@@ -59,20 +59,6 @@ vi.mock(
   },
 )
 
-vi.mock(
-  "./findLiveLinksOfLiveBooks.js",
-  function mockFindLiveLinksOfLiveBooks() {
-    return {
-      findLiveLinksOfLiveBooks: async function keepEveryLink(
-        _db: unknown,
-        links: LinkCandidate[],
-      ) {
-        return links
-      },
-    }
-  },
-)
-
 vi.mock("../linkData.js", function mockLinkData() {
   return { updateLinkData: vi.fn() }
 })
@@ -85,11 +71,13 @@ const metadataUpdatedAfterTheFileChanged = Date.parse(
   "2026-11-02T10:00:00.000Z",
 )
 
-const linkOfDune: LinkCandidate = {
-  _id: "link-dune",
-  type: "DRIVE",
-  data: { fileId: "dune.epub" },
-  book: bookId,
+const matchOfDune: LinkMatch = {
+  link: {
+    _id: "link-dune",
+    type: "DRIVE",
+    data: { fileId: "dune.epub" },
+    book: bookId,
+  },
   isUsingSameSourceCredentials: true,
 }
 
@@ -108,11 +96,11 @@ const privateFolder: SynchronizeAbleItem = {
   items: [dune],
 }
 
-const candidatesOf = (links: LinkCandidate[]): SyncCandidates => ({
-  findLinks: function findLinksOfDune() {
-    return links
+const candidatesOf = (linkMatch?: LinkMatch): SyncCandidates => ({
+  findLink: async function findLinkOfDune() {
+    return linkMatch
   },
-  findCollections: function findNoCollection() {
+  findCollections: async function findNoCollection() {
     return []
   },
   setLink: vi.fn(),
@@ -193,9 +181,9 @@ describe("createOrUpdateBook", () => {
     storeDune()
 
     const { ctx, refreshBookMetadata } = await syncDune({
-      candidates: candidatesOf([linkOfDune]),
+      candidates: candidatesOf(matchOfDune),
       item: { ...dune, tags: ["tag-protected"] },
-      movedLinkIds: new Set([linkOfDune._id]),
+      movedLinkIds: new Set([matchOfDune.link._id]),
     })
 
     expect(mocks.updateTagsForBook).toHaveBeenCalledExactlyOnceWith(
@@ -221,7 +209,7 @@ describe("createOrUpdateBook", () => {
     storeDune()
 
     const { refreshBookMetadata } = await syncDune({
-      candidates: candidatesOf([linkOfDune]),
+      candidates: candidatesOf(matchOfDune),
       movedLinkIds: new Set(["link-dune-copy"]),
     })
 
@@ -237,7 +225,7 @@ describe("createOrUpdateBook", () => {
     mocks.addLinkToBookIfNotExist.mockReset().mockResolvedValue(null)
 
     const { ctx, refreshBookMetadata } = await syncDune({
-      candidates: candidatesOf([]),
+      candidates: candidatesOf(),
       item: { ...dune, tags: ["tag-protected"] },
     })
 
@@ -263,7 +251,7 @@ describe("createOrUpdateBook", () => {
     mocks.atomicUpdate.mockReset()
     mocks.insert.mockReset()
     mocks.addLinkToBookIfNotExist.mockReset().mockResolvedValue(null)
-    const candidates = candidatesOf([linkOfDune])
+    const candidates = candidatesOf(matchOfDune)
 
     const { ctx } = await syncDune({ candidates })
     const updateStoredLink = mocks.atomicUpdate.mock.calls[0]?.[3]
@@ -271,16 +259,18 @@ describe("createOrUpdateBook", () => {
     expect(mocks.atomicUpdate).toHaveBeenCalledExactlyOnceWith(
       ctx.db,
       "link",
-      linkOfDune._id,
+      matchOfDune.link._id,
       expect.any(Function),
     )
-    expect(updateStoredLink?.({ _id: linkOfDune._id, book: bookId })).toEqual({
-      _id: linkOfDune._id,
+    expect(
+      updateStoredLink?.({ _id: matchOfDune.link._id, book: bookId }),
+    ).toEqual({
+      _id: matchOfDune.link._id,
       book: newBookId,
     })
     expect(mocks.insert).not.toHaveBeenCalled()
     expect(candidates.setLink).toHaveBeenCalledExactlyOnceWith({
-      _id: linkOfDune._id,
+      _id: matchOfDune.link._id,
       type: "DRIVE",
       data: { fileId: "dune.epub" },
       book: newBookId,
@@ -288,7 +278,7 @@ describe("createOrUpdateBook", () => {
     expect(mocks.addLinkToBookIfNotExist).toHaveBeenCalledExactlyOnceWith(
       ctx.db,
       newBookId,
-      linkOfDune._id,
+      matchOfDune.link._id,
     )
   })
 
@@ -312,6 +302,17 @@ describe("createOrUpdateBook", () => {
       db: {
         find: async function findNoDocument() {
           return { docs: [] }
+        },
+        fetchRevs: async function findEveryDocumentLive({
+          keys,
+        }: {
+          keys: string[]
+        }) {
+          return {
+            offset: 0,
+            total_rows: keys.length,
+            rows: keys.map((key) => ({ id: key, key, value: { rev: "1-a" } })),
+          }
         },
       },
       sourceType: "DRIVE",

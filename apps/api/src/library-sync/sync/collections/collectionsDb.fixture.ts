@@ -25,11 +25,7 @@ export const createCollectionsDb = (
   collections: CollectionDocType[],
   {
     beforeWrite,
-    deletedIds = [],
-  }: {
-    beforeWrite?: (doc: CollectionDocType) => Promise<void>
-    deletedIds?: ReadonlyArray<string>
-  } = {},
+  }: { beforeWrite?: (doc: CollectionDocType) => Promise<void> } = {},
 ) => {
   const docsById = new Map<string, CollectionDocType>(
     collections.map((collection) => [collection._id, collection]),
@@ -54,11 +50,9 @@ export const createCollectionsDb = (
       keys: string[]
     }) {
       return {
+        offset: 0,
+        total_rows: keys.length,
         rows: keys.map(function toRevisionRow(key) {
-          if (deletedIds.includes(key)) {
-            return { id: key, key, value: { rev: "2-a", deleted: true } }
-          }
-
           return docsById.has(key)
             ? { id: key, key, value: { rev: "1-a" } }
             : { key, error: "not_found" }

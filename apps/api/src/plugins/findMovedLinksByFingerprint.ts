@@ -1,7 +1,7 @@
 import { directives, groupBy, type LinkDocType } from "@oboku/shared"
 import type createNano from "nano"
 import { from, lastValueFrom, mergeMap, toArray } from "rxjs"
-import { findLiveLinksOfLiveBooks } from "../library-sync/sync/books/findLiveLinksOfLiveBooks.js"
+import { findLiveLinksOfLiveBooks } from "../library-sync/sync/findLiveLinksOfLiveBooks.js"
 
 /** A folder move asks the source about every book file in it: a small server fails a burst. */
 const GONE_CHECK_CONCURRENCY = 4

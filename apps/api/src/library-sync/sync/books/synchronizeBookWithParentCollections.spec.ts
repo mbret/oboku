@@ -1,7 +1,7 @@
 import { type BookDocType, createBookDefaults } from "@oboku/shared"
 import { describe, expect, it, vi } from "vitest"
 import type { SynchronizeAbleItem } from "../../../plugins/types.js"
-import type { CollectionCandidate } from "../candidates.js"
+import type { StoredCollection } from "../candidates.js"
 import { collectionNamed } from "../collections/collectionsDb.fixture.js"
 import { SyncReport } from "../SyncReport.js"
 import type { Context } from "../types.js"
@@ -23,14 +23,8 @@ const folder = (name: string): SynchronizeAbleItem => ({
   items: [],
 })
 
-const candidateNamed = (_id: string, books: string[]): CollectionCandidate => ({
-  ...collectionNamed(_id, { books }),
-  isUsingSameSourceCredentials: true,
-})
-
 const syncDuneInto = async (
-  collectionsByFolderName: Record<string, CollectionCandidate[]>,
-  { deletedCollectionIds = [] }: { deletedCollectionIds?: string[] } = {},
+  collectionByFolderName: Record<string, StoredCollection | undefined>,
 ) => {
   const bookLists = { add: vi.fn() }
   const writeBook = vi.fn(async function writeDune() {
@@ -55,31 +49,30 @@ const syncDuneInto = async (
         return structuredClone(dune)
       },
       insert: writeBook,
-      fetchRevs: async function fetchRevisions({ keys }: { keys: string[] }) {
-        return {
-          rows: keys.map(function toRevisionRow(key) {
-            const isDeleted = deletedCollectionIds.includes(key)
-
-            return { id: key, key, value: { rev: "1-a", deleted: isDeleted } }
-          }),
-        }
-      },
     },
     syncReport: new SyncReport("library-sync", "reader@example.com"),
   } as unknown as Context
 
   await synchronizeBookWithParentCollections(
     dune,
-    Object.keys(collectionsByFolderName).map(folder),
+    Object.keys(collectionByFolderName).map(folder),
     context,
     {
       bookLists,
       candidates: {
-        findCollections: function findCollectionsOfFolder(identity) {
-          const folderName =
-            identity?.type === "DRIVE" ? identity.data.fileId : undefined
+        findCollections: async function findCollectionOfEachFolder(identities) {
+          return identities.flatMap(function toCollectionMatch(identity) {
+            const folderName =
+              identity?.type === "DRIVE" ? identity.data.fileId : undefined
+            const collection =
+              folderName === undefined
+                ? undefined
+                : collectionByFolderName[folderName]
 
-          return (folderName && collectionsByFolderName[folderName]) || []
+            return collection
+              ? [{ collection, isUsingSameSourceCredentials: true }]
+              : []
+          })
         },
       },
     },
@@ -91,8 +84,8 @@ const syncDuneInto = async (
 describe("synchronizeBookWithParentCollections", () => {
   it("joins the book to the parent collections that do not list it", async () => {
     const { bookLists } = await syncDuneInto({
-      Dune: [candidateNamed("Dune", [])],
-      "Sci-Fi": [candidateNamed("Sci-Fi", ["book-dune"])],
+      Dune: collectionNamed("Dune"),
+      "Sci-Fi": collectionNamed("Sci-Fi", { books: ["book-dune"] }),
     })
 
     expect(bookLists.add).toHaveBeenCalledExactlyOnceWith({
@@ -102,14 +95,11 @@ describe("synchronizeBookWithParentCollections", () => {
     })
   })
 
-  it("joins no parent collection deleted since the sync read it", async () => {
-    const { bookLists, writeBook } = await syncDuneInto(
-      {
-        Dune: [candidateNamed("Dune", [])],
-        "Sci-Fi": [candidateNamed("Sci-Fi", [])],
-      },
-      { deletedCollectionIds: ["Sci-Fi"] },
-    )
+  it("joins no collection for a parent that the lookup finds none for", async () => {
+    const { bookLists, writeBook } = await syncDuneInto({
+      Dune: collectionNamed("Dune"),
+      "Sci-Fi": undefined,
+    })
 
     expect(bookLists.add).toHaveBeenCalledExactlyOnceWith({
       rx_model: "obokucollection",
@@ -119,18 +109,5 @@ describe("synchronizeBookWithParentCollections", () => {
     expect(writeBook).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ collections: ["Dune"] }),
     )
-  })
-
-  it("joins the live collection of a parent when another collection of it is deleted since the sync read it", async () => {
-    const { bookLists } = await syncDuneInto(
-      { Dune: [candidateNamed("dune-a", []), candidateNamed("dune-b", [])] },
-      { deletedCollectionIds: ["dune-a"] },
-    )
-
-    expect(bookLists.add).toHaveBeenCalledExactlyOnceWith({
-      rx_model: "obokucollection",
-      listId: "dune-b",
-      bookId: "book-dune",
-    })
   })
 })

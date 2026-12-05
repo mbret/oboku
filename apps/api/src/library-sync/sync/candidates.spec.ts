@@ -2,16 +2,20 @@ import type { LinkDataForSource, SourceType } from "@oboku/shared"
 import { describe, expect, it, vi } from "vitest"
 import { getPlugin } from "../../plugins/plugins.js"
 import type { SyncContext, SyncItemIdentity } from "../../plugins/types.js"
-import { readCandidates } from "./candidates.js"
+import { readCandidates, type SyncCandidates } from "./candidates.js"
 
 type StoredDocument = { _id: string; _rev: string; rx_model: string }
 
 const createUserDb = ({
   links = [],
   collections = [],
+  deletedIds = [],
+  missingIds = [],
 }: {
   links?: StoredDocument[]
   collections?: StoredDocument[]
+  deletedIds?: string[]
+  missingIds?: string[]
 }) => ({
   find: vi.fn(async function findDocumentsOfModel({
     selector,
@@ -21,6 +25,20 @@ const createUserDb = ({
     const docs = selector.rx_model === "link" ? links : collections
 
     return { docs: structuredClone(docs) }
+  }),
+  fetchRevs: vi.fn(async function fetchRevisions({ keys }: { keys: string[] }) {
+    return {
+      offset: 0,
+      total_rows: keys.length,
+      rows: keys.map(function toRevisionRow(key) {
+        const isMissing = missingIds.includes(key)
+        const isDeleted = deletedIds.includes(key)
+
+        if (isMissing) return { key, error: "not_found" }
+
+        return { id: key, key, value: { rev: "1-a", deleted: isDeleted } }
+      }),
+    }
   }),
 })
 
@@ -51,8 +69,19 @@ const webdavIdentity = (
   isUsingSameSourceCredentials,
 })
 
-const idsOf = (resources: ReadonlyArray<{ _id: string }>) =>
-  resources.map(({ _id }) => _id)
+const findLinkId = async (
+  candidates: SyncCandidates,
+  identity: SyncItemIdentity | undefined,
+) => (await candidates.findLink(identity))?.link._id
+
+const findCollectionId = async (
+  candidates: SyncCandidates,
+  identity: SyncItemIdentity | undefined,
+) => {
+  const [match] = await candidates.findCollections([identity])
+
+  return match?.collection._id
+}
 
 describe("readCandidates", () => {
   it("finds a book file whose data holds every identity field, with other fields too", async () => {
@@ -69,13 +98,12 @@ describe("readCandidates", () => {
       sourceType: "webdav",
     })
 
-    expect(
-      idsOf(
-        candidates.findLinks(
-          webdavIdentity({ connectorId: "connector", filePath: "/dune.epub" }),
-        ),
+    await expect(
+      findLinkId(
+        candidates,
+        webdavIdentity({ connectorId: "connector", filePath: "/dune.epub" }),
       ),
-    ).toEqual(["link-dune"])
+    ).resolves.toBe("link-dune")
   })
 
   it("finds no book file that lacks an identity field, holds another value for it, or is of another source", async () => {
@@ -102,16 +130,18 @@ describe("readCandidates", () => {
       sourceType: "webdav",
     })
 
-    expect(
-      candidates.findLinks(
+    await expect(
+      findLinkId(
+        candidates,
         webdavIdentity({ connectorId: "connector", filePath: "/dune.epub" }),
       ),
-    ).toEqual([])
-    expect(
-      candidates.findLinks(
+    ).resolves.toBeUndefined()
+    await expect(
+      findLinkId(
+        candidates,
         webdavIdentity({ connectorId: "connector", filePath: "1" }),
       ),
-    ).toEqual([])
+    ).resolves.toBeUndefined()
   })
 
   it("ignores an identity field whose value is undefined", async () => {
@@ -127,39 +157,36 @@ describe("readCandidates", () => {
       sourceType: "webdav",
     })
 
-    expect(
-      idsOf(
-        candidates.findLinks(
-          webdavIdentity({
-            connectorId: "connector",
-            filePath: "/dune.epub",
-            etag: undefined,
-          }),
-        ),
+    await expect(
+      findLinkId(
+        candidates,
+        webdavIdentity({
+          connectorId: "connector",
+          filePath: "/dune.epub",
+          etag: undefined,
+        }),
       ),
-    ).toEqual(["link-dune"])
+    ).resolves.toBe("link-dune")
   })
 
   it("finds only a book file with empty data for an identity with no field", async () => {
     const candidates = await readCandidates({
       db: createUserDb({
         links: [
-          linkOf("link-empty", "file", {}),
           linkOf("link-dune", "file", { filename: "dune.epub" }),
+          linkOf("link-empty", "file", {}),
         ],
       }),
       sourceType: "file",
     })
 
-    expect(
-      idsOf(
-        candidates.findLinks({
-          type: "file",
-          data: { filename: undefined },
-          isUsingSameSourceCredentials: true,
-        }),
-      ),
-    ).toEqual(["link-empty"])
+    await expect(
+      findLinkId(candidates, {
+        type: "file",
+        data: { filename: undefined },
+        isUsingSameSourceCredentials: true,
+      }),
+    ).resolves.toBe("link-empty")
   })
 
   it("matches the composed and decomposed forms of a name, as CouchDB's collation does", async () => {
@@ -175,19 +202,18 @@ describe("readCandidates", () => {
       sourceType: "webdav",
     })
 
-    expect(
-      idsOf(
-        candidates.findLinks(
-          webdavIdentity({
-            connectorId: "connector",
-            filePath: "/Caf\u00e9.epub",
-          }),
-        ),
+    await expect(
+      findLinkId(
+        candidates,
+        webdavIdentity({
+          connectorId: "connector",
+          filePath: "/Caf\u00e9.epub",
+        }),
       ),
-    ).toEqual(["link-cafe"])
+    ).resolves.toBe("link-cafe")
   })
 
-  it("returns the book files of one identity in the order of their ids, with the credentials flag of the identity", async () => {
+  it("finds the first book file of an identity by id, with the credentials flag of the identity", async () => {
     const data = { connectorId: "connector", filePath: "/dune.epub" }
     const candidates = await readCandidates({
       db: createUserDb({
@@ -200,14 +226,31 @@ describe("readCandidates", () => {
       sourceType: "webdav",
     })
 
-    const links = candidates.findLinks(webdavIdentity(data, false))
+    await expect(
+      candidates.findLink(webdavIdentity(data, false)),
+    ).resolves.toEqual({
+      link: expect.objectContaining({ _id: "link-a" }),
+      isUsingSameSourceCredentials: false,
+    })
+  })
 
-    expect(idsOf(links)).toEqual(["link-a", "link-b", "link-c"])
-    expect(links.map((link) => link.isUsingSameSourceCredentials)).toEqual([
-      false,
-      false,
-      false,
-    ])
+  it("finds the live book file of a live book, when a device deleted another book file or its book since the read", async () => {
+    const data = { connectorId: "connector", filePath: "/dune.epub" }
+    const candidates = await readCandidates({
+      db: createUserDb({
+        links: [
+          linkOf("link-a", "webdav", data),
+          linkOf("link-b", "webdav", data),
+          linkOf("link-c", "webdav", data),
+        ],
+        deletedIds: ["link-a", "book-of-link-b"],
+      }),
+      sourceType: "webdav",
+    })
+
+    await expect(findLinkId(candidates, webdavIdentity(data))).resolves.toBe(
+      "link-c",
+    )
   })
 
   it("finds the book file a run created or changed, under its new identity only", async () => {
@@ -217,7 +260,7 @@ describe("readCandidates", () => {
       db: createUserDb({ links: [linkOf("link-dune", "webdav", dune)] }),
       sourceType: "webdav",
     })
-    candidates.findLinks(webdavIdentity(dune))
+    await candidates.findLink(webdavIdentity(dune))
 
     candidates.setLink({
       _id: "link-dune",
@@ -232,12 +275,12 @@ describe("readCandidates", () => {
       data: dune,
     })
 
-    expect(idsOf(candidates.findLinks(webdavIdentity(dune)))).toEqual([
+    await expect(findLinkId(candidates, webdavIdentity(dune))).resolves.toBe(
       "link-new",
-    ])
-    expect(idsOf(candidates.findLinks(webdavIdentity(emma)))).toEqual([
+    )
+    await expect(findLinkId(candidates, webdavIdentity(emma))).resolves.toBe(
       "link-dune",
-    ])
+    )
   })
 
   it("finds a collection by its link type and link data", async () => {
@@ -245,16 +288,55 @@ describe("readCandidates", () => {
     const candidates = await readCandidates({
       db: createUserDb({
         collections: [
-          collectionOf("collection-series", "webdav", series),
           collectionOf("collection-of-server", "server", series),
+          collectionOf("collection-series", "webdav", series),
         ],
       }),
       sourceType: "webdav",
     })
 
-    expect(idsOf(candidates.findCollections(webdavIdentity(series)))).toEqual([
-      "collection-series",
+    await expect(
+      findCollectionId(candidates, webdavIdentity(series)),
+    ).resolves.toBe("collection-series")
+  })
+
+  it("finds the live collection of each identity that has one, with one request", async () => {
+    const series = { connectorId: "connector", filePath: "/series" }
+    const saga = { connectorId: "connector", filePath: "/saga" }
+    const poems = { connectorId: "connector", filePath: "/poems" }
+    const notes = { connectorId: "connector", filePath: "/notes" }
+    const db = createUserDb({
+      collections: [
+        collectionOf("collection-notes", "webdav", notes),
+        collectionOf("collection-poems", "webdav", poems),
+        collectionOf("collection-saga", "webdav", saga),
+        collectionOf("collection-series-a", "webdav", series),
+        collectionOf("collection-series-b", "webdav", series),
+      ],
+      deletedIds: ["collection-series-a", "collection-poems"],
+      missingIds: ["collection-notes"],
+    })
+    const candidates = await readCandidates({ db, sourceType: "webdav" })
+
+    const matches = await candidates.findCollections([
+      webdavIdentity(series, false),
+      webdavIdentity(poems),
+      undefined,
+      webdavIdentity(notes),
+      webdavIdentity(saga),
     ])
+
+    expect(matches).toEqual([
+      {
+        collection: expect.objectContaining({ _id: "collection-series-b" }),
+        isUsingSameSourceCredentials: false,
+      },
+      {
+        collection: expect.objectContaining({ _id: "collection-saga" }),
+        isUsingSameSourceCredentials: true,
+      },
+    ])
+    expect(db.fetchRevs).toHaveBeenCalledOnce()
   })
 
   it("finds nothing for an item without an identity", async () => {
@@ -265,8 +347,8 @@ describe("readCandidates", () => {
       sourceType: "webdav",
     })
 
-    expect(candidates.findLinks(undefined)).toEqual([])
-    expect(candidates.findCollections(undefined)).toEqual([])
+    await expect(candidates.findLink(undefined)).resolves.toBeUndefined()
+    await expect(candidates.findCollections([undefined])).resolves.toEqual([])
   })
 })
 
@@ -439,7 +521,7 @@ const readCandidatesOfSource = async (
 
 const itemNamedDune = { name: "Dune", modifiedAt: "2026-11-01T10:00:00.000Z" }
 
-const findLinksOfSource = async (
+const findLinkOfSource = async (
   sourceCase: SourceCase<SourceType>,
   options?: { connectorId?: string },
 ) => {
@@ -449,16 +531,17 @@ const findLinksOfSource = async (
   )
   const file = { ...itemNamedDune, type: "file" as const }
 
-  return candidates.findLinks(
+  return candidates.findLink(
     plugin.toLinkIdentity({ ...file, linkData: sourceCase.reported }, ctx),
   )
 }
 
-const findCollectionsOfSource = async (sourceCase: SourceCase<SourceType>) => {
+const findCollectionIdOfSource = async (sourceCase: SourceCase<SourceType>) => {
   const { plugin, candidates, ctx } = await readCandidatesOfSource(sourceCase)
   const folder = { ...itemNamedDune, type: "folder" as const }
 
-  return candidates.findCollections(
+  return findCollectionId(
+    candidates,
     plugin.toCollectionIdentity(
       { ...folder, linkData: sourceCase.reported },
       ctx,
@@ -470,30 +553,28 @@ describe("the identity of each source", () => {
   it.each(fileCases)(
     "finds the book file of the same $type file and not the other",
     async (fileCase) => {
-      const links = await findLinksOfSource(fileCase)
+      const match = await findLinkOfSource(fileCase)
 
-      expect(links).toEqual([
-        expect.objectContaining({
-          _id: "link-same",
-          isUsingSameSourceCredentials: true,
-        }),
-      ])
+      expect(match).toEqual({
+        link: expect.objectContaining({ _id: "link-same" }),
+        isUsingSameSourceCredentials: true,
+      })
     },
   )
 
   it.each(fileCases.filter(({ type }) => type !== "opds"))(
     "finds the collection of the same $type folder and not the other",
     async (folderCase) => {
-      const collections = await findCollectionsOfSource(folderCase)
-
-      expect(idsOf(collections)).toEqual(["collection-same"])
+      await expect(findCollectionIdOfSource(folderCase)).resolves.toBe(
+        "collection-same",
+      )
     },
   )
 
   it("finds the collection of the same OPDS feed and not the other", async () => {
-    const collections = await findCollectionsOfSource(folderOfOpdsCase)
-
-    expect(idsOf(collections)).toEqual(["collection-same"])
+    await expect(findCollectionIdOfSource(folderOfOpdsCase)).resolves.toBe(
+      "collection-same",
+    )
   })
 
   it("finds the book file of another connector's library sync, without its credentials", async () => {
@@ -501,16 +582,14 @@ describe("the identity of each source", () => {
 
     if (!webdavCase) throw new Error("No WebDAV case")
 
-    const links = await findLinksOfSource(webdavCase, {
+    const match = await findLinkOfSource(webdavCase, {
       connectorId: "connector-of-another-library-sync",
     })
 
-    expect(links).toEqual([
-      expect.objectContaining({
-        _id: "link-same",
-        isUsingSameSourceCredentials: false,
-      }),
-    ])
+    expect(match).toEqual({
+      link: expect.objectContaining({ _id: "link-same" }),
+      isUsingSameSourceCredentials: false,
+    })
   })
 
   it("finds nothing for an item of a connector source without its connector", async () => {
@@ -521,7 +600,7 @@ describe("the identity of each source", () => {
       storedOfOtherItem: { connectorId: "connector", filePath: "/dune.epub" },
     })
 
-    await expect(findLinksOfSource(webdavCase)).resolves.toEqual([])
-    await expect(findCollectionsOfSource(webdavCase)).resolves.toEqual([])
+    await expect(findLinkOfSource(webdavCase)).resolves.toBeUndefined()
+    await expect(findCollectionIdOfSource(webdavCase)).resolves.toBeUndefined()
   })
 })
