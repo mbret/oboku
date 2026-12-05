@@ -47,7 +47,13 @@ export type CollectionCandidate = StoredCollection & {
 /** A stored resource's source type and link data, wherever its document keeps them. */
 type ResourceIdentity = { type: unknown; data: unknown }
 
-/** Mango's `$eq` compares strings with ICU collation, which equates canonically equivalent strings. */
+/**
+ * Mango's `$eq` compares strings with ICU collation, which equates canonically
+ * equivalent strings. NFC matches it on that only: ICU also ignores format
+ * characters such as U+200B, and treats two orders of the same combining marks
+ * as different. The identities of the sources are ids, URLs and paths, which
+ * this assumes hold no such characters.
+ */
 const toComparableValue = (value: unknown) =>
   typeof value === "string" ? value.normalize("NFC") : value
 
