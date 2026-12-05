@@ -18,22 +18,11 @@ import type {
 } from "../../plugins/types.js"
 import { getOrCreateTagFromName } from "../../couch/dbHelpers.js"
 import { Logger } from "@nestjs/common"
+import { from, lastValueFrom, mergeMap, toArray } from "rxjs"
 import { CoversService } from "../../covers/covers.service.js"
-import { type BookLists, createBookLists } from "./bookLists.js"
+import { createBookLists } from "./bookLists.js"
 
 const logger = new Logger("sync")
-
-function isFolder(
-  item: SynchronizeAbleLibrarySync | SynchronizeAbleItem,
-): item is SynchronizeAbleItem {
-  return (item as SynchronizeAbleItem).type === "folder"
-}
-
-function isFile(
-  item: SynchronizeAbleLibrarySync | SynchronizeAbleItem,
-): item is SynchronizeAbleItem {
-  return (item as SynchronizeAbleItem).type === "file"
-}
 
 /**
  * Once every item is synced, removes the library sync from the collections
@@ -47,6 +36,7 @@ export const synchronizeFromLibrarySync = async (
   synchronizeAble: SynchronizeAbleLibrarySync,
   ctx: Context,
   coversService: CoversService,
+  { maxConcurrentItems }: { maxConcurrentItems: number },
 ): Promise<string[]> => {
   logger.log(
     `Sync run for user ${ctx.userName} with library sync ${ctx.dataSourceId}`,
@@ -74,7 +64,7 @@ export const synchronizeFromLibrarySync = async (
   /**
    * Order matters for protection checks: tags → books → collections.
    * - Tags were created above so they're ready when books reference them.
-   * - syncItem creates/updates collections (no metadata refresh) and books
+   * - The run creates/updates collections (no metadata refresh), then books
    *   (with their tags), so books are tagged before any collection refresh
    *   reads them.
    * - The ids of the collections to refresh are returned to the caller so
@@ -84,29 +74,29 @@ export const synchronizeFromLibrarySync = async (
    *   book of the run when their refreshes read them.
    */
   const bookLists = createBookLists(ctx)
-  const syncedCollections: SyncedCollection[] = []
-
-  try {
-    for (const item of synchronizeAble.items) {
-      syncedCollections.push(
-        ...(await syncItem({
-          ctx,
-          item,
-          roles,
-          parents: [],
-          coversService,
-          movedLinkIds,
-          bookLists,
-        })),
-      )
-    }
-  } catch (error) {
+  const syncedCollections = await syncListing({
+    ctx,
+    items: synchronizeAble.items,
+    roles,
+    maxConcurrentItems,
+    syncBook: function syncBook({ item, parents }) {
+      return createOrUpdateBook({
+        ctx,
+        item,
+        parents,
+        collectionParents: toCollectionParents(parents, roles),
+        coversService,
+        movedLinkIds,
+        bookLists,
+      })
+    },
+  }).catch(async function closeBookListsAndFail(error: unknown) {
     await bookLists.close().catch(function logBookListsFailure(listsError) {
       logger.error(listsError)
     })
 
     throw error
-  }
+  })
 
   await bookLists.close()
 
@@ -207,89 +197,166 @@ const toCollectionParents = (
   roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>,
 ) => parents.filter((parent) => roles.get(parent) === "collection")
 
-const syncItem = async ({
-  ctx,
-  roles,
-  item,
-  parents,
-  coversService,
-  movedLinkIds,
-  bookLists,
-}: {
-  ctx: Context
-  roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>
+/** A file to sync as a book, with the folders above it. */
+type BookToSync = {
   item: SynchronizeAbleItem
   parents: SynchronizeAbleItem[]
-  coversService: CoversService
-  movedLinkIds: ReadonlySet<string>
-  bookLists: Pick<BookLists, "add">
+}
+
+type CollectionFolder = {
+  item: SynchronizeAbleItem
+  books: BookToSync[]
+}
+
+/**
+ * The collection folders under `items`, each with the books under it, and the
+ * books under no collection.
+ */
+const toSyncPlan = (
+  items: ReadonlyArray<SynchronizeAbleItem>,
+  parents: SynchronizeAbleItem[],
+  roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>,
+): { collectionFolders: CollectionFolder[]; books: BookToSync[] } => {
+  const plans = items.map(function toPlanOfItem(item) {
+    const role = roles.get(item)
+    const itemParents = [...parents, item]
+    const children = item.items ?? []
+
+    if (role === "book")
+      return { collectionFolders: [], books: [{ item, parents }] }
+
+    if (role === "folder") return toSyncPlan(children, itemParents, roles)
+
+    if (role === "collection") {
+      const childPlan = toSyncPlan(children, itemParents, roles)
+
+      return {
+        collectionFolders: [
+          { item, books: childPlan.books },
+          ...childPlan.collectionFolders,
+        ],
+        books: [],
+      }
+    }
+
+    return { collectionFolders: [], books: [] }
+  })
+
+  return {
+    collectionFolders: plans.flatMap(
+      ({ collectionFolders }) => collectionFolders,
+    ),
+    books: plans.flatMap(({ books }) => books),
+  }
+}
+
+/**
+ * `sync` for each input, with at most `maxConcurrent` syncs in progress at
+ * the same time. Like `Promise.allSettled`, it never rejects. The results come
+ * in the order that the syncs settle.
+ */
+const settleAllWithLimit = <Input, Output>(
+  inputs: ReadonlyArray<Input>,
+  sync: (input: Input) => Promise<Output>,
+  maxConcurrent: number,
+): Promise<PromiseSettledResult<Output>[]> =>
+  lastValueFrom(
+    from(inputs).pipe(
+      mergeMap(async function settle(
+        input,
+      ): Promise<PromiseSettledResult<Output>> {
+        try {
+          return { status: "fulfilled", value: await sync(input) }
+        } catch (reason) {
+          return { status: "rejected", reason }
+        }
+      }, maxConcurrent),
+      toArray(),
+    ),
+  )
+
+const toFulfilledValues = <Value>(results: PromiseSettledResult<Value>[]) =>
+  results.flatMap((result) =>
+    result.status === "fulfilled" ? [result.value] : [],
+  )
+
+const toRejectionReasons = (results: PromiseSettledResult<unknown>[]) =>
+  results.flatMap((result) =>
+    result.status === "rejected" ? [result.reason] : [],
+  )
+
+type TopLevelItemSync = {
+  collections: SyncedCollection[]
+  failures: unknown[]
+}
+
+/**
+ * Syncs the top-level items one at a time. For each one, it syncs the
+ * collections first, then the books, with at most `maxConcurrentItems` in
+ * progress. The books of a collection that failed do not sync.
+ *
+ * A source can list one file under two top-level items, as an OPDS catalog
+ * does (`listEachBookOncePerTopFolder`). Two syncs of that file at the same
+ * time would each create its book.
+ *
+ * If an item fails, the other items still sync. The run then rejects with the
+ * first failure to settle.
+ *
+ * @returns the collections that the run synced.
+ */
+const syncListing = async ({
+  ctx,
+  items,
+  roles,
+  maxConcurrentItems,
+  syncBook,
+}: {
+  ctx: Context
+  items: ReadonlyArray<SynchronizeAbleItem>
+  roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>
+  maxConcurrentItems: number
+  syncBook: (book: BookToSync) => Promise<void>
 }): Promise<SyncedCollection[]> => {
-  const metadataForFolder = directives.extractDirectivesFromName(item.name)
-  logger.log(`syncItem ${item.name}: metadata `)
+  const syncTopLevelItem = async (
+    item: SynchronizeAbleItem,
+  ): Promise<TopLevelItemSync> => {
+    const { collectionFolders, books } = toSyncPlan([item], [], roles)
+    const settledCollectionFolders = await settleAllWithLimit(
+      collectionFolders,
+      async function syncCollectionFolder(folder) {
+        return {
+          collection: await syncCollection({ ctx, item: folder.item }),
+          books: folder.books,
+        }
+      },
+      maxConcurrentItems,
+    )
+    const syncedCollectionFolders = toFulfilledValues(settledCollectionFolders)
+    const settledBooks = await settleAllWithLimit(
+      [...books, ...syncedCollectionFolders.flatMap((folder) => folder.books)],
+      syncBook,
+      maxConcurrentItems,
+    )
 
-  const role = roles.get(item)
-  const isCollection = role === "collection"
-
-  if (role === "ignored") {
-    logger.log(`syncItem ${item.name}: ignored!`)
-    return []
+    return {
+      collections: syncedCollectionFolders.map(({ collection }) => collection),
+      failures: [
+        ...toRejectionReasons(settledCollectionFolders),
+        ...toRejectionReasons(settledBooks),
+      ],
+    }
   }
 
-  await waitForAll(
-    metadataForFolder.tags.map((name) => getOrCreateTagFromName(ctx.db, name)),
-  )
+  const topLevelItemSyncs: TopLevelItemSync[] = []
 
-  const collectionFromItem = isCollection
-    ? [await syncCollection({ ctx, item })]
-    : []
-
-  const collectionsSyncedInFolder = isFolder(item)
-    ? await waitForAll(
-        (item.items || []).map(async function syncSubItem(subItem): Promise<
-          SyncedCollection[]
-        > {
-          if (isFile(subItem) && roles.get(subItem) === "book") {
-            await createOrUpdateBook({
-              ctx,
-              item: subItem,
-              parents: [...parents, item],
-              collectionParents: toCollectionParents([...parents, item], roles),
-              coversService,
-              movedLinkIds,
-              bookLists,
-            })
-          } else if (isFolder(subItem)) {
-            return syncItem({
-              ctx,
-              roles,
-              item: subItem,
-              parents: [...parents, item],
-              coversService,
-              movedLinkIds,
-              bookLists,
-            })
-          }
-
-          return []
-        }),
-      )
-    : []
-
-  if (isFile(item)) {
-    await createOrUpdateBook({
-      ctx,
-      item,
-      parents: [...parents, item],
-      collectionParents: toCollectionParents(parents, roles),
-      coversService,
-      movedLinkIds,
-      bookLists,
-    })
+  for (const item of items) {
+    topLevelItemSyncs.push(await syncTopLevelItem(item))
   }
 
-  logger.log(
-    `syncItem ${item.name}: with items ${item.items?.length || 0} items, done`,
-  )
+  const failures = topLevelItemSyncs.flatMap(({ failures }) => failures)
+  const hasFailed = failures.length > 0
 
-  return [...collectionFromItem, ...collectionsSyncedInFolder.flat()]
+  if (hasFailed) throw failures[0]
+
+  return topLevelItemSyncs.flatMap(({ collections }) => collections)
 }

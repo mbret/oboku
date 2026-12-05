@@ -1,5 +1,5 @@
 import type { CollectionDocType, LinkDocTypeForSource } from "@oboku/shared"
-import { firstValueFrom, Subject } from "rxjs"
+import { filter, firstValueFrom, Subject } from "rxjs"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { CoversService } from "../../covers/covers.service.js"
 import { findNoMovedLinks } from "../../plugins/helpers.js"
@@ -49,6 +49,9 @@ const folder = (
   ...(directives ? { directives } : {}),
 })
 
+const filesNamed = (prefix: string, count: number) =>
+  Array.from({ length: count }, (_, index) => file(`${prefix} ${index}.epub`))
+
 const syncTree = (
   items: SynchronizeAbleItem[],
   storedCollections: CollectionDocType[] = [],
@@ -56,10 +59,12 @@ const syncTree = (
     isPartial,
     findMovedLinks = findNoMovedLinks,
     beforeWrite,
+    maxConcurrentItems = 10,
   }: {
     isPartial?: boolean
     findMovedLinks?: SourcePlugin["findMovedLinks"]
     beforeWrite?: (doc: CollectionDocType) => Promise<void>
+    maxConcurrentItems?: number
   } = {},
 ) => {
   const { db, docsById } = createCollectionsDb(storedCollections, {
@@ -77,6 +82,7 @@ const syncTree = (
       syncReport: new SyncReport("library-sync", "reader@example.com"),
     } as unknown as Context,
     {} as unknown as CoversService,
+    { maxConcurrentItems },
   )
 
   return { syncing, docsById }
@@ -138,6 +144,22 @@ describe("synchronizeFromLibrarySync collections", () => {
     expect(collectionNames()).toEqual(["A"])
     expect(collectionParentNamesOf("x.epub")).toEqual(["A"])
     expect(collectionParentNamesOf("top.epub")).toEqual([])
+  })
+
+  it("syncs nothing that is ignored or under an ignored folder", async () => {
+    await syncTree([
+      folder("Drafts [oboku~ignore]", [file("draft.epub")]),
+      file("notes [oboku~ignore].epub"),
+      folder("Dune", [
+        folder("Old [oboku~ignore]", [file("lost.epub")]),
+        file("Dune.epub"),
+      ]),
+    ]).syncing
+
+    expect(collectionNames()).toEqual(["Dune"])
+    expect(
+      mocks.createOrUpdateBook.mock.calls.map(([{ item }]) => item.name),
+    ).toEqual(["Dune.epub"])
   })
 
   it("makes collections of the folders inside the folders stored as not a collection, and joins their books to them only", async () => {
@@ -321,6 +343,240 @@ describe("synchronizeFromLibrarySync collections", () => {
 
     await expect(syncing).resolves.toEqual(["Shared collection"])
     expect(docsById.get("Comics")?.librarySyncIds).toEqual(["library-sync"])
+  })
+})
+
+describe("synchronizeFromLibrarySync limit", () => {
+  beforeEach(() => {
+    mocks.createOrUpdateBook.mockReset()
+    mocks.syncCollection.mockReset()
+    mocks.syncCollection.mockImplementation(function syncCollectionNamed({
+      item,
+    }: {
+      item: SynchronizeAbleItem
+    }) {
+      return Promise.resolve(syncedAs(item.name))
+    })
+  })
+
+  it.each([
+    {
+      shape: "one folder of 2,000 books",
+      items: [folder("Library", filesNamed("Library", 2000))],
+      bookCount: 2000,
+    },
+    {
+      shape: "nested folders",
+      items: [
+        folder("Fantasy", [
+          folder("Tolkien", [
+            folder("The Hobbit", filesNamed("The Hobbit", 4)),
+            ...filesNamed("Tolkien", 4),
+          ]),
+          ...filesNamed("Fantasy", 4),
+        ]),
+      ],
+      bookCount: 12,
+    },
+    {
+      shape: "several top-level items",
+      items: [
+        folder("Dune", filesNamed("Dune", 5)),
+        folder("Comics", filesNamed("Comics", 5)),
+        file("top.epub"),
+      ],
+      bookCount: 11,
+    },
+  ])(
+    "syncs at most its limit of books at the same time in $shape",
+    async ({ items, bookCount }) => {
+      const releasedBookNames = new Subject<string>()
+      mocks.createOrUpdateBook.mockImplementation(function holdBook({
+        item,
+      }: BookSync) {
+        return firstValueFrom(
+          releasedBookNames.pipe(filter((name) => name === item.name)),
+          { defaultValue: undefined },
+        )
+      })
+
+      const { syncing } = syncTree(items, [], { maxConcurrentItems: 3 })
+      await expect.poll(() => mocks.createOrUpdateBook).toHaveBeenCalledTimes(3)
+      await new Promise(setImmediate)
+
+      expect(mocks.createOrUpdateBook).toHaveBeenCalledTimes(3)
+
+      releasedBookNames.next(
+        mocks.createOrUpdateBook.mock.calls[0]?.[0].item.name,
+      )
+      await expect.poll(() => mocks.createOrUpdateBook).toHaveBeenCalledTimes(4)
+      await new Promise(setImmediate)
+
+      expect(mocks.createOrUpdateBook).toHaveBeenCalledTimes(4)
+
+      releasedBookNames.complete()
+      await syncing
+
+      expect(mocks.createOrUpdateBook).toHaveBeenCalledTimes(bookCount)
+    },
+  )
+
+  it("counts the collections in its limit, and syncs no book before them", async () => {
+    const releasedCollections = new Subject<void>()
+    mocks.syncCollection.mockImplementation(function holdCollection({
+      item,
+    }: {
+      item: SynchronizeAbleItem
+    }) {
+      return firstValueFrom(releasedCollections, {
+        defaultValue: undefined,
+      }).then(() => syncedAs(item.name))
+    })
+
+    const { syncing } = syncTree(
+      [
+        folder(
+          "Koofr",
+          ["Dune", "Comics", "Manga", "Poetry", "Plays"].map((name) =>
+            folder(name, [file(`${name}.epub`)]),
+          ),
+          ["no_collection"],
+        ),
+      ],
+      [],
+      { maxConcurrentItems: 3 },
+    )
+    await expect.poll(() => mocks.syncCollection).toHaveBeenCalledTimes(3)
+    await new Promise(setImmediate)
+
+    expect(mocks.syncCollection).toHaveBeenCalledTimes(3)
+    expect(mocks.createOrUpdateBook).not.toHaveBeenCalled()
+
+    releasedCollections.complete()
+    await syncing
+
+    expect(collectionNames()).toEqual([
+      "Comics",
+      "Dune",
+      "Manga",
+      "Plays",
+      "Poetry",
+    ])
+    expect(mocks.createOrUpdateBook).toHaveBeenCalledTimes(5)
+  })
+
+  it("syncs the books that had not started when a book fails, then fails with it", async () => {
+    const bookFailure = new Error("The book failed")
+    mocks.createOrUpdateBook.mockImplementation(async function failBroken({
+      item,
+    }: BookSync) {
+      if (item.name === "broken.epub") throw bookFailure
+    })
+
+    const { syncing } = syncTree(
+      [folder("Dune", [file("broken.epub"), ...filesNamed("Dune", 5)])],
+      [],
+      { maxConcurrentItems: 2 },
+    )
+
+    await expect(syncing).rejects.toBe(bookFailure)
+    expect(mocks.createOrUpdateBook).toHaveBeenCalledTimes(6)
+  })
+
+  it("fails with the first failure to settle", async () => {
+    const heldFailure = new Subject<void>()
+    const firstFailure = new Error("Dune Messiah failed first")
+    mocks.createOrUpdateBook.mockImplementation(async function failInTurn({
+      item,
+    }: BookSync) {
+      if (item.name === "Dune Messiah.epub") throw firstFailure
+
+      await firstValueFrom(heldFailure, { defaultValue: undefined })
+
+      throw new Error("Dune failed last")
+    })
+
+    const { syncing } = syncTree(
+      [folder("Dune", [file("Dune.epub"), file("Dune Messiah.epub")])],
+      [],
+      { maxConcurrentItems: 2 },
+    )
+    await expect.poll(() => mocks.createOrUpdateBook).toHaveBeenCalledTimes(2)
+    heldFailure.complete()
+
+    await expect(syncing).rejects.toBe(firstFailure)
+  })
+
+  it("syncs no book of a collection that fails, and syncs the other items", async () => {
+    const collectionFailure = new Error("The collection failed")
+    mocks.syncCollection.mockImplementation(async function failDune({
+      item,
+    }: {
+      item: SynchronizeAbleItem
+    }) {
+      if (item.name === "Dune") throw collectionFailure
+
+      return syncedAs(item.name)
+    })
+
+    const { syncing } = syncTree(
+      [
+        folder(
+          "Koofr",
+          [
+            folder("Dune", [folder("Messiah", [file("Messiah.epub")])]),
+            folder("Comics", [file("Watchmen.cbz")]),
+          ],
+          ["no_collection"],
+        ),
+      ],
+      [],
+    )
+
+    await expect(syncing).rejects.toBe(collectionFailure)
+    expect(collectionNames()).toEqual(["Comics", "Dune"])
+    expect(
+      mocks.createOrUpdateBook.mock.calls.map(([{ item }]) => item.name),
+    ).toEqual(["Watchmen.cbz"])
+  })
+
+  it("syncs a file listed under two top-level items one time after the other", async () => {
+    const releasedBook = new Subject<void>()
+    mocks.createOrUpdateBook.mockImplementation(function holdBook() {
+      return firstValueFrom(releasedBook, { defaultValue: undefined })
+    })
+    const dune = file("Dune.epub")
+
+    const { syncing } = syncTree([
+      folder("Sci-Fi", [dune]),
+      folder("Classics", [dune]),
+    ])
+    await expect.poll(() => mocks.createOrUpdateBook).toHaveBeenCalledOnce()
+    await new Promise(setImmediate)
+
+    expect(mocks.createOrUpdateBook).toHaveBeenCalledOnce()
+
+    releasedBook.complete()
+    await syncing
+
+    expect(mocks.createOrUpdateBook).toHaveBeenCalledTimes(2)
+  })
+
+  it("syncs the top-level items after one that fails", async () => {
+    const bookFailure = new Error("The book failed")
+    mocks.createOrUpdateBook.mockImplementation(async function failBroken({
+      item,
+    }: BookSync) {
+      if (item.name === "broken.epub") throw bookFailure
+    })
+
+    const { syncing } = syncTree([
+      folder("Dune", [file("broken.epub")]),
+      folder("Comics", [file("Watchmen.cbz")]),
+    ])
+
+    await expect(syncing).rejects.toBe(bookFailure)
+    expect(collectionParentNamesOf("Watchmen.cbz")).toEqual(["Comics"])
   })
 })
 
