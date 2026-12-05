@@ -27,6 +27,7 @@ import { Page } from "../../common/Page"
 import { getPluginByType } from "../../integrations/plugins/configure"
 import { PageContainer } from "../../common/PageContainer"
 import { PageSection } from "../../common/PageSection"
+import { errorToMessage } from "../../errors/ErrorMessage"
 
 const SyncStatusAlert = styled(Alert)(function styleSyncStatusAlert({ theme }) {
   return {
@@ -100,7 +101,7 @@ export const LibrarySyncDetailsScreen = memo(
             {librarySync?.syncStatus === "fetching"
               ? "Synchronizing"
               : librarySync?.lastSyncErrorCode
-                ? `Last sync did not succeed`
+                ? `Last sync did not succeed. ${errorToMessage(librarySync.lastSyncErrorCode)}`
                 : `Last synced on ${new Date(librarySync?.lastSyncedAt ?? 0).toLocaleString()}`}
           </SyncStatusAlert>
         </PageContainer>
