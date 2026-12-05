@@ -50,27 +50,22 @@ const createDuneFolderContext = (
   }) as unknown as Context
 
 const syncDuneFolder = ({
-  candidates,
+  match,
   storedCollections,
-  deletedIds,
 }: {
-  candidates: CollectionDocType[]
+  match?: CollectionDocType
   storedCollections: CollectionDocType[]
-  deletedIds?: string[]
 }) => {
-  const { db, docsById } = createCollectionsDb(storedCollections, {
-    deletedIds,
-  })
+  const { db, docsById } = createCollectionsDb(storedCollections)
   const ctx = createDuneFolderContext(db)
   const syncCandidates: Pick<
     SyncCandidates,
     "findCollections" | "setCollection"
   > = {
-    findCollections: function findDuneCandidates() {
-      return candidates.map((candidate) => ({
-        ...candidate,
-        isUsingSameSourceCredentials: true,
-      }))
+    findCollections: async function findDuneCollection() {
+      return match
+        ? [{ collection: match, isUsingSameSourceCredentials: true }]
+        : []
     },
     setCollection: vi.fn(),
   }
@@ -90,7 +85,7 @@ describe("syncCollection", () => {
   it("adds its library sync to the collection it matches and keeps the other library syncs", async () => {
     const dune = collectionNamed("dune", { librarySyncIds: ["other-sync"] })
     const { syncing, docsById } = syncDuneFolder({
-      candidates: [dune],
+      match: dune,
       storedCollections: [dune],
     })
 
@@ -106,7 +101,7 @@ describe("syncCollection", () => {
 
   it("adds its library sync once to a collection that lists it since the match", async () => {
     const { syncing, docsById } = syncDuneFolder({
-      candidates: [collectionNamed("dune")],
+      match: collectionNamed("dune"),
       storedCollections: [
         collectionNamed("dune", { librarySyncIds: ["library-sync"] }),
       ],
@@ -114,31 +109,6 @@ describe("syncCollection", () => {
     await syncing
 
     expect(docsById.get("dune")?.librarySyncIds).toEqual(["library-sync"])
-  })
-
-  it("creates a collection when the one it matched is deleted since the sync read it", async () => {
-    const { syncing, docsById } = syncDuneFolder({
-      candidates: [collectionNamed("dune")],
-      storedCollections: [],
-    })
-    const { collectionId } = await syncing
-
-    expect(collectionId).not.toBe("dune")
-    expect(docsById.get(collectionId)?.librarySyncIds).toEqual(["library-sync"])
-  })
-
-  it("updates the live collection when a collection of the same folder is deleted since the sync read it", async () => {
-    const liveDune = collectionNamed("dune-b")
-    const { syncing } = syncDuneFolder({
-      candidates: [collectionNamed("dune-a"), liveDune],
-      storedCollections: [liveDune],
-      deletedIds: ["dune-a"],
-    })
-
-    await expect(syncing).resolves.toEqual({
-      collectionId: "dune-b",
-      usesSameCredentials: true,
-    })
   })
 
   it("finds the collection that an earlier item of the run created, so a folder listed twice makes one collection", async () => {
@@ -172,10 +142,7 @@ describe("syncCollection", () => {
   })
 
   it("creates a collection that lists its library sync", async () => {
-    const { syncing, docsById } = syncDuneFolder({
-      candidates: [],
-      storedCollections: [],
-    })
+    const { syncing, docsById } = syncDuneFolder({ storedCollections: [] })
     const { collectionId } = await syncing
 
     expect(docsById.get(collectionId)?.librarySyncIds).toEqual(["library-sync"])

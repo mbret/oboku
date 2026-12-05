@@ -6,8 +6,10 @@ import {
 } from "@oboku/shared"
 import type createNano from "nano"
 import { find } from "../../couch/dbHelpers.js"
+import { fetchDocumentStates } from "../../couch/fetchDocumentStates.js"
 import { isRecord } from "../../http/isRecord.js"
 import type { SyncItemIdentity } from "../../plugins/types.js"
+import { findLiveLinksOfLiveBooks } from "./findLiveLinksOfLiveBooks.js"
 
 const storedLinkFields = ["_id", "type", "book", "data"] as const
 
@@ -36,11 +38,13 @@ export type StoredCollection = Pick<
   (typeof storedCollectionFields)[number]
 >
 
-export type LinkCandidate = StoredLink & {
+export type LinkMatch = {
+  link: StoredLink & { book: string }
   isUsingSameSourceCredentials: boolean
 }
 
-export type CollectionCandidate = StoredCollection & {
+export type CollectionMatch = {
+  collection: StoredCollection
   isUsingSameSourceCredentials: boolean
 }
 
@@ -150,7 +154,7 @@ const createResourceIndex = <Resource extends { _id: string }>(
   }
 
   return {
-    /** Sorted by id, so a caller that falls back to the first candidate picks the same one on every run. */
+    /** Sorted by id, so `findLink` and `findCollections` pick the same resource on every run. */
     find: function findResources(identity: {
       type: string
       data: Record<string, unknown>
@@ -189,9 +193,9 @@ const createResourceIndex = <Resource extends { _id: string }>(
  * - The run passes each book file that it creates or gives another book to
  *   `setLink`, and each collection that it syncs to `setCollection`. A later
  *   item then finds the change.
- * - A device's write during the run is not in the index. Before the sync
- *   uses a book file or a collection, it checks that CouchDB still holds it
- *   as live.
+ * - A device's write during the run is not in the index. `findLink` and
+ *   `findCollections` check CouchDB. They skip a deleted collection, a
+ *   deleted book file and a book file of a deleted book.
  * - A book file keeps the `data` read here: `updateLinkData` checks the
  *   stored copy before it writes.
  * - A collection's `books` lacks the joins that `bookLists` writes during the
@@ -201,7 +205,7 @@ export const readCandidates = async ({
   db,
   sourceType,
 }: {
-  db: Pick<createNano.DocumentScope<unknown>, "find">
+  db: Pick<createNano.DocumentScope<unknown>, "find" | "fetchRevs">
   sourceType: SourceType
 }) => {
   const linksOfSource: LinksOfSourceSelector = { type: sourceType }
@@ -216,13 +220,13 @@ export const readCandidates = async ({
         fields: [...storedCollectionFields],
       }),
     ])
-  const links = createResourceIndex(
+  const linkIndex = createResourceIndex(
     storedLinks,
     function toStoredLinkIdentity(link) {
       return { type: link.type, data: link.data }
     },
   )
-  const collections = createResourceIndex(
+  const collectionIndex = createResourceIndex(
     storedCollections,
     function toStoredCollectionIdentity(collection) {
       return { type: collection.linkType, data: collection.linkData }
@@ -230,33 +234,64 @@ export const readCandidates = async ({
   )
 
   return {
-    findLinks: function findLinks(
+    /** The live book file that has the identity and a live book, the first by id. */
+    findLink: async function findLink(
       identity: SyncItemIdentity | undefined,
-    ): LinkCandidate[] {
-      if (!identity) return []
+    ): Promise<LinkMatch | undefined> {
+      if (!identity) return undefined
 
-      const { isUsingSameSourceCredentials } = identity
+      const [link] = await findLiveLinksOfLiveBooks(
+        db,
+        linkIndex.find(identity),
+      )
 
-      return links
-        .find(identity)
-        .map((link) => ({ ...link, isUsingSameSourceCredentials }))
+      if (!link) return undefined
+
+      return {
+        link,
+        isUsingSameSourceCredentials: identity.isUsingSameSourceCredentials,
+      }
     },
-    findCollections: function findCollections(
-      identity: SyncItemIdentity | undefined,
-    ): CollectionCandidate[] {
-      if (!identity) return []
+    /**
+     * The live collection of each identity that has one, the first by id. It
+     * asks CouchDB once for all of them.
+     */
+    findCollections: async function findCollections(
+      identities: ReadonlyArray<SyncItemIdentity | undefined>,
+    ): Promise<CollectionMatch[]> {
+      const lookups = identities.flatMap(
+        function findCollectionsOfIdentity(identity) {
+          return identity
+            ? [{ identity, collections: collectionIndex.find(identity) }]
+            : []
+        },
+      )
+      const { liveIds } = await fetchDocumentStates(
+        db,
+        lookups.flatMap(({ collections }) => collections.map(({ _id }) => _id)),
+      )
 
-      const { isUsingSameSourceCredentials } = identity
+      return lookups.flatMap(function toCollectionMatch({
+        identity,
+        collections,
+      }): CollectionMatch[] {
+        const collection = collections.find(({ _id }) => liveIds.has(_id))
 
-      return collections
-        .find(identity)
-        .map((collection) => ({ ...collection, isUsingSameSourceCredentials }))
+        if (!collection) return []
+
+        return [
+          {
+            collection,
+            isUsingSameSourceCredentials: identity.isUsingSameSourceCredentials,
+          },
+        ]
+      })
     },
     setLink: function setLink(link: StoredLink) {
-      links.set(link)
+      linkIndex.set(link)
     },
     setCollection: function setCollection(collection: StoredCollection) {
-      collections.set(collection)
+      collectionIndex.set(collection)
     },
   }
 }

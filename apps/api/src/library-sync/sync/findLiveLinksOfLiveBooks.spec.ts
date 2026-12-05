@@ -1,16 +1,15 @@
 import { describe, expect, it, vi } from "vitest"
-import type { LinkCandidate } from "../candidates.js"
+import type { StoredLink } from "./candidates.js"
 import { findLiveLinksOfLiveBooks } from "./findLiveLinksOfLiveBooks.js"
 
 const linkOf = (
   book: string | null,
   _id = `link-of-${book ?? "no-book"}`,
-): LinkCandidate => ({
+): StoredLink => ({
   _id,
   type: "URI",
   data: { url: "https://example.com/Dune.epub" },
   book,
-  isUsingSameSourceCredentials: true,
 })
 
 const liveIds = new Set([

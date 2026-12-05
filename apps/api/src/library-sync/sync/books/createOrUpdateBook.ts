@@ -12,25 +12,10 @@ import {
 import type { Context } from "../types.js"
 import type { CoversService } from "../../../covers/covers.service.js"
 import { firstValueFrom } from "rxjs"
-import { findLiveLinksOfLiveBooks } from "./findLiveLinksOfLiveBooks.js"
 import { updateLinkData } from "../linkData.js"
 import { logger, logMetadataRefreshFailure } from "./logger.js"
 import type { BookLists } from "../bookLists.js"
-import type {
-  LinkCandidate,
-  StoredLink,
-  SyncCandidates,
-} from "../candidates.js"
-
-/**
- * Picks the best link for the current sync from candidates that have a valid
- * book. Prefers the one using the same connector/credentials as the library sync
- * so metadata refresh can run.
- */
-function getBestLinkCandidate(links: LinkCandidate[]): LinkCandidate | null {
-  if (links.length === 0) return null
-  return links.find((l) => l.isUsingSameSourceCredentials) ?? links[0] ?? null
-}
+import type { StoredLink, SyncCandidates } from "../candidates.js"
 
 export const createOrUpdateBook = async ({
   ctx,
@@ -71,32 +56,20 @@ export const createOrUpdateBook = async ({
     const metadata = directives.extractDirectivesFromName(item.name)
 
     const linkIdentity = ctx.plugin.toLinkIdentity(item, ctx)
-    const linkCandidates = candidates.findLinks(linkIdentity)
-    const liveLinks = await findLiveLinksOfLiveBooks(db, linkCandidates)
-    const linkMatchingItem = getBestLinkCandidate(liveLinks)
-
-    if (!linkMatchingItem) {
-      logger.log(`No link found for ${item.name}`)
-    }
-
-    if (linkMatchingItem) {
-      await updateLinkData(ctx, linkMatchingItem, item.linkData)
-    }
+    const linkMatch = await candidates.findLink(linkIdentity)
 
     let existingBook: BookDocType | null = null
 
-    if (linkMatchingItem && !linkMatchingItem.book) {
-      logger.log(
-        `Link ${linkMatchingItem._id} found for ${item.name} but no book attached`,
-      )
-    }
+    if (!linkMatch) {
+      logger.log(`No link found for ${item.name}`)
+    } else {
+      await updateLinkData(ctx, linkMatch.link, item.linkData)
 
-    if (linkMatchingItem?.book) {
-      const [storedBook] = await fetchByIds(db, "book", [linkMatchingItem.book])
+      const [storedBook] = await fetchByIds(db, "book", [linkMatch.link.book])
       existingBook = storedBook ?? null
 
       if (!existingBook) {
-        logger.log(`Phantom book found for link ${linkMatchingItem._id}`)
+        logger.log(`Phantom book found for link ${linkMatch.link._id}`)
       } else {
         if (!existingBook.isAttachedToDataSource) {
           logger.log(
@@ -116,7 +89,7 @@ export const createOrUpdateBook = async ({
 
     syncReport.upsertReference(existingBook?._id, item.name)
 
-    if (!linkMatchingItem || !existingBook) {
+    if (!linkMatch || !existingBook) {
       logger.log(
         `createOrUpdateBook "${item.name}": new file detected, creating book`,
       )
@@ -151,9 +124,7 @@ export const createOrUpdateBook = async ({
 
       syncReport.addBook(bookId, item.name)
 
-      const relinkToNewBook = async (
-        link: LinkCandidate,
-      ): Promise<StoredLink> => {
+      const relinkToNewBook = async (link: StoredLink): Promise<StoredLink> => {
         logger.log(
           `Update link book reference for ${item.name} to a valid book id`,
         )
@@ -190,8 +161,8 @@ export const createOrUpdateBook = async ({
         }
       }
 
-      const bookLink = linkMatchingItem
-        ? await relinkToNewBook(linkMatchingItem)
+      const bookLink = linkMatch
+        ? await relinkToNewBook(linkMatch.link)
         : await insertLinkOfNewBook()
 
       candidates.setLink(bookLink)
@@ -230,9 +201,7 @@ export const createOrUpdateBook = async ({
        * existing link, only refresh if it uses the same connector/credentials as
        * the current library sync; when we created a new link we can always refresh.
        */
-      const canRefreshMetadata = linkMatchingItem
-        ? linkMatchingItem.isUsingSameSourceCredentials
-        : true
+      const canRefreshMetadata = linkMatch?.isUsingSameSourceCredentials ?? true
       if (canRefreshMetadata) {
         await ctx
           .refreshBookMetadata({ bookId })
@@ -279,12 +248,12 @@ export const createOrUpdateBook = async ({
       const coverExists = await firstValueFrom(
         coversService.isCoverExist(coverObjectKey),
       )
-      const wasFileMoved = movedLinkIds.has(linkMatchingItem._id)
+      const wasFileMoved = movedLinkIds.has(linkMatch.link._id)
       const metadataRefreshNeeded =
         metadataAreOlderThanModifiedDate || !coverExists || wasFileMoved
 
       const shouldRefreshMetadata =
-        linkMatchingItem.isUsingSameSourceCredentials && metadataRefreshNeeded
+        linkMatch.isUsingSameSourceCredentials && metadataRefreshNeeded
 
       if (shouldRefreshMetadata) {
         await ctx
@@ -296,7 +265,7 @@ export const createOrUpdateBook = async ({
         )
       } else if (
         metadataRefreshNeeded &&
-        !linkMatchingItem.isUsingSameSourceCredentials
+        !linkMatch.isUsingSameSourceCredentials
       ) {
         syncReport.bookHasDifferentLink(existingBook._id)
       }
