@@ -12,8 +12,8 @@ const logger = new Logger("sync/repairCollectionBooks")
  * It removes no id from the collection, even the id of a deleted book: a
  * rewrite can drop a device's unpushed edit to the collection.
  *
- * @returns the collection as stored once repaired, or `undefined` when it is
- * missing or deleted.
+ * @returns the collection as read before the repair, with the repaired
+ * `books`, or `undefined` when it is missing or deleted.
  */
 export const repairCollectionBooks = async ({
   ctx,

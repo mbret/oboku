@@ -168,7 +168,7 @@ describe("readCandidates", () => {
         links: [
           linkOf("link-cafe", "webdav", {
             connectorId: "connector",
-            filePath: "/Café.epub",
+            filePath: "/Cafe\u0301.epub",
           }),
         ],
       }),
@@ -178,7 +178,10 @@ describe("readCandidates", () => {
     expect(
       idsOf(
         candidates.findLinks(
-          webdavIdentity({ connectorId: "connector", filePath: "/Café.epub" }),
+          webdavIdentity({
+            connectorId: "connector",
+            filePath: "/Caf\u00e9.epub",
+          }),
         ),
       ),
     ).toEqual(["link-cafe"])

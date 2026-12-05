@@ -165,7 +165,7 @@ export const createOrUpdateBook = async ({
 
         syncReport.updateLink(link._id)
 
-        return { ...link, book: bookId }
+        return { _id: link._id, type: link.type, book: bookId, data: link.data }
       }
 
       const insertLinkOfNewBook = async (): Promise<StoredLink> => {

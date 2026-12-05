@@ -14,6 +14,7 @@ import type { Context } from "../types.js"
 const mocks = vi.hoisted(function createBookSyncMocks() {
   return {
     fetchByIds: vi.fn(),
+    atomicUpdate: vi.fn(),
     addTagsToBookIfNotExist: vi.fn(),
     createBook: vi.fn(),
     insert: vi.fn(),
@@ -29,6 +30,7 @@ vi.mock(
     return {
       ...(await importOriginal<typeof import("../../../couch/dbHelpers.js")>()),
       fetchByIds: mocks.fetchByIds,
+      atomicUpdate: mocks.atomicUpdate,
       addTagsToBookIfNotExist: mocks.addTagsToBookIfNotExist,
       createBook: mocks.createBook,
       insert: mocks.insert,
@@ -250,6 +252,44 @@ describe("createOrUpdateBook", () => {
     expect(
       mocks.addTagsToBookIfNotExist.mock.invocationCallOrder[0],
     ).toBeLessThan(refreshBookMetadata.mock.invocationCallOrder[0] ?? 0)
+  })
+
+  it("gives a book file whose book is missing to the book it creates", async () => {
+    const newBookId = "book-new"
+    mocks.fetchByIds.mockReset().mockResolvedValue([])
+    mocks.createBook
+      .mockReset()
+      .mockResolvedValue({ id: newBookId, book: createBookDefaults() })
+    mocks.atomicUpdate.mockReset()
+    mocks.insert.mockReset()
+    mocks.addLinkToBookIfNotExist.mockReset().mockResolvedValue(null)
+    const candidates = candidatesOf([linkOfDune])
+
+    const { ctx } = await syncDune({ candidates })
+    const updateStoredLink = mocks.atomicUpdate.mock.calls[0]?.[3]
+
+    expect(mocks.atomicUpdate).toHaveBeenCalledExactlyOnceWith(
+      ctx.db,
+      "link",
+      linkOfDune._id,
+      expect.any(Function),
+    )
+    expect(updateStoredLink?.({ _id: linkOfDune._id, book: bookId })).toEqual({
+      _id: linkOfDune._id,
+      book: newBookId,
+    })
+    expect(mocks.insert).not.toHaveBeenCalled()
+    expect(candidates.setLink).toHaveBeenCalledExactlyOnceWith({
+      _id: linkOfDune._id,
+      type: "DRIVE",
+      data: { fileId: "dune.epub" },
+      book: newBookId,
+    })
+    expect(mocks.addLinkToBookIfNotExist).toHaveBeenCalledExactlyOnceWith(
+      ctx.db,
+      newBookId,
+      linkOfDune._id,
+    )
   })
 
   it("finds the book file that an earlier item of the run created, so a file listed twice makes one book", async () => {

@@ -52,11 +52,15 @@ const createDuneFolderContext = (
 const syncDuneFolder = ({
   candidates,
   storedCollections,
+  deletedIds,
 }: {
   candidates: CollectionDocType[]
   storedCollections: CollectionDocType[]
+  deletedIds?: string[]
 }) => {
-  const { db, docsById } = createCollectionsDb(storedCollections)
+  const { db, docsById } = createCollectionsDb(storedCollections, {
+    deletedIds,
+  })
   const ctx = createDuneFolderContext(db)
   const syncCandidates: Pick<
     SyncCandidates,
@@ -121,6 +125,20 @@ describe("syncCollection", () => {
 
     expect(collectionId).not.toBe("dune")
     expect(docsById.get(collectionId)?.librarySyncIds).toEqual(["library-sync"])
+  })
+
+  it("updates the live collection when a collection of the same folder is deleted since the sync read it", async () => {
+    const liveDune = collectionNamed("dune-b")
+    const { syncing } = syncDuneFolder({
+      candidates: [collectionNamed("dune-a"), liveDune],
+      storedCollections: [liveDune],
+      deletedIds: ["dune-a"],
+    })
+
+    await expect(syncing).resolves.toEqual({
+      collectionId: "dune-b",
+      usesSameCredentials: true,
+    })
   })
 
   it("finds the collection that an earlier item of the run created, so a folder listed twice makes one collection", async () => {

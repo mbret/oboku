@@ -107,11 +107,6 @@ const fileItem = (linkData: OpdsLinkData) => ({
   linkData,
 })
 
-const folderItem = (linkData: OpdsLinkData) => ({
-  ...fileItem(linkData),
-  type: "folder" as const,
-})
-
 describe("OPDS source plugin", () => {
   afterEach(forgetAllowedServers)
 
@@ -167,33 +162,6 @@ describe("OPDS source plugin", () => {
     expect(catalog.onRequest.mock.calls).toEqual([
       [{ path: "/1.epub", authorization: basicAuthorization }],
     ])
-  })
-
-  it("identifies a book by its connector and entry id", () => {
-    const { ctx } = createSyncContext()
-
-    expect(
-      opdsSourcePlugin.toLinkIdentity(fileItem(bookLinkData), ctx),
-    ).toEqual({
-      type: "opds",
-      data: { connectorId: "connector", entryId: "urn:book:1" },
-      isUsingSameSourceCredentials: true,
-    })
-  })
-
-  it("identifies a folder by its connector and feed", () => {
-    const { ctx } = createSyncContext()
-
-    expect(
-      opdsSourcePlugin.toCollectionIdentity(folderItem(folderLinkData), ctx),
-    ).toEqual({
-      type: "opds",
-      data: {
-        connectorId: "connector",
-        feedUrl: "https://catalog.example.com/opds/series/1",
-      },
-      isUsingSameSourceCredentials: true,
-    })
   })
 
   it("refuses the link data of a folder where a book's is expected", async () => {

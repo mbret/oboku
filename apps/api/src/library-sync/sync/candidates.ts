@@ -73,7 +73,9 @@ const toResourceKey = (
   { type, data }: ResourceIdentity,
   fields: ReadonlyArray<string>,
 ) => {
-  if (type === undefined || !isRecord(data)) return undefined
+  const isMatchable = type !== undefined && isRecord(data)
+
+  if (!isMatchable) return undefined
 
   const resourceFields = toDefinedFields(data)
   const isEmptyIdentity = fields.length === 0
