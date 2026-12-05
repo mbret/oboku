@@ -18,6 +18,7 @@ import { Logger } from "@nestjs/common"
 import { from, lastValueFrom, mergeMap, toArray } from "rxjs"
 import { CoversService } from "../../covers/covers.service.js"
 import { createBookLists } from "./bookLists.js"
+import { readCandidates, type SyncCandidates } from "./candidates.js"
 
 const logger = new Logger("sync")
 
@@ -57,6 +58,7 @@ export const synchronizeFromLibrarySync = async (
     items: synchronizeAble.items,
     roles,
   })
+  const candidates = await readCandidates(ctx)
 
   /**
    * Order matters for protection checks: tags → books → shelves.
@@ -76,6 +78,7 @@ export const synchronizeFromLibrarySync = async (
     items: synchronizeAble.items,
     roles,
     maxConcurrentItems,
+    candidates,
     syncBook: function syncBook({ item, parents }) {
       return createOrUpdateBook({
         ctx,
@@ -85,6 +88,7 @@ export const synchronizeFromLibrarySync = async (
         coversService,
         movedLinkIds,
         bookLists,
+        candidates,
       })
     },
   }).catch(async function closeBookListsAndFail(error: unknown) {
@@ -303,12 +307,14 @@ const syncListing = async ({
   items,
   roles,
   maxConcurrentItems,
+  candidates,
   syncBook,
 }: {
   ctx: Context
   items: ReadonlyArray<SynchronizeAbleItem>
   roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>
   maxConcurrentItems: number
+  candidates: Pick<SyncCandidates, "findShelves" | "setShelf">
   syncBook: (book: BookToSync) => Promise<void>
 }): Promise<SyncedShelf[]> => {
   const syncTopLevelItem = async (
@@ -319,7 +325,11 @@ const syncListing = async ({
       shelfFolders,
       async function syncShelfFolder(folder) {
         return {
-          shelf: await syncShelf({ ctx, item: folder.item }),
+          shelf: await syncShelf({
+            ctx,
+            item: folder.item,
+            candidates,
+          }),
           books: folder.books,
         }
       },

@@ -1,9 +1,7 @@
 import { type BookDocType, createBookDefaults } from "@oboku/shared"
 import { describe, expect, it, vi } from "vitest"
-import type {
-  ShelfCandidate,
-  SynchronizeAbleItem,
-} from "../../../plugins/types.js"
+import type { SynchronizeAbleItem } from "../../../plugins/types.js"
+import type { ShelfCandidate } from "../candidates.js"
 import { shelfNamed } from "../shelves/shelvesDb.fixture.js"
 import { SyncReport } from "../SyncReport.js"
 import type { Context } from "../types.js"
@@ -30,32 +28,39 @@ const candidateNamed = (_id: string, books: string[]): ShelfCandidate => ({
   isUsingSameSourceCredentials: true,
 })
 
-const syncDuneInto = async (candidates: ShelfCandidate[]) => {
-  const candidatesById = new Map(
-    candidates.map((candidate) => [candidate._id, candidate]),
-  )
+const syncDuneInto = async (
+  shelvesByFolderName: Record<string, ShelfCandidate[]>,
+  { deletedShelfIds = [] }: { deletedShelfIds?: string[] } = {},
+) => {
   const bookLists = { add: vi.fn() }
+  const writeBook = vi.fn(async function writeDune() {
+    return { ok: true, id: dune._id, rev: "2-a" }
+  })
   // synchronizeBookWithParentShelves reads the plugin, the database and
   // the sync report only.
   const context = {
     plugin: {
-      getShelfCandidatesForItem: async function findShelfOfFolder(
-        parent: SynchronizeAbleItem,
-      ) {
-        const candidate = candidatesById.get(parent.name)
-
-        return { shelves: candidate ? [candidate] : [] }
+      toShelfIdentity: function toFolderIdentity(parent: SynchronizeAbleItem) {
+        return {
+          type: "DRIVE",
+          data: { fileId: parent.name },
+          isUsingSameSourceCredentials: true,
+        }
       },
     },
     db: {
-      find: async function findDune() {
-        return { docs: [structuredClone(dune)], bookmark: "last-page" }
-      },
       get: async function readDune() {
         return structuredClone(dune)
       },
-      insert: async function writeDune() {
-        return { ok: true, id: dune._id, rev: "2-a" }
+      insert: writeBook,
+      fetchRevs: async function fetchRevisions({ keys }: { keys: string[] }) {
+        return {
+          rows: keys.map(function toRevisionRow(key) {
+            const isDeleted = deletedShelfIds.includes(key)
+
+            return { id: key, key, value: { rev: "1-a", deleted: isDeleted } }
+          }),
+        }
       },
     },
     syncReport: new SyncReport("library-sync", "reader@example.com"),
@@ -63,24 +68,66 @@ const syncDuneInto = async (candidates: ShelfCandidate[]) => {
 
   await synchronizeBookWithParentShelves(
     dune,
-    candidates.map(({ _id }) => folder(_id)),
+    Object.keys(shelvesByFolderName).map(folder),
     context,
-    bookLists,
+    {
+      bookLists,
+      candidates: {
+        findShelves: function findShelvesOfFolder(identity) {
+          const folderName =
+            identity?.type === "DRIVE" ? identity.data.fileId : undefined
+
+          return (folderName && shelvesByFolderName[folderName]) || []
+        },
+      },
+    },
   )
 
-  return { bookLists }
+  return { bookLists, writeBook }
 }
 
 describe("synchronizeBookWithParentShelves", () => {
   it("joins the book to the parent shelves that do not list it", async () => {
-    const { bookLists } = await syncDuneInto([
-      candidateNamed("Dune", []),
-      candidateNamed("Sci-Fi", ["book-dune"]),
-    ])
+    const { bookLists } = await syncDuneInto({
+      Dune: [candidateNamed("Dune", [])],
+      "Sci-Fi": [candidateNamed("Sci-Fi", ["book-dune"])],
+    })
 
     expect(bookLists.add).toHaveBeenCalledExactlyOnceWith({
       rx_model: "obokucollection",
       listId: "Dune",
+      bookId: "book-dune",
+    })
+  })
+
+  it("joins no parent shelf deleted since the sync read it", async () => {
+    const { bookLists, writeBook } = await syncDuneInto(
+      {
+        Dune: [candidateNamed("Dune", [])],
+        "Sci-Fi": [candidateNamed("Sci-Fi", [])],
+      },
+      { deletedShelfIds: ["Sci-Fi"] },
+    )
+
+    expect(bookLists.add).toHaveBeenCalledExactlyOnceWith({
+      rx_model: "obokucollection",
+      listId: "Dune",
+      bookId: "book-dune",
+    })
+    expect(writeBook).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ collections: ["Dune"] }),
+    )
+  })
+
+  it("joins the live shelf of a parent when another shelf of it is deleted since the sync read it", async () => {
+    const { bookLists } = await syncDuneInto(
+      { Dune: [candidateNamed("dune-a", []), candidateNamed("dune-b", [])] },
+      { deletedShelfIds: ["dune-a"] },
+    )
+
+    expect(bookLists.add).toHaveBeenCalledExactlyOnceWith({
+      rx_model: "obokucollection",
+      listId: "dune-b",
       bookId: "book-dune",
     })
   })

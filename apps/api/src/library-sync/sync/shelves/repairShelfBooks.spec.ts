@@ -30,7 +30,7 @@ const createSyncContext = ({
   shelf,
   booksListingShelf,
 }: {
-  shelf: ShelfDocType
+  shelf: ShelfDocType | undefined
   booksListingShelf: BookDocType[]
 }) => {
   const insert = vi.fn(async function writeShelf(doc: { _id: string }) {
@@ -43,6 +43,10 @@ const createSyncContext = ({
         return { docs: booksListingShelf, bookmark: "last-page" }
       },
       get: async function readShelf() {
+        if (!shelf) {
+          throw Object.assign(new Error("missing"), { statusCode: 404 })
+        }
+
         return structuredClone(shelf)
       },
       insert,
@@ -63,13 +67,21 @@ describe("repairShelfBooks", () => {
     })
     const addBooksToShelf = vi.spyOn(ctx.syncReport, "addBooksToShelf")
 
-    await repairShelfBooks({ ctx, shelfId: "shelf" })
+    const repairedShelf = await repairShelfBooks({
+      ctx,
+      shelfId: "shelf",
+    })
 
     expect(ctx.insert).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         books: ["book-live", "book-deleted", "book-not-listed"],
       }),
     )
+    expect(repairedShelf?.books).toEqual([
+      "book-live",
+      "book-deleted",
+      "book-not-listed",
+    ])
     expect(addBooksToShelf).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ books: [{ _id: "book-not-listed" }] }),
     )
@@ -81,8 +93,24 @@ describe("repairShelfBooks", () => {
       booksListingShelf: [bookListingShelf("book-live")],
     })
 
-    await repairShelfBooks({ ctx, shelfId: "shelf" })
+    const repairedShelf = await repairShelfBooks({
+      ctx,
+      shelfId: "shelf",
+    })
 
+    expect(ctx.insert).not.toHaveBeenCalled()
+    expect(repairedShelf?.books).toEqual(["book-live", "book-deleted"])
+  })
+
+  it("resolves with nothing when the shelf is missing", async () => {
+    const ctx = createSyncContext({
+      shelf: undefined,
+      booksListingShelf: [bookListingShelf("book-live")],
+    })
+
+    await expect(
+      repairShelfBooks({ ctx, shelfId: "shelf" }),
+    ).resolves.toBeUndefined()
     expect(ctx.insert).not.toHaveBeenCalled()
   })
 })

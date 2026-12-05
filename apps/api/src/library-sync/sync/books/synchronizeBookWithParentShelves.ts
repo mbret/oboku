@@ -1,25 +1,30 @@
 import { Logger } from "@nestjs/common"
-import type {
-  ShelfCandidate,
-  SynchronizeAbleItem,
-} from "../../../plugins/types.js"
-import { atomicUpdate, findOne } from "../../../couch/dbHelpers.js"
-import { type BookDocType, waitForAll } from "@oboku/shared"
+import type { SynchronizeAbleItem } from "../../../plugins/types.js"
+import { atomicUpdate } from "../../../couch/dbHelpers.js"
+import { fetchDocumentStates } from "../../../couch/fetchDocumentStates.js"
+import type { BookDocType } from "@oboku/shared"
 import type { BookLists } from "../bookLists.js"
+import type { ShelfCandidate, SyncCandidates } from "../candidates.js"
 import type { Context } from "../types.js"
 
 const logger = new Logger("synchronizeBookWithParentShelves")
 
 /**
- * For every parent of the book we look up shelves that match each parent (same resource / link data)
- * via getShelfCandidatesForItem, pick the one that uses the current library sync's credentials,
- * then attach the book and those shelves together.
+ * Joins the book and one shelf of each of its parents. For each parent,
+ * it picks the matching shelf that the library sync's credentials reach,
+ * else the first match.
  */
 export const synchronizeBookWithParentShelves = async (
-  book: Partial<BookDocType> & { _id: string },
+  book: Pick<BookDocType, "_id" | "collections">,
   parents: SynchronizeAbleItem[],
   context: Context,
-  bookLists: Pick<BookLists, "add">,
+  {
+    bookLists,
+    candidates,
+  }: {
+    bookLists: Pick<BookLists, "add">
+    candidates: Pick<SyncCandidates, "findShelves">
+  },
 ) => {
   if (parents.length === 0) {
     // @todo remove shelves from the book ?
@@ -30,17 +35,22 @@ export const synchronizeBookWithParentShelves = async (
     `[synchronizeBookWithParentShelves] ${book._id} with ${parents.length} parents`,
   )
 
-  const shelfResults = await waitForAll(
-    parents.map((parent) =>
-      context.plugin.getShelfCandidatesForItem(parent, context),
-    ),
+  const shelvesOfParents = parents.map(function findParentShelves(parent) {
+    const shelfIdentity = context.plugin.toShelfIdentity(parent, context)
+
+    return candidates.findShelves(shelfIdentity)
+  })
+  const { liveIds } = await fetchDocumentStates(
+    context.db,
+    shelvesOfParents.flat().map(({ _id }) => _id),
   )
 
   const shelfById = new Map<string, ShelfCandidate>()
 
-  for (const { shelves } of shelfResults) {
+  for (const shelvesOfParent of shelvesOfParents) {
+    const liveShelves = shelvesOfParent.filter(({ _id }) => liveIds.has(_id))
     const best =
-      shelves.find((c) => c.isUsingSameSourceCredentials) ?? shelves[0]
+      liveShelves.find((c) => c.isUsingSameSourceCredentials) ?? liveShelves[0]
 
     if (best) shelfById.set(best._id, best)
   }
@@ -68,21 +78,8 @@ export const synchronizeBookWithParentShelves = async (
    * Result:
    * We attach all the parent shelves to the book.
    */
-  const bookWithShelves = await findOne(
-    "book",
-    {
-      selector: { _id: book._id },
-      fields: ["collections", "_id"],
-    },
-    { db: context.db },
-  )
-
-  if (!bookWithShelves) return
-
-  const { collections: bookShelfIds } = bookWithShelves
-
   const shelvesNotInBookYet = parentShelves.filter(
-    ({ _id }) => !bookShelfIds.includes(_id),
+    ({ _id }) => !book.collections.includes(_id),
   )
 
   if (shelvesNotInBookYet.length > 0) {

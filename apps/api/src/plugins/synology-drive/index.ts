@@ -7,7 +7,7 @@ import {
 import { Logger } from "@nestjs/common"
 import type createNano from "nano"
 import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../types.js"
-import { findConnectorCandidates, findNoMovedLinks } from "../helpers.js"
+import { findNoMovedLinks, toConnectorIdentity } from "../helpers.js"
 import { findConnector } from "../connectorHelpers.js"
 import {
   downloadSynologyDriveStream,
@@ -52,24 +52,22 @@ const openSynologyDriveSessionForLink = async ({
 
 export const sourcePlugin: SourcePlugin<"synology-drive"> = {
   type: PLUGIN_SYNOLOGY_DRIVE_TYPE,
-  getLinkCandidatesForItem: async (item, ctx) => ({
-    links: await findConnectorCandidates(ctx, "link", {
+  toLinkIdentity: (item, ctx) =>
+    toConnectorIdentity(ctx, {
       type: PLUGIN_SYNOLOGY_DRIVE_TYPE,
       data: {
         connectorId: item.linkData.connectorId,
         fileId: item.linkData.fileId,
       },
     }),
-  }),
-  getShelfCandidatesForItem: async (item, ctx) => ({
-    shelves: await findConnectorCandidates(ctx, "obokucollection", {
+  toShelfIdentity: (item, ctx) =>
+    toConnectorIdentity(ctx, {
       type: PLUGIN_SYNOLOGY_DRIVE_TYPE,
       data: {
         connectorId: item.linkData.connectorId,
         fileId: item.linkData.fileId,
       },
     }),
-  }),
   getFileMetadata: async ({ link, providerCredentials, db }) => {
     const { session, fileId } = await openSynologyDriveSessionForLink({
       link,

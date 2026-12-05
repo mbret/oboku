@@ -13,15 +13,12 @@ import { NotificationsService } from "../notifications/notifications.service.js"
 import type { SynchronizeAbleItem } from "../plugins/types.js"
 import { InMemoryTaskQueueService } from "../queue/in-memory-task-queue.service.js"
 
-const { readSource, findMovedFiles, lookUpLinks } = vi.hoisted(
-  function createPluginSpies() {
-    return {
-      readSource: vi.fn(),
-      findMovedFiles: vi.fn(),
-      lookUpLinks: vi.fn(),
-    }
-  },
-)
+const { readSource, findMovedFiles } = vi.hoisted(function createPluginSpies() {
+  return {
+    readSource: vi.fn(),
+    findMovedFiles: vi.fn(),
+  }
+})
 
 vi.mock("../plugins/plugins.js", function mockPlugins() {
   return {
@@ -29,7 +26,6 @@ vi.mock("../plugins/plugins.js", function mockPlugins() {
       type: "URI",
       sync: readSource,
       findMovedLinks: findMovedFiles,
-      getLinkCandidatesForItem: lookUpLinks,
     }),
   }
 })
@@ -125,7 +121,6 @@ describe("LibrarySyncService", () => {
   beforeEach(() => {
     readSource.mockReset()
     findMovedFiles.mockReset()
-    lookUpLinks.mockReset()
     saveDocument.mockClear()
     findDocuments.mockClear()
     readSource.mockImplementation(async function listOneBook({
@@ -139,14 +134,15 @@ describe("LibrarySyncService", () => {
   })
 
   it("reads the source of a library sync while another one of the user writes, and writes after it", async () => {
-    const firstFailure = new Error("The first lookup failed")
-    const secondFailure = new Error("The second lookup failed")
-    const firstLookup = new Subject<never>()
-    lookUpLinks.mockImplementation(function lookUpLinksOf(
-      item: SynchronizeAbleItem,
+    const firstFailure = new Error("The first lookup of moved files failed")
+    const secondFailure = new Error("The second lookup of moved files failed")
+    const firstMovedFilesLookup = new Subject<never>()
+    findMovedFiles.mockImplementation(function findMovedFilesOf(
+      _listing: unknown,
+      { dataSourceId }: { dataSourceId: string },
     ) {
-      return item.name === "library-sync-a.epub"
-        ? firstValueFrom(firstLookup)
+      return dataSourceId === "library-sync-a"
+        ? firstValueFrom(firstMovedFilesLookup)
         : Promise.reject(secondFailure)
     })
     const service = await createService()
@@ -160,7 +156,7 @@ describe("LibrarySyncService", () => {
       })
       .catch(recordFailure)
     await vi.waitFor(function expectFirstSyncWrites() {
-      expect(lookUpLinks).toHaveBeenCalledTimes(1)
+      expect(findMovedFiles).toHaveBeenCalledTimes(1)
     })
 
     const secondSync = service
@@ -175,33 +171,40 @@ describe("LibrarySyncService", () => {
     })
     await new Promise(setImmediate)
 
-    expect(lookUpLinks).toHaveBeenCalledTimes(1)
+    expect(findMovedFiles).toHaveBeenCalledTimes(1)
 
-    firstLookup.error(firstFailure)
+    firstMovedFilesLookup.error(firstFailure)
     await firstSync
     await secondSync
 
-    expect(lookUpLinks).toHaveBeenLastCalledWith(
-      expect.objectContaining({ name: "library-sync-b.epub" }),
+    expect(findMovedFiles).toHaveBeenLastCalledWith(
       expect.anything(),
+      expect.objectContaining({ dataSourceId: "library-sync-b" }),
     )
-    expect(recordFailure.mock.calls).toEqual([[firstFailure], [secondFailure]])
+    expect(recordFailure.mock.calls).toEqual([
+      [expect.objectContaining({ cause: firstFailure })],
+      [expect.objectContaining({ cause: secondFailure })],
+    ])
     expect(saveDocument).toHaveBeenCalledWith(
       expect.objectContaining({
         _id: "library-sync-a",
-        lastSyncErrorCode: ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+        lastSyncErrorCode:
+          ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
       }),
     )
   })
 
   it("lets a library sync of another user write at the same time", async () => {
-    const heldLookup = new Subject<never>()
-    lookUpLinks.mockImplementation(function lookUpLinksOf(
-      item: SynchronizeAbleItem,
+    const heldMovedFilesLookup = new Subject<never>()
+    findMovedFiles.mockImplementation(function findMovedFilesOf(
+      _listing: unknown,
+      { dataSourceId }: { dataSourceId: string },
     ) {
-      return item.name === "library-sync-a.epub"
-        ? firstValueFrom(heldLookup)
-        : Promise.reject(new Error("The other reader's lookup failed"))
+      return dataSourceId === "library-sync-a"
+        ? firstValueFrom(heldMovedFilesLookup)
+        : Promise.reject(
+            new Error("The other reader's lookup of moved files failed"),
+          )
     })
     const service = await createService()
     const ignoreFailure = () => {}
@@ -214,7 +217,7 @@ describe("LibrarySyncService", () => {
       })
       .catch(ignoreFailure)
     await vi.waitFor(function expectReaderSyncWrites() {
-      expect(lookUpLinks).toHaveBeenCalledTimes(1)
+      expect(findMovedFiles).toHaveBeenCalledTimes(1)
     })
 
     await service
@@ -225,12 +228,14 @@ describe("LibrarySyncService", () => {
       })
       .catch(ignoreFailure)
 
-    expect(lookUpLinks).toHaveBeenLastCalledWith(
-      expect.objectContaining({ name: "library-sync-c.epub" }),
+    expect(findMovedFiles).toHaveBeenLastCalledWith(
       expect.anything(),
+      expect.objectContaining({ dataSourceId: "library-sync-c" }),
     )
 
-    heldLookup.error(new Error("The reader's lookup failed"))
+    heldMovedFilesLookup.error(
+      new Error("The reader's lookup of moved files failed"),
+    )
     await readerSync
   })
 
@@ -244,10 +249,12 @@ describe("LibrarySyncService", () => {
       user: READER,
     })
 
-    const shelfQueries = findDocuments.mock.calls.filter(
-      ([query]) => query.selector.rx_model === "obokucollection",
+    const librarySyncRemovals = findDocuments.mock.calls.filter(
+      ([query]) =>
+        query.selector.rx_model === "obokucollection" &&
+        query.selector.librarySyncIds !== undefined,
     )
-    expect(shelfQueries).toEqual([])
+    expect(librarySyncRemovals).toEqual([])
   })
 
   it("records why the source of a library sync failed, with the source's error as the cause", async () => {

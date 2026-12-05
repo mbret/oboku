@@ -1,29 +1,27 @@
 import { getDataFromLibrarySync, PLUGIN_ONE_DRIVE_TYPE } from "@oboku/shared"
-import { findCandidates, findNoMovedLinks } from "../helpers.js"
+import { findNoMovedLinks, toSourceIdentity } from "../helpers.js"
 import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../types.js"
 import { downloadOneDriveDriveItem, getOneDriveDriveItem } from "./graph.js"
 import { getSynchronizeAbleLibrarySyncFromItems } from "./sync.js"
 
 export const sourcePlugin: SourcePlugin<"one-drive"> = {
   type: PLUGIN_ONE_DRIVE_TYPE,
-  getLinkCandidatesForItem: async (item, ctx) => ({
-    links: await findCandidates(ctx, "link", {
+  toLinkIdentity: (item) =>
+    toSourceIdentity({
       type: PLUGIN_ONE_DRIVE_TYPE,
       data: {
         driveId: item.linkData.driveId,
         fileId: item.linkData.fileId,
       },
     }),
-  }),
-  getShelfCandidatesForItem: async (item, ctx) => ({
-    shelves: await findCandidates(ctx, "obokucollection", {
+  toShelfIdentity: (item) =>
+    toSourceIdentity({
       type: PLUGIN_ONE_DRIVE_TYPE,
       data: {
         driveId: item.linkData.driveId,
         fileId: item.linkData.fileId,
       },
     }),
-  }),
   getFolderMetadata: async ({ link, providerCredentials }) => {
     const item = await getOneDriveDriveItem({
       accessToken: providerCredentials.accessToken,

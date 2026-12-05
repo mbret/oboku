@@ -13,7 +13,7 @@ export const updateShelf = async ({
   ctx,
 }: {
   ctx: Context
-  shelf: ShelfDocType
+  shelf: Pick<ShelfDocType, "_id" | "syncAt" | "linkData">
   item: SynchronizeAbleItem
 }) => {
   const { name, modifiedAt } = item

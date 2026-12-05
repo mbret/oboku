@@ -11,6 +11,9 @@ const logger = new Logger("sync/repairShelfBooks")
  *
  * It removes no id from the shelf, even the id of a deleted book: a
  * rewrite can drop a device's unpushed edit to the shelf.
+ *
+ * @returns the shelf as read before the repair, with the repaired
+ * `books`, or `undefined` when it is missing or deleted.
  */
 export const repairShelfBooks = async ({
   ctx,
@@ -33,12 +36,16 @@ export const repairShelfBooks = async ({
   )
   const isAnyBookAdded = addedBookIds.length > 0
 
-  if (!shelf || !isAnyBookAdded) return
+  if (!shelf) return undefined
 
-  logger.log(`${shelfId} has ${addedBookIds.join(",")} missed books`)
+  if (isAnyBookAdded) {
+    logger.log(`${shelfId} has ${addedBookIds.join(",")} missed books`)
 
-  ctx.syncReport.addBooksToShelf({
-    shelf,
-    books: addedBookIds.map((_id) => ({ _id })),
-  })
+    ctx.syncReport.addBooksToShelf({
+      shelf,
+      books: addedBookIds.map((_id) => ({ _id })),
+    })
+  }
+
+  return { ...shelf, books: [...shelf.books, ...addedBookIds] }
 }

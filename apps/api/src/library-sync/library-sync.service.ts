@@ -33,7 +33,7 @@ import { synchronizeFromLibrarySync } from "./sync/synchronizeFromLibrarySync.js
 const toSyncErrorCode = (error: unknown) =>
   error instanceof ObokuSharedError
     ? error.code
-    : ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN
+    : ObokuErrorCode.ERROR_LIBRARY_SYNC_INTERNAL
 
 const WRITE_QUEUE_NAME = "datasources.sync.write"
 

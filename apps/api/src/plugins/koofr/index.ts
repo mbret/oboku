@@ -19,7 +19,7 @@ import type createNano from "nano"
 import { toDecodedContentLength } from "../../http/contentLength.js"
 import { isRecord } from "../../http/isRecord.js"
 import { findConnector } from "../connectorHelpers.js"
-import { findConnectorCandidates } from "../helpers.js"
+import { toConnectorIdentity } from "../helpers.js"
 import type { SourcePlugin } from "../types.js"
 import { findMovedKoofrLinks } from "./findMovedKoofrLinks.js"
 import { listKoofrPickedTree } from "./listKoofrPickedTree.js"
@@ -115,8 +115,8 @@ export const downloadFromKoofr = async (
 
 export const sourcePlugin: SourcePlugin<"koofr"> = {
   type: PLUGIN_KOOFR_TYPE,
-  getLinkCandidatesForItem: async (item, ctx) => ({
-    links: await findConnectorCandidates(ctx, "link", {
+  toLinkIdentity: (item, ctx) =>
+    toConnectorIdentity(ctx, {
       type: PLUGIN_KOOFR_TYPE,
       data: {
         connectorId: item.linkData.connectorId,
@@ -124,9 +124,8 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
         filePath: item.linkData.filePath,
       },
     }),
-  }),
-  getShelfCandidatesForItem: async (item, ctx) => ({
-    shelves: await findConnectorCandidates(ctx, "obokucollection", {
+  toShelfIdentity: (item, ctx) =>
+    toConnectorIdentity(ctx, {
       type: PLUGIN_KOOFR_TYPE,
       data: {
         connectorId: item.linkData.connectorId,
@@ -134,7 +133,6 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
         filePath: item.linkData.filePath,
       },
     }),
-  }),
   getFileMetadata: async ({ link, providerCredentials, db }) => {
     const { credentials } = await resolveConnection({
       connectorId: link.data.connectorId,

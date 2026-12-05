@@ -5,6 +5,8 @@ import { updateShelf } from "./updateShelf.js"
 import { addLibrarySyncToShelf } from "./librarySyncIds.js"
 import type { SynchronizeAbleItem } from "../../../plugins/types.js"
 import { Logger } from "@nestjs/common"
+import type { SyncCandidates } from "../candidates.js"
+import { fetchDocumentStates } from "../../../couch/fetchDocumentStates.js"
 
 const logger = new Logger("sync/syncShelf")
 
@@ -20,16 +22,25 @@ export type SyncedShelf = {
 export const syncShelf = async ({
   item,
   ctx,
+  candidates,
 }: {
   ctx: Context
   item: SynchronizeAbleItem
+  candidates: Pick<SyncCandidates, "findShelves" | "setShelf">
 }): Promise<SyncedShelf> => {
   /**
    * Try to get existing shelf by same resource id and link data.
    * Prefer the one that uses the current library sync's credentials so metadata
    * refresh can run correctly.
    */
-  const { shelves } = await ctx.plugin.getShelfCandidatesForItem(item, ctx)
+  const shelfIdentity = ctx.plugin.toShelfIdentity(item, ctx)
+  const matchingShelves = candidates.findShelves(shelfIdentity)
+  const { liveIds } = await fetchDocumentStates(
+    ctx.db,
+    matchingShelves.map(({ _id }) => _id),
+  )
+  const shelves = matchingShelves.filter(({ _id }) => liveIds.has(_id))
+
   const bestCandidate =
     shelves.find((c) => c.isUsingSameSourceCredentials) ?? shelves[0]
 
@@ -56,10 +67,12 @@ export const syncShelf = async ({
       linkType: ctx.sourceType,
     }))
 
-  await repairShelfBooks({
+  const repairedShelf = await repairShelfBooks({
     shelfId,
     ctx,
   })
+
+  if (repairedShelf) candidates.setShelf(repairedShelf)
 
   const usesSameCredentials =
     !bestCandidate || bestCandidate.isUsingSameSourceCredentials

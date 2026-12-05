@@ -13,24 +13,22 @@ import {
   MODIFIED_AT_UNSUPPORTED,
 } from "../types.js"
 import { createThrottler } from "../createThrottler.js"
-import { findCandidates, findNoMovedLinks } from "../helpers.js"
+import { findNoMovedLinks, toSourceIdentity } from "../helpers.js"
 
 const DROPBOX_TYPE = "dropbox"
 
 export const sourcePlugin: SourcePlugin<"dropbox"> = {
   type: DROPBOX_TYPE,
-  getLinkCandidatesForItem: async (item, ctx) => ({
-    links: await findCandidates(ctx, "link", {
+  toLinkIdentity: (item) =>
+    toSourceIdentity({
       type: DROPBOX_TYPE,
       data: { fileId: item.linkData.fileId },
     }),
-  }),
-  getShelfCandidatesForItem: async (item, ctx) => ({
-    shelves: await findCandidates(ctx, "obokucollection", {
+  toShelfIdentity: (item) =>
+    toSourceIdentity({
       type: DROPBOX_TYPE,
       data: { fileId: item.linkData.fileId },
     }),
-  }),
   getFolderMetadata: async ({ link, providerCredentials }) => {
     const token = providerCredentials.accessToken
     const dbx = new Dropbox({

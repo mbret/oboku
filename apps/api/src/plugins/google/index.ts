@@ -6,7 +6,7 @@ import { authorize } from "./helpers.js"
 import { google } from "googleapis"
 import { getDataFromLibrarySync } from "@oboku/shared"
 import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../types.js"
-import { findCandidates, findNoMovedLinks } from "../helpers.js"
+import { findNoMovedLinks, toSourceIdentity } from "../helpers.js"
 import { getSynchronizeAbleLibrarySyncFromItems } from "./sync.js"
 import { toDecodedContentLength } from "../../http/contentLength.js"
 
@@ -14,18 +14,16 @@ const DRIVE_TYPE = "DRIVE"
 
 export const sourcePlugin: SourcePlugin<"DRIVE"> = {
   type: DRIVE_TYPE,
-  getLinkCandidatesForItem: async (item, ctx) => ({
-    links: await findCandidates(ctx, "link", {
+  toLinkIdentity: (item) =>
+    toSourceIdentity({
       type: DRIVE_TYPE,
       data: { fileId: item.linkData.fileId },
     }),
-  }),
-  getShelfCandidatesForItem: async (item, ctx) => ({
-    shelves: await findCandidates(ctx, "obokucollection", {
+  toShelfIdentity: (item) =>
+    toSourceIdentity({
       type: DRIVE_TYPE,
       data: { fileId: item.linkData.fileId },
     }),
-  }),
   getFolderMetadata: async ({ link, providerCredentials }) => {
     const auth = await authorize({ credentials: providerCredentials })
     const drive = google.drive({

@@ -84,6 +84,23 @@ describe("updateLinkData", () => {
     expect(updateLink).not.toHaveBeenCalled()
   })
 
+  it("writes nothing when an earlier item of the run already stored what the sync reports", async () => {
+    const linkSyncedByEarlierItem: LinkDocTypeForSource<"webdav"> = {
+      ...storedLink,
+      data: { ...storedLink.data, etag: "v2" },
+    }
+    const ctx = createSyncContext(linkSyncedByEarlierItem)
+    const updateLink = vi.spyOn(ctx.syncReport, "updateLink")
+
+    await updateLinkData(ctx, storedLink, {
+      filePath: "/books/1.epub",
+      etag: "v2",
+    })
+
+    expect(ctx.insert).not.toHaveBeenCalled()
+    expect(updateLink).not.toHaveBeenCalled()
+  })
+
   it("writes nothing when the sync reports part of what the link holds", async () => {
     const ctx = createSyncContext(storedLink)
 

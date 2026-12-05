@@ -1,5 +1,6 @@
 import { HttpException } from "@nestjs/common"
 import {
+  KoofrApiError,
   ObokuErrorCode,
   ObokuSharedError,
   type SourceType,
@@ -98,6 +99,20 @@ const SOURCE_FAILURES: ReadonlyArray<
     Object.assign(new Error("Invalid response: 401"), { status: 401 }),
     502,
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
+  ],
+  [
+    "an app password Koofr refuses with 502",
+    "koofr",
+    new KoofrApiError(401, ""),
+    502,
+    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
+  ],
+  [
+    "a failure of Koofr, whose address the user does not enter, with 502",
+    "koofr",
+    new KoofrApiError(500, "Internal Server Error"),
+    502,
+    ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
   ],
   [
     "a connector's server it cannot reach with 502",

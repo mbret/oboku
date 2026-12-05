@@ -18,7 +18,7 @@ import {
   toStatedFileFacts,
   walkDirectoryContents,
 } from "./operations.js"
-import { findConnectorCandidates } from "../helpers.js"
+import { toConnectorIdentity } from "../helpers.js"
 import { findMovedWebdavLinks } from "./findMovedWebdavLinks.js"
 
 const WEBDAV_TYPE = "webdav" satisfies WebDAVLibrarySyncDocType["type"]
@@ -135,24 +135,22 @@ const resolveLibrarySyncClient = async ({
 
 export const sourcePlugin: SourcePlugin<"webdav"> = {
   type: WEBDAV_TYPE,
-  getLinkCandidatesForItem: async (item, ctx) => ({
-    links: await findConnectorCandidates(ctx, "link", {
+  toLinkIdentity: (item, ctx) =>
+    toConnectorIdentity(ctx, {
       type: WEBDAV_TYPE,
       data: {
         connectorId: item.linkData.connectorId,
         filePath: item.linkData.filePath,
       },
     }),
-  }),
-  getShelfCandidatesForItem: async (item, ctx) => ({
-    shelves: await findConnectorCandidates(ctx, "obokucollection", {
+  toShelfIdentity: (item, ctx) =>
+    toConnectorIdentity(ctx, {
       type: WEBDAV_TYPE,
       data: {
         connectorId: item.linkData.connectorId,
         filePath: item.linkData.filePath,
       },
     }),
-  }),
   getFileMetadata: async ({ link, providerCredentials, db }) => {
     const { client, filePath } = await resolveClientAndPath({
       link,
