@@ -36,7 +36,7 @@ const storedOpdsLink: LinkDocTypeForSource<"opds"> = {
 }
 
 const storedShelf: ShelfDocType<"webdav"> = {
-  _id: "collection-1",
+  _id: "shelf-1",
   _rev: "1",
   rxdbMeta: { lwt: 0 },
   rx_model: "obokucollection",
@@ -211,11 +211,11 @@ describe("updateShelfLinkData", () => {
 
     expect(ctx.insert).toHaveBeenCalledWith(
       expect.objectContaining({
-        _id: "collection-1",
+        _id: "shelf-1",
         books: [],
         linkData: { connectorId: "connector", filePath: "/books", etag: "v2" },
       }),
     )
-    expect(updateShelf).toHaveBeenCalledWith("collection-1")
+    expect(updateShelf).toHaveBeenCalledWith("shelf-1")
   })
 })

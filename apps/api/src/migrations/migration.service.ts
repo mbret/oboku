@@ -38,15 +38,15 @@ const logger = new Logger("MigrationService")
 const sumResourceIdUpdates = (
   updatesPerUser: readonly {
     linksUpdated: number
-    collectionsUpdated: number
+    shelvesUpdated: number
   }[],
 ): ResourceIdMigrationResponseDto => ({
   usersMigrated: updatesPerUser.filter(
-    (updates) => updates.linksUpdated + updates.collectionsUpdated > 0,
+    (updates) => updates.linksUpdated + updates.shelvesUpdated > 0,
   ).length,
   linksUpdated: sum(updatesPerUser.map((updates) => updates.linksUpdated)),
   collectionsUpdated: sum(
-    updatesPerUser.map((updates) => updates.collectionsUpdated),
+    updatesPerUser.map((updates) => updates.shelvesUpdated),
   ),
 })
 
@@ -531,7 +531,7 @@ export class MigrationService implements OnApplicationBootstrap {
         const userDbInstance = db.use<LinkDoc | ShelfDoc>(userDbName)
         const docsToUpdate: (LinkDoc | ShelfDoc)[] = []
         let userLinksUpdated = 0
-        let userCollectionsUpdated = 0
+        let userShelvesUpdated = 0
 
         const links = await findAll(userDbInstance, {
           selector: {
@@ -589,13 +589,13 @@ export class MigrationService implements OnApplicationBootstrap {
             ...shelf,
             linkResourceId: canonicalResourceId,
           })
-          userCollectionsUpdated += 1
+          userShelvesUpdated += 1
         }
 
         if (docsToUpdate.length > 0) {
           await userDbInstance.bulk({ docs: docsToUpdate })
           logger.log(
-            `${progress} ${email}: ${userLinksUpdated} links, ${userCollectionsUpdated} shelves`,
+            `${progress} ${email}: ${userLinksUpdated} links, ${userShelvesUpdated} shelves`,
           )
         } else {
           logger.log(`${progress} ${email}: skipped (nothing to migrate)`)
@@ -603,7 +603,7 @@ export class MigrationService implements OnApplicationBootstrap {
 
         return {
           linksUpdated: userLinksUpdated,
-          collectionsUpdated: userCollectionsUpdated,
+          shelvesUpdated: userShelvesUpdated,
         }
       },
     )
@@ -655,7 +655,7 @@ export class MigrationService implements OnApplicationBootstrap {
         const userDb = db.use<LinkDoc | ShelfDoc>(userDbName)
         const docsToUpdate: (LinkDoc | ShelfDoc)[] = []
         let userLinksUpdated = 0
-        let userCollectionsUpdated = 0
+        let userShelvesUpdated = 0
 
         const links = await findAll(userDb, {
           selector: { rx_model: "link", resourceId: { $exists: true } },
@@ -709,13 +709,13 @@ export class MigrationService implements OnApplicationBootstrap {
             ...rest,
             linkData: newLinkData,
           })
-          userCollectionsUpdated += 1
+          userShelvesUpdated += 1
         }
 
         if (docsToUpdate.length > 0) {
           await userDb.bulk({ docs: docsToUpdate })
           logger.log(
-            `${progress} ${email}: ${userLinksUpdated} links, ${userCollectionsUpdated} shelves`,
+            `${progress} ${email}: ${userLinksUpdated} links, ${userShelvesUpdated} shelves`,
           )
         } else {
           logger.log(`${progress} ${email}: skipped (nothing to migrate)`)
@@ -723,7 +723,7 @@ export class MigrationService implements OnApplicationBootstrap {
 
         return {
           linksUpdated: userLinksUpdated,
-          collectionsUpdated: userCollectionsUpdated,
+          shelvesUpdated: userShelvesUpdated,
         }
       },
     )

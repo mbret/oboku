@@ -111,8 +111,8 @@ export type LinkDocType =
 
 /**
  * Minimal link shape passed to plugin getFileMetadata/getFolderMetadata and used when
- * refreshing book or shelf. Carries the same source-specific credentials (data)
- * whether the source is a link, a shelf, or a datasource.
+ * refreshing a book or a shelf. Carries the same source-specific credentials
+ * (data) whether the source is a link, a shelf or a library sync.
  */
 export type LinkWithCredentials<T extends SourceType> = Pick<
   LinkDocTypeForSource<T>,

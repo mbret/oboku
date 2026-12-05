@@ -28,9 +28,7 @@ export const addNewShelf = async <T extends SourceType>({
     title: name,
   }
 
-  logger.log(
-    `registerOrUpdateShelf ${name} does not exist yet and will be created`,
-  )
+  logger.log(`${name} does not exist yet and will be created`)
 
   /**
    * Otherwise we just create a new shelf with this resource id

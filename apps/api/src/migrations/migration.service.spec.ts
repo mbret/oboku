@@ -219,7 +219,7 @@ describe("MigrationService", () => {
       resourceId: "webdav://%2Fbooks%2Fb.epub",
     }
     const legacyShelf = {
-      _id: "collection-1",
+      _id: "shelf-1",
       rx_model: "obokucollection",
       linkType: "webdav",
       linkResourceId: "webdav://_:%2Fbooks",

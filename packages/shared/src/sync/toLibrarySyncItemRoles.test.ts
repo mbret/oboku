@@ -46,7 +46,7 @@ describe("toLibrarySyncItemRoles", () => {
     })
   })
 
-  it("makes the folders inside a top-level folder named with no_collection shelves", () => {
+  it("makes shelves of the folders inside a top-level folder with the no_collection directive", () => {
     expect(
       toRolesByName([
         folder("Books [oboku~no_collection]", [folder("Dune"), folder("Emma")]),

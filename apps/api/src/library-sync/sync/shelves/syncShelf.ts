@@ -6,7 +6,7 @@ import { addLibrarySyncToShelf } from "./librarySyncIds.js"
 import type { SynchronizeAbleItem } from "../../../plugins/types.js"
 import { Logger } from "@nestjs/common"
 
-const logger = new Logger("sync/registerOrUpdateShelf")
+const logger = new Logger("sync/syncShelf")
 
 export type SyncedShelf = {
   shelfId: string

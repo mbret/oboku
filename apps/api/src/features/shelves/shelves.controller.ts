@@ -31,13 +31,17 @@ export class ShelvesController implements OnModuleInit {
   @Post("metadata/refresh")
   async refreshMetadata(
     @Body()
-    { collectionId, providerCredentials, soft }: RefreshShelfMetadataDto,
+    {
+      collectionId: shelfId,
+      providerCredentials,
+      soft,
+    }: RefreshShelfMetadataDto,
     @WithAuthUser() user: AuthUser,
   ): Promise<EmptyResponseDto> {
-    this.logger.log(`metadataRefresh ${collectionId}`)
+    this.logger.log(`metadataRefresh ${shelfId}`)
 
     this.queueMetadataRefresh({
-      shelfId: collectionId,
+      shelfId,
       providerCredentials,
       soft,
       email: user.email,
