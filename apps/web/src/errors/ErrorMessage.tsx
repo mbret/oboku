@@ -48,6 +48,8 @@ const fromObokuErrorCode = (error: ObokuErrorCode) => {
       return "This magic link is invalid, expired, or no longer applicable to this account."
     case ObokuErrorCode.ERROR_MAGIC_LINK_MISSING_TOKEN:
       return "This magic link is missing a token. Please request a new one."
+    case ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN:
+      return "oboku's server could not reach the source, or the source answered with an error. Try again later."
     case ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED:
       return "We could not connect to the source. If the problem persists, try to reload the app."
     case ObokuErrorCode.ERROR_DATASOURCE_RATE_LIMIT_EXCEEDED:
