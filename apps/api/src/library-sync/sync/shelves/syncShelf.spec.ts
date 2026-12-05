@@ -47,24 +47,17 @@ const createDuneFolderContext = (
   }) as unknown as Context
 
 const syncDuneFolder = ({
-  candidates,
+  match,
   storedShelves,
-  deletedIds,
 }: {
-  candidates: ShelfDocType[]
+  match?: ShelfDocType
   storedShelves: ShelfDocType[]
-  deletedIds?: string[]
 }) => {
-  const { db, docsById } = createShelvesDb(storedShelves, {
-    deletedIds,
-  })
+  const { db, docsById } = createShelvesDb(storedShelves)
   const ctx = createDuneFolderContext(db)
   const syncCandidates: Pick<SyncCandidates, "findShelves" | "setShelf"> = {
-    findShelves: function findDuneCandidates() {
-      return candidates.map((candidate) => ({
-        ...candidate,
-        isUsingSameSourceCredentials: true,
-      }))
+    findShelves: async function findDuneShelf() {
+      return match ? [{ shelf: match, isUsingSameSourceCredentials: true }] : []
     },
     setShelf: vi.fn(),
   }
@@ -84,7 +77,7 @@ describe("syncShelf", () => {
   it("adds its library sync to the shelf it matches and keeps the other library syncs", async () => {
     const dune = shelfNamed("dune", { librarySyncIds: ["other-sync"] })
     const { syncing, docsById } = syncDuneFolder({
-      candidates: [dune],
+      match: dune,
       storedShelves: [dune],
     })
 
@@ -100,37 +93,12 @@ describe("syncShelf", () => {
 
   it("adds its library sync once to a shelf that lists it since the match", async () => {
     const { syncing, docsById } = syncDuneFolder({
-      candidates: [shelfNamed("dune")],
+      match: shelfNamed("dune"),
       storedShelves: [shelfNamed("dune", { librarySyncIds: ["library-sync"] })],
     })
     await syncing
 
     expect(docsById.get("dune")?.librarySyncIds).toEqual(["library-sync"])
-  })
-
-  it("creates a shelf when the one it matched is deleted since the sync read it", async () => {
-    const { syncing, docsById } = syncDuneFolder({
-      candidates: [shelfNamed("dune")],
-      storedShelves: [],
-    })
-    const { shelfId } = await syncing
-
-    expect(shelfId).not.toBe("dune")
-    expect(docsById.get(shelfId)?.librarySyncIds).toEqual(["library-sync"])
-  })
-
-  it("updates the live shelf when a shelf of the same folder is deleted since the sync read it", async () => {
-    const liveDune = shelfNamed("dune-b")
-    const { syncing } = syncDuneFolder({
-      candidates: [shelfNamed("dune-a"), liveDune],
-      storedShelves: [liveDune],
-      deletedIds: ["dune-a"],
-    })
-
-    await expect(syncing).resolves.toEqual({
-      shelfId: "dune-b",
-      usesSameCredentials: true,
-    })
   })
 
   it("finds the shelf that an earlier item of the run created, so a folder listed twice makes one shelf", async () => {
@@ -164,10 +132,7 @@ describe("syncShelf", () => {
   })
 
   it("creates a shelf that lists its library sync", async () => {
-    const { syncing, docsById } = syncDuneFolder({
-      candidates: [],
-      storedShelves: [],
-    })
+    const { syncing, docsById } = syncDuneFolder({ storedShelves: [] })
     const { shelfId } = await syncing
 
     expect(docsById.get(shelfId)?.librarySyncIds).toEqual(["library-sync"])

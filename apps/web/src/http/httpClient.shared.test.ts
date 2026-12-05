@@ -32,19 +32,16 @@ describe("HttpClient", () => {
         return error
       })
 
-    vi.stubGlobal(
-      "fetch",
-      vi
-        .fn<typeof fetch>()
-        .mockResolvedValueOnce(new Response(null, { status: 500 })),
-    )
     const refusedRequestError = await client
-      .fetchOrThrow("https://api.example.com/datasources/sync")
+      .fetchOrThrow(new URL("/datasources/sync", location.origin), {
+        method: "POST",
+      })
       .catch(function keepError(error: unknown) {
         return error
       })
 
     expect(isUnansweredRequestError(unansweredRequestError)).toBe(true)
+    expect(refusedRequestError).toBeInstanceOf(HttpClientError)
     expect(isUnansweredRequestError(refusedRequestError)).toBe(false)
   })
 

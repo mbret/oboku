@@ -23,13 +23,7 @@ export const shelfNamed = (
 
 export const createShelvesDb = (
   shelves: ShelfDocType[],
-  {
-    beforeWrite,
-    deletedIds = [],
-  }: {
-    beforeWrite?: (doc: ShelfDocType) => Promise<void>
-    deletedIds?: ReadonlyArray<string>
-  } = {},
+  { beforeWrite }: { beforeWrite?: (doc: ShelfDocType) => Promise<void> } = {},
 ) => {
   const docsById = new Map<string, ShelfDocType>(
     shelves.map((shelf) => [shelf._id, shelf]),
@@ -50,11 +44,9 @@ export const createShelvesDb = (
     },
     fetchRevs: async function readShelfRevisions({ keys }: { keys: string[] }) {
       return {
+        offset: 0,
+        total_rows: keys.length,
         rows: keys.map(function toRevisionRow(key) {
-          if (deletedIds.includes(key)) {
-            return { id: key, key, value: { rev: "2-a", deleted: true } }
-          }
-
           return docsById.has(key)
             ? { id: key, key, value: { rev: "1-a" } }
             : { key, error: "not_found" }

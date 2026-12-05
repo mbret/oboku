@@ -6,7 +6,6 @@ import { addLibrarySyncToShelf } from "./librarySyncIds.js"
 import type { SynchronizeAbleItem } from "../../../plugins/types.js"
 import { Logger } from "@nestjs/common"
 import type { SyncCandidates } from "../candidates.js"
-import { fetchDocumentStates } from "../../../couch/fetchDocumentStates.js"
 
 const logger = new Logger("sync/syncShelf")
 
@@ -28,38 +27,26 @@ export const syncShelf = async ({
   item: SynchronizeAbleItem
   candidates: Pick<SyncCandidates, "findShelves" | "setShelf">
 }): Promise<SyncedShelf> => {
-  /**
-   * Try to get existing shelf by same resource id and link data.
-   * Prefer the one that uses the current library sync's credentials so metadata
-   * refresh can run correctly.
-   */
   const shelfIdentity = ctx.plugin.toShelfIdentity(item, ctx)
-  const matchingShelves = candidates.findShelves(shelfIdentity)
-  const { liveIds } = await fetchDocumentStates(
-    ctx.db,
-    matchingShelves.map(({ _id }) => _id),
-  )
-  const shelves = matchingShelves.filter(({ _id }) => liveIds.has(_id))
+  const [shelfMatch] = await candidates.findShelves([shelfIdentity])
+  const existingShelf = shelfMatch?.shelf
 
-  const bestCandidate =
-    shelves.find((c) => c.isUsingSameSourceCredentials) ?? shelves[0]
-
-  if (bestCandidate) {
+  if (existingShelf) {
     logger.log(
-      `Found an existing shelf for ${bestCandidate._id}. Created at ${bestCandidate.createdAt} and last synced at ${bestCandidate.syncAt}`,
+      `Found an existing shelf for ${existingShelf._id}. Created at ${existingShelf.createdAt} and last synced at ${existingShelf.syncAt}`,
     )
 
     await updateShelf({
-      shelf: bestCandidate,
+      shelf: existingShelf,
       ctx,
       item,
     })
 
-    await addLibrarySyncToShelf(ctx, bestCandidate)
+    await addLibrarySyncToShelf(ctx, existingShelf)
   }
 
   const shelfId =
-    bestCandidate?._id ??
+    existingShelf?._id ??
     (await addNewShelf({
       ctx,
       name: item.name,
@@ -74,8 +61,7 @@ export const syncShelf = async ({
 
   if (repairedShelf) candidates.setShelf(repairedShelf)
 
-  const usesSameCredentials =
-    !bestCandidate || bestCandidate.isUsingSameSourceCredentials
+  const usesSameCredentials = shelfMatch?.isUsingSameSourceCredentials ?? true
 
   if (!usesSameCredentials) {
     ctx.syncReport.shelfHasDifferentLink(shelfId)

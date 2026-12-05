@@ -1,19 +1,13 @@
 import { Logger } from "@nestjs/common"
 import type { SynchronizeAbleItem } from "../../../plugins/types.js"
 import { atomicUpdate } from "../../../couch/dbHelpers.js"
-import { fetchDocumentStates } from "../../../couch/fetchDocumentStates.js"
 import type { BookDocType } from "@oboku/shared"
 import type { BookLists } from "../bookLists.js"
-import type { ShelfCandidate, SyncCandidates } from "../candidates.js"
+import type { SyncCandidates } from "../candidates.js"
 import type { Context } from "../types.js"
 
 const logger = new Logger("synchronizeBookWithParentShelves")
 
-/**
- * Joins the book and one shelf of each of its parents. For each parent,
- * it picks the matching shelf that the library sync's credentials reach,
- * else the first match.
- */
 export const synchronizeBookWithParentShelves = async (
   book: Pick<BookDocType, "_id" | "collections">,
   parents: SynchronizeAbleItem[],
@@ -35,26 +29,13 @@ export const synchronizeBookWithParentShelves = async (
     `[synchronizeBookWithParentShelves] ${book._id} with ${parents.length} parents`,
   )
 
-  const shelvesOfParents = parents.map(function findParentShelves(parent) {
-    const shelfIdentity = context.plugin.toShelfIdentity(parent, context)
-
-    return candidates.findShelves(shelfIdentity)
+  const parentIdentities = parents.map(function toParentIdentity(parent) {
+    return context.plugin.toShelfIdentity(parent, context)
   })
-  const { liveIds } = await fetchDocumentStates(
-    context.db,
-    shelvesOfParents.flat().map(({ _id }) => _id),
+  const parentMatches = await candidates.findShelves(parentIdentities)
+  const shelfById = new Map(
+    parentMatches.map(({ shelf }) => [shelf._id, shelf]),
   )
-
-  const shelfById = new Map<string, ShelfCandidate>()
-
-  for (const shelvesOfParent of shelvesOfParents) {
-    const liveShelves = shelvesOfParent.filter(({ _id }) => liveIds.has(_id))
-    const best =
-      liveShelves.find((c) => c.isUsingSameSourceCredentials) ?? liveShelves[0]
-
-    if (best) shelfById.set(best._id, best)
-  }
-
   const parentShelves = Array.from(shelfById.values())
 
   for (const shelf of parentShelves) {

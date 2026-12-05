@@ -6,8 +6,10 @@ import {
 } from "@oboku/shared"
 import type createNano from "nano"
 import { find } from "../../couch/dbHelpers.js"
+import { fetchDocumentStates } from "../../couch/fetchDocumentStates.js"
 import { isRecord } from "../../http/isRecord.js"
 import type { SyncItemIdentity } from "../../plugins/types.js"
+import { findLiveLinksOfLiveBooks } from "./findLiveLinksOfLiveBooks.js"
 
 const storedLinkFields = ["_id", "type", "book", "data"] as const
 
@@ -33,11 +35,13 @@ export type StoredLink = Pick<LinkDocType, (typeof storedLinkFields)[number]>
 
 export type StoredShelf = Pick<ShelfDocType, (typeof storedShelfFields)[number]>
 
-export type LinkCandidate = StoredLink & {
+export type LinkMatch = {
+  link: StoredLink & { book: string }
   isUsingSameSourceCredentials: boolean
 }
 
-export type ShelfCandidate = StoredShelf & {
+export type ShelfMatch = {
+  shelf: StoredShelf
   isUsingSameSourceCredentials: boolean
 }
 
@@ -147,7 +151,7 @@ const createResourceIndex = <Resource extends { _id: string }>(
   }
 
   return {
-    /** Sorted by id, so a caller that falls back to the first candidate picks the same one on every run. */
+    /** Sorted by id, so `findLink` and `findShelves` pick the same resource on every run. */
     find: function findResources(identity: {
       type: string
       data: Record<string, unknown>
@@ -186,9 +190,9 @@ const createResourceIndex = <Resource extends { _id: string }>(
  * - The run passes each book file that it creates or gives another book to
  *   `setLink`, and each shelf that it syncs to `setShelf`. A later
  *   item then finds the change.
- * - A device's write during the run is not in the index. Before the sync
- *   uses a book file or a shelf, it checks that CouchDB still holds it
- *   as live.
+ * - A device's write during the run is not in the index. `findLink` and
+ *   `findShelves` check CouchDB. They skip a deleted shelf, a
+ *   deleted book file and a book file of a deleted book.
  * - A book file keeps the `data` read here: `updateLinkData` checks the
  *   stored copy before it writes.
  * - A shelf's `books` lacks the joins that `bookLists` writes during the
@@ -198,7 +202,7 @@ export const readCandidates = async ({
   db,
   sourceType,
 }: {
-  db: Pick<createNano.DocumentScope<unknown>, "find">
+  db: Pick<createNano.DocumentScope<unknown>, "find" | "fetchRevs">
   sourceType: SourceType
 }) => {
   const linksOfSource: LinksOfSourceSelector = { type: sourceType }
@@ -213,13 +217,13 @@ export const readCandidates = async ({
         fields: [...storedShelfFields],
       }),
     ])
-  const links = createResourceIndex(
+  const linkIndex = createResourceIndex(
     storedLinks,
     function toStoredLinkIdentity(link) {
       return { type: link.type, data: link.data }
     },
   )
-  const shelves = createResourceIndex(
+  const shelfIndex = createResourceIndex(
     storedShelves,
     function toStoredShelfIdentity(shelf) {
       return { type: shelf.linkType, data: shelf.linkData }
@@ -227,33 +231,64 @@ export const readCandidates = async ({
   )
 
   return {
-    findLinks: function findLinks(
+    /** The live book file that has the identity and a live book, the first by id. */
+    findLink: async function findLink(
       identity: SyncItemIdentity | undefined,
-    ): LinkCandidate[] {
-      if (!identity) return []
+    ): Promise<LinkMatch | undefined> {
+      if (!identity) return undefined
 
-      const { isUsingSameSourceCredentials } = identity
+      const [link] = await findLiveLinksOfLiveBooks(
+        db,
+        linkIndex.find(identity),
+      )
 
-      return links
-        .find(identity)
-        .map((link) => ({ ...link, isUsingSameSourceCredentials }))
+      if (!link) return undefined
+
+      return {
+        link,
+        isUsingSameSourceCredentials: identity.isUsingSameSourceCredentials,
+      }
     },
-    findShelves: function findShelves(
-      identity: SyncItemIdentity | undefined,
-    ): ShelfCandidate[] {
-      if (!identity) return []
+    /**
+     * The live shelf of each identity that has one, the first by id. It
+     * asks CouchDB once for all of them.
+     */
+    findShelves: async function findShelves(
+      identities: ReadonlyArray<SyncItemIdentity | undefined>,
+    ): Promise<ShelfMatch[]> {
+      const lookups = identities.flatMap(
+        function findShelvesOfIdentity(identity) {
+          return identity
+            ? [{ identity, shelves: shelfIndex.find(identity) }]
+            : []
+        },
+      )
+      const { liveIds } = await fetchDocumentStates(
+        db,
+        lookups.flatMap(({ shelves }) => shelves.map(({ _id }) => _id)),
+      )
 
-      const { isUsingSameSourceCredentials } = identity
+      return lookups.flatMap(function toShelfMatch({
+        identity,
+        shelves,
+      }): ShelfMatch[] {
+        const shelf = shelves.find(({ _id }) => liveIds.has(_id))
 
-      return shelves
-        .find(identity)
-        .map((shelf) => ({ ...shelf, isUsingSameSourceCredentials }))
+        if (!shelf) return []
+
+        return [
+          {
+            shelf,
+            isUsingSameSourceCredentials: identity.isUsingSameSourceCredentials,
+          },
+        ]
+      })
     },
     setLink: function setLink(link: StoredLink) {
-      links.set(link)
+      linkIndex.set(link)
     },
     setShelf: function setShelf(shelf: StoredShelf) {
-      shelves.set(shelf)
+      shelfIndex.set(shelf)
     },
   }
 }
