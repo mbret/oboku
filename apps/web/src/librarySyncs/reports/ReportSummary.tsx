@@ -1,12 +1,12 @@
 import { Stack, Typography } from "@mui/material"
 import { memo } from "react"
 import { formatReportDuration, getRxModelLabelFromValue } from "./helpers"
-import type { useSyncReports } from "./useSyncReports"
+import type { SyncReport } from "./useSyncReports"
 
 export const ReportSummary = memo(function ReportSummary({
   entry,
 }: {
-  entry: NonNullable<ReturnType<typeof useSyncReports>["data"]>[number]
+  entry: SyncReport
 }) {
   return (
     <Stack

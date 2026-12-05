@@ -5,6 +5,7 @@ import type createNano from "nano"
 import { firstValueFrom, Subject } from "rxjs"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { AuthUser } from "../auth/auth.guard.js"
+import { AppConfigService } from "../config/AppConfigService.js"
 import { CouchService } from "../couch/couch.service.js"
 import { CoversService } from "../covers/covers.service.js"
 import { SyncReportPostgresService } from "../features/postgres/SyncReportPostgresService.js"
@@ -91,6 +92,10 @@ const createService = async () => {
     providers: [
       LibrarySyncService,
       InMemoryTaskQueueService,
+      {
+        provide: AppConfigService,
+        useValue: { LIBRARY_SYNC_MAX_CONCURRENT_ITEMS: 10 },
+      },
       { provide: CoversService, useValue: {} },
       { provide: EventEmitter2, useValue: {} },
       {

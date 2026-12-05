@@ -36,6 +36,8 @@ vi.mock(
   },
 )
 
+const syncOptions = { maxConcurrentItems: 10 }
+
 const fileNamed = (name: string): SynchronizeAbleItem => ({
   type: "file",
   name,
@@ -95,6 +97,7 @@ describe("synchronizeFromLibrarySync", () => {
       folderOfTwoBooks,
       ctx,
       coversService,
+      syncOptions,
     ).catch(recordFailure)
     await vi.waitFor(function expectBothBooksStarted() {
       expect(toLinkIdentity).toHaveBeenCalledTimes(2)
@@ -139,6 +142,7 @@ describe("synchronizeFromLibrarySync", () => {
       },
       ctx,
       coversService,
+      syncOptions,
     ).catch(function ignoreLookupFailure() {})
 
     expect(toLinkIdentity).toHaveBeenCalledExactlyOnceWith(
@@ -183,6 +187,7 @@ describe("synchronizeFromLibrarySync", () => {
       },
       ctx,
       coversService,
+      syncOptions,
     ).catch(function ignoreLookupFailure() {})
 
     expect(getOrCreateTagFromName.mock.calls.map(([, name]) => name)).toEqual([
@@ -253,6 +258,7 @@ describe("synchronizeFromLibrarySync", () => {
       },
       ctx,
       coversService,
+      syncOptions,
     ).catch(function ignoreLookupFailure() {})
 
     expect(findMovedLinks).toHaveBeenCalledExactlyOnceWith(

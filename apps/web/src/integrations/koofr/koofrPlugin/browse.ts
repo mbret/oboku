@@ -1,6 +1,6 @@
 import {
   directives as directiveParser,
-  isFileSupported,
+  isKoofrFolderOrSupportedFile,
   joinKoofrPath,
   type KoofrLibrarySyncDirectives,
   type KoofrFile,
@@ -44,12 +44,7 @@ export const toFileNodes = (
   files: ReadonlyArray<KoofrFile>,
 ): TreeNode[] =>
   files
-    .filter(function isFolderOrSupportedFile(file) {
-      return (
-        file.type === "dir" ||
-        isFileSupported({ name: file.name, mimeType: file.contentType })
-      )
-    })
+    .filter(isKoofrFolderOrSupportedFile)
     .toSorted(compareFoldersFirstThenByName)
     .map(function toFileNode(file) {
       return {
