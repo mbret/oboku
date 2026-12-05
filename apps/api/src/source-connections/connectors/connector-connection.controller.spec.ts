@@ -680,13 +680,13 @@ describe("ConnectorConnectionController", () => {
         refusal: "a failing Koofr",
         password: KOOFR_APP_PASSWORD,
         answer: async () => new Response(null, { status: 500 }),
-        code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+        code: ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
       },
       {
         refusal: "a Koofr that cannot be reached",
         password: KOOFR_APP_PASSWORD,
         answer: () => Promise.reject(new TypeError("fetch failed")),
-        code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+        code: ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
       },
     ])(
       "refuses $refusal and keeps nothing",

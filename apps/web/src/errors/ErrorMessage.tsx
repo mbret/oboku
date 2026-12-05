@@ -55,7 +55,7 @@ const fromObokuErrorCode = (error: ObokuErrorCode) => {
     case ObokuErrorCode.ERROR_DATASOURCE_RATE_LIMIT_EXCEEDED:
       return "Your source seems to have exceeded its allowed access limit."
     case ObokuErrorCode.ERROR_DATASOURCE_NETWORK_UNREACHABLE:
-      return "Our server seems unreachable, make sure you are online to start the sync."
+      return "oboku's server could not be reached. Check that you are online, then try again."
     case ObokuErrorCode.ERROR_DATASOURCE_DOWNLOAD_DIFFERENT_DEVICE:
       return "You cannot download this book since it has been added on a different device. Please use your other device to read or synchronize your book from a cloud source."
     case ObokuErrorCode.ERROR_LIBRARY_SYNC_INTERNAL:
