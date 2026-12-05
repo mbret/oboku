@@ -1,25 +1,30 @@
 import { Logger } from "@nestjs/common"
-import type {
-  CollectionCandidate,
-  SynchronizeAbleItem,
-} from "../../../plugins/types.js"
-import { atomicUpdate, findOne } from "../../../couch/dbHelpers.js"
-import { type BookDocType, waitForAll } from "@oboku/shared"
+import type { SynchronizeAbleItem } from "../../../plugins/types.js"
+import { atomicUpdate } from "../../../couch/dbHelpers.js"
+import { fetchDocumentStates } from "../../../couch/fetchDocumentStates.js"
+import type { BookDocType } from "@oboku/shared"
 import type { BookLists } from "../bookLists.js"
+import type { CollectionCandidate, SyncCandidates } from "../candidates.js"
 import type { Context } from "../types.js"
 
 const logger = new Logger("synchronizeBookWithParentCollections")
 
 /**
- * For every parent of the book we look up collections that match each parent (same resource / link data)
- * via getCollectionCandidatesForItem, pick the one that uses the current library sync's credentials,
- * then attach the book and those collections together.
+ * Joins the book and one collection of each of its parents. For each parent,
+ * it picks the matching collection that the library sync's credentials reach,
+ * else the first match.
  */
 export const synchronizeBookWithParentCollections = async (
-  book: Partial<BookDocType> & { _id: string },
+  book: Pick<BookDocType, "_id" | "collections">,
   parents: SynchronizeAbleItem[],
   context: Context,
-  bookLists: Pick<BookLists, "add">,
+  {
+    bookLists,
+    candidates,
+  }: {
+    bookLists: Pick<BookLists, "add">
+    candidates: Pick<SyncCandidates, "findCollections">
+  },
 ) => {
   if (parents.length === 0) {
     // @todo remove collections from the book ?
@@ -30,17 +35,30 @@ export const synchronizeBookWithParentCollections = async (
     `[synchronizeBookWithParentCollections] ${book._id} with ${parents.length} parents`,
   )
 
-  const collectionResults = await waitForAll(
-    parents.map((parent) =>
-      context.plugin.getCollectionCandidatesForItem(parent, context),
-    ),
+  const collectionsOfParents = parents.map(
+    function findParentCollections(parent) {
+      const collectionIdentity = context.plugin.toCollectionIdentity(
+        parent,
+        context,
+      )
+
+      return candidates.findCollections(collectionIdentity)
+    },
+  )
+  const { liveIds } = await fetchDocumentStates(
+    context.db,
+    collectionsOfParents.flat().map(({ _id }) => _id),
   )
 
   const collectionById = new Map<string, CollectionCandidate>()
 
-  for (const { collections } of collectionResults) {
+  for (const collectionsOfParent of collectionsOfParents) {
+    const liveCollections = collectionsOfParent.filter(({ _id }) =>
+      liveIds.has(_id),
+    )
     const best =
-      collections.find((c) => c.isUsingSameSourceCredentials) ?? collections[0]
+      liveCollections.find((c) => c.isUsingSameSourceCredentials) ??
+      liveCollections[0]
 
     if (best) collectionById.set(best._id, best)
   }
@@ -68,21 +86,8 @@ export const synchronizeBookWithParentCollections = async (
    * Result:
    * We attach all the parent collections to the book.
    */
-  const bookWithCollections = await findOne(
-    "book",
-    {
-      selector: { _id: book._id },
-      fields: ["collections", "_id"],
-    },
-    { db: context.db },
-  )
-
-  if (!bookWithCollections) return
-
-  const { collections: bookCollections } = bookWithCollections
-
   const collectionsNotInBookYet = parentCollections.filter(
-    ({ _id }) => !bookCollections.includes(_id),
+    ({ _id }) => !book.collections.includes(_id),
   )
 
   if (collectionsNotInBookYet.length > 0) {
