@@ -1,6 +1,6 @@
 import { Logger } from "@nestjs/common"
 import {
-  CollectionDocType,
+  ShelfDocType,
   SourceType,
   directives,
   LinkDataForSource,
@@ -8,9 +8,9 @@ import {
 import type { Context } from "../types.js"
 import { insert } from "../../../couch/dbHelpers.js"
 
-const logger = new Logger("sync/addNewCollection")
+const logger = new Logger("sync/addNewShelf")
 
-export const addNewCollection = async <T extends SourceType>({
+export const addNewShelf = async <T extends SourceType>({
   name,
   linkData,
   linkType,
@@ -29,18 +29,15 @@ export const addNewCollection = async <T extends SourceType>({
   }
 
   logger.log(
-    `registerOrUpdateCollection ${name} does not exist yet and will be created`,
+    `registerOrUpdateShelf ${name} does not exist yet and will be created`,
   )
 
   /**
-   * Otherwise we just create a new collection with this resource id
-   * Note that there could be another collection with same name. But since it
+   * Otherwise we just create a new shelf with this resource id
+   * Note that there could be another shelf with same name. But since it
    * does not come from the same library sync it should still be treated as different
    */
-  const collectionToAdd: Omit<
-    CollectionDocType<T>,
-    "_id" | "_rev" | "rx_model"
-  > = {
+  const shelfToAdd: Omit<ShelfDocType<T>, "_id" | "_rev" | "rx_model"> = {
     linkType,
     linkData,
     books: [],
@@ -55,9 +52,9 @@ export const addNewCollection = async <T extends SourceType>({
     metadata: [linkMetadata],
   }
 
-  const created = await insert(ctx.db, "obokucollection", collectionToAdd)
+  const created = await insert(ctx.db, "obokucollection", shelfToAdd)
 
-  ctx.syncReport.addCollection({ _id: created.id, ...collectionToAdd })
+  ctx.syncReport.addShelf({ _id: created.id, ...shelfToAdd })
 
   return created.id
 }

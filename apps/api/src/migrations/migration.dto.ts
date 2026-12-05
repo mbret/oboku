@@ -14,7 +14,7 @@ export class ResourceIdMigrationResponseDto {
   collectionsUpdated!: number
 }
 
-export class CollectionCoverKeysMigrationResponseDto {
+export class ShelfCoverKeysMigrationResponseDto {
   storageStrategy!: "fs" | "s3"
   ranOnUsers!: number
   renamed!: number

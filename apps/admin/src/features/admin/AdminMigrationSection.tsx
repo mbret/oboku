@@ -1,12 +1,12 @@
 import { Stack } from "@mantine/core"
 import {
-  adminMigrateCollectionCoverKeys,
+  adminMigrateShelfCoverKeys,
   adminMigrateConnectorUrlSchemes,
   adminMigrateResourceIdToLinkData,
   adminMigrateWebdavConnectors,
   adminMigrateWebdavResourceIds,
   adminResetRefreshTokenCreatedAt,
-  type CollectionCoverKeysMigrationResponseDto,
+  type ShelfCoverKeysMigrationResponseDto,
   type ConnectorUrlSchemesMigrationResponseDto,
   type RefreshTokenCreatedAtResetResponseDto,
   type ResourceIdMigrationResponseDto,
@@ -34,7 +34,7 @@ const describeResourceIdMigration = (result: ResourceIdMigrationResponseDto) =>
   `${result.usersMigrated} user(s) migrated, ${result.linksUpdated} link(s) updated, ${result.collectionsUpdated} collection(s) updated`
 
 const describeCollectionCoverKeysMigration = (
-  result: CollectionCoverKeysMigrationResponseDto,
+  result: ShelfCoverKeysMigrationResponseDto,
 ) =>
   `storage=${result.storageStrategy}, ${result.ranOnUsers} user(s) scanned, ${result.renamed} renamed, ${result.skippedDestinationExists} already in place, ${result.skippedSourceMissing} not found`
 
@@ -69,7 +69,7 @@ export const AdminMigrationSection = () => (
       title="Collection cover keys migration"
       label="migrate collection cover keys"
       confirmMessage={DANGEROUS_ACTION_CONFIRMATION_MESSAGE}
-      run={adminMigrateCollectionCoverKeys}
+      run={adminMigrateShelfCoverKeys}
       describeResult={describeCollectionCoverKeysMigration}
     />
     <MigrationPanel

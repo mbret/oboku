@@ -137,7 +137,7 @@ export const withSourceErrorCodes = <T extends SourceType>(
 ): SourcePlugin<T> => ({
   type: plugin.type,
   getLinkCandidatesForItem: plugin.getLinkCandidatesForItem,
-  getCollectionCandidatesForItem: plugin.getCollectionCandidatesForItem,
+  getShelfCandidatesForItem: plugin.getShelfCandidatesForItem,
   getFolderMetadata: toSourceRequest(sourceType, plugin.getFolderMetadata),
   getFileMetadata: toSourceRequest(sourceType, plugin.getFileMetadata),
   download: toSourceRequest(sourceType, plugin.download),

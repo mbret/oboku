@@ -3,7 +3,7 @@ import { type PathParam, useParams } from "react-router"
 import { useMutation } from "@tanstack/react-query"
 import { AddRounded } from "@mui/icons-material"
 import { IconButton } from "@mui/material"
-import type { CollectionDocType } from "@oboku/shared"
+import type { ShelfDocType } from "@oboku/shared"
 import type { DeepReadonlyObject } from "rxdb"
 import { NotFoundPage } from "../../../../common/NotFoundPage"
 import { Page } from "../../../../common/Page"
@@ -22,10 +22,10 @@ import { notify } from "../../../../notifications/toasts"
 import type { ROUTES } from "../../../../navigation/routes"
 
 const getCollectionSearchableText = (
-  collection: DeepReadonlyObject<CollectionDocType>,
+  collection: DeepReadonlyObject<ShelfDocType>,
 ) => getCollectionComputedMetadata(collection).title ?? ""
 
-const EMPTY_COLLECTIONS: DeepReadonlyObject<CollectionDocType>[] = []
+const EMPTY_COLLECTIONS: DeepReadonlyObject<ShelfDocType>[] = []
 const listStyle = { flex: 1 }
 const withoutGlobalErrorToast = { meta: { suppressGlobalErrorToast: true } }
 

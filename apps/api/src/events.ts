@@ -2,7 +2,7 @@ import { SourceType, SourceApiCredentials } from "@oboku/shared"
 
 export enum Events {
   BOOKS_METADATA_REFRESH = "books.metadata.refresh",
-  COLLECTION_METADATA_REFRESH = "collection.metadata.refresh",
+  SHELF_METADATA_REFRESH = "shelf.metadata.refresh",
 }
 
 export class BooksMetadataRefreshEvent {
@@ -15,10 +15,10 @@ export class BooksMetadataRefreshEvent {
   ) {}
 }
 
-export class CollectionMetadataRefreshEvent {
+export class ShelfMetadataRefreshEvent {
   constructor(
     public data: {
-      collectionId: string
+      shelfId: string
       providerCredentials: SourceApiCredentials<SourceType>
       soft: boolean
       email: string

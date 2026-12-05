@@ -381,7 +381,7 @@ const toFolderItem = (
 
 /**
  * @param followedFeeds The feeds followed at the top level, or under the
- * top-level folder being crawled. Each top-level folder becomes a collection,
+ * top-level folder being crawled. Each top-level folder becomes a shelf,
  * so a feed two of them lead to is followed under each.
  */
 async function crawlFeed(

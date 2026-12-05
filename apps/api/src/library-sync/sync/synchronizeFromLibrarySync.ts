@@ -4,11 +4,8 @@ import {
   toLibrarySyncItemRoles,
   waitForAll,
 } from "@oboku/shared"
-import {
-  type SyncedCollection,
-  syncCollection,
-} from "./collections/syncCollection.js"
-import { removeLibrarySyncFromUnsyncedCollections } from "./collections/librarySyncIds.js"
+import { type SyncedShelf, syncShelf } from "./shelves/syncShelf.js"
+import { removeLibrarySyncFromUnsyncedShelves } from "./shelves/librarySyncIds.js"
 import { createOrUpdateBook } from "./books/createOrUpdateBook.js"
 import { updateLinkData } from "./linkData.js"
 import type { Context } from "./types.js"
@@ -25,11 +22,11 @@ import { createBookLists } from "./bookLists.js"
 const logger = new Logger("sync")
 
 /**
- * Once every item is synced, removes the library sync from the collections
+ * Once every item is synced, removes the library sync from the shelves
  * the run did not sync. A run that fails, or that syncs a partial listing,
  * removes it from none.
  *
- * @returns the ids of the collections whose metadata refresh the caller must
+ * @returns the ids of the shelves whose metadata refresh the caller must
  * emit now that every book is persisted with its tags.
  */
 export const synchronizeFromLibrarySync = async (
@@ -62,19 +59,19 @@ export const synchronizeFromLibrarySync = async (
   })
 
   /**
-   * Order matters for protection checks: tags → books → collections.
+   * Order matters for protection checks: tags → books → shelves.
    * - Tags were created above so they're ready when books reference them.
-   * - The run creates/updates collections (no metadata refresh), then books
-   *   (with their tags), so books are tagged before any collection refresh
+   * - The run creates/updates shelves (no metadata refresh), then books
+   *   (with their tags), so books are tagged before any shelf refresh
    *   reads them.
-   * - The ids of the collections to refresh are returned to the caller so
+   * - The ids of the shelves to refresh are returned to the caller so
    *   their refreshes are only emitted once all books are persisted with their
-   *   tags and `isCollectionProtected` sees the true picture.
-   * - `bookLists` is closed before this returns, so the collections list every
+   *   tags and `isShelfProtected` sees the true picture.
+   * - `bookLists` is closed before this returns, so the shelves list every
    *   book of the run when their refreshes read them.
    */
   const bookLists = createBookLists(ctx)
-  const syncedCollections = await syncListing({
+  const syncedShelves = await syncListing({
     ctx,
     items: synchronizeAble.items,
     roles,
@@ -84,7 +81,7 @@ export const synchronizeFromLibrarySync = async (
         ctx,
         item,
         parents,
-        collectionParents: toCollectionParents(parents, roles),
+        shelfParents: toShelfParents(parents, roles),
         coversService,
         movedLinkIds,
         bookLists,
@@ -103,17 +100,17 @@ export const synchronizeFromLibrarySync = async (
   const isWholeSourceListed = !synchronizeAble.isPartial
 
   if (isWholeSourceListed) {
-    await removeLibrarySyncFromUnsyncedCollections(
+    await removeLibrarySyncFromUnsyncedShelves(
       ctx,
-      new Set(syncedCollections.map(({ collectionId }) => collectionId)),
+      new Set(syncedShelves.map(({ shelfId }) => shelfId)),
     )
   }
 
-  const collectionIdsToRefresh = syncedCollections
+  const shelfIdsToRefresh = syncedShelves
     .filter(({ usesSameCredentials }) => usesSameCredentials)
-    .map(({ collectionId }) => collectionId)
+    .map(({ shelfId }) => shelfId)
 
-  return [...new Set(collectionIdsToRefresh)]
+  return [...new Set(shelfIdsToRefresh)]
 }
 
 /** Every file of a listing, at any depth, those under an ignored folder too. */
@@ -188,14 +185,14 @@ const syncTags = async ({
 }
 
 /**
- * The folders above a book that are collections now. A folder that became a
- * collection in an earlier sync keeps its books, but gets no new ones once it
- * is no longer a collection.
+ * The folders above a book that are shelves now. A folder that became a
+ * shelf in an earlier sync keeps its books, but gets no new ones once it
+ * is no longer a shelf.
  */
-const toCollectionParents = (
+const toShelfParents = (
   parents: ReadonlyArray<SynchronizeAbleItem>,
   roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>,
-) => parents.filter((parent) => roles.get(parent) === "collection")
+) => parents.filter((parent) => roles.get(parent) === "shelf")
 
 /** A file to sync as a book, with the folders above it. */
 type BookToSync = {
@@ -203,49 +200,46 @@ type BookToSync = {
   parents: SynchronizeAbleItem[]
 }
 
-type CollectionFolder = {
+type ShelfFolder = {
   item: SynchronizeAbleItem
   books: BookToSync[]
 }
 
 /**
- * The collection folders under `items`, each with the books under it, and the
- * books under no collection.
+ * The shelf folders under `items`, each with the books under it, and the
+ * books under no shelf.
  */
 const toSyncPlan = (
   items: ReadonlyArray<SynchronizeAbleItem>,
   parents: SynchronizeAbleItem[],
   roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>,
-): { collectionFolders: CollectionFolder[]; books: BookToSync[] } => {
+): { shelfFolders: ShelfFolder[]; books: BookToSync[] } => {
   const plans = items.map(function toPlanOfItem(item) {
     const role = roles.get(item)
     const itemParents = [...parents, item]
     const children = item.items ?? []
 
-    if (role === "book")
-      return { collectionFolders: [], books: [{ item, parents }] }
+    if (role === "book") return { shelfFolders: [], books: [{ item, parents }] }
 
     if (role === "folder") return toSyncPlan(children, itemParents, roles)
 
-    if (role === "collection") {
+    if (role === "shelf") {
       const childPlan = toSyncPlan(children, itemParents, roles)
 
       return {
-        collectionFolders: [
+        shelfFolders: [
           { item, books: childPlan.books },
-          ...childPlan.collectionFolders,
+          ...childPlan.shelfFolders,
         ],
         books: [],
       }
     }
 
-    return { collectionFolders: [], books: [] }
+    return { shelfFolders: [], books: [] }
   })
 
   return {
-    collectionFolders: plans.flatMap(
-      ({ collectionFolders }) => collectionFolders,
-    ),
+    shelfFolders: plans.flatMap(({ shelfFolders }) => shelfFolders),
     books: plans.flatMap(({ books }) => books),
   }
 }
@@ -286,14 +280,14 @@ const toRejectionReasons = (results: PromiseSettledResult<unknown>[]) =>
   )
 
 type TopLevelItemSync = {
-  collections: SyncedCollection[]
+  shelves: SyncedShelf[]
   failures: unknown[]
 }
 
 /**
  * Syncs the top-level items one at a time. For each one, it syncs the
- * collections first, then the books, with at most `maxConcurrentItems` in
- * progress. The books of a collection that failed do not sync.
+ * shelves first, then the books, with at most `maxConcurrentItems` in
+ * progress. The books of a shelf that failed do not sync.
  *
  * A source can list one file under two top-level items, as an OPDS catalog
  * does (`listEachBookOncePerTopFolder`). Two syncs of that file at the same
@@ -302,7 +296,7 @@ type TopLevelItemSync = {
  * If an item fails, the other items still sync. The run then rejects with the
  * first failure to settle.
  *
- * @returns the collections that the run synced.
+ * @returns the shelves that the run synced.
  */
 const syncListing = async ({
   ctx,
@@ -316,32 +310,32 @@ const syncListing = async ({
   roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>
   maxConcurrentItems: number
   syncBook: (book: BookToSync) => Promise<void>
-}): Promise<SyncedCollection[]> => {
+}): Promise<SyncedShelf[]> => {
   const syncTopLevelItem = async (
     item: SynchronizeAbleItem,
   ): Promise<TopLevelItemSync> => {
-    const { collectionFolders, books } = toSyncPlan([item], [], roles)
-    const settledCollectionFolders = await settleAllWithLimit(
-      collectionFolders,
-      async function syncCollectionFolder(folder) {
+    const { shelfFolders, books } = toSyncPlan([item], [], roles)
+    const settledShelfFolders = await settleAllWithLimit(
+      shelfFolders,
+      async function syncShelfFolder(folder) {
         return {
-          collection: await syncCollection({ ctx, item: folder.item }),
+          shelf: await syncShelf({ ctx, item: folder.item }),
           books: folder.books,
         }
       },
       maxConcurrentItems,
     )
-    const syncedCollectionFolders = toFulfilledValues(settledCollectionFolders)
+    const syncedShelfFolders = toFulfilledValues(settledShelfFolders)
     const settledBooks = await settleAllWithLimit(
-      [...books, ...syncedCollectionFolders.flatMap((folder) => folder.books)],
+      [...books, ...syncedShelfFolders.flatMap((folder) => folder.books)],
       syncBook,
       maxConcurrentItems,
     )
 
     return {
-      collections: syncedCollectionFolders.map(({ collection }) => collection),
+      shelves: syncedShelfFolders.map(({ shelf }) => shelf),
       failures: [
-        ...toRejectionReasons(settledCollectionFolders),
+        ...toRejectionReasons(settledShelfFolders),
         ...toRejectionReasons(settledBooks),
       ],
     }
@@ -358,5 +352,5 @@ const syncListing = async ({
 
   if (hasFailed) throw failures[0]
 
-  return topLevelItemSyncs.flatMap(({ collections }) => collections)
+  return topLevelItemSyncs.flatMap(({ shelves }) => shelves)
 }

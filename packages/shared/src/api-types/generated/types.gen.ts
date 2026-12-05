@@ -158,7 +158,7 @@ export type ResourceIdMigrationResponseDto = {
     collectionsUpdated: number;
 };
 
-export type CollectionCoverKeysMigrationResponseDto = {
+export type ShelfCoverKeysMigrationResponseDto = {
     storageStrategy: 's3' | 'fs';
     ranOnUsers: number;
     renamed: number;
@@ -435,7 +435,7 @@ export type SyncReportEntryDto = {
     unlinkedTo?: Array<SyncReportRelationDto>;
     fetchedMetadata?: boolean;
     /**
-     * True when this book or collection was synced but metadata could not be refreshed (link uses different connector/credentials).
+     * True when this book or shelf was synced but metadata could not be refreshed (link uses different connector/credentials).
      */
     hasDifferentProviderCredentials?: boolean;
     added?: boolean;
@@ -456,7 +456,7 @@ export type SyncReportDto = {
     datasource_id: string;
     user_name: string;
     /**
-     * True when at least one book or collection was synced but could not be refreshed because it uses a different link/connector.
+     * True when at least one book or shelf was synced but could not be refreshed because it uses a different link/connector.
      */
     has_different_provider_credentials: boolean | null;
 };
@@ -522,7 +522,7 @@ export type WebdavDirectoryResponseDto = {
     items: Array<WebdavDirectoryItemDto>;
 };
 
-export type RefreshCollectionMetadataDto = {
+export type RefreshShelfMetadataDto = {
     collectionId: string;
     soft?: boolean;
     providerCredentials: {
@@ -1026,7 +1026,7 @@ export type CoversFindBookCoverResponses = {
 
 export type CoversFindBookCoverResponse = CoversFindBookCoverResponses[keyof CoversFindBookCoverResponses];
 
-export type CoversFindCollectionCoverData = {
+export type CoversFindShelfCoverData = {
     body?: never;
     path: {
         collectionId: string;
@@ -1040,20 +1040,20 @@ export type CoversFindCollectionCoverData = {
     url: '/covers/collections/{collectionId}';
 };
 
-export type CoversFindCollectionCoverErrors = {
+export type CoversFindShelfCoverErrors = {
     /**
      * The request failed
      */
     default: HttpErrorResponseDto;
 };
 
-export type CoversFindCollectionCoverError = CoversFindCollectionCoverErrors[keyof CoversFindCollectionCoverErrors];
+export type CoversFindShelfCoverError = CoversFindShelfCoverErrors[keyof CoversFindShelfCoverErrors];
 
-export type CoversFindCollectionCoverResponses = {
+export type CoversFindShelfCoverResponses = {
     200: Blob | File;
 };
 
-export type CoversFindCollectionCoverResponse = CoversFindCollectionCoverResponses[keyof CoversFindCollectionCoverResponses];
+export type CoversFindShelfCoverResponse = CoversFindShelfCoverResponses[keyof CoversFindShelfCoverResponses];
 
 export type AdminSignInData = {
     body: AdminSignInDto;
@@ -1187,27 +1187,27 @@ export type AdminMigrateResourceIdToLinkDataResponses = {
 
 export type AdminMigrateResourceIdToLinkDataResponse = AdminMigrateResourceIdToLinkDataResponses[keyof AdminMigrateResourceIdToLinkDataResponses];
 
-export type AdminMigrateCollectionCoverKeysData = {
+export type AdminMigrateShelfCoverKeysData = {
     body?: never;
     path?: never;
     query?: never;
     url: '/admin/migrate-collection-cover-keys';
 };
 
-export type AdminMigrateCollectionCoverKeysErrors = {
+export type AdminMigrateShelfCoverKeysErrors = {
     /**
      * The request failed
      */
     default: HttpErrorResponseDto;
 };
 
-export type AdminMigrateCollectionCoverKeysError = AdminMigrateCollectionCoverKeysErrors[keyof AdminMigrateCollectionCoverKeysErrors];
+export type AdminMigrateShelfCoverKeysError = AdminMigrateShelfCoverKeysErrors[keyof AdminMigrateShelfCoverKeysErrors];
 
-export type AdminMigrateCollectionCoverKeysResponses = {
-    201: CollectionCoverKeysMigrationResponseDto;
+export type AdminMigrateShelfCoverKeysResponses = {
+    201: ShelfCoverKeysMigrationResponseDto;
 };
 
-export type AdminMigrateCollectionCoverKeysResponse = AdminMigrateCollectionCoverKeysResponses[keyof AdminMigrateCollectionCoverKeysResponses];
+export type AdminMigrateShelfCoverKeysResponse = AdminMigrateShelfCoverKeysResponses[keyof AdminMigrateShelfCoverKeysResponses];
 
 export type AdminResetRefreshTokenCreatedAtData = {
     body?: never;
@@ -1929,27 +1929,27 @@ export type ConnectorsListWebdavDirectoryResponses = {
 
 export type ConnectorsListWebdavDirectoryResponse = ConnectorsListWebdavDirectoryResponses[keyof ConnectorsListWebdavDirectoryResponses];
 
-export type CollectionsRefreshMetadataData = {
-    body: RefreshCollectionMetadataDto;
+export type ShelvesRefreshMetadataData = {
+    body: RefreshShelfMetadataDto;
     path?: never;
     query?: never;
     url: '/collections/metadata/refresh';
 };
 
-export type CollectionsRefreshMetadataErrors = {
+export type ShelvesRefreshMetadataErrors = {
     /**
      * The request failed
      */
     default: HttpErrorResponseDto;
 };
 
-export type CollectionsRefreshMetadataError = CollectionsRefreshMetadataErrors[keyof CollectionsRefreshMetadataErrors];
+export type ShelvesRefreshMetadataError = ShelvesRefreshMetadataErrors[keyof ShelvesRefreshMetadataErrors];
 
-export type CollectionsRefreshMetadataResponses = {
+export type ShelvesRefreshMetadataResponses = {
     201: EmptyResponseDto;
 };
 
-export type CollectionsRefreshMetadataResponse = CollectionsRefreshMetadataResponses[keyof CollectionsRefreshMetadataResponses];
+export type ShelvesRefreshMetadataResponse = ShelvesRefreshMetadataResponses[keyof ShelvesRefreshMetadataResponses];
 
 export type KoreaderSyncServerTurnOffData = {
     body?: never;

@@ -144,8 +144,8 @@ export const sourcePlugin: SourcePlugin<"webdav"> = {
       },
     }),
   }),
-  getCollectionCandidatesForItem: async (item, ctx) => ({
-    collections: await findConnectorCandidates(ctx, "obokucollection", {
+  getShelfCandidatesForItem: async (item, ctx) => ({
+    shelves: await findConnectorCandidates(ctx, "obokucollection", {
       type: WEBDAV_TYPE,
       data: {
         connectorId: item.linkData.connectorId,

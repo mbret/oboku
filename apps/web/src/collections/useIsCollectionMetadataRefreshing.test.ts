@@ -1,11 +1,10 @@
-import { COLLECTION_METADATA_LOCK_MN } from "@oboku/shared"
+import { SHELF_METADATA_LOCK_MN } from "@oboku/shared"
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { useIsCollectionMetadataRefreshing } from "./useIsCollectionMetadataRefreshing"
 
 const MINUTE_IN_MILLISECONDS = 60_000
-const LOCK_IN_MILLISECONDS =
-  COLLECTION_METADATA_LOCK_MN * MINUTE_IN_MILLISECONDS
+const LOCK_IN_MILLISECONDS = SHELF_METADATA_LOCK_MN * MINUTE_IN_MILLISECONDS
 
 describe("useIsCollectionMetadataRefreshing", () => {
   beforeEach(() => {

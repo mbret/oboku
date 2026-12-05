@@ -1,11 +1,11 @@
-import type { CollectionMetadata } from "../metadata"
+import type { ShelfMetadata } from "../metadata"
 import { mergeWith } from "../utils/mergeWith"
 
 /**
  * Higher wins. A provider absent from this map (a document written by a newer
  * client) is merged first so known providers always take precedence over it.
  */
-export const COLLECTION_METADATA_PRIORITY = {
+export const SHELF_METADATA_PRIORITY = {
   user: 6,
   mangadex: 5,
   mangaupdates: 4,
@@ -13,40 +13,37 @@ export const COLLECTION_METADATA_PRIORITY = {
   link: 2,
   googleBookApi: 1,
   comicvine: 0,
-} as const satisfies Record<CollectionMetadata["type"], number>
+} as const satisfies Record<ShelfMetadata["type"], number>
 
 const UNKNOWN_PROVIDER_PRIORITY = -1
 
 /**
- * `CollectionMetadata` as read from a document: array fields are widened to
+ * `ShelfMetadata` as read from a document: array fields are widened to
  * `readonly` so deeply-frozen documents (rxdb) can be passed without copying.
  */
-export type CollectionMetadataEntry = Omit<
-  CollectionMetadata,
-  "aliases" | "authors"
-> & {
+export type ShelfMetadataEntry = Omit<ShelfMetadata, "aliases" | "authors"> & {
   aliases?: readonly string[]
   authors?: readonly string[]
 }
 
-export type CollectionComputedMetadata = Omit<
-  CollectionMetadataEntry,
+export type ShelfComputedMetadata = Omit<
+  ShelfMetadataEntry,
   "type" | "title"
 > & {
   title?: string | undefined
 }
 
-const getProviderPriority = (type: CollectionMetadata["type"]) =>
-  COLLECTION_METADATA_PRIORITY[type] ?? UNKNOWN_PROVIDER_PRIORITY
+const getProviderPriority = (type: ShelfMetadata["type"]) =>
+  SHELF_METADATA_PRIORITY[type] ?? UNKNOWN_PROVIDER_PRIORITY
 
 /**
- * Flattens every metadata entry of a collection into a single view, letting
+ * Flattens every metadata entry of a shelf into a single view, letting
  * higher priority providers override lower ones. `undefined` and `null` values
  * never override an already resolved one.
  */
-export const computeCollectionMetadata = (
-  metadata: readonly (CollectionMetadataEntry | undefined)[],
-): CollectionComputedMetadata =>
+export const computeShelfMetadata = (
+  metadata: readonly (ShelfMetadataEntry | undefined)[],
+): ShelfComputedMetadata =>
   metadata
     .filter(function isDefinedEntry(entry) {
       return entry !== undefined
@@ -54,7 +51,7 @@ export const computeCollectionMetadata = (
     .sort(function byAscendingPriority(a, b) {
       return getProviderPriority(a.type) - getProviderPriority(b.type)
     })
-    .reduce<CollectionComputedMetadata>(function mergeEntryIntoView(
+    .reduce<ShelfComputedMetadata>(function mergeEntryIntoView(
       acc,
       { type, ...entry },
     ) {

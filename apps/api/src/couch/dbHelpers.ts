@@ -3,7 +3,7 @@ import createNano, { type RequestError } from "nano"
 import {
   type SafeMangoQuery,
   type InsertAbleBookDocType,
-  type CollectionDocType,
+  type ShelfDocType,
   createBookDefaults,
   type DocType,
   type ModelOf,
@@ -434,9 +434,9 @@ type BooksAddedToList<List> = {
 }
 
 /**
- * Adds `bookIds` to the end of the `books` of a collection or a tag, in one
+ * Adds `bookIds` to the end of the `books` of a shelf or a tag, in one
  * write. Resolves with the list it read, and with the ids it added: none when
- * the list holds them all already, or when the collection or tag is missing or
+ * the list holds them all already, or when the shelf or tag is missing or
  * deleted.
  */
 export function addBooksToList(
@@ -444,19 +444,19 @@ export function addBooksToList(
   rxModel: "obokucollection",
   listId: string,
   bookIds: ReadonlyArray<string>,
-): Promise<BooksAddedToList<CollectionDocType>>
+): Promise<BooksAddedToList<ShelfDocType>>
 export function addBooksToList(
   db: BookListDb,
   rxModel: "obokucollection" | "tag",
   listId: string,
   bookIds: ReadonlyArray<string>,
-): Promise<BooksAddedToList<CollectionDocType | TagsDocType>>
+): Promise<BooksAddedToList<ShelfDocType | TagsDocType>>
 export function addBooksToList(
   db: BookListDb,
   rxModel: "obokucollection" | "tag",
   listId: string,
   bookIds: ReadonlyArray<string>,
-): Promise<BooksAddedToList<CollectionDocType | TagsDocType>> {
+): Promise<BooksAddedToList<ShelfDocType | TagsDocType>> {
   return retryFn(async function addMissingBooksToList() {
     const list = await getDocumentOfModel(db, rxModel, listId)
 

@@ -1,4 +1,4 @@
-import type { CollectionMetadata } from "../metadata"
+import type { ShelfMetadata } from "../metadata"
 import type {
   DropboxLibrarySyncDocType,
   DropboxLinkData,
@@ -59,7 +59,7 @@ type CommonBase = CouchDBMeta & RxDbMeta
 /**
  * Plugin-specific link data shape for a given source. Contains both identity
  * fields (e.g. fileId, filePath) and access/metadata fields (e.g. connectorId, etag).
- * Used for link.data, collection.linkData, sync items, and plugin API calls.
+ * Used for link.data, shelf.linkData, sync items, and plugin API calls.
  */
 export type LinkDataForSource<T extends SourceType> = T extends "DRIVE"
   ? GoogleDriveLinkData
@@ -111,8 +111,8 @@ export type LinkDocType =
 
 /**
  * Minimal link shape passed to plugin getFileMetadata/getFolderMetadata and used when
- * refreshing book or collection. Carries the same source-specific credentials (data)
- * whether the source is a link, a collection, or a datasource.
+ * refreshing book or shelf. Carries the same source-specific credentials (data)
+ * whether the source is a link, a shelf, or a datasource.
  */
 export type LinkWithCredentials<T extends SourceType> = Pick<
   LinkDocTypeForSource<T>,
@@ -261,46 +261,45 @@ export type SecretDocType = CommonBase & {
   } | null
 }
 
-export type CollectionDocType<T extends SourceType = SourceType> =
-  CommonBase & {
-    books: string[]
-    linkType?: T
-    linkData?: LinkDataForSource<T>
-    rx_model: "obokucollection"
-    modifiedAt: string | null
-    /**
-     * Is used to avoid updating an item if the sync item
-     * is not changed
-     */
-    syncAt?: string | null
-    /**
-     * A library sync lists itself here when one of its runs syncs this
-     * collection, and leaves when a complete run does not. It covers the
-     * collection while it is listed here and still exists. A collection that
-     * no library sync covers belongs to the user: it keeps `linkType` and
-     * `linkData`, so a library sync that finds its folder again matches it and
-     * lists itself back.
-     */
-    librarySyncIds?: string[]
-    createdAt: string
-    lastMetadataUpdatedAt?: string
-    lastMetadataStartedAt?: string
-    metadataUpdateStatus?: "fetching" | "idle"
-    lastMetadataUpdateError?: null | string
-    type?: "series" | "shelve"
-    metadata?: CollectionMetadata[]
-    /**
-     * Tri-state user override for external metadata fetching on this collection:
-     * - `undefined` / `null`: follow protection (skip when any contained book is
-     *   protected, fetch otherwise)
-     * - `true`: always fetch external metadata, even if protected
-     * - `false`: never fetch external metadata
-     *
-     * Use {@link resolveMetadataFetchEnabled} to collapse this to a boolean.
-     * Only gates calls to third-party providers; user library syncs keep syncing.
-     */
-    metadataFetchEnabled?: boolean | null
-  }
+export type ShelfDocType<T extends SourceType = SourceType> = CommonBase & {
+  books: string[]
+  linkType?: T
+  linkData?: LinkDataForSource<T>
+  rx_model: "obokucollection"
+  modifiedAt: string | null
+  /**
+   * Is used to avoid updating an item if the sync item
+   * is not changed
+   */
+  syncAt?: string | null
+  /**
+   * A library sync lists itself here when one of its runs syncs this
+   * shelf, and leaves when a complete run does not. It covers the
+   * shelf while it is listed here and still exists. A shelf that
+   * no library sync covers belongs to the user: it keeps `linkType` and
+   * `linkData`, so a library sync that finds its folder again matches it and
+   * lists itself back.
+   */
+  librarySyncIds?: string[]
+  createdAt: string
+  lastMetadataUpdatedAt?: string
+  lastMetadataStartedAt?: string
+  metadataUpdateStatus?: "fetching" | "idle"
+  lastMetadataUpdateError?: null | string
+  type?: "series" | "shelve"
+  metadata?: ShelfMetadata[]
+  /**
+   * Tri-state user override for external metadata fetching on this shelf:
+   * - `undefined` / `null`: follow protection (skip when any contained book is
+   *   protected, fetch otherwise)
+   * - `true`: always fetch external metadata, even if protected
+   * - `false`: never fetch external metadata
+   *
+   * Use {@link resolveMetadataFetchEnabled} to collapse this to a boolean.
+   * Only gates calls to third-party providers; user library syncs keep syncing.
+   */
+  metadataFetchEnabled?: boolean | null
+}
 
 export type SettingsConnectorDocType =
   | WebdavConnectorDocType
@@ -413,7 +412,7 @@ export type DocType =
   | TagsDocType
   | LibrarySyncDocType
   | LinkDocType
-  | CollectionDocType
+  | ShelfDocType
 
 export type ModelOf<Type extends DocType["rx_model"]> = DocType extends infer DT
   ? DT extends DocType

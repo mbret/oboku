@@ -1,6 +1,6 @@
 import {
   type BookDocType,
-  type CollectionDocType,
+  type ShelfDocType,
   type MetadataFetchOverride,
   resolveMetadataFetchEnabled,
 } from "@oboku/shared"
@@ -15,7 +15,7 @@ type Target =
     }
   | {
       kind: "collection"
-      collection?: DeepReadonlyObject<CollectionDocType> | null
+      collection?: DeepReadonlyObject<ShelfDocType> | null
     }
 
 type Result = {

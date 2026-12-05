@@ -22,7 +22,7 @@ const RoleChip = styled(Chip)(function styleRoleChip({ theme }) {
 type RoleChipContent = Pick<ChipProps, "label" | "color">
 
 const ROLE_CHIPS: Record<LibrarySyncItemRole, RoleChipContent | undefined> = {
-  collection: { label: "Collection", color: "primary" },
+  shelf: { label: "Collection", color: "primary" },
   folder: undefined,
   book: undefined,
   ignored: { label: "Ignored", color: "default" },

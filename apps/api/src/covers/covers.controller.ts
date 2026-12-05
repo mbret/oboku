@@ -8,7 +8,7 @@ import {
 import { CoverQueryDto } from "./covers.dto.js"
 import { type AuthUser, WithAuthUser } from "../auth/auth.guard.js"
 import { emailToNameHex } from "../couch/couch.service.js"
-import { getBookCoverKey, getCollectionCoverKey } from "@oboku/shared"
+import { getBookCoverKey, getShelfCoverKey } from "@oboku/shared"
 
 @Controller("covers")
 export class CoversController {
@@ -19,7 +19,7 @@ export class CoversController {
    * accepted as a URL parameter. This makes the lookup ownership-scoped by
    * construction: the server can only ever resolve the caller's own covers,
    * and a request for someone else's `:bookId` simply maps to a non-existent
-   * key in storage. The same applies to collection covers.
+   * key in storage. The same applies to shelf covers.
    */
   @Get("books/:bookId")
   @Header("Cache-Control", IMMUTABLE_COVER_CACHE_CONTROL)
@@ -40,13 +40,13 @@ export class CoversController {
   @Header("Cache-Control", IMMUTABLE_COVER_CACHE_CONTROL)
   @ApiProduces(...COVER_DELIVERY_FORMATS)
   @ApiOkResponse({ schema: { type: "string", format: "binary" } })
-  findCollectionCover(
-    @Param("collectionId") collectionId: string,
+  findShelfCover(
+    @Param("collectionId") shelfId: string,
     @Query() query: CoverQueryDto,
     @WithAuthUser() user: AuthUser,
   ) {
     const userNameHex = emailToNameHex(user.email)
-    const objectKey = getCollectionCoverKey(userNameHex, collectionId)
+    const objectKey = getShelfCoverKey(userNameHex, shelfId)
 
     return this.coversService.deliverCover(objectKey, query.format)
   }

@@ -1,7 +1,4 @@
-import {
-  COLLECTION_METADATA_LOCK_MN,
-  type CollectionDocType,
-} from "@oboku/shared"
+import { SHELF_METADATA_LOCK_MN, type ShelfDocType } from "@oboku/shared"
 import { useEffect, useState } from "react"
 import { addSeconds } from "../common/date/addSeconds"
 
@@ -10,11 +7,11 @@ const SECONDS_IN_MINUTE = 60
 /**
  * Whether the collection's metadata refresh lock is active. Re-renders when the
  * lock expires, so a refresh stuck in `fetching` unlocks after
- * `COLLECTION_METADATA_LOCK_MN` minutes.
+ * `SHELF_METADATA_LOCK_MN` minutes.
  */
 export const useIsCollectionMetadataRefreshing = (
   collection:
-    | Pick<CollectionDocType, "metadataUpdateStatus" | "lastMetadataStartedAt">
+    | Pick<ShelfDocType, "metadataUpdateStatus" | "lastMetadataStartedAt">
     | null
     | undefined,
 ) => {
@@ -25,7 +22,7 @@ export const useIsCollectionMetadataRefreshing = (
   const lockExpiresAt = lockStartedAt
     ? addSeconds(
         lockStartedAt,
-        COLLECTION_METADATA_LOCK_MN * SECONDS_IN_MINUTE,
+        SHELF_METADATA_LOCK_MN * SECONDS_IN_MINUTE,
       ).getTime()
     : undefined
   const [now, setNow] = useState(() => Date.now())

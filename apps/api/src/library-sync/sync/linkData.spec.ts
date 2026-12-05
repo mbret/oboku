@@ -1,7 +1,7 @@
-import type { CollectionDocType, LinkDocTypeForSource } from "@oboku/shared"
+import type { ShelfDocType, LinkDocTypeForSource } from "@oboku/shared"
 import type createNano from "nano"
 import { SyncReport } from "./SyncReport.js"
-import { updateCollectionLinkData, updateLinkData } from "./linkData.js"
+import { updateShelfLinkData, updateLinkData } from "./linkData.js"
 
 const storedLink: LinkDocTypeForSource<"webdav"> = {
   _id: "link-1",
@@ -35,7 +35,7 @@ const storedOpdsLink: LinkDocTypeForSource<"opds"> = {
   modifiedAt: null,
 }
 
-const storedCollection: CollectionDocType<"webdav"> = {
+const storedShelf: ShelfDocType<"webdav"> = {
   _id: "collection-1",
   _rev: "1",
   rxdbMeta: { lwt: 0 },
@@ -188,11 +188,11 @@ describe("updateLinkData", () => {
   })
 })
 
-describe("updateCollectionLinkData", () => {
-  it("writes nothing when the sync reports what the collection holds", async () => {
-    const ctx = createSyncContext(storedCollection)
+describe("updateShelfLinkData", () => {
+  it("writes nothing when the sync reports what the shelf holds", async () => {
+    const ctx = createSyncContext(storedShelf)
 
-    await updateCollectionLinkData(ctx, storedCollection, {
+    await updateShelfLinkData(ctx, storedShelf, {
       connectorId: "connector",
       filePath: "/books",
     })
@@ -200,11 +200,11 @@ describe("updateCollectionLinkData", () => {
     expect(ctx.insert).not.toHaveBeenCalled()
   })
 
-  it("merges what the sync reports into the collection's link data, and reports the collection", async () => {
-    const ctx = createSyncContext(storedCollection)
-    const updateCollection = vi.spyOn(ctx.syncReport, "updateCollection")
+  it("merges what the sync reports into the shelf's link data, and reports the shelf", async () => {
+    const ctx = createSyncContext(storedShelf)
+    const updateShelf = vi.spyOn(ctx.syncReport, "updateShelf")
 
-    await updateCollectionLinkData(ctx, storedCollection, {
+    await updateShelfLinkData(ctx, storedShelf, {
       filePath: "/books",
       etag: "v2",
     })
@@ -216,6 +216,6 @@ describe("updateCollectionLinkData", () => {
         linkData: { connectorId: "connector", filePath: "/books", etag: "v2" },
       }),
     )
-    expect(updateCollection).toHaveBeenCalledWith("collection-1")
+    expect(updateShelf).toHaveBeenCalledWith("collection-1")
   })
 })

@@ -1,5 +1,5 @@
 /**
- * Persisted on books and collections (`metadataFetchEnabled`).
+ * Persisted on books and shelves (`metadataFetchEnabled`).
  *
  * - `undefined` / `null`: defer to protection (default behaviour).
  * - `true`: user explicitly opted in — always fetch external metadata.

@@ -2,10 +2,7 @@ import { Injectable, Logger } from "@nestjs/common"
 import { findOne } from "../../couch/findOne.js"
 import { from, tap } from "rxjs"
 import { mergeMap, of, switchMap } from "rxjs"
-import {
-  markCollectionAsError,
-  markCollectionAsIdle,
-} from "./metadata/collections.js"
+import { markShelfAsError, markShelfAsIdle } from "./metadata/shelves.js"
 import { onBeforeError, switchMapCombineOuter } from "./observableOperators.js"
 import { processRefreshMetadata } from "./metadata/processRefreshMetadata.js"
 import { CouchService, emailToNameHex } from "../../couch/couch.service.js"
@@ -16,8 +13,8 @@ import { SourceType } from "@oboku/shared"
 import { PluginsService } from "../../plugins/plugins.service.js"
 
 @Injectable()
-export class CollectionMetadataService {
-  private readonly logger = new Logger(CollectionMetadataService.name)
+export class ShelfMetadataService {
+  private readonly logger = new Logger(ShelfMetadataService.name)
 
   constructor(
     private appConfigService: AppConfigService,
@@ -27,17 +24,17 @@ export class CollectionMetadataService {
   ) {}
 
   refreshMetadata({
-    collectionId,
+    shelfId,
     providerCredentials,
     soft = true,
     email,
   }: {
-    collectionId: string
+    shelfId: string
     providerCredentials: SourceApiCredentials<SourceType>
     soft?: boolean
     email: string
   }) {
-    this.logger.log(`invoke for ${collectionId}`)
+    this.logger.log(`invoke for ${shelfId}`)
 
     const db$ = from(
       this.couchService.createNanoInstanceForUser({
@@ -46,7 +43,7 @@ export class CollectionMetadataService {
     )
 
     return of({
-      collectionId,
+      shelfId,
       providerCredentials,
       soft,
     }).pipe(
@@ -56,15 +53,15 @@ export class CollectionMetadataService {
           findOne(
             "obokucollection",
             {
-              selector: { _id: collectionId },
+              selector: { _id: shelfId },
             },
             { throwOnNotFound: true, db },
           ),
         ).pipe(
-          mergeMap((collection) => {
+          mergeMap((shelf) => {
             return from(
               processRefreshMetadata(
-                collection,
+                shelf,
                 {
                   db,
                   ...params,
@@ -76,12 +73,12 @@ export class CollectionMetadataService {
               ),
             )
           }),
-          mergeMap(() => markCollectionAsIdle({ db, collectionId })),
-          onBeforeError(() => markCollectionAsError({ db, collectionId })),
+          mergeMap(() => markShelfAsIdle({ db, shelfId })),
+          onBeforeError(() => markShelfAsError({ db, shelfId })),
         ),
       ),
       tap(() => {
-        console.info(`lambda executed with success for ${collectionId}`)
+        console.info(`lambda executed with success for ${shelfId}`)
       }),
     )
   }

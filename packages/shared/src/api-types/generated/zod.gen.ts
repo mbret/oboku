@@ -168,7 +168,7 @@ export const zResourceIdMigrationResponseDto = z.object({
     collectionsUpdated: z.number()
 });
 
-export const zCollectionCoverKeysMigrationResponseDto = z.object({
+export const zShelfCoverKeysMigrationResponseDto = z.object({
     storageStrategy: z.enum(['s3', 'fs']),
     ranOnUsers: z.number(),
     renamed: z.number(),
@@ -544,7 +544,7 @@ export const zWebdavDirectoryResponseDto = z.object({
     items: z.array(zWebdavDirectoryItemDto)
 });
 
-export const zRefreshCollectionMetadataDto = z.object({
+export const zRefreshShelfMetadataDto = z.object({
     collectionId: z.string(),
     soft: z.boolean().optional(),
     providerCredentials: z.record(z.string(), z.unknown())
@@ -706,15 +706,15 @@ export const zCoversFindBookCoverQuery = z.object({
 
 export const zCoversFindBookCoverResponse = z.string();
 
-export const zCoversFindCollectionCoverPath = z.object({
+export const zCoversFindShelfCoverPath = z.object({
     collectionId: z.string()
 });
 
-export const zCoversFindCollectionCoverQuery = z.object({
+export const zCoversFindShelfCoverQuery = z.object({
     format: z.enum(['image/webp', 'image/jpeg']).optional()
 });
 
-export const zCoversFindCollectionCoverResponse = z.string();
+export const zCoversFindShelfCoverResponse = z.string();
 
 export const zAdminSignInBody = zAdminSignInDto;
 
@@ -732,7 +732,7 @@ export const zAdminMigrateWebdavResourceIdsResponse = zResourceIdMigrationRespon
 
 export const zAdminMigrateResourceIdToLinkDataResponse = zResourceIdMigrationResponseDto;
 
-export const zAdminMigrateCollectionCoverKeysResponse = zCollectionCoverKeysMigrationResponseDto;
+export const zAdminMigrateShelfCoverKeysResponse = zShelfCoverKeysMigrationResponseDto;
 
 export const zAdminResetRefreshTokenCreatedAtResponse = zRefreshTokenCreatedAtResetResponseDto;
 
@@ -840,9 +840,9 @@ export const zConnectorsListWebdavDirectoryBody = zListWebdavDirectoryDto;
 
 export const zConnectorsListWebdavDirectoryResponse = zWebdavDirectoryResponseDto;
 
-export const zCollectionsRefreshMetadataBody = zRefreshCollectionMetadataDto;
+export const zShelvesRefreshMetadataBody = zRefreshShelfMetadataDto;
 
-export const zCollectionsRefreshMetadataResponse = zEmptyResponseDto;
+export const zShelvesRefreshMetadataResponse = zEmptyResponseDto;
 
 export const zKoreaderSyncServerTurnOffResponse = zOkResponseDto;
 

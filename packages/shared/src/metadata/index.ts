@@ -255,7 +255,7 @@ export const BOOK_METADATA_FIELDS_BY_PROVIDER = {
   user: ["isbn"],
 } as const satisfies Record<BookMetadataProvider, readonly BookMetadataField[]>
 
-export type CollectionMetadata = {
+export type ShelfMetadata = {
   title?:
     | string
     | {
@@ -282,7 +282,7 @@ export type CollectionMetadata = {
    * link: metadata scrapped from the current link
    * user: metadata from user
    *
-   * See `COLLECTION_METADATA_PRIORITY` for how providers override each other.
+   * See `SHELF_METADATA_PRIORITY` for how providers override each other.
    */
   type:
     | "googleBookApi"
@@ -294,4 +294,4 @@ export type CollectionMetadata = {
     | "mangadex"
 }
 
-export const COLLECTION_METADATA_LOCK_MN = 5
+export const SHELF_METADATA_LOCK_MN = 5

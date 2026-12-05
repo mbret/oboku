@@ -15,7 +15,7 @@ import { atomicUpdate, findOne } from "../couch/dbHelpers.js"
 import { CoversService } from "../covers/covers.service.js"
 import {
   BooksMetadataRefreshEvent,
-  CollectionMetadataRefreshEvent,
+  ShelfMetadataRefreshEvent,
   Events,
 } from "../events.js"
 import { SyncReportPostgresService } from "../features/postgres/SyncReportPostgresService.js"
@@ -181,16 +181,16 @@ export class LibrarySyncService implements OnModuleInit {
               this.appConfig.LIBRARY_SYNC_MAX_CONCURRENT_ITEMS,
           },
         )
-      const collectionIdsToRefresh = await this.writeOneUserAtATime(
+      const shelfIdsToRefresh = await this.writeOneUserAtATime(
         email,
         writeLibrary,
       )
 
-      for (const collectionId of collectionIdsToRefresh) {
+      for (const shelfId of shelfIdsToRefresh) {
         this.eventEmitter.emit(
-          Events.COLLECTION_METADATA_REFRESH,
-          new CollectionMetadataRefreshEvent({
-            collectionId,
+          Events.SHELF_METADATA_REFRESH,
+          new ShelfMetadataRefreshEvent({
+            shelfId,
             providerCredentials: parsedSourceCredentials,
             soft: true,
             email,

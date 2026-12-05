@@ -1,5 +1,5 @@
 import {
-  type CollectionDocType,
+  type ShelfDocType,
   type LinkDataForSource,
   type LinkMetadata,
   type LibrarySyncDocTypeFor,
@@ -51,24 +51,24 @@ export type GetLinkCandidatesForItem<
   ctx: SyncContext<TSourceType>,
 ) => Promise<{ links: LinkCandidate[] }>
 
-/** Collection candidate with same-credentials flag for sync and metadata refresh. */
-export type CollectionCandidate = CollectionDocType & {
+/** Shelf candidate with same-credentials flag for sync and metadata refresh. */
+export type ShelfCandidate = ShelfDocType & {
   _id: string
   _rev: string
   isUsingSameSourceCredentials: boolean
 }
 
 /**
- * Find all collections that match this sync item (same resource / link data).
+ * Find all shelves that match this sync item (same resource / link data).
  * Each includes isUsingSameSourceCredentials so the caller can pick the one
  * that matches the current library sync (e.g. for metadata refresh).
  */
-export type GetCollectionCandidatesForItem<
+export type GetShelfCandidatesForItem<
   TSourceType extends SourceType = SourceType,
 > = (
   item: SynchronizeAbleItem<TSourceType>,
   ctx: SyncContext<TSourceType>,
-) => Promise<{ collections: CollectionCandidate[] }>
+) => Promise<{ shelves: ShelfCandidate[] }>
 
 /** The files of a sync's listing. */
 export type SyncListing<TSourceType extends SourceType = SourceType> = {
@@ -142,8 +142,8 @@ export type SourcePlugin<TSourceType extends SourceType = SourceType> = {
   }>
   /** Find all links that match this item (same resource). Caller cleans/merges and uses one. */
   getLinkCandidatesForItem: GetLinkCandidatesForItem<TSourceType>
-  /** Find all collections that match this item (same resource / link data). Caller picks one or creates. */
-  getCollectionCandidatesForItem: GetCollectionCandidatesForItem<TSourceType>
+  /** Find all shelves that match this item (same resource / link data). Caller picks one or creates. */
+  getShelfCandidatesForItem: GetShelfCandidatesForItem<TSourceType>
   sync: (
     options: SyncContext<TSourceType>,
   ) => Promise<SynchronizeAbleLibrarySync<TSourceType>>

@@ -1,13 +1,13 @@
 import { type BookDocType, createBookDefaults } from "@oboku/shared"
 import { describe, expect, it, vi } from "vitest"
 import type {
-  CollectionCandidate,
+  ShelfCandidate,
   SynchronizeAbleItem,
 } from "../../../plugins/types.js"
-import { collectionNamed } from "../collections/collectionsDb.fixture.js"
+import { shelfNamed } from "../shelves/shelvesDb.fixture.js"
 import { SyncReport } from "../SyncReport.js"
 import type { Context } from "../types.js"
-import { synchronizeBookWithParentCollections } from "./synchronizeBookWithParentCollections.js"
+import { synchronizeBookWithParentShelves } from "./synchronizeBookWithParentShelves.js"
 
 const dune: BookDocType = {
   ...createBookDefaults(),
@@ -25,26 +25,26 @@ const folder = (name: string): SynchronizeAbleItem => ({
   items: [],
 })
 
-const candidateNamed = (_id: string, books: string[]): CollectionCandidate => ({
-  ...collectionNamed(_id, { books }),
+const candidateNamed = (_id: string, books: string[]): ShelfCandidate => ({
+  ...shelfNamed(_id, { books }),
   isUsingSameSourceCredentials: true,
 })
 
-const syncDuneInto = async (candidates: CollectionCandidate[]) => {
+const syncDuneInto = async (candidates: ShelfCandidate[]) => {
   const candidatesById = new Map(
     candidates.map((candidate) => [candidate._id, candidate]),
   )
   const bookLists = { add: vi.fn() }
-  // synchronizeBookWithParentCollections reads the plugin, the database and
+  // synchronizeBookWithParentShelves reads the plugin, the database and
   // the sync report only.
   const context = {
     plugin: {
-      getCollectionCandidatesForItem: async function findCollectionOfFolder(
+      getShelfCandidatesForItem: async function findShelfOfFolder(
         parent: SynchronizeAbleItem,
       ) {
         const candidate = candidatesById.get(parent.name)
 
-        return { collections: candidate ? [candidate] : [] }
+        return { shelves: candidate ? [candidate] : [] }
       },
     },
     db: {
@@ -61,7 +61,7 @@ const syncDuneInto = async (candidates: CollectionCandidate[]) => {
     syncReport: new SyncReport("library-sync", "reader@example.com"),
   } as unknown as Context
 
-  await synchronizeBookWithParentCollections(
+  await synchronizeBookWithParentShelves(
     dune,
     candidates.map(({ _id }) => folder(_id)),
     context,
@@ -71,8 +71,8 @@ const syncDuneInto = async (candidates: CollectionCandidate[]) => {
   return { bookLists }
 }
 
-describe("synchronizeBookWithParentCollections", () => {
-  it("joins the book to the parent collections that do not list it", async () => {
+describe("synchronizeBookWithParentShelves", () => {
+  it("joins the book to the parent shelves that do not list it", async () => {
     const { bookLists } = await syncDuneInto([
       candidateNamed("Dune", []),
       candidateNamed("Sci-Fi", ["book-dune"]),

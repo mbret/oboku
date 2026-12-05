@@ -32,7 +32,7 @@ const candidateSelectors: {
 }
 
 /**
- * Finds the links or collections whose stored identity is `identity`.
+ * Finds the links or shelves whose stored identity is `identity`.
  *
  * `isUsingSameSourceCredentials` defaults to true: a library sync that reaches
  * a resource has credentials for it.

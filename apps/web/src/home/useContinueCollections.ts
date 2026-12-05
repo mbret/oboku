@@ -1,4 +1,4 @@
-import type { CollectionDocType, MongoQueryLogicalIn } from "@oboku/shared"
+import type { ShelfDocType, MongoQueryLogicalIn } from "@oboku/shared"
 import { useCollections } from "../collections/useCollections"
 
 export const useContinueCollections = () => {
@@ -9,7 +9,7 @@ export const useContinueCollections = () => {
       selector: {
         type: {
           $in: ["shelve", null] satisfies MongoQueryLogicalIn<
-            CollectionDocType["type"]
+            ShelfDocType["type"]
           >,
         },
       },

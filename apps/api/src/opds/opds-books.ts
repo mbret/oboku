@@ -1,8 +1,8 @@
 import {
   type BookDocType,
-  type CollectionDocType,
+  type ShelfDocType,
   compareDesc,
-  computeCollectionMetadata,
+  computeShelfMetadata,
   directives,
   getMetadataFromBook,
   hasReaderAcceptedExtension,
@@ -152,10 +152,10 @@ export const toServedShelfBookIds = ({
 }
 
 /** A shelf's name as the app shows it by default, without oboku's directives. */
-export const toShelfTitle = (collection: Pick<CollectionDocType, "metadata">) =>
+export const toShelfTitle = (shelf: Pick<ShelfDocType, "metadata">) =>
   directives
     .removeDirectiveFromString(
-      computeCollectionMetadata(collection.metadata ?? []).title ?? "",
+      computeShelfMetadata(shelf.metadata ?? []).title ?? "",
     )
     .trim() || UNTITLED_SHELF_TITLE
 

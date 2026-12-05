@@ -10,8 +10,8 @@ export const sourcePlugin: SourcePlugin<"file"> = {
       data: { filename: item.linkData.filename },
     }),
   }),
-  getCollectionCandidatesForItem: async (item, ctx) => ({
-    collections: await findCandidates(ctx, "obokucollection", {
+  getShelfCandidatesForItem: async (item, ctx) => ({
+    shelves: await findCandidates(ctx, "obokucollection", {
       type: PLUGIN_FILE_TYPE,
       data: { filename: item.linkData.filename },
     }),

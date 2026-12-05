@@ -66,11 +66,11 @@ export const sourcePlugin: SourcePlugin<"opds"> = {
       }),
     }
   },
-  getCollectionCandidatesForItem: async ({ linkData }, ctx) => {
+  getShelfCandidatesForItem: async ({ linkData }, ctx) => {
     const { connectorId, feedUrl } = toFolderLinkData(linkData)
 
     return {
-      collections: await findConnectorCandidates(ctx, "obokucollection", {
+      shelves: await findConnectorCandidates(ctx, "obokucollection", {
         type: PLUGIN_OPDS_TYPE,
         data: { connectorId, feedUrl },
       }),

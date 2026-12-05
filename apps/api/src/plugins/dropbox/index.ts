@@ -25,8 +25,8 @@ export const sourcePlugin: SourcePlugin<"dropbox"> = {
       data: { fileId: item.linkData.fileId },
     }),
   }),
-  getCollectionCandidatesForItem: async (item, ctx) => ({
-    collections: await findCandidates(ctx, "obokucollection", {
+  getShelfCandidatesForItem: async (item, ctx) => ({
+    shelves: await findCandidates(ctx, "obokucollection", {
       type: DROPBOX_TYPE,
       data: { fileId: item.linkData.fileId },
     }),

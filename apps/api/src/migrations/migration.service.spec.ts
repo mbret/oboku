@@ -205,7 +205,7 @@ describe("MigrationService", () => {
     ])
   })
 
-  it("rewrites the legacy WebDAV resource ids of links and collections", async () => {
+  it("rewrites the legacy WebDAV resource ids of links and shelves", async () => {
     const legacyLink = {
       _id: "link-1",
       rx_model: "link",
@@ -218,7 +218,7 @@ describe("MigrationService", () => {
       type: "webdav",
       resourceId: "webdav://%2Fbooks%2Fb.epub",
     }
-    const legacyCollection = {
+    const legacyShelf = {
       _id: "collection-1",
       rx_model: "obokucollection",
       linkType: "webdav",
@@ -229,7 +229,7 @@ describe("MigrationService", () => {
         docs:
           selector.rx_model === "link"
             ? [legacyLink, canonicalLink]
-            : [legacyCollection],
+            : [legacyShelf],
       }
     })
 
@@ -245,7 +245,7 @@ describe("MigrationService", () => {
         {
           docs: [
             { ...legacyLink, resourceId: "webdav://%2Fbooks%2Fa.epub" },
-            { ...legacyCollection, linkResourceId: "webdav://%2Fbooks" },
+            { ...legacyShelf, linkResourceId: "webdav://%2Fbooks" },
           ],
         },
       ],

@@ -1,26 +1,26 @@
-import { type CollectionDocType, directives } from "@oboku/shared"
+import { type ShelfDocType, directives } from "@oboku/shared"
 import type { Context } from "../types.js"
 import type { SynchronizeAbleItem } from "../../../plugins/types.js"
 import { Logger } from "@nestjs/common"
 import { atomicUpdate } from "../../../couch/dbHelpers.js"
-import { updateCollectionLinkData } from "../linkData.js"
+import { updateShelfLinkData } from "../linkData.js"
 
-const logger = new Logger("sync/updateCollection")
+const logger = new Logger("sync/updateShelf")
 
-export const updateCollection = async ({
-  collection,
+export const updateShelf = async ({
+  shelf,
   item,
   ctx,
 }: {
   ctx: Context
-  collection: CollectionDocType
+  shelf: ShelfDocType
   item: SynchronizeAbleItem
 }) => {
   const { name, modifiedAt } = item
   const directiveValues = directives.extractDirectivesFromName(name)
   const itemModifiedAt = new Date(modifiedAt)
 
-  const lastSyncAt = collection.syncAt ? new Date(collection.syncAt) : undefined
+  const lastSyncAt = shelf.syncAt ? new Date(shelf.syncAt) : undefined
 
   if (!lastSyncAt || lastSyncAt.getTime() < itemModifiedAt.getTime()) {
     const linkMetadata = {
@@ -32,7 +32,7 @@ export const updateCollection = async ({
       `${name} modified date ${itemModifiedAt.toISOString()} is older than last synced date or not synced yet`,
     )
 
-    await atomicUpdate(ctx.db, "obokucollection", collection._id, (old) => {
+    await atomicUpdate(ctx.db, "obokucollection", shelf._id, (old) => {
       const listWithoutLink =
         old.metadata?.filter((entry) => entry.type !== "link") ?? []
 
@@ -47,8 +47,8 @@ export const updateCollection = async ({
       }
     })
 
-    ctx.syncReport.updateCollection(collection._id)
+    ctx.syncReport.updateShelf(shelf._id)
   }
 
-  await updateCollectionLinkData(ctx, collection, item.linkData)
+  await updateShelfLinkData(ctx, shelf, item.linkData)
 }
