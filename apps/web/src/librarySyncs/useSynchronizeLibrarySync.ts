@@ -10,10 +10,10 @@ import { useDatabase } from "../rxdb"
 import { useLibrarySyncIncrementalPatch } from "./useLibrarySyncIncrementalPatch"
 import { Logger } from "../debug/logger.shared"
 import { isCancelError } from "../errors/errors.shared"
-import { HttpClientNetworkError } from "../http/httpClient.web"
+import { isUnansweredRequestError } from "../http/httpClient.shared"
 
 const toSyncRequestErrorCode = (error: unknown) =>
-  error instanceof HttpClientNetworkError
+  isUnansweredRequestError(error)
     ? ObokuErrorCode.ERROR_DATASOURCE_NETWORK_UNREACHABLE
     : ObokuErrorCode.ERROR_LIBRARY_SYNC_INTERNAL
 

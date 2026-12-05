@@ -20,6 +20,10 @@ export class HttpClientError extends Error {
   }
 }
 
+/** Whether the request got no answer: `fetch` rejected it, as it does when the server cannot be reached. */
+export const isUnansweredRequestError = (error: unknown) =>
+  error instanceof HttpClientError && error.response === undefined
+
 export type HttpClientResponse<T = unknown> = {
   response: Response
   data: T
