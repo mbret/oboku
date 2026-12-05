@@ -45,6 +45,16 @@ const fileNamed = (name: string): SynchronizeAbleItem => ({
   linkData: { fileId: name },
 })
 
+const createEmptyUserDb = () => ({
+  find: vi.fn(async function findNoDocument() {
+    return { docs: [] }
+  }),
+})
+
+const failLookup = () => {
+  throw new Error("The lookup failed")
+}
+
 const folderOfTwoBooks: SynchronizeAbleLibrarySync = {
   items: [
     {
@@ -60,19 +70,24 @@ const folderOfTwoBooks: SynchronizeAbleLibrarySync = {
 describe("synchronizeFromLibrarySync", () => {
   it("waits for every item to finish before it fails", async () => {
     const lookupFailure = new Error("The lookup failed")
-    const slowLookup = new Subject<never>()
-    const getLinkCandidatesForItem = vi.fn(function lookUpLinks(
+    const slowWrite = new Subject<never>()
+    const toLinkIdentity = vi.fn(function identifyFile(
       item: SynchronizeAbleItem,
     ) {
-      return item.name === "slow.epub"
-        ? firstValueFrom(slowLookup)
-        : Promise.reject(lookupFailure)
+      if (item.name === "failing.epub") throw lookupFailure
+
+      return undefined
     })
-    // Both books fail at the link lookup, so the sync reads nothing else from
-    // its context.
+    const insert = vi.fn(function writeSlowBook() {
+      return firstValueFrom(slowWrite)
+    })
+    // One book fails at its lookup and the other waits at its first write, so
+    // the sync reads nothing else from its context.
     const ctx = {
-      plugin: { findMovedLinks: findNoMovedLinks, getLinkCandidatesForItem },
+      plugin: { findMovedLinks: findNoMovedLinks, toLinkIdentity },
       syncReport: new SyncReport("library-sync", "reader@example.com"),
+      db: { ...createEmptyUserDb(), insert },
+      librarySync: {},
     } as unknown as Context
     // The sync fails before it reads a cover.
     const coversService = {} as unknown as CoversService
@@ -84,28 +99,28 @@ describe("synchronizeFromLibrarySync", () => {
       coversService,
       syncOptions,
     ).catch(recordFailure)
-    await vi.waitFor(function expectBothLookupsStarted() {
-      expect(getLinkCandidatesForItem).toHaveBeenCalledTimes(2)
+    await vi.waitFor(function expectBothBooksStarted() {
+      expect(toLinkIdentity).toHaveBeenCalledTimes(2)
+      expect(insert).toHaveBeenCalledTimes(1)
     })
     await new Promise(setImmediate)
 
     expect(recordFailure).not.toHaveBeenCalled()
 
-    slowLookup.error(new Error("The slow lookup failed"))
+    slowWrite.error(new Error("The slow write failed"))
     await syncing
 
     expect(recordFailure).toHaveBeenCalledExactlyOnceWith(lookupFailure)
   })
 
   it("skips a file named with the ignore directive inside a folder", async () => {
-    const getLinkCandidatesForItem = vi.fn(function failLookup() {
-      return Promise.reject(new Error("The lookup failed"))
-    })
+    const toLinkIdentity = vi.fn(failLookup)
     // The book fails at the link lookup, so the sync reads nothing else from
     // its context.
     const ctx = {
-      plugin: { findMovedLinks: findNoMovedLinks, getLinkCandidatesForItem },
+      plugin: { findMovedLinks: findNoMovedLinks, toLinkIdentity },
       syncReport: new SyncReport("library-sync", "reader@example.com"),
+      db: createEmptyUserDb(),
     } as unknown as Context
     // The sync fails before it reads a cover.
     const coversService = {} as unknown as CoversService
@@ -130,7 +145,7 @@ describe("synchronizeFromLibrarySync", () => {
       syncOptions,
     ).catch(function ignoreLookupFailure() {})
 
-    expect(getLinkCandidatesForItem).toHaveBeenCalledExactlyOnceWith(
+    expect(toLinkIdentity).toHaveBeenCalledExactlyOnceWith(
       fileNamed("kept.epub"),
       ctx,
     )
@@ -141,13 +156,9 @@ describe("synchronizeFromLibrarySync", () => {
     // The book fails at the link lookup and the tag creation is mocked, so the
     // sync reads nothing else from its context.
     const ctx = {
-      plugin: {
-        findMovedLinks: findNoMovedLinks,
-        getLinkCandidatesForItem: function failLookup() {
-          return Promise.reject(new Error("The lookup failed"))
-        },
-      },
+      plugin: { findMovedLinks: findNoMovedLinks, toLinkIdentity: failLookup },
       syncReport: new SyncReport("library-sync", "reader@example.com"),
+      db: createEmptyUserDb(),
     } as unknown as Context
     // The sync fails before it reads a cover.
     const coversService = {} as unknown as CoversService
@@ -184,7 +195,7 @@ describe("synchronizeFromLibrarySync", () => {
     ])
   })
 
-  it("points each moved book file at its new file before it syncs the books, and leaves the metadata refresh to the sync of its book", async () => {
+  it("points each moved book file at its new file before it reads the book files, and leaves the metadata refresh to the sync of its book", async () => {
     const movedLink: LinkDocType = {
       _id: "link-dune",
       _rev: "1-a",
@@ -202,9 +213,6 @@ describe("synchronizeFromLibrarySync", () => {
     const findMovedLinks = vi.fn(async function findMovedDune() {
       return [{ link: movedLink, linkData: movedFile.linkData }]
     })
-    const getLinkCandidatesForItem = vi.fn(function failLookup() {
-      return Promise.reject(new Error("The lookup failed"))
-    })
     const refreshBookMetadata = vi.fn(async function queueRefresh() {})
     atomicUpdate.mockImplementation(async function updateLink(
       _db: unknown,
@@ -214,12 +222,13 @@ describe("synchronizeFromLibrarySync", () => {
     ) {
       return update(movedLink)
     })
+    const db = createEmptyUserDb()
     // The book fails at the link lookup, so the sync reads nothing else from
     // its context.
     const ctx = {
-      plugin: { findMovedLinks, getLinkCandidatesForItem },
+      plugin: { findMovedLinks, toLinkIdentity: failLookup },
       syncReport: new SyncReport("library-sync", "reader@example.com"),
-      db: {},
+      db,
       refreshBookMetadata,
     } as unknown as Context
     // The sync fails before it reads a cover.
@@ -271,7 +280,7 @@ describe("synchronizeFromLibrarySync", () => {
     })
     expect(refreshBookMetadata).not.toHaveBeenCalled()
     expect(atomicUpdate.mock.invocationCallOrder[0]).toBeLessThan(
-      getLinkCandidatesForItem.mock.invocationCallOrder[0] ?? 0,
+      db.find.mock.invocationCallOrder[0] ?? 0,
     )
   })
 })

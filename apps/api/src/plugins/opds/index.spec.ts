@@ -86,11 +86,6 @@ const syncLibrarySync = ({
   })
 
 function createSyncContext() {
-  const find = vi.fn<(query: object) => Promise<{ docs: [] }>>(
-    async function findNothing() {
-      return { docs: [] }
-    },
-  )
   const ctx: SyncContext<"opds"> = {
     userName: "user",
     dataSourceId: "data-source",
@@ -98,11 +93,11 @@ function createSyncContext() {
     librarySync,
     providerCredentials: { password },
     syncReport: new SyncReport("data-source", "user"),
-    // Partial fake: candidates are found through `find` only.
-    db: { find } as unknown as createNano.DocumentScope<unknown>,
+    // No step under test reads the database.
+    db: {} as unknown as createNano.DocumentScope<unknown>,
   }
 
-  return { ctx, find }
+  return { ctx }
 }
 
 const fileItem = (linkData: OpdsLinkData) => ({
@@ -110,11 +105,6 @@ const fileItem = (linkData: OpdsLinkData) => ({
   name: linkData.title,
   modifiedAt: "2026-01-01T00:00:00.000Z",
   linkData,
-})
-
-const folderItem = (linkData: OpdsLinkData) => ({
-  ...fileItem(linkData),
-  type: "folder" as const,
 })
 
 describe("OPDS source plugin", () => {
@@ -174,50 +164,12 @@ describe("OPDS source plugin", () => {
     ])
   })
 
-  it("finds a book's links by its connector and entry id", async () => {
-    const { ctx, find } = createSyncContext()
-
-    await opdsSourcePlugin.getLinkCandidatesForItem(fileItem(bookLinkData), ctx)
-
-    expect(find).toHaveBeenCalledWith(
-      expect.objectContaining({
-        selector: {
-          rx_model: "link",
-          type: "opds",
-          data: { connectorId: "connector", entryId: "urn:book:1" },
-        },
-      }),
-    )
-  })
-
-  it("finds a folder's collections by its connector and feed", async () => {
-    const { ctx, find } = createSyncContext()
-
-    await opdsSourcePlugin.getCollectionCandidatesForItem(
-      folderItem(folderLinkData),
-      ctx,
-    )
-
-    expect(find).toHaveBeenCalledWith(
-      expect.objectContaining({
-        selector: {
-          rx_model: "obokucollection",
-          linkType: "opds",
-          linkData: {
-            connectorId: "connector",
-            feedUrl: "https://catalog.example.com/opds/series/1",
-          },
-        },
-      }),
-    )
-  })
-
   it("refuses the link data of a folder where a book's is expected", async () => {
     const { ctx } = createSyncContext()
 
-    await expect(
-      opdsSourcePlugin.getLinkCandidatesForItem(fileItem(folderLinkData), ctx),
-    ).rejects.toThrow("Not the link data of an OPDS book")
+    expect(() =>
+      opdsSourcePlugin.toLinkIdentity(fileItem(folderLinkData), ctx),
+    ).toThrow("Not the link data of an OPDS book")
     await expect(
       opdsSourcePlugin.download(linkTo(folderLinkData), { password }, ctx.db),
     ).rejects.toThrow("Not the link data of an OPDS book")

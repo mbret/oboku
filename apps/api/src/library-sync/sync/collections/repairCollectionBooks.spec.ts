@@ -30,7 +30,7 @@ const createSyncContext = ({
   collection,
   booksListingCollection,
 }: {
-  collection: CollectionDocType
+  collection: CollectionDocType | undefined
   booksListingCollection: BookDocType[]
 }) => {
   const insert = vi.fn(async function writeCollection(doc: { _id: string }) {
@@ -43,6 +43,10 @@ const createSyncContext = ({
         return { docs: booksListingCollection, bookmark: "last-page" }
       },
       get: async function readCollection() {
+        if (!collection) {
+          throw Object.assign(new Error("missing"), { statusCode: 404 })
+        }
+
         return structuredClone(collection)
       },
       insert,
@@ -66,13 +70,21 @@ describe("repairCollectionBooks", () => {
       "addBooksToCollection",
     )
 
-    await repairCollectionBooks({ ctx, collectionId: "collection" })
+    const repairedCollection = await repairCollectionBooks({
+      ctx,
+      collectionId: "collection",
+    })
 
     expect(ctx.insert).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         books: ["book-live", "book-deleted", "book-not-listed"],
       }),
     )
+    expect(repairedCollection?.books).toEqual([
+      "book-live",
+      "book-deleted",
+      "book-not-listed",
+    ])
     expect(addBooksToCollection).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ books: [{ _id: "book-not-listed" }] }),
     )
@@ -84,8 +96,24 @@ describe("repairCollectionBooks", () => {
       booksListingCollection: [bookListingCollection("book-live")],
     })
 
-    await repairCollectionBooks({ ctx, collectionId: "collection" })
+    const repairedCollection = await repairCollectionBooks({
+      ctx,
+      collectionId: "collection",
+    })
 
+    expect(ctx.insert).not.toHaveBeenCalled()
+    expect(repairedCollection?.books).toEqual(["book-live", "book-deleted"])
+  })
+
+  it("resolves with nothing when the collection is missing", async () => {
+    const ctx = createSyncContext({
+      collection: undefined,
+      booksListingCollection: [bookListingCollection("book-live")],
+    })
+
+    await expect(
+      repairCollectionBooks({ ctx, collectionId: "collection" }),
+    ).resolves.toBeUndefined()
     expect(ctx.insert).not.toHaveBeenCalled()
   })
 })

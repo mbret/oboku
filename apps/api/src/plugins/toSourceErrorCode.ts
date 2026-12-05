@@ -141,17 +141,18 @@ const toSourceRequest = <TArgs extends unknown[], TAnswer>(
 
 /**
  * `plugin`, with each member that requests the source rejecting with an
- * `ObokuSharedError` that says why the request failed. The candidate lookups
- * only read CouchDB, so they keep their errors. Every member of `SourcePlugin`
- * is listed, so a new required member does not compile until it is listed.
+ * `ObokuSharedError` that says why the request failed. `toLinkIdentity` and
+ * `toCollectionIdentity` request nothing from the source, so they keep their
+ * errors. Every member of `SourcePlugin` is listed, so a new required member
+ * does not compile until it is listed.
  */
 export const withSourceErrorCodes = <T extends SourceType>(
   sourceType: T,
   plugin: SourcePlugin<T>,
 ): SourcePlugin<T> => ({
   type: plugin.type,
-  getLinkCandidatesForItem: plugin.getLinkCandidatesForItem,
-  getCollectionCandidatesForItem: plugin.getCollectionCandidatesForItem,
+  toLinkIdentity: plugin.toLinkIdentity,
+  toCollectionIdentity: plugin.toCollectionIdentity,
   getFolderMetadata: toSourceRequest(sourceType, plugin.getFolderMetadata),
   getFileMetadata: toSourceRequest(sourceType, plugin.getFileMetadata),
   download: toSourceRequest(sourceType, plugin.download),

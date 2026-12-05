@@ -9,7 +9,7 @@ import {
   walkDirectoryContents,
   withoutFileFacts,
 } from "../webdav/operations.js"
-import { findConnectorCandidates, findNoMovedLinks } from "../helpers.js"
+import { findNoMovedLinks, toConnectorIdentity } from "../helpers.js"
 
 async function createServerWebdavClient(
   db: Parameters<typeof findConnector>[0]["db"],
@@ -54,24 +54,22 @@ async function resolveClientAndPath(
 
 export const sourcePlugin: SourcePlugin<"server"> = {
   type: PLUGIN_SERVER_TYPE,
-  getLinkCandidatesForItem: async (item, ctx) => ({
-    links: await findConnectorCandidates(ctx, "link", {
+  toLinkIdentity: (item, ctx) =>
+    toConnectorIdentity(ctx, {
       type: PLUGIN_SERVER_TYPE,
       data: {
         connectorId: item.linkData.connectorId,
         filePath: item.linkData.filePath,
       },
     }),
-  }),
-  getCollectionCandidatesForItem: async (item, ctx) => ({
-    collections: await findConnectorCandidates(ctx, "obokucollection", {
+  toCollectionIdentity: (item, ctx) =>
+    toConnectorIdentity(ctx, {
       type: PLUGIN_SERVER_TYPE,
       data: {
         connectorId: item.linkData.connectorId,
         filePath: item.linkData.filePath,
       },
     }),
-  }),
   getFolderMetadata: async (params) => {
     const { client, filePath } = await resolveClientAndPath(params)
 

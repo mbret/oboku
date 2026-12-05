@@ -5,6 +5,8 @@ import { updateCollection } from "./updateCollection.js"
 import { addLibrarySyncToCollection } from "./librarySyncIds.js"
 import type { SynchronizeAbleItem } from "../../../plugins/types.js"
 import { Logger } from "@nestjs/common"
+import type { SyncCandidates } from "../candidates.js"
+import { fetchDocumentStates } from "../../../couch/fetchDocumentStates.js"
 
 const logger = new Logger("sync/registerOrUpdateCollection")
 
@@ -20,19 +22,25 @@ export type SyncedCollection = {
 export const syncCollection = async ({
   item,
   ctx,
+  candidates,
 }: {
   ctx: Context
   item: SynchronizeAbleItem
+  candidates: Pick<SyncCandidates, "findCollections" | "setCollection">
 }): Promise<SyncedCollection> => {
   /**
    * Try to get existing collection by same resource id and link data.
    * Prefer the one that uses the current library sync's credentials so metadata
    * refresh can run correctly.
    */
-  const { collections } = await ctx.plugin.getCollectionCandidatesForItem(
-    item,
-    ctx,
+  const collectionIdentity = ctx.plugin.toCollectionIdentity(item, ctx)
+  const matchingCollections = candidates.findCollections(collectionIdentity)
+  const { liveIds } = await fetchDocumentStates(
+    ctx.db,
+    matchingCollections.map(({ _id }) => _id),
   )
+  const collections = matchingCollections.filter(({ _id }) => liveIds.has(_id))
+
   const bestCandidate =
     collections.find((c) => c.isUsingSameSourceCredentials) ?? collections[0]
 
@@ -59,10 +67,12 @@ export const syncCollection = async ({
       linkType: ctx.sourceType,
     }))
 
-  await repairCollectionBooks({
+  const repairedCollection = await repairCollectionBooks({
     collectionId,
     ctx,
   })
+
+  if (repairedCollection) candidates.setCollection(repairedCollection)
 
   const usesSameCredentials =
     !bestCandidate || bestCandidate.isUsingSameSourceCredentials

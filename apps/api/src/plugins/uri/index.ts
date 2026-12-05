@@ -1,6 +1,6 @@
 import { getFileNameFromUrl } from "@oboku/shared"
 import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../types.js"
-import { findCandidates, findNoMovedLinks } from "../helpers.js"
+import { findNoMovedLinks, toSourceIdentity } from "../helpers.js"
 import { getFromWebAddress } from "./client.js"
 
 const URI_TYPE = "URI"
@@ -19,18 +19,16 @@ function resolveUrl(link: { data: { url: string } }): string {
 
 export const sourcePlugin: SourcePlugin<"URI"> = {
   type: URI_TYPE,
-  getLinkCandidatesForItem: async (item, ctx) => ({
-    links: await findCandidates(ctx, "link", {
+  toLinkIdentity: (item) =>
+    toSourceIdentity({
       type: URI_TYPE,
       data: { url: item.linkData.url },
     }),
-  }),
-  getCollectionCandidatesForItem: async (item, ctx) => ({
-    collections: await findCandidates(ctx, "obokucollection", {
+  toCollectionIdentity: (item) =>
+    toSourceIdentity({
       type: URI_TYPE,
       data: { url: item.linkData.url },
     }),
-  }),
   getFolderMetadata: async ({ link }) => {
     const url = resolveUrl(link)
 

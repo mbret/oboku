@@ -377,14 +377,15 @@ export const createBook = async (
   db: createNano.DocumentScope<unknown>,
   data: Partial<InsertAbleBookDocType> = {},
 ) => {
-  const insertData: InsertAbleBookDocType = {
+  const book: InsertAbleBookDocType = {
     ...createBookDefaults(),
     rx_model: "book",
     rxdbMeta: { lwt: Date.now() },
     ...data,
   }
+  const { id } = await insert(db, "book", book)
 
-  return insert(db, "book", { ...insertData, ...data })
+  return { id, book }
 }
 
 /**

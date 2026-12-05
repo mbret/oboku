@@ -6,17 +6,21 @@ import {
   addLinkToBookIfNotExist,
   atomicUpdate,
   createBook,
-  findOne,
+  fetchByIds,
   insert,
 } from "../../../couch/dbHelpers.js"
 import type { Context } from "../types.js"
 import type { CoversService } from "../../../covers/covers.service.js"
 import { firstValueFrom } from "rxjs"
-import { findLinksOfLiveBooks } from "./findLinksOfLiveBooks.js"
+import { findLiveLinksOfLiveBooks } from "./findLiveLinksOfLiveBooks.js"
 import { updateLinkData } from "../linkData.js"
 import { logger, logMetadataRefreshFailure } from "./logger.js"
-import type { LinkCandidate } from "../../../plugins/types.js"
 import type { BookLists } from "../bookLists.js"
+import type {
+  LinkCandidate,
+  StoredLink,
+  SyncCandidates,
+} from "../candidates.js"
 
 /**
  * Picks the best link for the current sync from candidates that have a valid
@@ -36,6 +40,7 @@ export const createOrUpdateBook = async ({
   coversService,
   movedLinkIds,
   bookLists,
+  candidates,
 }: {
   ctx: Context
   parents: SynchronizeAbleItem[]
@@ -49,6 +54,7 @@ export const createOrUpdateBook = async ({
    */
   movedLinkIds: ReadonlySet<string>
   bookLists: Pick<BookLists, "add">
+  candidates: SyncCandidates
 }) => {
   const { sourceType, syncReport, db } = ctx
 
@@ -64,13 +70,10 @@ export const createOrUpdateBook = async ({
     )
     const metadata = directives.extractDirectivesFromName(item.name)
 
-    const { links: linkCandidates } = await ctx.plugin.getLinkCandidatesForItem(
-      item,
-      ctx,
-    )
-
-    const linksOfLiveBooks = await findLinksOfLiveBooks(db, linkCandidates)
-    const linkMatchingItem = getBestLinkCandidate(linksOfLiveBooks)
+    const linkIdentity = ctx.plugin.toLinkIdentity(item, ctx)
+    const linkCandidates = candidates.findLinks(linkIdentity)
+    const liveLinks = await findLiveLinksOfLiveBooks(db, linkCandidates)
+    const linkMatchingItem = getBestLinkCandidate(liveLinks)
 
     if (!linkMatchingItem) {
       logger.log(`No link found for ${item.name}`)
@@ -89,11 +92,8 @@ export const createOrUpdateBook = async ({
     }
 
     if (linkMatchingItem?.book) {
-      existingBook = await findOne(
-        "book",
-        { selector: { _id: linkMatchingItem.book } },
-        { db },
-      )
+      const [storedBook] = await fetchByIds(db, "book", [linkMatchingItem.book])
+      existingBook = storedBook ?? null
 
       if (!existingBook) {
         logger.log(`Phantom book found for link ${linkMatchingItem._id}`)
@@ -117,54 +117,58 @@ export const createOrUpdateBook = async ({
     syncReport.upsertReference(existingBook?._id, item.name)
 
     if (!linkMatchingItem || !existingBook) {
-      let bookId = existingBook?._id
+      logger.log(
+        `createOrUpdateBook "${item.name}": new file detected, creating book`,
+      )
 
-      if (!bookId) {
-        logger.log(
-          `createOrUpdateBook "${item.name}": new file detected, creating book`,
-        )
+      /**
+       * Library sync-level default for `metadataFileDownloadEnabled`. We only
+       * apply it to brand-new books, and only when the user explicitly
+       * opted out at the library sync level (`false`). Any other value
+       * (`undefined`, `null`, `true`) is treated as "no override" so the
+       * book keeps the system default.
+       */
+      const librarySyncFileDownloadOverride =
+        ctx.librarySync.metadataFileDownloadEnabled === false
+          ? { metadataFileDownloadEnabled: false as const }
+          : {}
 
-        /**
-         * Library sync-level default for `metadataFileDownloadEnabled`. We only
-         * apply it to brand-new books, and only when the user explicitly
-         * opted out at the library sync level (`false`). Any other value
-         * (`undefined`, `null`, `true`) is treated as "no override" so the
-         * book keeps the system default.
-         */
-        const librarySyncFileDownloadOverride =
-          ctx.librarySync.metadataFileDownloadEnabled === false
-            ? { metadataFileDownloadEnabled: false as const }
-            : {}
-
-        const insertedBook = await createBook(db, {
-          isAttachedToDataSource: true,
-          metadata: [
-            {
-              title: item.name,
-              type: "link",
-            },
-          ],
-          ...librarySyncFileDownloadOverride,
-        })
-        bookId = insertedBook.id
-
-        syncReport.addBook(bookId, item.name)
+      const { id: bookId, book: insertedBook } = await createBook(db, {
+        isAttachedToDataSource: true,
+        metadata: [
+          {
+            title: item.name,
+            type: "link",
+          },
+        ],
+        ...librarySyncFileDownloadOverride,
+      })
+      const newBook = {
+        _id: bookId,
+        tags: insertedBook.tags,
+        collections: insertedBook.collections,
       }
 
-      if (!bookId) throw new Error("Book not found or not created")
+      syncReport.addBook(bookId, item.name)
 
-      if (linkMatchingItem) {
+      const relinkToNewBook = async (
+        link: LinkCandidate,
+      ): Promise<StoredLink> => {
         logger.log(
           `Update link book reference for ${item.name} to a valid book id`,
         )
 
-        await atomicUpdate(ctx.db, "link", linkMatchingItem._id, (old) => ({
+        await atomicUpdate(ctx.db, "link", link._id, (old) => ({
           ...old,
           book: bookId,
         }))
 
-        syncReport.updateLink(linkMatchingItem._id)
-      } else {
+        syncReport.updateLink(link._id)
+
+        return { _id: link._id, type: link.type, book: bookId, data: link.data }
+      }
+
+      const insertLinkOfNewBook = async (): Promise<StoredLink> => {
         const newlyCreatedLink = await insert(db, "link", {
           type: sourceType,
           book: bookId,
@@ -177,18 +181,20 @@ export const createOrUpdateBook = async ({
         })
 
         syncReport.addLink(newlyCreatedLink.id)
+
+        return {
+          _id: newlyCreatedLink.id,
+          type: sourceType,
+          book: bookId,
+          data: item.linkData,
+        }
       }
 
-      const bookLink = await findOne(
-        "link",
-        {
-          selector: { book: bookId },
-        },
-        {
-          db: ctx.db,
-          throwOnNotFound: true,
-        },
-      )
+      const bookLink = linkMatchingItem
+        ? await relinkToNewBook(linkMatchingItem)
+        : await insertLinkOfNewBook()
+
+      candidates.setLink(bookLink)
 
       const addedLinkResponse = await addLinkToBookIfNotExist(
         db,
@@ -200,11 +206,11 @@ export const createOrUpdateBook = async ({
         syncReport.updateBook(bookId)
       }
 
-      await updateTagsForBook(
-        { _id: bookId },
-        [...metadata.tags, ...parentTagNames],
-        { db, syncReport, bookLists },
-      )
+      await updateTagsForBook(newBook, [...metadata.tags, ...parentTagNames], {
+        db,
+        syncReport,
+        bookLists,
+      })
 
       await addTagIdsToBook({ _id: bookId }, item.tags ?? [], {
         db,
@@ -213,10 +219,10 @@ export const createOrUpdateBook = async ({
       })
 
       await synchronizeBookWithParentCollections(
-        { _id: bookId },
+        newBook,
         collectionParents,
         ctx,
-        bookLists,
+        { bookLists, candidates },
       )
 
       /**
@@ -243,7 +249,7 @@ export const createOrUpdateBook = async ({
         existingBook,
         collectionParents,
         ctx,
-        bookLists,
+        { bookLists, candidates },
       )
 
       await updateTagsForBook(
