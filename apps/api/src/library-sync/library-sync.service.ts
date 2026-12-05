@@ -9,6 +9,7 @@ import { Injectable, Logger, type OnModuleInit } from "@nestjs/common"
 import { EventEmitter2 } from "@nestjs/event-emitter"
 import { from, lastValueFrom } from "rxjs"
 import type { AuthUser } from "../auth/auth.guard.js"
+import { AppConfigService } from "../config/AppConfigService.js"
 import { CouchService, emailToNameHex } from "../couch/couch.service.js"
 import { atomicUpdate, findOne } from "../couch/dbHelpers.js"
 import { CoversService } from "../covers/covers.service.js"
@@ -32,7 +33,7 @@ import { synchronizeFromLibrarySync } from "./sync/synchronizeFromLibrarySync.js
 const toSyncErrorCode = (error: unknown) =>
   error instanceof ObokuSharedError
     ? error.code
-    : ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN
+    : ObokuErrorCode.ERROR_LIBRARY_SYNC_INTERNAL
 
 const WRITE_QUEUE_NAME = "datasources.sync.write"
 
@@ -47,6 +48,7 @@ export class LibrarySyncService implements OnModuleInit {
     private readonly eventEmitter: EventEmitter2,
     private readonly couchService: CouchService,
     private readonly taskQueueService: InMemoryTaskQueueService,
+    private readonly appConfig: AppConfigService,
   ) {}
 
   onModuleInit() {
@@ -62,8 +64,9 @@ export class LibrarySyncService implements OnModuleInit {
    * the other. Reading the source stays outside: a library sync that waits
    * before it reads can outlive the credentials of its request.
    *
-   * `write` must settle only when all its steps are done. This is why the
-   * parallel steps of a sync use `waitForAll`, never `Promise.all`.
+   * `write` must settle only when all its steps are done. This is why a sync
+   * lets all its parallel steps settle before it fails, and never uses
+   * `Promise.all`.
    */
   private writeOneUserAtATime<Written>(
     email: string,
@@ -173,6 +176,10 @@ export class LibrarySyncService implements OnModuleInit {
           synchronizeAbleLibrarySyncWithTags,
           ctx,
           this.coversService,
+          {
+            maxConcurrentItems:
+              this.appConfig.LIBRARY_SYNC_MAX_CONCURRENT_ITEMS,
+          },
         )
       const collectionIdsToRefresh = await this.writeOneUserAtATime(
         email,

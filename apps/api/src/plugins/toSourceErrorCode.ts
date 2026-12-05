@@ -46,6 +46,18 @@ const toConnectorErrorCode = (error: unknown): ObokuErrorCode => {
   return ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE
 }
 
+/** Koofr has one address, so a failure that Koofr does not explain is a failure of Koofr, not of an address the user entered. */
+const toKoofrErrorCode = (error: unknown): ObokuErrorCode => {
+  const connectorErrorCode = toConnectorErrorCode(error)
+  const isUnexplainedFailure =
+    connectorErrorCode ===
+    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE
+
+  return isUnexplainedFailure
+    ? ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN
+    : connectorErrorCode
+}
+
 /** A web address takes no login, so a refusal counts as any other error of its server. */
 const toWebAddressErrorCode = (error: unknown): ObokuErrorCode =>
   isSignInRefused(error)
@@ -84,8 +96,9 @@ const toAccountSourceErrorCode = (error: unknown): ObokuErrorCode => {
 
 /**
  * Why a request to a source of type `sourceType` failed. `error` must come
- * from a request to the source: for a source that goes through a connector,
- * an error this does not know means that its server could not be reached.
+ * from a request to the source: for a source that goes through a connector
+ * with an address the user entered, an error this does not know means that its
+ * server could not be reached.
  * An `ObokuSharedError` keeps its code.
  */
 export const toSourceErrorCode = (
@@ -97,10 +110,11 @@ export const toSourceErrorCode = (
   switch (sourceType) {
     case "webdav":
     case "synology-drive":
-    case "koofr":
     case "server":
     case "opds":
       return toConnectorErrorCode(error)
+    case "koofr":
+      return toKoofrErrorCode(error)
     case "URI":
       return toWebAddressErrorCode(error)
     case "DRIVE":
@@ -127,17 +141,18 @@ const toSourceRequest = <TArgs extends unknown[], TAnswer>(
 
 /**
  * `plugin`, with each member that requests the source rejecting with an
- * `ObokuSharedError` that says why the request failed. The candidate lookups
- * only read CouchDB, so they keep their errors. Every member of `SourcePlugin`
- * is listed, so a new required member does not compile until it is listed.
+ * `ObokuSharedError` that says why the request failed. `toLinkIdentity` and
+ * `toCollectionIdentity` request nothing from the source, so they keep their
+ * errors. Every member of `SourcePlugin` is listed, so a new required member
+ * does not compile until it is listed.
  */
 export const withSourceErrorCodes = <T extends SourceType>(
   sourceType: T,
   plugin: SourcePlugin<T>,
 ): SourcePlugin<T> => ({
   type: plugin.type,
-  getLinkCandidatesForItem: plugin.getLinkCandidatesForItem,
-  getCollectionCandidatesForItem: plugin.getCollectionCandidatesForItem,
+  toLinkIdentity: plugin.toLinkIdentity,
+  toCollectionIdentity: plugin.toCollectionIdentity,
   getFolderMetadata: toSourceRequest(sourceType, plugin.getFolderMetadata),
   getFileMetadata: toSourceRequest(sourceType, plugin.getFileMetadata),
   download: toSourceRequest(sourceType, plugin.download),

@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { HttpClient, HttpClientError } from "./httpClient.shared"
+import {
+  HttpClient,
+  HttpClientError,
+  isUnansweredRequestError,
+} from "./httpClient.shared"
 
 describe("HttpClient", () => {
   beforeEach(() => {
@@ -18,6 +22,27 @@ describe("HttpClient", () => {
     const response = await client.fetch("https://api.example.com/session")
 
     expect(response.status).toBe(401)
+  })
+
+  it("tells a request that got no answer from one that the server refused", async () => {
+    const client = new HttpClient()
+    const unansweredRequestError = await client
+      .fetchOrThrow("http://127.0.0.1:1/")
+      .catch(function keepError(error: unknown) {
+        return error
+      })
+
+    const refusedRequestError = await client
+      .fetchOrThrow(new URL("/datasources/sync", location.origin), {
+        method: "POST",
+      })
+      .catch(function keepError(error: unknown) {
+        return error
+      })
+
+    expect(isUnansweredRequestError(unansweredRequestError)).toBe(true)
+    expect(refusedRequestError).toBeInstanceOf(HttpClientError)
+    expect(isUnansweredRequestError(refusedRequestError)).toBe(false)
   })
 
   it("throws HttpClientError when using fetchOrThrow", async () => {

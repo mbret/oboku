@@ -1,9 +1,7 @@
 import { type BookDocType, createBookDefaults } from "@oboku/shared"
 import { describe, expect, it, vi } from "vitest"
-import type {
-  CollectionCandidate,
-  SynchronizeAbleItem,
-} from "../../../plugins/types.js"
+import type { SynchronizeAbleItem } from "../../../plugins/types.js"
+import type { StoredCollection } from "../candidates.js"
 import { collectionNamed } from "../collections/collectionsDb.fixture.js"
 import { SyncReport } from "../SyncReport.js"
 import type { Context } from "../types.js"
@@ -25,63 +23,91 @@ const folder = (name: string): SynchronizeAbleItem => ({
   items: [],
 })
 
-const candidateNamed = (_id: string, books: string[]): CollectionCandidate => ({
-  ...collectionNamed(_id, { books }),
-  isUsingSameSourceCredentials: true,
-})
-
-const syncDuneInto = async (candidates: CollectionCandidate[]) => {
-  const candidatesById = new Map(
-    candidates.map((candidate) => [candidate._id, candidate]),
-  )
+const syncDuneInto = async (
+  collectionByFolderName: Record<string, StoredCollection | undefined>,
+) => {
   const bookLists = { add: vi.fn() }
+  const writeBook = vi.fn(async function writeDune() {
+    return { ok: true, id: dune._id, rev: "2-a" }
+  })
   // synchronizeBookWithParentCollections reads the plugin, the database and
   // the sync report only.
   const context = {
     plugin: {
-      getCollectionCandidatesForItem: async function findCollectionOfFolder(
+      toCollectionIdentity: function toFolderIdentity(
         parent: SynchronizeAbleItem,
       ) {
-        const candidate = candidatesById.get(parent.name)
-
-        return { collections: candidate ? [candidate] : [] }
+        return {
+          type: "DRIVE",
+          data: { fileId: parent.name },
+          isUsingSameSourceCredentials: true,
+        }
       },
     },
     db: {
-      find: async function findDune() {
-        return { docs: [structuredClone(dune)], bookmark: "last-page" }
-      },
       get: async function readDune() {
         return structuredClone(dune)
       },
-      insert: async function writeDune() {
-        return { ok: true, id: dune._id, rev: "2-a" }
-      },
+      insert: writeBook,
     },
     syncReport: new SyncReport("library-sync", "reader@example.com"),
   } as unknown as Context
 
   await synchronizeBookWithParentCollections(
     dune,
-    candidates.map(({ _id }) => folder(_id)),
+    Object.keys(collectionByFolderName).map(folder),
     context,
-    bookLists,
+    {
+      bookLists,
+      candidates: {
+        findCollections: async function findCollectionOfEachFolder(identities) {
+          return identities.flatMap(function toCollectionMatch(identity) {
+            const folderName =
+              identity?.type === "DRIVE" ? identity.data.fileId : undefined
+            const collection =
+              folderName === undefined
+                ? undefined
+                : collectionByFolderName[folderName]
+
+            return collection
+              ? [{ collection, isUsingSameSourceCredentials: true }]
+              : []
+          })
+        },
+      },
+    },
   )
 
-  return { bookLists }
+  return { bookLists, writeBook }
 }
 
 describe("synchronizeBookWithParentCollections", () => {
   it("joins the book to the parent collections that do not list it", async () => {
-    const { bookLists } = await syncDuneInto([
-      candidateNamed("Dune", []),
-      candidateNamed("Sci-Fi", ["book-dune"]),
-    ])
+    const { bookLists } = await syncDuneInto({
+      Dune: collectionNamed("Dune"),
+      "Sci-Fi": collectionNamed("Sci-Fi", { books: ["book-dune"] }),
+    })
 
     expect(bookLists.add).toHaveBeenCalledExactlyOnceWith({
       rx_model: "obokucollection",
       listId: "Dune",
       bookId: "book-dune",
     })
+  })
+
+  it("joins no collection for a parent that the lookup finds none for", async () => {
+    const { bookLists, writeBook } = await syncDuneInto({
+      Dune: collectionNamed("Dune"),
+      "Sci-Fi": undefined,
+    })
+
+    expect(bookLists.add).toHaveBeenCalledExactlyOnceWith({
+      rx_model: "obokucollection",
+      listId: "Dune",
+      bookId: "book-dune",
+    })
+    expect(writeBook).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ collections: ["Dune"] }),
+    )
   })
 })

@@ -1,7 +1,7 @@
 import { directives, groupBy, type LinkDocType } from "@oboku/shared"
 import type createNano from "nano"
 import { from, lastValueFrom, mergeMap, toArray } from "rxjs"
-import { findLinksOfLiveBooks } from "../library-sync/sync/books/findLinksOfLiveBooks.js"
+import { findLiveLinksOfLiveBooks } from "../library-sync/sync/findLiveLinksOfLiveBooks.js"
 
 /** A folder move asks the source about every book file in it: a small server fails a burst. */
 const GONE_CHECK_CONCURRENCY = 4
@@ -68,7 +68,7 @@ const pairMovedLinks = <
  */
 export const findMovedLinksByFingerprint = async <
   TLinkData extends BookFileData,
-  TLink extends Pick<LinkDocType, "book"> & { data: TLinkData },
+  TLink extends Pick<LinkDocType, "_id" | "book"> & { data: TLinkData },
 >({
   db,
   links,
@@ -88,7 +88,7 @@ export const findMovedLinksByFingerprint = async <
   toPathKey: (linkData: TLinkData) => string
   isGone: (link: TLink) => Promise<boolean>
 }) => {
-  const liveLinks = await findLinksOfLiveBooks(db, links)
+  const liveLinks = await findLiveLinksOfLiveBooks(db, links)
   const linkedKeys = new Set(liveLinks.map(({ data }) => toPathKey(data)))
   const listedKeys = new Set(files.map(({ linkData }) => toPathKey(linkData)))
   const newFilesByFingerprint = groupBy(

@@ -13,7 +13,7 @@ export const updateCollection = async ({
   ctx,
 }: {
   ctx: Context
-  collection: CollectionDocType
+  collection: Pick<CollectionDocType, "_id" | "syncAt" | "linkData">
   item: SynchronizeAbleItem
 }) => {
   const { name, modifiedAt } = item

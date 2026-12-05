@@ -9,7 +9,7 @@ import {
 } from "@oboku/shared"
 import type createNano from "nano"
 import { findConnector } from "../connectorHelpers.js"
-import { findConnectorCandidates, findNoMovedLinks } from "../helpers.js"
+import { findNoMovedLinks, toConnectorIdentity } from "../helpers.js"
 import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../types.js"
 import { getFromCatalog, type OpdsConnector } from "./client.js"
 import { crawlOpdsFeed } from "./feed.js"
@@ -56,25 +56,21 @@ export async function resolveOpdsConnector({
 
 export const sourcePlugin: SourcePlugin<"opds"> = {
   type: PLUGIN_OPDS_TYPE,
-  getLinkCandidatesForItem: async ({ linkData }, ctx) => {
+  toLinkIdentity: ({ linkData }, ctx) => {
     const { connectorId, entryId } = toBookLinkData(linkData)
 
-    return {
-      links: await findConnectorCandidates(ctx, "link", {
-        type: PLUGIN_OPDS_TYPE,
-        data: { connectorId, entryId },
-      }),
-    }
+    return toConnectorIdentity(ctx, {
+      type: PLUGIN_OPDS_TYPE,
+      data: { connectorId, entryId },
+    })
   },
-  getCollectionCandidatesForItem: async ({ linkData }, ctx) => {
+  toCollectionIdentity: ({ linkData }, ctx) => {
     const { connectorId, feedUrl } = toFolderLinkData(linkData)
 
-    return {
-      collections: await findConnectorCandidates(ctx, "obokucollection", {
-        type: PLUGIN_OPDS_TYPE,
-        data: { connectorId, feedUrl },
-      }),
-    }
+    return toConnectorIdentity(ctx, {
+      type: PLUGIN_OPDS_TYPE,
+      data: { connectorId, feedUrl },
+    })
   },
   getFileMetadata: async ({ link }) => {
     const { title, acquisition } = toBookLinkData(link.data)

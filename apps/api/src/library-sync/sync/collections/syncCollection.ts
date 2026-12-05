@@ -5,6 +5,7 @@ import { updateCollection } from "./updateCollection.js"
 import { addLibrarySyncToCollection } from "./librarySyncIds.js"
 import type { SynchronizeAbleItem } from "../../../plugins/types.js"
 import { Logger } from "@nestjs/common"
+import type { SyncCandidates } from "../candidates.js"
 
 const logger = new Logger("sync/registerOrUpdateCollection")
 
@@ -20,38 +21,34 @@ export type SyncedCollection = {
 export const syncCollection = async ({
   item,
   ctx,
+  candidates,
 }: {
   ctx: Context
   item: SynchronizeAbleItem
+  candidates: Pick<SyncCandidates, "findCollections" | "setCollection">
 }): Promise<SyncedCollection> => {
-  /**
-   * Try to get existing collection by same resource id and link data.
-   * Prefer the one that uses the current library sync's credentials so metadata
-   * refresh can run correctly.
-   */
-  const { collections } = await ctx.plugin.getCollectionCandidatesForItem(
-    item,
-    ctx,
-  )
-  const bestCandidate =
-    collections.find((c) => c.isUsingSameSourceCredentials) ?? collections[0]
+  const collectionIdentity = ctx.plugin.toCollectionIdentity(item, ctx)
+  const [collectionMatch] = await candidates.findCollections([
+    collectionIdentity,
+  ])
+  const existingCollection = collectionMatch?.collection
 
-  if (bestCandidate) {
+  if (existingCollection) {
     logger.log(
-      `Found an existing collection for ${bestCandidate._id}. Created at ${bestCandidate.createdAt} and last synced at ${bestCandidate.syncAt}`,
+      `Found an existing collection for ${existingCollection._id}. Created at ${existingCollection.createdAt} and last synced at ${existingCollection.syncAt}`,
     )
 
     await updateCollection({
-      collection: bestCandidate,
+      collection: existingCollection,
       ctx,
       item,
     })
 
-    await addLibrarySyncToCollection(ctx, bestCandidate)
+    await addLibrarySyncToCollection(ctx, existingCollection)
   }
 
   const collectionId =
-    bestCandidate?._id ??
+    existingCollection?._id ??
     (await addNewCollection({
       ctx,
       name: item.name,
@@ -59,13 +56,15 @@ export const syncCollection = async ({
       linkType: ctx.sourceType,
     }))
 
-  await repairCollectionBooks({
+  const repairedCollection = await repairCollectionBooks({
     collectionId,
     ctx,
   })
 
+  if (repairedCollection) candidates.setCollection(repairedCollection)
+
   const usesSameCredentials =
-    !bestCandidate || bestCandidate.isUsingSameSourceCredentials
+    collectionMatch?.isUsingSameSourceCredentials ?? true
 
   if (!usesSameCredentials) {
     ctx.syncReport.collectionHasDifferentLink(collectionId)
