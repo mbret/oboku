@@ -15,8 +15,8 @@ export const sourcePlugin: SourcePlugin<"one-drive"> = {
       },
     }),
   }),
-  getCollectionCandidatesForItem: async (item, ctx) => ({
-    collections: await findCandidates(ctx, "obokucollection", {
+  getShelfCandidatesForItem: async (item, ctx) => ({
+    shelves: await findCandidates(ctx, "obokucollection", {
       type: PLUGIN_ONE_DRIVE_TYPE,
       data: {
         driveId: item.linkData.driveId,

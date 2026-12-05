@@ -25,7 +25,7 @@ import { formatAllowedHost, parseAllowedHost } from "../http/allowedHosts.js"
 import { SecretsService } from "../config/SecretsService.js"
 import { MigrationService } from "../migrations/migration.service.js"
 import {
-  CollectionCoverKeysMigrationResponseDto,
+  ShelfCoverKeysMigrationResponseDto,
   ConnectorUrlSchemesMigrationResponseDto,
   RefreshTokenCreatedAtResetResponseDto,
   ResourceIdMigrationResponseDto,
@@ -193,8 +193,8 @@ export class AdminController {
   }
 
   @Post("migrate-collection-cover-keys")
-  async migrateCollectionCoverKeys(): Promise<CollectionCoverKeysMigrationResponseDto> {
-    return this.migrationService.migrateLegacyCollectionCoverKeys()
+  async migrateShelfCoverKeys(): Promise<ShelfCoverKeysMigrationResponseDto> {
+    return this.migrationService.migrateLegacyShelfCoverKeys()
   }
 
   @Post("reset-refresh-token-created-at")

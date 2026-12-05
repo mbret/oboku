@@ -1,18 +1,18 @@
 import type { RxCollection, RxDocument, RxJsonSchema } from "rxdb"
 import { getReplicationProperties } from "../replication/getReplicationProperties"
-import type { CollectionDocType } from "@oboku/shared"
+import type { ShelfDocType } from "@oboku/shared"
 import { generateId, migrateResourceIdToData } from "./utils"
 
-type CollectionDocument = RxDocument<CollectionDocType>
+type CollectionDocument = RxDocument<ShelfDocType>
 
 type CollectionCollectionMethods = {
   post: (
-    json: Omit<CollectionDocType, "_id" | "rx_model" | "_rev" | `rxdbMeta`>,
+    json: Omit<ShelfDocType, "_id" | "rx_model" | "_rev" | `rxdbMeta`>,
   ) => Promise<CollectionDocument>
 }
 
 export type CollectionCollection = RxCollection<
-  CollectionDocType,
+  ShelfDocType,
   object,
   CollectionCollectionMethods
 >
@@ -24,7 +24,7 @@ type DeprecatedProps = {
 }
 
 export const collectionSchema: RxJsonSchema<
-  Omit<CollectionDocType & DeprecatedProps, `_rev` | `rxdbMeta`>
+  Omit<ShelfDocType & DeprecatedProps, `_rev` | `rxdbMeta`>
 > = {
   title: "obokucollection",
   version: 3,
@@ -90,6 +90,6 @@ export const collectionMigrationStrategies = {
 
 export const collectionCollectionMethods: CollectionCollectionMethods = {
   post: async function (this: CollectionCollection, json) {
-    return this.insert({ _id: generateId(), ...json } as CollectionDocType)
+    return this.insert({ _id: generateId(), ...json } as ShelfDocType)
   },
 }

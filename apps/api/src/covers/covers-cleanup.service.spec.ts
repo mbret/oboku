@@ -1,6 +1,6 @@
 import type { Mock } from "vitest"
 import { Test, type TestingModule } from "@nestjs/testing"
-import { getBookCoverKey, getCollectionCoverKey } from "@oboku/shared"
+import { getBookCoverKey, getShelfCoverKey } from "@oboku/shared"
 import { CouchService } from "../couch/couch.service.js"
 import { CoversCleanupService } from "./covers-cleanup.service.js"
 import { CoversService } from "./covers.service.js"
@@ -13,8 +13,8 @@ const GONE_NAME_HEX = Buffer.from(GONE_EMAIL).toString("hex")
 const GONE_DB_NAME = `userdb-${GONE_NAME_HEX}`
 
 const BOOK_COVER = getBookCoverKey(USER_NAME_HEX, "book-1")
-const COLLECTION_COVER = getCollectionCoverKey(USER_NAME_HEX, "series-1")
-const COLLECTION_WITHOUT_COVER = getCollectionCoverKey(USER_NAME_HEX, "shelf-1")
+const SHELF_COVER = getShelfCoverKey(USER_NAME_HEX, "series-1")
+const SHELF_WITHOUT_COVER = getShelfCoverKey(USER_NAME_HEX, "shelf-1")
 const DELETED_BOOK_COVER = getBookCoverKey(USER_NAME_HEX, "deleted-book")
 const GONE_USER_BOOK_COVER = getBookCoverKey(GONE_NAME_HEX, "book-1")
 
@@ -86,8 +86,8 @@ describe("CoversCleanupService.cleanupDanglingCovers", () => {
               .mockResolvedValue(
                 [
                   BOOK_COVER,
-                  COLLECTION_COVER,
-                  COLLECTION_WITHOUT_COVER,
+                  SHELF_COVER,
+                  SHELF_WITHOUT_COVER,
                   DELETED_BOOK_COVER,
                   GONE_USER_BOOK_COVER,
                 ].map(storedCover),
@@ -101,11 +101,11 @@ describe("CoversCleanupService.cleanupDanglingCovers", () => {
     service = module.get(CoversCleanupService)
   })
 
-  it("deletes the covers that no book or collection keeps, including those of a database deleted during the run", async () => {
+  it("deletes the covers that no book or shelf keeps, including those of a database deleted during the run", async () => {
     await service.cleanupDanglingCovers()
 
     expect(deleteCovers.mock.calls).toEqual([
-      [[COLLECTION_WITHOUT_COVER, DELETED_BOOK_COVER, GONE_USER_BOOK_COVER]],
+      [[SHELF_WITHOUT_COVER, DELETED_BOOK_COVER, GONE_USER_BOOK_COVER]],
     ])
   })
 })

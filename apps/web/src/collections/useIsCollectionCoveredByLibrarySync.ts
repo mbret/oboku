@@ -1,5 +1,5 @@
 import { skipToken } from "@tanstack/react-query"
-import type { CollectionDocType } from "@oboku/shared"
+import type { ShelfDocType } from "@oboku/shared"
 import type { DeepReadonlyObject } from "rxdb"
 import { useLiveQuery$ } from "reactjrx"
 import {
@@ -10,10 +10,7 @@ import { useDatabase } from "../rxdb/RxDbProvider"
 import { observeIsCollectionCoveredByLibrarySync } from "./dbHelpers"
 
 export const useIsCollectionCoveredByLibrarySync = (
-  collection?: Pick<
-    DeepReadonlyObject<CollectionDocType>,
-    "librarySyncIds"
-  > | null,
+  collection?: Pick<DeepReadonlyObject<ShelfDocType>, "librarySyncIds"> | null,
 ) => {
   const { db } = useDatabase()
   const librarySyncIds = collection?.librarySyncIds ?? []

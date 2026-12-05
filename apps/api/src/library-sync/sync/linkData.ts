@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util"
-import type { CollectionDocType, LinkData, LinkDocType } from "@oboku/shared"
+import type { ShelfDocType, LinkData, LinkDocType } from "@oboku/shared"
 import { atomicUpdate } from "../../couch/dbHelpers.js"
 import type { Context } from "./types.js"
 
@@ -48,18 +48,18 @@ export const updateLinkData = async (
   syncReport.updateLink(link._id)
 }
 
-export const updateCollectionLinkData = async (
+export const updateShelfLinkData = async (
   { db, syncReport }: Pick<Context, "db" | "syncReport">,
-  collection: CollectionDocType,
+  shelf: ShelfDocType,
   syncedLinkData: LinkData,
 ) => {
-  if (!isLinkDataOutdated(collection.linkData, syncedLinkData)) return
+  if (!isLinkDataOutdated(shelf.linkData, syncedLinkData)) return
 
   await atomicUpdate(
     db,
     "obokucollection",
-    collection._id,
-    function withSyncedCollectionLinkData(old) {
+    shelf._id,
+    function withSyncedShelfLinkData(old) {
       return {
         ...old,
         linkData: toSyncedLinkData(old.linkData, syncedLinkData),
@@ -67,5 +67,5 @@ export const updateCollectionLinkData = async (
     },
   )
 
-  syncReport.updateCollection(collection._id)
+  syncReport.updateShelf(shelf._id)
 }

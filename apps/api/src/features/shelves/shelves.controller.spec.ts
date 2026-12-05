@@ -6,8 +6,8 @@ import type { App } from "supertest/types.js"
 import type { AuthUser } from "../../auth/auth.guard.js"
 import { AppConfigService } from "../../config/AppConfigService.js"
 import { InMemoryTaskQueueService } from "../../queue/in-memory-task-queue.service.js"
-import { CollectionMetadataService } from "./CollectionMetadataService.js"
-import { CollectionsController } from "./collections.controller.js"
+import { ShelfMetadataService } from "./ShelfMetadataService.js"
+import { ShelvesController } from "./shelves.controller.js"
 
 const READER: AuthUser = {
   name: "reader@example.com",
@@ -17,7 +17,7 @@ const READER: AuthUser = {
   "couchdb.roles": [],
 }
 
-describe("CollectionsController", () => {
+describe("ShelvesController", () => {
   let app: INestApplication<App>
   const taskQueueService = { createQueue: vi.fn(), enqueue: vi.fn() }
 
@@ -25,13 +25,13 @@ describe("CollectionsController", () => {
     taskQueueService.enqueue.mockClear()
 
     const module = await Test.createTestingModule({
-      controllers: [CollectionsController],
+      controllers: [ShelvesController],
       providers: [
-        { provide: CollectionMetadataService, useValue: {} },
+        { provide: ShelfMetadataService, useValue: {} },
         { provide: InMemoryTaskQueueService, useValue: taskQueueService },
         {
           provide: AppConfigService,
-          useValue: { QUEUE_COLLECTIONS_METADATA_REFRESH_MAX_CONCURRENT: 1 },
+          useValue: { QUEUE_SHELVES_METADATA_REFRESH_MAX_CONCURRENT: 1 },
         },
       ],
     }).compile()
@@ -53,14 +53,14 @@ describe("CollectionsController", () => {
     await app.close()
   })
 
-  it("queues the metadata refresh of a valid request behind the collection's other refreshes", async () => {
+  it("queues the metadata refresh of a valid request behind the shelf's other refreshes", async () => {
     await request(app.getHttpServer())
       .post("/collections/metadata/refresh")
       .send({ collectionId: "collection-1", providerCredentials: {} })
       .expect(201, {})
 
     expect(taskQueueService.enqueue).toHaveBeenCalledWith(
-      "collections.metadata.refresh",
+      "shelves.metadata.refresh",
       expect.any(Function),
       { id: "collection-1", sequentialKey: "collection-1" },
     )

@@ -1,6 +1,6 @@
 import {
-  type CollectionDocType,
-  getCollectionCoverKey,
+  type ShelfDocType,
+  getShelfCoverKey,
   parseLegacyResourceIdForMigration,
   sum,
   type SettingsConnectorDocType,
@@ -26,7 +26,7 @@ import {
 import fs from "node:fs"
 import path from "node:path"
 import type {
-  CollectionCoverKeysMigrationResponseDto,
+  ShelfCoverKeysMigrationResponseDto,
   ConnectorUrlSchemesMigrationResponseDto,
   RefreshTokenCreatedAtResetResponseDto,
   ResourceIdMigrationResponseDto,
@@ -38,15 +38,15 @@ const logger = new Logger("MigrationService")
 const sumResourceIdUpdates = (
   updatesPerUser: readonly {
     linksUpdated: number
-    collectionsUpdated: number
+    shelvesUpdated: number
   }[],
 ): ResourceIdMigrationResponseDto => ({
   usersMigrated: updatesPerUser.filter(
-    (updates) => updates.linksUpdated + updates.collectionsUpdated > 0,
+    (updates) => updates.linksUpdated + updates.shelvesUpdated > 0,
   ).length,
   linksUpdated: sum(updatesPerUser.map((updates) => updates.linksUpdated)),
   collectionsUpdated: sum(
-    updatesPerUser.map((updates) => updates.collectionsUpdated),
+    updatesPerUser.map((updates) => updates.shelvesUpdated),
   ),
 })
 
@@ -124,7 +124,7 @@ type LinkDoc = {
   [key: string]: unknown
 }
 
-type CollectionDoc = {
+type ShelfDoc = {
   _id: string
   _rev?: string
   linkType?: string
@@ -216,7 +216,7 @@ function normalizeDataField(value: unknown): Record<string, unknown> | null {
 }
 
 /**
- * Returns the data of a link or collection with the identity fields of its
+ * Returns the data of a link or shelf with the identity fields of its
  * legacy `resourceId` / `linkResourceId` merged in, or null when the type
  * encodes none, so the document is left untouched.
  */
@@ -500,7 +500,7 @@ export class MigrationService implements OnApplicationBootstrap {
      * Important scope note:
      * - This migration only rewrites WebDAV ids.
      * - It does not touch connector definitions, secrets, library sync connector ids,
-     *   book ids, or non-WebDAV links/collections.
+     *   book ids, or non-WebDAV links/shelves.
      *
      * Explicit skip / no-op behavior:
      * - Non-WebDAV docs are never selected.
@@ -528,10 +528,10 @@ export class MigrationService implements OnApplicationBootstrap {
         { dbName: userDbName, email },
         progress,
       ) {
-        const userDbInstance = db.use<LinkDoc | CollectionDoc>(userDbName)
-        const docsToUpdate: (LinkDoc | CollectionDoc)[] = []
+        const userDbInstance = db.use<LinkDoc | ShelfDoc>(userDbName)
+        const docsToUpdate: (LinkDoc | ShelfDoc)[] = []
         let userLinksUpdated = 0
-        let userCollectionsUpdated = 0
+        let userShelvesUpdated = 0
 
         const links = await findAll(userDbInstance, {
           selector: {
@@ -561,7 +561,7 @@ export class MigrationService implements OnApplicationBootstrap {
           userLinksUpdated += 1
         }
 
-        const collections = await findAll(userDbInstance, {
+        const shelves = await findAll(userDbInstance, {
           selector: {
             rx_model: "obokucollection",
             linkType: "webdav",
@@ -569,33 +569,33 @@ export class MigrationService implements OnApplicationBootstrap {
           },
         })
 
-        for (const collection of collections) {
-          if (typeof collection.linkResourceId !== "string") {
+        for (const shelf of shelves) {
+          if (typeof shelf.linkResourceId !== "string") {
             continue
           }
 
           const canonicalResourceId = toCanonicalWebdavResourceId(
-            collection.linkResourceId,
+            shelf.linkResourceId,
           )
 
           if (
             !canonicalResourceId ||
-            canonicalResourceId === collection.linkResourceId
+            canonicalResourceId === shelf.linkResourceId
           ) {
             continue
           }
 
           docsToUpdate.push({
-            ...collection,
+            ...shelf,
             linkResourceId: canonicalResourceId,
           })
-          userCollectionsUpdated += 1
+          userShelvesUpdated += 1
         }
 
         if (docsToUpdate.length > 0) {
           await userDbInstance.bulk({ docs: docsToUpdate })
           logger.log(
-            `${progress} ${email}: ${userLinksUpdated} links, ${userCollectionsUpdated} collections`,
+            `${progress} ${email}: ${userLinksUpdated} links, ${userShelvesUpdated} shelves`,
           )
         } else {
           logger.log(`${progress} ${email}: skipped (nothing to migrate)`)
@@ -603,7 +603,7 @@ export class MigrationService implements OnApplicationBootstrap {
 
         return {
           linksUpdated: userLinksUpdated,
-          collectionsUpdated: userCollectionsUpdated,
+          shelvesUpdated: userShelvesUpdated,
         }
       },
     )
@@ -611,7 +611,7 @@ export class MigrationService implements OnApplicationBootstrap {
       sumResourceIdUpdates(updatesPerUser)
 
     logger.log(
-      `Migrated legacy WebDAV resource IDs: ${usersMigrated} users, ${linksUpdated} links, ${collectionsUpdated} collections`,
+      `Migrated legacy WebDAV resource IDs: ${usersMigrated} users, ${linksUpdated} links, ${collectionsUpdated} shelves`,
     )
 
     return { usersMigrated, linksUpdated, collectionsUpdated }
@@ -620,7 +620,7 @@ export class MigrationService implements OnApplicationBootstrap {
   async migrateResourceIdToLinkData(): Promise<ResourceIdMigrationResponseDto> {
     /**
      * Migration: `resourceId` -> `data` identity fields on links,
-     *            `linkResourceId` -> `linkData` identity fields on collections.
+     *            `linkResourceId` -> `linkData` identity fields on shelves.
      *
      * Why this exists:
      * - Previously, each link encoded its source-specific identity (fileId,
@@ -628,7 +628,7 @@ export class MigrationService implements OnApplicationBootstrap {
      *   (e.g. "drive-{fileId}", "webdav://{encodedPath}").
      * - The code now stores identity fields directly in `link.data` (e.g.
      *   `data.fileId`, `data.filePath`) and queries by those fields.
-     * - Collections had the same pattern with `linkResourceId`.
+     * - Shelves had the same pattern with `linkResourceId`.
      *
      * Exactly what this migration rewrites:
      * - For every `link` document: parses `resourceId` per `type`, merges the
@@ -652,10 +652,10 @@ export class MigrationService implements OnApplicationBootstrap {
         { dbName: userDbName, email },
         progress,
       ) {
-        const userDb = db.use<LinkDoc | CollectionDoc>(userDbName)
-        const docsToUpdate: (LinkDoc | CollectionDoc)[] = []
+        const userDb = db.use<LinkDoc | ShelfDoc>(userDbName)
+        const docsToUpdate: (LinkDoc | ShelfDoc)[] = []
         let userLinksUpdated = 0
-        let userCollectionsUpdated = 0
+        let userShelvesUpdated = 0
 
         const links = await findAll(userDb, {
           selector: { rx_model: "link", resourceId: { $exists: true } },
@@ -683,39 +683,39 @@ export class MigrationService implements OnApplicationBootstrap {
           userLinksUpdated += 1
         }
 
-        const collections = await findAll(userDb, {
+        const shelves = await findAll(userDb, {
           selector: {
             rx_model: "obokucollection",
             linkResourceId: { $exists: true },
           },
         })
 
-        for (const collection of collections) {
-          if (typeof collection.linkResourceId !== "string") {
+        for (const shelf of shelves) {
+          if (typeof shelf.linkResourceId !== "string") {
             continue
           }
 
           const newLinkData = mergeLegacyResourceIdIntoData(
-            String(collection.linkType ?? ""),
-            collection.linkResourceId,
-            collection.linkData,
+            String(shelf.linkType ?? ""),
+            shelf.linkResourceId,
+            shelf.linkData,
           )
 
           if (!newLinkData) continue
 
-          const { linkResourceId: _, ...rest } = collection
+          const { linkResourceId: _, ...rest } = shelf
 
           docsToUpdate.push({
             ...rest,
             linkData: newLinkData,
           })
-          userCollectionsUpdated += 1
+          userShelvesUpdated += 1
         }
 
         if (docsToUpdate.length > 0) {
           await userDb.bulk({ docs: docsToUpdate })
           logger.log(
-            `${progress} ${email}: ${userLinksUpdated} links, ${userCollectionsUpdated} collections`,
+            `${progress} ${email}: ${userLinksUpdated} links, ${userShelvesUpdated} shelves`,
           )
         } else {
           logger.log(`${progress} ${email}: skipped (nothing to migrate)`)
@@ -723,7 +723,7 @@ export class MigrationService implements OnApplicationBootstrap {
 
         return {
           linksUpdated: userLinksUpdated,
-          collectionsUpdated: userCollectionsUpdated,
+          shelvesUpdated: userShelvesUpdated,
         }
       },
     )
@@ -731,25 +731,25 @@ export class MigrationService implements OnApplicationBootstrap {
       sumResourceIdUpdates(updatesPerUser)
 
     logger.log(
-      `Migrated resourceId to link data: ${usersMigrated} users, ${linksUpdated} links, ${collectionsUpdated} collections`,
+      `Migrated resourceId to link data: ${usersMigrated} users, ${linksUpdated} links, ${collectionsUpdated} shelves`,
     )
 
     return { usersMigrated, linksUpdated, collectionsUpdated }
   }
 
-  async migrateLegacyCollectionCoverKeys(): Promise<CollectionCoverKeysMigrationResponseDto> {
+  async migrateLegacyShelfCoverKeys(): Promise<ShelfCoverKeysMigrationResponseDto> {
     /**
-     * Migration: legacy collection cover keys -> per-user-scoped collection
+     * Migration: legacy shelf cover keys -> per-user-scoped shelf
      * cover keys.
      *
      * Why this exists:
-     * - Older versions stored collection covers under `collection-${id}.webp`
+     * - Older versions stored shelf covers under `collection-${id}.webp`
      *   with no per-user scoping.
      * - The runtime now constructs `collection-${userNameHex}-${id}.webp` so
      *   that authorization is enforced by storage layout (only the owning
-     *   user's JWT can ever resolve their collection covers).
-     * - Without this migration, every existing collection cover becomes a
-     *   dangling file and users see placeholders until each collection's
+     *   user's JWT can ever resolve their shelf covers).
+     * - Without this migration, every existing shelf cover becomes a
+     *   dangling file and users see placeholders until each shelf's
      *   metadata is refreshed.
      *
      * Exactly what this migration rewrites:
@@ -771,12 +771,12 @@ export class MigrationService implements OnApplicationBootstrap {
     const storageStrategy = appConfig.COVERS_STORAGE_STRATEGY
 
     logger.log(
-      `Starting legacy collection cover key migration (storage strategy: ${storageStrategy})`,
+      `Starting legacy shelf cover key migration (storage strategy: ${storageStrategy})`,
     )
 
     const db = await this.couchService.createAdminNanoInstance()
 
-    // Build a single rename function so the per-collection loop below is
+    // Build a single rename function so the per-shelf loop below is
     // identical regardless of storage backend.
     const renameLegacyCover =
       storageStrategy === "s3"
@@ -786,11 +786,9 @@ export class MigrationService implements OnApplicationBootstrap {
     const renamesPerUser = await mapUserDatabases(
       db,
       async function renameUserLegacyCovers(userDb, progress) {
-        const userDbInstance = db.use<Pick<CollectionDocType, "_id">>(
-          userDb.dbName,
-        )
+        const userDbInstance = db.use<Pick<ShelfDocType, "_id">>(userDb.dbName)
 
-        const collections = await findAll(userDbInstance, {
+        const shelves = await findAll(userDbInstance, {
           selector: { rx_model: "obokucollection" },
           fields: ["_id"],
         })
@@ -799,12 +797,9 @@ export class MigrationService implements OnApplicationBootstrap {
         let userSkippedDestinationExists = 0
         let userSkippedSourceMissing = 0
 
-        for (const collection of collections) {
-          const oldKey = `collection-${collection._id}`
-          const newKey = getCollectionCoverKey(
-            userDb.userNameHex,
-            collection._id,
-          )
+        for (const shelf of shelves) {
+          const oldKey = `collection-${shelf._id}`
+          const newKey = getShelfCoverKey(userDb.userNameHex, shelf._id)
 
           const result = await renameLegacyCover(oldKey, newKey)
 
@@ -818,7 +813,7 @@ export class MigrationService implements OnApplicationBootstrap {
         }
 
         logger.log(
-          `${progress} ${userDb.email}: ${collections.length} collection(s), renamed=${userRenamed}, destinationExists=${userSkippedDestinationExists}, sourceMissing=${userSkippedSourceMissing}`,
+          `${progress} ${userDb.email}: ${shelves.length} shelves, renamed=${userRenamed}, destinationExists=${userSkippedDestinationExists}, sourceMissing=${userSkippedSourceMissing}`,
         )
 
         return {
@@ -837,7 +832,7 @@ export class MigrationService implements OnApplicationBootstrap {
     )
 
     logger.log(
-      `Legacy collection cover key migration done: storage=${storageStrategy}, users=${renamesPerUser.length}, renamed=${renamed}, destinationExists=${skippedDestinationExists}, sourceMissing=${skippedSourceMissing}`,
+      `Legacy shelf cover key migration done: storage=${storageStrategy}, users=${renamesPerUser.length}, renamed=${renamed}, destinationExists=${skippedDestinationExists}, sourceMissing=${skippedSourceMissing}`,
     )
 
     return {
@@ -851,7 +846,7 @@ export class MigrationService implements OnApplicationBootstrap {
 
   /**
    * Idempotent rename of a legacy cover file on disk. Used solely by the
-   * legacy collection-cover-key migration; lives here (rather than on
+   * legacy shelf-cover-key migration; lives here (rather than on
    * `CoversFsService` / `CoversService`) because no other code path needs
    * to rename covers in normal operation.
    *
@@ -891,7 +886,7 @@ export class MigrationService implements OnApplicationBootstrap {
   /**
    * Idempotent rename of a legacy cover object in S3 via `CopyObject` +
    * `DeleteObject` (S3 has no native rename). Used solely by the legacy
-   * collection-cover-key migration; lives here for the same reason as the
+   * shelf-cover-key migration; lives here for the same reason as the
    * FS variant — no other code path renames covers in normal operation.
    *
    * The S3 client is instantiated locally rather than borrowed from

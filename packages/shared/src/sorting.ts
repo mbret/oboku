@@ -1,5 +1,5 @@
 /**
- * Reusable collator for book / collection title sorting.
+ * Reusable collator for book / shelf title sorting.
  *
  * - `numeric: true` gives natural-numeric ordering of digit runs inside a
  *   title, so "Vol. 2" precedes "Vol. 10" instead of being compared as plain

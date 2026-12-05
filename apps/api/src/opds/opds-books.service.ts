@@ -198,22 +198,22 @@ const readServedShelves = async ({
   servedBookIds: ReadonlySet<string>
   protectedBookIds: ReadonlySet<string>
 }) => {
-  const collections = await find(db, "obokucollection", {
+  const shelves = await find(db, "obokucollection", {
     selector: {},
     fields: ["_id", "books", "metadata"],
   })
 
-  return collections
-    .flatMap(function toServedShelf(collection) {
+  return shelves
+    .flatMap(function toServedShelf(shelf) {
       const bookCount = toServedShelfBookIds({
-        shelfBookIds: collection.books,
+        shelfBookIds: shelf.books,
         servedBookIds,
         protectedBookIds,
       }).length
       const isShelfListed = bookCount > 0
 
       return isShelfListed
-        ? [{ id: collection._id, title: toShelfTitle(collection), bookCount }]
+        ? [{ id: shelf._id, title: toShelfTitle(shelf), bookCount }]
         : []
     })
     .toSorted(compareByTitle)
@@ -262,7 +262,7 @@ export class OpdsBooksService {
 
   /**
    * A page of the shelves the owner's catalogs list, alphabetically, as the
-   * app's Shelves tab: every collection, whatever its type, but those holding
+   * app's Shelves tab: every shelf, whatever its type, but those holding
    * a book under a protected tag and those with no served book. None while
    * the owner has no usable connection.
    *
@@ -313,19 +313,19 @@ export class OpdsBooksService {
 
     if (!library) throw new NotFoundException()
 
-    const collection = await findOne(
+    const shelf = await findOne(
       "obokucollection",
       { selector: { _id: shelfId } },
       { db: library.db },
     )
-    const shelfBookIds = collection
+    const shelfBookIds = shelf
       ? toServedShelfBookIds({
-          shelfBookIds: collection.books,
+          shelfBookIds: shelf.books,
           servedBookIds: new Set(library.summaries.map(({ _id }) => _id)),
           protectedBookIds: library.protectedBookIds,
         })
       : []
-    const isShelfListed = !!collection && shelfBookIds.length > 0
+    const isShelfListed = !!shelf && shelfBookIds.length > 0
 
     if (!isShelfListed) throw new NotFoundException()
 
@@ -339,7 +339,7 @@ export class OpdsBooksService {
     if (!servedPage) throw new NotFoundException()
 
     return {
-      shelf: { id: collection._id, title: toShelfTitle(collection) },
+      shelf: { id: shelf._id, title: toShelfTitle(shelf) },
       books: servedPage.items,
       page: servedPage.page,
     }

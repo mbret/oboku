@@ -61,8 +61,8 @@ export const sourcePlugin: SourcePlugin<"synology-drive"> = {
       },
     }),
   }),
-  getCollectionCandidatesForItem: async (item, ctx) => ({
-    collections: await findConnectorCandidates(ctx, "obokucollection", {
+  getShelfCandidatesForItem: async (item, ctx) => ({
+    shelves: await findConnectorCandidates(ctx, "obokucollection", {
       type: PLUGIN_SYNOLOGY_DRIVE_TYPE,
       data: {
         connectorId: item.linkData.connectorId,

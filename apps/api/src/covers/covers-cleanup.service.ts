@@ -1,8 +1,8 @@
 import {
   type BookDocType,
-  type CollectionDocType,
+  type ShelfDocType,
   getBookCoverKey,
-  getCollectionCoverKey,
+  getShelfCoverKey,
 } from "@oboku/shared"
 import { Injectable, Logger } from "@nestjs/common"
 import { Cron } from "@nestjs/schedule"
@@ -26,7 +26,7 @@ export class CoversCleanupService {
    * exists on disk.
    *
    * This is intentionally not a list of files confirmed to exist. It is the
-   * set of keys derived from current books/collections that should not be
+   * set of keys derived from current books/shelves that should not be
    * treated as dangling during cleanup.
    */
   private async listKeepableCoverKeys() {
@@ -35,8 +35,7 @@ export class CoversCleanupService {
       db,
       async function listUserKeepableCoverKeys(userDb) {
         const userDbInstance = db.use<
-          Pick<BookDocType, "_id" | "rx_model"> &
-            Pick<CollectionDocType, "metadata">
+          Pick<BookDocType, "_id" | "rx_model"> & Pick<ShelfDocType, "metadata">
         >(userDb.dbName)
 
         const books = await findAll(userDbInstance, {
@@ -46,25 +45,23 @@ export class CoversCleanupService {
           fields: ["_id"],
         })
 
-        const collections = await findAll(userDbInstance, {
+        const shelves = await findAll(userDbInstance, {
           selector: {
             rx_model: "obokucollection",
           },
           fields: ["_id", "metadata"],
         })
 
-        const collectionsWithDedicatedCover = collections.filter(
-          function hasDedicatedCover(collection) {
-            return !!collection.metadata?.some(
-              (metadata) => metadata.cover?.uri,
-            )
+        const shelvesWithDedicatedCover = shelves.filter(
+          function hasDedicatedCover(shelf) {
+            return !!shelf.metadata?.some((metadata) => metadata.cover?.uri)
           },
         )
 
         return [
           ...books.map((book) => getBookCoverKey(userDb.userNameHex, book._id)),
-          ...collectionsWithDedicatedCover.map((collection) =>
-            getCollectionCoverKey(userDb.userNameHex, collection._id),
+          ...shelvesWithDedicatedCover.map((shelf) =>
+            getShelfCoverKey(userDb.userNameHex, shelf._id),
           ),
         ]
       },

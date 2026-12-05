@@ -190,10 +190,10 @@ describe("OPDS source plugin", () => {
     )
   })
 
-  it("finds a folder's collections by its connector and feed", async () => {
+  it("finds a folder's shelves by its connector and feed", async () => {
     const { ctx, find } = createSyncContext()
 
-    await opdsSourcePlugin.getCollectionCandidatesForItem(
+    await opdsSourcePlugin.getShelfCandidatesForItem(
       folderItem(folderLinkData),
       ctx,
     )

@@ -5,7 +5,7 @@ import { ConfigModule } from "@nestjs/config"
 import path from "node:path"
 import Joi from "joi"
 import { EventEmitterModule } from "@nestjs/event-emitter"
-import { CollectionsModule } from "./features/collections/collections.module.js"
+import { ShelvesModule } from "./features/shelves/shelves.module.js"
 import { QueueModule } from "./queue/queue.module.js"
 import { TypeOrmModule } from "@nestjs/typeorm"
 import { SyncReportPostgresService } from "./features/postgres/SyncReportPostgresService.js"
@@ -124,7 +124,7 @@ import { SourceConnectionsModule } from "./source-connections/source-connections
     BooksModule,
     LinksModule,
     ConnectorsModule,
-    CollectionsModule,
+    ShelvesModule,
     PluginsModule,
     KoreaderSyncServerModule,
     KoreaderSyncConnectionModule,

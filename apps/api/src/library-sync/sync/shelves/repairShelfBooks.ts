@@ -1,0 +1,44 @@
+import { Logger } from "@nestjs/common"
+import type nano from "nano"
+import type { Context } from "../types.js"
+import { addBooksToList, find } from "../../../couch/dbHelpers.js"
+
+const logger = new Logger("sync/repairShelfBooks")
+
+/**
+ * Adds to the shelf each book that lists the shelf but that the
+ * shelf does not list.
+ *
+ * It removes no id from the shelf, even the id of a deleted book: a
+ * rewrite can drop a device's unpushed edit to the shelf.
+ */
+export const repairShelfBooks = async ({
+  ctx,
+  shelfId,
+}: {
+  ctx: Pick<Context, "syncReport"> & {
+    db: Pick<nano.DocumentScope<unknown>, "find" | "get" | "insert">
+  }
+  shelfId: string
+}) => {
+  const booksListingShelf = await find(ctx.db, "book", {
+    selector: { collections: { $elemMatch: { $eq: shelfId } } },
+    fields: ["_id"],
+  })
+  const { list: shelf, addedBookIds } = await addBooksToList(
+    ctx.db,
+    "obokucollection",
+    shelfId,
+    booksListingShelf.map(({ _id }) => _id),
+  )
+  const isAnyBookAdded = addedBookIds.length > 0
+
+  if (!shelf || !isAnyBookAdded) return
+
+  logger.log(`${shelfId} has ${addedBookIds.join(",")} missed books`)
+
+  ctx.syncReport.addBooksToShelf({
+    shelf,
+    books: addedBookIds.map((_id) => ({ _id })),
+  })
+}

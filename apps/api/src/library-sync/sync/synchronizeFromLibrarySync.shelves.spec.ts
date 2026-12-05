@@ -1,28 +1,25 @@
-import type { CollectionDocType, LinkDocTypeForSource } from "@oboku/shared"
+import type { ShelfDocType, LinkDocTypeForSource } from "@oboku/shared"
 import { filter, firstValueFrom, Subject } from "rxjs"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { CoversService } from "../../covers/covers.service.js"
 import { findNoMovedLinks } from "../../plugins/helpers.js"
 import type { SourcePlugin, SynchronizeAbleItem } from "../../plugins/types.js"
-import {
-  collectionNamed,
-  createCollectionsDb,
-} from "./collections/collectionsDb.fixture.js"
+import { shelfNamed, createShelvesDb } from "./shelves/shelvesDb.fixture.js"
 import type { createOrUpdateBook } from "./books/createOrUpdateBook.js"
-import type { SyncedCollection } from "./collections/syncCollection.js"
+import type { SyncedShelf } from "./shelves/syncShelf.js"
 import { SyncReport } from "./SyncReport.js"
 import type { Context } from "./types.js"
 
 const mocks = vi.hoisted(function createSyncMocks() {
-  return { createOrUpdateBook: vi.fn(), syncCollection: vi.fn() }
+  return { createOrUpdateBook: vi.fn(), syncShelf: vi.fn() }
 })
 
 vi.mock("./books/createOrUpdateBook.js", function mockCreateOrUpdateBook() {
   return { createOrUpdateBook: mocks.createOrUpdateBook }
 })
 
-vi.mock("./collections/syncCollection.js", function mockSyncCollection() {
-  return { syncCollection: mocks.syncCollection }
+vi.mock("./shelves/syncShelf.js", function mockSyncShelf() {
+  return { syncShelf: mocks.syncShelf }
 })
 
 import { synchronizeFromLibrarySync } from "./synchronizeFromLibrarySync.js"
@@ -54,7 +51,7 @@ const filesNamed = (prefix: string, count: number) =>
 
 const syncTree = (
   items: SynchronizeAbleItem[],
-  storedCollections: CollectionDocType[] = [],
+  storedShelves: ShelfDocType[] = [],
   {
     isPartial,
     findMovedLinks = findNoMovedLinks,
@@ -63,16 +60,16 @@ const syncTree = (
   }: {
     isPartial?: boolean
     findMovedLinks?: SourcePlugin["findMovedLinks"]
-    beforeWrite?: (doc: CollectionDocType) => Promise<void>
+    beforeWrite?: (doc: ShelfDocType) => Promise<void>
     maxConcurrentItems?: number
   } = {},
 ) => {
-  const { db, docsById } = createCollectionsDb(storedCollections, {
+  const { db, docsById } = createShelvesDb(storedShelves, {
     beforeWrite,
   })
   const syncing = synchronizeFromLibrarySync(
     { items, isPartial },
-    // The book and collection steps are mocked, and a moved book file keeps
+    // The book and shelf steps are mocked, and a moved book file keeps
     // its link data, so the sync reads no cover and nothing else from its
     // context.
     {
@@ -89,26 +86,22 @@ const syncTree = (
 }
 
 const syncedAs = (
-  collectionId: string,
+  shelfId: string,
   usesSameCredentials = true,
-): SyncedCollection => ({ collectionId, usesSameCredentials })
+): SyncedShelf => ({ shelfId, usesSameCredentials })
 
-const collectionNames = () =>
-  mocks.syncCollection.mock.calls.map(([{ item }]) => item.name).toSorted()
+const shelfNames = () =>
+  mocks.syncShelf.mock.calls.map(([{ item }]) => item.name).toSorted()
 
-const collectionParentNamesOf = (bookName: string) =>
+const shelfParentNamesOf = (bookName: string) =>
   mocks.createOrUpdateBook.mock.calls
     .find(([{ item }]) => item.name === bookName)?.[0]
-    .collectionParents.map((parent: SynchronizeAbleItem) => parent.name)
+    .shelfParents.map((parent: SynchronizeAbleItem) => parent.name)
 
 type BookSync = Parameters<typeof createOrUpdateBook>[0]
 
-const joinCollectionParents = ({
-  item,
-  collectionParents,
-  bookLists,
-}: BookSync) => {
-  for (const parent of collectionParents) {
+const joinShelfParents = ({ item, shelfParents, bookLists }: BookSync) => {
+  for (const parent of shelfParents) {
     bookLists.add({
       rx_model: "obokucollection",
       listId: parent.name,
@@ -122,11 +115,11 @@ const movedLinkIdsOf = (bookName: string) =>
     ([{ item }]) => item.name === bookName,
   )?.[0].movedLinkIds
 
-describe("synchronizeFromLibrarySync collections", () => {
+describe("synchronizeFromLibrarySync shelves", () => {
   beforeEach(() => {
     mocks.createOrUpdateBook.mockReset()
-    mocks.syncCollection.mockReset()
-    mocks.syncCollection.mockImplementation(function syncCollectionNamed({
+    mocks.syncShelf.mockReset()
+    mocks.syncShelf.mockImplementation(function syncShelfNamed({
       item,
     }: {
       item: SynchronizeAbleItem
@@ -135,15 +128,15 @@ describe("synchronizeFromLibrarySync collections", () => {
     })
   })
 
-  it("joins a book only to the folders above it that are collections", async () => {
+  it("joins a book only to the folders above it that are shelves", async () => {
     await syncTree([
       folder("A", [folder("B", [folder("C", [file("x.epub")])])]),
       file("top.epub"),
     ]).syncing
 
-    expect(collectionNames()).toEqual(["A"])
-    expect(collectionParentNamesOf("x.epub")).toEqual(["A"])
-    expect(collectionParentNamesOf("top.epub")).toEqual([])
+    expect(shelfNames()).toEqual(["A"])
+    expect(shelfParentNamesOf("x.epub")).toEqual(["A"])
+    expect(shelfParentNamesOf("top.epub")).toEqual([])
   })
 
   it("syncs nothing that is ignored or under an ignored folder", async () => {
@@ -156,13 +149,13 @@ describe("synchronizeFromLibrarySync collections", () => {
       ]),
     ]).syncing
 
-    expect(collectionNames()).toEqual(["Dune"])
+    expect(shelfNames()).toEqual(["Dune"])
     expect(
       mocks.createOrUpdateBook.mock.calls.map(([{ item }]) => item.name),
     ).toEqual(["Dune.epub"])
   })
 
-  it("makes collections of the folders inside the folders stored as not a collection, and joins their books to them only", async () => {
+  it("makes shelves of the folders inside the folders stored as not a shelf, and joins their books to them only", async () => {
     await syncTree([
       folder(
         "Koofr",
@@ -178,21 +171,21 @@ describe("synchronizeFromLibrarySync collections", () => {
       ),
     ]).syncing
 
-    expect(collectionNames()).toEqual(["Comics", "Dune"])
-    expect(collectionParentNamesOf("Dune.epub")).toEqual(["Dune"])
-    expect(collectionParentNamesOf("loose.epub")).toEqual([])
-    expect(collectionParentNamesOf("Watchmen.cbz")).toEqual(["Comics"])
+    expect(shelfNames()).toEqual(["Comics", "Dune"])
+    expect(shelfParentNamesOf("Dune.epub")).toEqual(["Dune"])
+    expect(shelfParentNamesOf("loose.epub")).toEqual([])
+    expect(shelfParentNamesOf("Watchmen.cbz")).toEqual(["Comics"])
   })
 
-  it("removes its library sync from the collections its run did not sync, and keeps the other library syncs", async () => {
+  it("removes its library sync from the shelves its run did not sync, and keeps the other library syncs", async () => {
     const { syncing, docsById } = syncTree(
       [folder("Dune", [file("Dune.epub")])],
       [
-        collectionNamed("Dune", { librarySyncIds: ["library-sync"] }),
-        collectionNamed("Sci-Fi", {
+        shelfNamed("Dune", { librarySyncIds: ["library-sync"] }),
+        shelfNamed("Sci-Fi", {
           librarySyncIds: ["library-sync", "other-sync"],
         }),
-        collectionNamed("Comics", { librarySyncIds: ["library-sync"] }),
+        shelfNamed("Comics", { librarySyncIds: ["library-sync"] }),
       ],
     )
     await syncing
@@ -202,20 +195,20 @@ describe("synchronizeFromLibrarySync collections", () => {
     expect(docsById.get("Comics")?.librarySyncIds).toEqual([])
   })
 
-  it("keeps its library sync on every collection when its run fails", async () => {
+  it("keeps its library sync on every shelf when its run fails", async () => {
     mocks.createOrUpdateBook.mockRejectedValue(new Error("The book failed"))
 
     const { syncing, docsById } = syncTree(
       [folder("Dune", [file("Dune.epub")])],
-      [collectionNamed("Comics", { librarySyncIds: ["library-sync"] })],
+      [shelfNamed("Comics", { librarySyncIds: ["library-sync"] })],
     )
 
     await expect(syncing).rejects.toThrow("The book failed")
     expect(docsById.get("Comics")?.librarySyncIds).toEqual(["library-sync"])
   })
 
-  it("resolves once its books are in their collections", async () => {
-    mocks.createOrUpdateBook.mockImplementation(joinCollectionParents)
+  it("resolves once its books are in their shelves", async () => {
+    mocks.createOrUpdateBook.mockImplementation(joinShelfParents)
     const heldWrite = new Subject<void>()
     const holdWrite = vi.fn(function holdWrite() {
       return firstValueFrom(heldWrite, { defaultValue: undefined })
@@ -224,7 +217,7 @@ describe("synchronizeFromLibrarySync collections", () => {
 
     const { syncing, docsById } = syncTree(
       [folder("Dune", [file("Dune.epub"), file("Dune Messiah.epub")])],
-      [collectionNamed("Dune")],
+      [shelfNamed("Dune")],
       { beforeWrite: holdWrite },
     )
     const resolving = syncing.then(recordResolution)
@@ -242,32 +235,32 @@ describe("synchronizeFromLibrarySync collections", () => {
     ])
   })
 
-  it("adds the books that synced to their collections when another book fails", async () => {
+  it("adds the books that synced to their shelves when another book fails", async () => {
     const bookFailure = new Error("The book failed")
     mocks.createOrUpdateBook.mockImplementation(
-      async function joinCollectionsOrFail(book: BookSync) {
+      async function joinShelvesOrFail(book: BookSync) {
         if (book.item.name === "broken.epub") throw bookFailure
 
-        joinCollectionParents(book)
+        joinShelfParents(book)
       },
     )
 
     const { syncing, docsById } = syncTree(
       [folder("Dune", [file("Dune.epub"), file("broken.epub")])],
-      [collectionNamed("Dune")],
+      [shelfNamed("Dune")],
     )
 
     await expect(syncing).rejects.toBe(bookFailure)
     expect(docsById.get("Dune")?.books).toEqual(["book-Dune.epub"])
   })
 
-  it("fails with the error of its run when it also cannot add its books to a collection", async () => {
+  it("fails with the error of its run when it also cannot add its books to a shelf", async () => {
     const bookFailure = new Error("The book failed")
     mocks.createOrUpdateBook.mockImplementation(
-      async function joinCollectionsOrFail(book: BookSync) {
+      async function joinShelvesOrFail(book: BookSync) {
         if (book.item.name === "broken.epub") throw bookFailure
 
-        joinCollectionParents(book)
+        joinShelfParents(book)
       },
     )
     const refuseWrite = vi.fn(async function refuseWrite() {
@@ -276,7 +269,7 @@ describe("synchronizeFromLibrarySync collections", () => {
 
     const { syncing } = syncTree(
       [folder("Dune", [file("Dune.epub"), file("broken.epub")])],
-      [collectionNamed("Dune")],
+      [shelfNamed("Dune")],
       { beforeWrite: refuseWrite },
     )
 
@@ -284,15 +277,15 @@ describe("synchronizeFromLibrarySync collections", () => {
     expect(refuseWrite).toHaveBeenCalledOnce()
   })
 
-  it("fails when it cannot add its books to a collection, and keeps its library sync on every collection", async () => {
-    mocks.createOrUpdateBook.mockImplementation(joinCollectionParents)
+  it("fails when it cannot add its books to a shelf, and keeps its library sync on every shelf", async () => {
+    mocks.createOrUpdateBook.mockImplementation(joinShelfParents)
     const writeFailure = new Error("CouchDB refused the write")
 
     const { syncing, docsById } = syncTree(
       [folder("Dune", [file("Dune.epub")])],
       [
-        collectionNamed("Dune"),
-        collectionNamed("Comics", { librarySyncIds: ["library-sync"] }),
+        shelfNamed("Dune"),
+        shelfNamed("Comics", { librarySyncIds: ["library-sync"] }),
       ],
       {
         beforeWrite: async function refuseDuneWrite(doc) {
@@ -305,10 +298,10 @@ describe("synchronizeFromLibrarySync collections", () => {
     expect(docsById.get("Comics")?.librarySyncIds).toEqual(["library-sync"])
   })
 
-  it("keeps its library sync on the collections that a partial listing lacks", async () => {
+  it("keeps its library sync on the shelves that a partial listing lacks", async () => {
     const { syncing, docsById } = syncTree(
       [folder("Dune", [file("Dune.epub")])],
-      [collectionNamed("Comics", { librarySyncIds: ["library-sync"] })],
+      [shelfNamed("Comics", { librarySyncIds: ["library-sync"] })],
       { isPartial: true },
     )
     await syncing
@@ -316,8 +309,8 @@ describe("synchronizeFromLibrarySync collections", () => {
     expect(docsById.get("Comics")?.librarySyncIds).toEqual(["library-sync"])
   })
 
-  it("returns once each collection that uses the credentials of the library sync", async () => {
-    mocks.syncCollection.mockImplementation(function syncCollectionNamed({
+  it("returns once each shelf that uses the credentials of the library sync", async () => {
+    mocks.syncShelf.mockImplementation(function syncShelfNamed({
       item,
     }: {
       item: SynchronizeAbleItem
@@ -325,7 +318,7 @@ describe("synchronizeFromLibrarySync collections", () => {
       return Promise.resolve(
         item.name === "Comics"
           ? syncedAs("Comics", false)
-          : syncedAs("Shared collection"),
+          : syncedAs("Shared shelf"),
       )
     })
 
@@ -338,10 +331,10 @@ describe("synchronizeFromLibrarySync collections", () => {
         ),
         folder("Comics", []),
       ],
-      [collectionNamed("Comics", { librarySyncIds: ["library-sync"] })],
+      [shelfNamed("Comics", { librarySyncIds: ["library-sync"] })],
     )
 
-    await expect(syncing).resolves.toEqual(["Shared collection"])
+    await expect(syncing).resolves.toEqual(["Shared shelf"])
     expect(docsById.get("Comics")?.librarySyncIds).toEqual(["library-sync"])
   })
 })
@@ -349,8 +342,8 @@ describe("synchronizeFromLibrarySync collections", () => {
 describe("synchronizeFromLibrarySync limit", () => {
   beforeEach(() => {
     mocks.createOrUpdateBook.mockReset()
-    mocks.syncCollection.mockReset()
-    mocks.syncCollection.mockImplementation(function syncCollectionNamed({
+    mocks.syncShelf.mockReset()
+    mocks.syncShelf.mockImplementation(function syncShelfNamed({
       item,
     }: {
       item: SynchronizeAbleItem
@@ -421,14 +414,14 @@ describe("synchronizeFromLibrarySync limit", () => {
     },
   )
 
-  it("counts the collections in its limit, and syncs no book before them", async () => {
-    const releasedCollections = new Subject<void>()
-    mocks.syncCollection.mockImplementation(function holdCollection({
+  it("counts the shelves in its limit, and syncs no book before them", async () => {
+    const releasedShelves = new Subject<void>()
+    mocks.syncShelf.mockImplementation(function holdShelf({
       item,
     }: {
       item: SynchronizeAbleItem
     }) {
-      return firstValueFrom(releasedCollections, {
+      return firstValueFrom(releasedShelves, {
         defaultValue: undefined,
       }).then(() => syncedAs(item.name))
     })
@@ -446,22 +439,16 @@ describe("synchronizeFromLibrarySync limit", () => {
       [],
       { maxConcurrentItems: 3 },
     )
-    await expect.poll(() => mocks.syncCollection).toHaveBeenCalledTimes(3)
+    await expect.poll(() => mocks.syncShelf).toHaveBeenCalledTimes(3)
     await new Promise(setImmediate)
 
-    expect(mocks.syncCollection).toHaveBeenCalledTimes(3)
+    expect(mocks.syncShelf).toHaveBeenCalledTimes(3)
     expect(mocks.createOrUpdateBook).not.toHaveBeenCalled()
 
-    releasedCollections.complete()
+    releasedShelves.complete()
     await syncing
 
-    expect(collectionNames()).toEqual([
-      "Comics",
-      "Dune",
-      "Manga",
-      "Plays",
-      "Poetry",
-    ])
+    expect(shelfNames()).toEqual(["Comics", "Dune", "Manga", "Plays", "Poetry"])
     expect(mocks.createOrUpdateBook).toHaveBeenCalledTimes(5)
   })
 
@@ -507,14 +494,14 @@ describe("synchronizeFromLibrarySync limit", () => {
     await expect(syncing).rejects.toBe(firstFailure)
   })
 
-  it("syncs no book of a collection that fails, and syncs the other items", async () => {
-    const collectionFailure = new Error("The collection failed")
-    mocks.syncCollection.mockImplementation(async function failDune({
+  it("syncs no book of a shelf that fails, and syncs the other items", async () => {
+    const shelfFailure = new Error("The shelf failed")
+    mocks.syncShelf.mockImplementation(async function failDune({
       item,
     }: {
       item: SynchronizeAbleItem
     }) {
-      if (item.name === "Dune") throw collectionFailure
+      if (item.name === "Dune") throw shelfFailure
 
       return syncedAs(item.name)
     })
@@ -533,8 +520,8 @@ describe("synchronizeFromLibrarySync limit", () => {
       [],
     )
 
-    await expect(syncing).rejects.toBe(collectionFailure)
-    expect(collectionNames()).toEqual(["Comics", "Dune"])
+    await expect(syncing).rejects.toBe(shelfFailure)
+    expect(shelfNames()).toEqual(["Comics", "Dune"])
     expect(
       mocks.createOrUpdateBook.mock.calls.map(([{ item }]) => item.name),
     ).toEqual(["Watchmen.cbz"])
@@ -576,15 +563,15 @@ describe("synchronizeFromLibrarySync limit", () => {
     ])
 
     await expect(syncing).rejects.toBe(bookFailure)
-    expect(collectionParentNamesOf("Watchmen.cbz")).toEqual(["Comics"])
+    expect(shelfParentNamesOf("Watchmen.cbz")).toEqual(["Comics"])
   })
 })
 
 describe("synchronizeFromLibrarySync moved book files", () => {
   beforeEach(() => {
     mocks.createOrUpdateBook.mockReset()
-    mocks.syncCollection.mockReset()
-    mocks.syncCollection.mockImplementation(function syncCollectionNamed({
+    mocks.syncShelf.mockReset()
+    mocks.syncShelf.mockImplementation(function syncShelfNamed({
       item,
     }: {
       item: SynchronizeAbleItem

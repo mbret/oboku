@@ -1,12 +1,12 @@
 import { Logger } from "@nestjs/common"
 import { searchManga } from "./searchManga.js"
-import type { CollectionMetadata } from "@oboku/shared"
+import type { ShelfMetadata } from "@oboku/shared"
 import { getStatistics } from "./getStatistics.js"
 
 export const getSeriesMetadata = async (metadata: {
   title: string
   year?: string
-}): Promise<CollectionMetadata | undefined> => {
+}): Promise<ShelfMetadata | undefined> => {
   try {
     const searchResponse = await searchManga(metadata.title)
 
@@ -36,7 +36,7 @@ export const getSeriesMetadata = async (metadata: {
             uri: `https://mangadex.org/covers/${result.id}/${cover.attributes.fileName}`,
           },
         }),
-      } satisfies CollectionMetadata
+      } satisfies ShelfMetadata
     }
   } catch (e) {
     Logger.error(e)

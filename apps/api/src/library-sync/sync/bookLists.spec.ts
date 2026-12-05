@@ -44,7 +44,7 @@ const createListsDb = (
   return { db, insert, writtenBooksOf, writeFailure }
 }
 
-const collectionNamed = (_id: string, books: string[] = []): StoredList => ({
+const shelfNamed = (_id: string, books: string[] = []): StoredList => ({
   _id,
   _rev: "1-a",
   rx_model: "obokucollection",
@@ -58,7 +58,7 @@ const tagNamed = (_id: string, books: string[] = []): StoredList => ({
   books,
 })
 
-const joinCollection = (listId: string, bookId: string): BookListJoin => ({
+const joinShelf = (listId: string, bookId: string): BookListJoin => ({
   rx_model: "obokucollection",
   listId,
   bookId,
@@ -76,20 +76,18 @@ describe("createBookLists", () => {
     onTestFinished(function restoreRealTimers() {
       vi.useRealTimers()
     })
-    const { db, insert, writtenBooksOf } = createListsDb([
-      collectionNamed("dune"),
-    ])
+    const { db, insert, writtenBooksOf } = createListsDb([shelfNamed("dune")])
     const bookLists = createBookLists({
       db,
       syncReport: new SyncReport("library-sync", "reader@example.com"),
     })
 
-    bookLists.add(joinCollection("dune", "book-dune"))
-    bookLists.add(joinCollection("dune", "book-messiah"))
+    bookLists.add(joinShelf("dune", "book-dune"))
+    bookLists.add(joinShelf("dune", "book-messiah"))
     await vi.advanceTimersToNextTimerAsync()
     await expect.poll(() => insert).toHaveBeenCalledOnce()
 
-    bookLists.add(joinCollection("dune", "book-children"))
+    bookLists.add(joinShelf("dune", "book-children"))
     await bookLists.close()
 
     expect(writtenBooksOf("dune")).toEqual([
@@ -100,21 +98,21 @@ describe("createBookLists", () => {
 
   it("reports only the books that its writes added", async () => {
     const { db } = createListsDb([
-      collectionNamed("dune", ["book-dune"]),
+      shelfNamed("dune", ["book-dune"]),
       tagNamed("tag-classic"),
     ])
     const syncReport = new SyncReport("library-sync", "reader@example.com")
-    const addBooksToCollection = vi.spyOn(syncReport, "addBooksToCollection")
+    const addBooksToShelf = vi.spyOn(syncReport, "addBooksToShelf")
     const addOrUpdateBookToTag = vi.spyOn(syncReport, "addOrUpdateBookToTag")
     const bookLists = createBookLists({ db, syncReport })
 
-    bookLists.add(joinCollection("dune", "book-dune"))
-    bookLists.add(joinCollection("dune", "book-messiah"))
+    bookLists.add(joinShelf("dune", "book-dune"))
+    bookLists.add(joinShelf("dune", "book-messiah"))
     bookLists.add(joinTag("tag-classic", "book-dune"))
     await bookLists.close()
 
-    expect(addBooksToCollection).toHaveBeenCalledExactlyOnceWith({
-      collection: expect.objectContaining({ _id: "dune" }),
+    expect(addBooksToShelf).toHaveBeenCalledExactlyOnceWith({
+      shelf: expect.objectContaining({ _id: "dune" }),
       books: [{ _id: "book-messiah" }],
     })
     expect(addOrUpdateBookToTag).toHaveBeenCalledExactlyOnceWith({
@@ -123,7 +121,7 @@ describe("createBookLists", () => {
     })
   })
 
-  it("skips a collection or a tag that is gone", async () => {
+  it("skips a shelf or a tag that is gone", async () => {
     const { db, insert } = createListsDb([])
     const bookLists = createBookLists({
       db,
@@ -138,7 +136,7 @@ describe("createBookLists", () => {
 
   it("fails on close with the write that failed, once the other lists are written", async () => {
     const { db, writtenBooksOf, writeFailure } = createListsDb(
-      [collectionNamed("dune"), tagNamed("tag-classic")],
+      [shelfNamed("dune"), tagNamed("tag-classic")],
       { failingListId: "dune" },
     )
     const bookLists = createBookLists({
@@ -146,7 +144,7 @@ describe("createBookLists", () => {
       syncReport: new SyncReport("library-sync", "reader@example.com"),
     })
 
-    bookLists.add(joinCollection("dune", "book-dune"))
+    bookLists.add(joinShelf("dune", "book-dune"))
     bookLists.add(joinTag("tag-classic", "book-dune"))
 
     await expect(bookLists.close()).rejects.toBe(writeFailure)

@@ -25,8 +25,8 @@ export const sourcePlugin: SourcePlugin<"URI"> = {
       data: { url: item.linkData.url },
     }),
   }),
-  getCollectionCandidatesForItem: async (item, ctx) => ({
-    collections: await findCandidates(ctx, "obokucollection", {
+  getShelfCandidatesForItem: async (item, ctx) => ({
+    shelves: await findCandidates(ctx, "obokucollection", {
       type: URI_TYPE,
       data: { url: item.linkData.url },
     }),

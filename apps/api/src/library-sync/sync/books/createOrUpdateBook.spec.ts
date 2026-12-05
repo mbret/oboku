@@ -16,7 +16,7 @@ const mocks = vi.hoisted(function createBookSyncMocks() {
     insert: vi.fn(),
     addLinkToBookIfNotExist: vi.fn(),
     updateTagsForBook: vi.fn(),
-    synchronizeBookWithParentCollections: vi.fn(),
+    synchronizeBookWithParentShelves: vi.fn(),
   }
 })
 
@@ -45,11 +45,10 @@ vi.mock(
 )
 
 vi.mock(
-  "./synchronizeBookWithParentCollections.js",
-  function mockSynchronizeBookWithParentCollections() {
+  "./synchronizeBookWithParentShelves.js",
+  function mockSynchronizeBookWithParentShelves() {
     return {
-      synchronizeBookWithParentCollections:
-        mocks.synchronizeBookWithParentCollections,
+      synchronizeBookWithParentShelves: mocks.synchronizeBookWithParentShelves,
     }
   },
 )
@@ -119,7 +118,7 @@ const syncDune = async ({
     bookUpdated: null,
   })
   mocks.updateTagsForBook.mockReset()
-  mocks.synchronizeBookWithParentCollections.mockReset()
+  mocks.synchronizeBookWithParentShelves.mockReset()
 
   const refreshBookMetadata = vi.fn(async function queueRefresh() {})
   // createOrUpdateBook reads only these members of its context. The helpers
@@ -148,7 +147,7 @@ const syncDune = async ({
     ctx,
     item,
     parents: [privateFolder],
-    collectionParents: [],
+    shelfParents: [],
     coversService,
     movedLinkIds,
     bookLists: { add: vi.fn() },

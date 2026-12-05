@@ -234,7 +234,7 @@ describe("LibrarySyncService", () => {
     await readerSync
   })
 
-  it("removes the library sync from no collection when its source is listed in part", async () => {
+  it("removes the library sync from no shelf when its source is listed in part", async () => {
     readSource.mockResolvedValue({ items: [], isPartial: true })
     const service = await createService()
 
@@ -244,10 +244,10 @@ describe("LibrarySyncService", () => {
       user: READER,
     })
 
-    const collectionQueries = findDocuments.mock.calls.filter(
+    const shelfQueries = findDocuments.mock.calls.filter(
       ([query]) => query.selector.rx_model === "obokucollection",
     )
-    expect(collectionQueries).toEqual([])
+    expect(shelfQueries).toEqual([])
   })
 
   it("records why the source of a library sync failed, with the source's error as the cause", async () => {

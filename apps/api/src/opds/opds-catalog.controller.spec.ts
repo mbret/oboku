@@ -352,7 +352,7 @@ const LIBRARY = {
       ],
     },
   ],
-  collections: [
+  shelves: [
     {
       _id: "shelf-dune",
       rx_model: "obokucollection",
@@ -412,7 +412,7 @@ type LibraryDocument = { _id: string }
 /** Answers CouchDB's `_find`, `_all_docs` and the settings' `get` as the catalog asks them. */
 const createLibraryDb = (library: {
   books: ReadonlyArray<LibraryDocument>
-  collections: ReadonlyArray<LibraryDocument>
+  shelves: ReadonlyArray<LibraryDocument>
   links: ReadonlyArray<LibraryDocument>
   tags: ReadonlyArray<LibraryDocument>
   connectors: ReadonlyArray<SettingsConnectorDocType>
@@ -420,7 +420,7 @@ const createLibraryDb = (library: {
 }) => {
   const documents: ReadonlyArray<LibraryDocument> = [
     ...library.books,
-    ...library.collections,
+    ...library.shelves,
     ...library.links,
     ...library.tags,
     ...library.secrets,

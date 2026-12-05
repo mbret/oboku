@@ -1,17 +1,17 @@
 import { atomicUpdate } from "../../../couch/dbHelpers.js"
-import type { CollectionDocType } from "@oboku/shared"
+import type { ShelfDocType } from "@oboku/shared"
 import type nano from "nano"
 import { from } from "rxjs"
 
-export const markCollectionAsFetching = ({
+export const markShelfAsFetching = ({
   db,
-  collectionId,
+  shelfId,
 }: {
   db: nano.DocumentScope<unknown>
-  collectionId: string
+  shelfId: string
 }) =>
   from(
-    atomicUpdate(db, "obokucollection", collectionId, (old) => {
+    atomicUpdate(db, "obokucollection", shelfId, (old) => {
       const wasAlreadyInitialized =
         old.metadataUpdateStatus === "fetching" && old.lastMetadataStartedAt
 
@@ -25,15 +25,15 @@ export const markCollectionAsFetching = ({
     }),
   )
 
-export const markCollectionAsIdle = ({
+export const markShelfAsIdle = ({
   db,
-  collectionId,
+  shelfId,
 }: {
   db: nano.DocumentScope<unknown>
-  collectionId: string
+  shelfId: string
 }) =>
   from(
-    atomicUpdate(db, "obokucollection", collectionId, (old) => {
+    atomicUpdate(db, "obokucollection", shelfId, (old) => {
       return {
         ...old,
         metadataUpdateStatus: "idle" as const,
@@ -41,23 +41,23 @@ export const markCollectionAsIdle = ({
     }),
   )
 
-export const markCollectionAsError = ({
+export const markShelfAsError = ({
   db,
-  collectionId,
+  shelfId,
 }: {
   db: nano.DocumentScope<unknown>
-  collectionId: string
+  shelfId: string
 }) =>
   from(
     atomicUpdate(
       db,
       "obokucollection",
-      collectionId,
+      shelfId,
       (old) =>
         ({
           ...old,
           metadataUpdateStatus: "idle",
           lastMetadataUpdateError: "unknown",
-        }) satisfies CollectionDocType,
+        }) satisfies ShelfDocType,
     ),
   )

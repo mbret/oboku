@@ -3,15 +3,15 @@ import { findOne } from "./dbHelpers.js"
 import { findProtectedTagIds } from "./findProtectedTagIds.js"
 
 /**
- * A collection is considered protected when at least one of its books carries
+ * A shelf is considered protected when at least one of its books carries
  * a protected tag. Mirrors `isBookProtected` from `@oboku/shared`, but
- * resolves through the collection's `books` array.
+ * resolves through the shelf's `books` array.
  */
-export const isCollectionProtected = async (
+export const isShelfProtected = async (
   db: createNano.DocumentScope<unknown>,
-  collection: { books: string[] },
+  shelf: { books: string[] },
 ) => {
-  if (!collection.books.length) return false
+  if (!shelf.books.length) return false
 
   const protectedTagIds = await findProtectedTagIds(db)
 
@@ -21,7 +21,7 @@ export const isCollectionProtected = async (
     "book",
     {
       selector: {
-        _id: { $in: collection.books },
+        _id: { $in: shelf.books },
         tags: { $in: protectedTagIds },
       },
       fields: ["_id"],

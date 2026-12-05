@@ -2,7 +2,7 @@ import type { UpdateQuery } from "rxdb"
 import type { useDatabase } from "./index"
 import type {
   BookDocType,
-  CollectionDocType,
+  ShelfDocType,
   LinkDocType,
   TagsDocType,
 } from "@oboku/shared"
@@ -106,7 +106,7 @@ export const applyHooks = (db: Database) => {
           $pullAll: {
             books: [data._id],
           },
-        } satisfies UpdateQuery<CollectionDocType>),
+        } satisfies UpdateQuery<ShelfDocType>),
       ),
     )
 

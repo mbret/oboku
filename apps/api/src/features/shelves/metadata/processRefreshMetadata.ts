@@ -1,7 +1,7 @@
 import {
-  type CollectionDocType,
-  type CollectionMetadata,
-  computeCollectionMetadata,
+  type ShelfDocType,
+  type ShelfMetadata,
+  computeShelfMetadata,
   SourceType,
   directives,
   SourceApiCredentials,
@@ -11,16 +11,16 @@ import { fetchMetadata } from "./fetchMetadata.js"
 import type nano from "nano"
 import { saveOrUpdateCover } from "./saveOrUpdateCover.js"
 import { from, lastValueFrom, of, switchMap } from "rxjs"
-import { markCollectionAsFetching } from "./collections.js"
+import { markShelfAsFetching } from "./shelves.js"
 import { Logger } from "@nestjs/common"
 import { findOne } from "../../../couch/findOne.js"
 import { atomicUpdate, fetchByIds } from "../../../couch/dbHelpers.js"
-import { isCollectionProtected } from "../../../couch/isCollectionProtected.js"
+import { isShelfProtected } from "../../../couch/isShelfProtected.js"
 import { CoversService } from "../../../covers/covers.service.js"
 import { PluginsService } from "../../../plugins/plugins.service.js"
 
 export const processRefreshMetadata = async (
-  collection: CollectionDocType,
+  shelf: ShelfDocType,
   {
     db,
     providerCredentials,
@@ -41,17 +41,17 @@ export const processRefreshMetadata = async (
   const coveringLibrarySyncs = await fetchByIds(
     db,
     "datasource",
-    collection.librarySyncIds ?? [],
+    shelf.librarySyncIds ?? [],
   )
   const isCoveredByLibrarySync = coveringLibrarySyncs.length > 0
   const sourceLink =
-    isCoveredByLibrarySync && collection.linkType && collection.linkData
-      ? { type: collection.linkType, data: collection.linkData }
+    isCoveredByLibrarySync && shelf.linkType && shelf.linkData
+      ? { type: shelf.linkType, data: shelf.linkData }
       : undefined
 
-  const { isCollectionAlreadyUpdatedFromLink, linkMetadataInfo } =
+  const { isShelfAlreadyUpdatedFromLink, linkMetadataInfo } =
     await lastValueFrom(
-      markCollectionAsFetching({ db, collectionId: collection._id }).pipe(
+      markShelfAsFetching({ db, shelfId: shelf._id }).pipe(
         switchMap(function readSourceFolder() {
           return sourceLink
             ? from(
@@ -67,16 +67,16 @@ export const processRefreshMetadata = async (
           const linkModifiedAt = linkMetadataInfo?.modifiedAt
             ? new Date(linkMetadataInfo.modifiedAt)
             : undefined
-          const collectionMetadataUpdatedAt = collection?.lastMetadataUpdatedAt
-            ? new Date(collection?.lastMetadataUpdatedAt)
+          const shelfMetadataUpdatedAt = shelf?.lastMetadataUpdatedAt
+            ? new Date(shelf?.lastMetadataUpdatedAt)
             : undefined
 
-          const isCollectionAlreadyUpdatedFromLink =
+          const isShelfAlreadyUpdatedFromLink =
             linkModifiedAt &&
-            collectionMetadataUpdatedAt &&
-            linkModifiedAt.getTime() < collectionMetadataUpdatedAt.getTime()
+            shelfMetadataUpdatedAt &&
+            linkModifiedAt.getTime() < shelfMetadataUpdatedAt.getTime()
 
-          return of({ linkMetadataInfo, isCollectionAlreadyUpdatedFromLink })
+          return of({ linkMetadataInfo, isShelfAlreadyUpdatedFromLink })
         }),
       ),
     )
@@ -84,29 +84,28 @@ export const processRefreshMetadata = async (
   /**
    * @important
    * In case of soft refresh, we only update if the link is updated
-   * or if there is no link but the collection has not yet fetched metadata.
+   * or if there is no link but the shelf has not yet fetched metadata.
    * This soft mode is mostly used during sync.
    */
-  if (soft && isCollectionAlreadyUpdatedFromLink) {
-    Logger.log(`${collection._id} already has metadata, ignoring it!`)
+  if (soft && isShelfAlreadyUpdatedFromLink) {
+    Logger.log(`${shelf._id} already has metadata, ignoring it!`)
 
     return
   }
 
-  if (soft && !linkMetadataInfo && collection.lastMetadataUpdatedAt) {
+  if (soft && !linkMetadataInfo && shelf.lastMetadataUpdatedAt) {
     Logger.log(
-      `${collection._id} does not have link and is already refreshed, ignoring it!`,
+      `${shelf._id} does not have link and is already refreshed, ignoring it!`,
     )
 
     return
   }
 
-  const { title: userTitle, startYear: userStartYear } =
-    computeCollectionMetadata(
-      collection.metadata?.filter((item) => item.type === "user") ?? [],
-    )
+  const { title: userTitle, startYear: userStartYear } = computeShelfMetadata(
+    shelf.metadata?.filter((item) => item.type === "user") ?? [],
+  )
 
-  const storedLinkMetadata = collection.metadata?.find(
+  const storedLinkMetadata = shelf.metadata?.find(
     (item) => item.type === "link",
   )
   const storedFolderName =
@@ -120,7 +119,7 @@ export const processRefreshMetadata = async (
   )
 
   // for nwo we can only make a series through directives
-  const collectionType = directivesFromLink.series ? "series" : "shelve"
+  const shelfType = directivesFromLink.series ? "series" : "shelve"
 
   const title = directives.removeDirectiveFromString(
     directivesFromLink.metadataTitle ?? sourceName ?? userTitle ?? "",
@@ -129,26 +128,26 @@ export const processRefreshMetadata = async (
   const year = directivesFromLink.year ?? userStartYear
 
   const metadataProviderOnly = directivesFromLink.metadataProviderOnly as
-    | CollectionMetadata["type"]
+    | ShelfMetadata["type"]
     | undefined
-  const metadataProviders: CollectionMetadata["type"][] = metadataProviderOnly
+  const metadataProviders: ShelfMetadata["type"][] = metadataProviderOnly
     ? [metadataProviderOnly]
     : ["biblioreads", "comicvine", "mangaupdates", "mangadex"]
 
   /**
-   * Privacy gate: skip third-party metadata providers when the collection holds
+   * Privacy gate: skip third-party metadata providers when the shelf holds
    * protected books (unless the user explicitly opted in via
-   * `metadataFetchEnabled`). Metadata from the collection's source (link metadata
+   * `metadataFetchEnabled`). Metadata from the shelf's source (link metadata
    * above) is still read, as it is the user's own data.
    */
-  const collectionIsProtected = await isCollectionProtected(db, collection)
+  const shelfIsProtected = await isShelfProtected(db, shelf)
   const externalFetchEnabled = resolveMetadataFetchEnabled(
-    collection.metadataFetchEnabled,
-    collectionIsProtected,
+    shelf.metadataFetchEnabled,
+    shelfIsProtected,
   )
 
   const externalMetadata =
-    collectionType === "series" && externalFetchEnabled
+    shelfType === "series" && externalFetchEnabled
       ? await fetchMetadata(
           { title, year: year ? String(year) : undefined },
           {
@@ -158,38 +157,38 @@ export const processRefreshMetadata = async (
         )
       : []
 
-  if (collectionType === "series" && !externalFetchEnabled) {
+  if (shelfType === "series" && !externalFetchEnabled) {
     Logger.log(
-      `${collection._id} skipping external metadata fetch (protected=${collectionIsProtected}, override=${collection.metadataFetchEnabled ?? "undefined"})`,
+      `${shelf._id} skipping external metadata fetch (protected=${shelfIsProtected}, override=${shelf.metadataFetchEnabled ?? "undefined"})`,
     )
   }
 
-  const linkMetadata: CollectionMetadata = {
+  const linkMetadata: ShelfMetadata = {
     type: "link",
     ...storedLinkMetadata,
     title: sourceName,
   }
 
-  // try to get latest collection to stay as fresh as possible
-  const currentCollection = await findOne(
+  // try to get latest shelf to stay as fresh as possible
+  const currentShelf = await findOne(
     "obokucollection",
     {
-      selector: { _id: collection._id },
+      selector: { _id: shelf._id },
     },
     { db },
   )
 
-  if (!currentCollection) throw new Error("Unable to find collection")
+  if (!currentShelf) throw new Error("Unable to find shelf")
 
   const userMetadata =
-    currentCollection.metadata?.filter((entry) => entry.type === "user") ?? []
+    currentShelf.metadata?.filter((entry) => entry.type === "user") ?? []
   const metadata = [...userMetadata, ...externalMetadata, linkMetadata]
 
   // cannot be done in // since metadata status will trigger cover refresh
   await saveOrUpdateCover(
-    currentCollection,
+    currentShelf,
     {
-      _id: currentCollection._id,
+      _id: currentShelf._id,
       metadata,
     },
     coversService,
@@ -199,15 +198,15 @@ export const processRefreshMetadata = async (
   await atomicUpdate(
     db,
     "obokucollection",
-    collection._id,
+    shelf._id,
     (old) =>
       ({
         ...old,
-        type: collectionType,
+        type: shelfType,
         lastMetadataUpdatedAt: new Date().toISOString(),
         metadataUpdateStatus: "idle",
         lastMetadataUpdateError: null,
         metadata,
-      }) satisfies CollectionDocType,
+      }) satisfies ShelfDocType,
   )
 }

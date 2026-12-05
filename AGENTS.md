@@ -18,6 +18,7 @@ Use one word for each concept, in code, in the UI and in the docs. Stored names 
 | location          | One place that a library sync covers: a folder, a whole account or server, or a catalog.                                                                                   |
 | source connection | The credentials oboku's server keeps for a source: a Google Drive refresh token, or a connector's password.                                                                |
 | book file         | A book's reference to its file at its source. The code and the stored data call it `link`.                                                                                 |
+| shelf             | A group of books that the user makes in the app, or that a library sync makes from a folder. Stored as `obokucollection`, and a book lists its shelves in `collections`.   |
 | metadata provider | Where a book's metadata comes from: the book's file, its source, or a service such as Google Books.                                                                        |
 
 "Provider" only means a sign-in provider (OAuth), a metadata provider, an email provider or a React context provider. "Plugin" never appears in the UI.

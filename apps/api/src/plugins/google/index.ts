@@ -20,8 +20,8 @@ export const sourcePlugin: SourcePlugin<"DRIVE"> = {
       data: { fileId: item.linkData.fileId },
     }),
   }),
-  getCollectionCandidatesForItem: async (item, ctx) => ({
-    collections: await findCandidates(ctx, "obokucollection", {
+  getShelfCandidatesForItem: async (item, ctx) => ({
+    shelves: await findCandidates(ctx, "obokucollection", {
       type: DRIVE_TYPE,
       data: { fileId: item.linkData.fileId },
     }),

@@ -17,7 +17,7 @@ export class SyncReportEntryDto {
   /** Used for links and books. */
   unlinkedTo?: SyncReportRelationDto[]
   fetchedMetadata?: boolean
-  /** True when this book or collection was synced but metadata could not be refreshed (link uses different connector/credentials). */
+  /** True when this book or shelf was synced but metadata could not be refreshed (link uses different connector/credentials). */
   hasDifferentProviderCredentials?: boolean
   added?: boolean
   updated?: boolean
@@ -34,6 +34,6 @@ export class SyncReportDto {
   report!: SyncReportEntryDto[]
   datasource_id!: string
   user_name!: string
-  /** True when at least one book or collection was synced but could not be refreshed because it uses a different link/connector. */
+  /** True when at least one book or shelf was synced but could not be refreshed because it uses a different link/connector. */
   has_different_provider_credentials!: boolean | null
 }

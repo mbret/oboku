@@ -63,8 +63,8 @@ export const sourcePlugin: SourcePlugin<"server"> = {
       },
     }),
   }),
-  getCollectionCandidatesForItem: async (item, ctx) => ({
-    collections: await findConnectorCandidates(ctx, "obokucollection", {
+  getShelfCandidatesForItem: async (item, ctx) => ({
+    shelves: await findConnectorCandidates(ctx, "obokucollection", {
       type: PLUGIN_SERVER_TYPE,
       data: {
         connectorId: item.linkData.connectorId,
@@ -118,7 +118,7 @@ export const sourcePlugin: SourcePlugin<"server"> = {
      * These sources are administrative mount points, not user-organized
      * folders, so we flatten them out. This way the folders *within*
      * each source become the first-level items and are treated as
-     * collections by the sync logic.
+     * shelves by the sync logic.
      */
     const items = sourceItems.flatMap((item) =>
       item.type === "folder" && item.items ? item.items : [item],

@@ -1,9 +1,5 @@
 import { skipToken } from "@tanstack/react-query"
-import {
-  type CollectionDocType,
-  ReadingStateState,
-  difference,
-} from "@oboku/shared"
+import { type ShelfDocType, ReadingStateState, difference } from "@oboku/shared"
 import { useLocalSettings } from "../settings/useLocalSettings"
 import { useLiveQuery$, useSignalValue } from "reactjrx"
 import {
@@ -52,7 +48,7 @@ export const useCollections = ({
   readingState = "any",
   ...options
 }: {
-  queryObj?: MangoQuery<CollectionDocType>
+  queryObj?: MangoQuery<ShelfDocType>
   enabled?: boolean
   bookIds?: DeepReadonlyArray<string>
   /**
@@ -119,7 +115,7 @@ export const useCollections = ({
                 .filter(({ isNotInterested }) => !!isNotInterested)
                 .map(({ _id }) => _id)
 
-              const finalQueryObj: MangoQuery<CollectionDocType> = {
+              const finalQueryObj: MangoQuery<ShelfDocType> = {
                 ...queryObj,
                 selector: {
                   ...queryObj?.selector,
@@ -222,7 +218,7 @@ export const useCollections = ({
 
                       return true
                     })
-                    .map((item) => item?.toJSON() as CollectionDocType),
+                    .map((item) => item?.toJSON() as ShelfDocType),
                 ),
               )
             }),

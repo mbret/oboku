@@ -1,4 +1,4 @@
-import { collectionsRefreshMetadata } from "@oboku/shared"
+import { shelvesRefreshMetadata } from "@oboku/shared"
 import {
   catchError,
   defaultIfEmpty,
@@ -73,7 +73,7 @@ export const useRefreshCollectionMetadata = () => {
                   ).pipe(
                     switchMap(() =>
                       from(
-                        collectionsRefreshMetadata({
+                        shelvesRefreshMetadata({
                           client: httpClientApi.sdkClient,
                           body: {
                             collectionId,

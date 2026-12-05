@@ -1,5 +1,5 @@
 import { Logger } from "@nestjs/common"
-import { type CollectionDocType, waitForAll } from "@oboku/shared"
+import { type ShelfDocType, waitForAll } from "@oboku/shared"
 import {
   atomicUpdate,
   find,
@@ -10,25 +10,25 @@ import type { Context } from "../types.js"
 const logger = new Logger("sync/librarySyncIds")
 
 const isListing = (
-  { librarySyncIds }: Pick<CollectionDocType, "librarySyncIds">,
+  { librarySyncIds }: Pick<ShelfDocType, "librarySyncIds">,
   librarySyncId: string,
 ) => !!librarySyncIds?.includes(librarySyncId)
 
 /**
- * `collection` is the copy the sync matched. The write checks the stored
+ * `shelf` is the copy the sync matched. The write checks the stored
  * copy again, because another item of the same run can add the library sync
  * in the meantime.
  */
-export const addLibrarySyncToCollection = async (
+export const addLibrarySyncToShelf = async (
   { db, dataSourceId }: Pick<Context, "db" | "dataSourceId">,
-  collection: Pick<CollectionDocType, "_id" | "librarySyncIds">,
+  shelf: Pick<ShelfDocType, "_id" | "librarySyncIds">,
 ) => {
-  if (isListing(collection, dataSourceId)) return
+  if (isListing(shelf, dataSourceId)) return
 
   await atomicUpdate(
     db,
     "obokucollection",
-    collection._id,
+    shelf._id,
     function withLibrarySync(old) {
       if (isListing(old, dataSourceId)) return old
 
@@ -41,24 +41,24 @@ export const addLibrarySyncToCollection = async (
 }
 
 /** Call it only once a run has synced every item. */
-export const removeLibrarySyncFromUnsyncedCollections = async (
+export const removeLibrarySyncFromUnsyncedShelves = async (
   { db, dataSourceId }: Pick<Context, "db" | "dataSourceId">,
-  syncedCollectionIds: ReadonlySet<string>,
+  syncedShelfIds: ReadonlySet<string>,
 ) => {
-  const collectionsListingLibrarySync = await find(db, "obokucollection", {
+  const shelvesListingLibrarySync = await find(db, "obokucollection", {
     selector: { librarySyncIds: { $elemMatch: { $eq: dataSourceId } } },
     fields: ["_id"],
   })
-  const unsyncedCollections = collectionsListingLibrarySync.filter(
-    ({ _id }) => !syncedCollectionIds.has(_id),
+  const unsyncedShelves = shelvesListingLibrarySync.filter(
+    ({ _id }) => !syncedShelfIds.has(_id),
   )
 
   logger.log(
-    `${dataSourceId} no longer covers ${unsyncedCollections.length} collections`,
+    `${dataSourceId} no longer covers ${unsyncedShelves.length} shelves`,
   )
 
   await waitForAll(
-    unsyncedCollections.map(async function removeLibrarySync({ _id }) {
+    unsyncedShelves.map(async function removeLibrarySync({ _id }) {
       try {
         await atomicUpdate(
           db,
@@ -74,9 +74,9 @@ export const removeLibrarySyncFromUnsyncedCollections = async (
           },
         )
       } catch (error) {
-        const wasCollectionRemoved = isCouchNotFound(error)
+        const wasShelfRemoved = isCouchNotFound(error)
 
-        if (!wasCollectionRemoved) throw error
+        if (!wasShelfRemoved) throw error
       }
     }),
   )

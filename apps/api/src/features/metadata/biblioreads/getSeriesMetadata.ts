@@ -1,11 +1,11 @@
-import type { CollectionMetadata } from "@oboku/shared"
+import type { ShelfMetadata } from "@oboku/shared"
 import { Logger } from "@nestjs/common"
 import { getSeries } from "./getSeries.js"
 
 export const getSeriesMetadata = async (metadata: {
   title: string
   year?: string
-}): Promise<CollectionMetadata | undefined> => {
+}): Promise<ShelfMetadata | undefined> => {
   try {
     const series = await getSeries(metadata.title)
 
