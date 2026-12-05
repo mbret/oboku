@@ -237,6 +237,15 @@ export class AppConfigService {
   }
 
   /**
+   * How many books and collections one library sync syncs at the same time.
+   * The API runs up to `QUEUE_DATASOURCES_SYNC_MAX_CONCURRENT` library syncs at
+   * the same time, so it holds up to that many times this number in progress.
+   */
+  get LIBRARY_SYNC_MAX_CONCURRENT_ITEMS() {
+    return 20
+  }
+
+  /**
    * Each send holds one of the SMTP pool's connections (`EMAIL_MAX_CONNECTIONS`)
    * for as long as its file takes to upload: the others stay free for the
    * sign-in emails.
