@@ -5,7 +5,8 @@ import type { SynchronizeAbleItem } from "./types"
  * What an item of a library sync becomes in the library:
  * - `shelf`: a folder with no shelf above it, unless it has the
  *   `no_collection` directive.
- * - `folder`: any other folder. Its books join the shelf above it.
+ * - `folder`: any other folder. Its books join the shelf above it, if there
+ *   is one.
  * - `book`: a file.
  * - `ignored`: an item with the `ignore` directive. Nothing under it is
  *   synced.
