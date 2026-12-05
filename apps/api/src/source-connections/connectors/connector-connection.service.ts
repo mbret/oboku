@@ -46,14 +46,28 @@ export class ConnectorServerError extends Error {
   }
 }
 
-const toSignInError = (error: unknown) => {
+/**
+ * A connector with a fixed address, as Koofr's, reaches one service, so its
+ * failure without a refusal is a failure of that service, not of an address
+ * the user entered.
+ */
+const toSignInError = (
+  error: unknown,
+  { hasFixedAddress }: { hasFixedAddress: boolean },
+) => {
   if (isNonPublicAddressError(error)) {
     return createObokuBadRequest(ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED)
   }
 
+  if (isSignInRefused(error)) {
+    return createObokuBadRequest(
+      ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
+    )
+  }
+
   return createObokuBadRequest(
-    isSignInRefused(error)
-      ? ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED
+    hasFixedAddress
+      ? ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN
       : ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
   )
 }
@@ -226,6 +240,8 @@ export class ConnectorConnectionService {
       )
     }
 
+    const hasFixedAddress = !("url" in connector)
+
     try {
       await signInToConnector({
         connector,
@@ -233,10 +249,8 @@ export class ConnectorConnectionService {
         signal: AbortSignal.timeout(SIGN_IN_DEADLINE_MS),
       })
     } catch (error) {
-      throw toSignInError(error)
+      throw toSignInError(error, { hasFixedAddress })
     }
-
-    const hasFixedAddress = !("url" in connector)
 
     await this.sourceConnectionsService.connect({
       userId,
