@@ -10,6 +10,12 @@ import { useDatabase } from "../rxdb"
 import { useLibrarySyncIncrementalPatch } from "./useLibrarySyncIncrementalPatch"
 import { Logger } from "../debug/logger.shared"
 import { isCancelError } from "../errors/errors.shared"
+import { HttpClientNetworkError } from "../http/httpClient.web"
+
+const toSyncRequestErrorCode = (error: unknown) =>
+  error instanceof HttpClientNetworkError
+    ? ObokuErrorCode.ERROR_DATASOURCE_NETWORK_UNREACHABLE
+    : ObokuErrorCode.ERROR_LIBRARY_SYNC_INTERNAL
 
 export const useSynchronizeLibrarySync = () => {
   const httpClientApi = useHttpClientApi()
@@ -57,19 +63,18 @@ export const useSynchronizeLibrarySync = () => {
                 }),
               ),
             ),
-            catchError((e) => {
+            catchError(function recordSyncRequestFailure(error: unknown) {
               return from(
                 atomicUpdateLibrarySync({
                   id: _id,
                   patch: {
                     syncStatus: null,
-                    lastSyncErrorCode:
-                      ObokuErrorCode.ERROR_DATASOURCE_NETWORK_UNREACHABLE,
+                    lastSyncErrorCode: toSyncRequestErrorCode(error),
                   },
                 }),
               ).pipe(
-                map((_) => {
-                  throw e
+                map(function rethrowSyncRequestFailure() {
+                  throw error
                 }),
               )
             }),
