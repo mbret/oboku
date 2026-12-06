@@ -6,7 +6,7 @@ import {
 } from "@oboku/shared"
 import type { DeepReadonlyObject } from "rxdb"
 import { useIsBookProtected } from "../books/states"
-import { useIsCollectionProtected } from "../collections/useIsCollectionProtected"
+import { useIsShelfProtected } from "../shelves/useIsShelfProtected"
 
 type Target =
   | {
@@ -14,8 +14,8 @@ type Target =
       book?: DeepReadonlyObject<BookDocType> | null
     }
   | {
-      kind: "collection"
-      collection?: DeepReadonlyObject<ShelfDocType> | null
+      kind: "shelf"
+      shelf?: DeepReadonlyObject<ShelfDocType> | null
     }
 
 type Result = {
@@ -88,7 +88,7 @@ export const formatMetadataFetchDefaultDescription = ({
 }
 
 /**
- * Computes the effective metadata-fetch policy for a book or a collection
+ * Computes the effective metadata-fetch policy for a book or a shelf
  * using the same rule as the server (`resolveMetadataFetchEnabled`). UI uses
  * this to surface the current behaviour and to disable refresh entry points
  * when the policy is "never".
@@ -97,17 +97,17 @@ export const useResolvedMetadataFetchEnabled = (target: Target): Result => {
   const bookProtection = useIsBookProtected(
     target.kind === "book" ? target.book : null,
   )
-  const collectionProtection = useIsCollectionProtected(
-    target.kind === "collection" ? target.collection : null,
+  const shelfProtection = useIsShelfProtected(
+    target.kind === "shelf" ? target.shelf : null,
   )
 
   const isProtected =
-    target.kind === "book" ? bookProtection.data : collectionProtection.data
+    target.kind === "book" ? bookProtection.data : shelfProtection.data
 
   const override =
     target.kind === "book"
       ? target.book?.metadataFetchEnabled
-      : target.collection?.metadataFetchEnabled
+      : target.shelf?.metadataFetchEnabled
 
   const resolved =
     isProtected === undefined

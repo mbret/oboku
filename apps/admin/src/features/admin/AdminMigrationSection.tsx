@@ -33,7 +33,7 @@ const describeConnectorUrlSchemesMigration = (
 const describeResourceIdMigration = (result: ResourceIdMigrationResponseDto) =>
   `${result.usersMigrated} user(s) migrated, ${result.linksUpdated} link(s) updated, ${result.collectionsUpdated} collection(s) updated`
 
-const describeCollectionCoverKeysMigration = (
+const describeShelfCoverKeysMigration = (
   result: ShelfCoverKeysMigrationResponseDto,
 ) =>
   `storage=${result.storageStrategy}, ${result.ranOnUsers} user(s) scanned, ${result.renamed} renamed, ${result.skippedDestinationExists} already in place, ${result.skippedSourceMissing} not found`
@@ -70,7 +70,7 @@ export const AdminMigrationSection = () => (
       label="migrate collection cover keys"
       confirmMessage={DANGEROUS_ACTION_CONFIRMATION_MESSAGE}
       run={adminMigrateShelfCoverKeys}
-      describeResult={describeCollectionCoverKeysMigration}
+      describeResult={describeShelfCoverKeysMigration}
     />
     <MigrationPanel
       title="Connector URL scheme migration"

@@ -57,11 +57,11 @@ export type LocationsTreeViewDirectives = {
 
 /**
  * Shows each item that a library sync covers as it will be in the library: a
- * collection, not a collection, or ignored. The folders that come with their
- * children, such as the parents of a pick, start open. The others load their
- * children when opened.
+ * shelf, a folder marked "Not a collection", or ignored. The folders that come
+ * with their children, such as the parents of a pick, start open. The others
+ * load their children when opened.
  * - With `removal`, the user can tick the picks and remove them.
- * - With `directives`, the user can mark a folder as not a collection.
+ * - With `directives`, the user can mark a folder "Not a collection".
  */
 export function LocationsTreeView({
   roots,

@@ -7,7 +7,7 @@ import { useContinueReadingBooks } from "../home/useContinueReadingBooks"
 import { ContinueReadingSection } from "../home/ContinueReadingSection"
 import { RecentlyAddedSection } from "../home/RecentlyAddedSection"
 import { ROUTES } from "../navigation/routes"
-import { ContinueCollectionsSection } from "../home/ContinueCollectionsSection"
+import { ContinueShelvesSection } from "../home/ContinueShelvesSection"
 import { Page } from "../common/Page"
 
 export const HomeScreen = memo(function HomeScreen() {
@@ -69,7 +69,7 @@ export const HomeScreen = memo(function HomeScreen() {
         )}
         <ContinueReadingSection />
         <RecentlyAddedSection />
-        <ContinueCollectionsSection />
+        <ContinueShelvesSection />
       </Box>
     </Page>
   )

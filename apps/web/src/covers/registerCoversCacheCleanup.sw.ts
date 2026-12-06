@@ -28,7 +28,7 @@ const runCleanup = async (profile: string | undefined): Promise<unknown> => {
         from(db.book.find().exec()),
         from(db.obokucollection.find().exec()),
       ]).pipe(
-        switchMap(([bookDocs, collectionDocs]) =>
+        switchMap(([bookDocs, shelfDocs]) =>
           cache$.pipe(
             switchMap((cache) =>
               from(cache.keys()).pipe(
@@ -46,7 +46,7 @@ const runCleanup = async (profile: string | undefined): Promise<unknown> => {
 
                   const idsInDb = new Set<string>()
                   for (const { _id } of bookDocs) idsInDb.add(_id)
-                  for (const { _id } of collectionDocs) idsInDb.add(_id)
+                  for (const { _id } of shelfDocs) idsInDb.add(_id)
 
                   const cacheKeysNotInDb = cacheKeys.filter((key) => {
                     const { coverId } = getMetadataFromRequest(key)

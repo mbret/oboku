@@ -36,7 +36,7 @@ type Props = {
  * "Metadata fetching" subheader: the shared external-providers control
  * plus the book-only "file download during metadata refresh" toggle.
  *
- * Collections use the leaner {@link MetadataFetchPolicyPane} since they
+ * Shelves use the leaner {@link MetadataFetchPolicyPane} since they
  * never trigger a file download.
  */
 export const BookMetadataPolicyPane = memo(function BookMetadataPolicyPane({

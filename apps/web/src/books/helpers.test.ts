@@ -16,7 +16,7 @@ const mocks = vi.hoisted(function createDatabaseWriteMocks() {
   return {
     updateBook: vi.fn(),
     incrementalUpdateBook: vi.fn(),
-    incrementalUpdateCollection: vi.fn(),
+    incrementalUpdateShelf: vi.fn(),
   }
 })
 
@@ -35,10 +35,10 @@ vi.mock(
         },
       },
       obokucollection: {
-        findOne: function findFakeCollection() {
+        findOne: function findFakeShelf() {
           return {
-            exec: async function execFindFakeCollection() {
-              return { incrementalUpdate: mocks.incrementalUpdateCollection }
+            exec: async function execFindFakeShelf() {
+              return { incrementalUpdate: mocks.incrementalUpdateShelf }
             },
           }
         },
@@ -59,9 +59,9 @@ vi.mock(
 
 import {
   sortBooksBy,
-  useAddCollectionToBook,
+  useAddShelfToBook,
   useAddTagToBook,
-  useRemoveCollectionFromBook,
+  useRemoveShelfFromBook,
   useRemoveTagFromBook,
 } from "./helpers"
 
@@ -134,21 +134,21 @@ function useSaveTagSelection() {
   })
 }
 
-function useSaveCollectionSelection() {
-  const { mutateAsync: addCollectionToBook } = useAddCollectionToBook(
+function useSaveShelfSelection() {
+  const { mutateAsync: addShelfToBook } = useAddShelfToBook(
     withoutGlobalErrorToast,
   )
-  const { mutateAsync: removeCollectionFromBook } = useRemoveCollectionFromBook(
+  const { mutateAsync: removeShelfFromBook } = useRemoveShelfFromBook(
     withoutGlobalErrorToast,
   )
 
   return useMutation({
-    mutationFn: function saveCollectionSelection() {
+    mutationFn: function saveShelfSelection() {
       return Promise.all([
-        addCollectionToBook({ _id: "book-1", collectionId: "collection-1" }),
-        removeCollectionFromBook({
+        addShelfToBook({ _id: "book-1", shelfId: "shelf-1" }),
+        removeShelfFromBook({
           _id: "book-1",
-          collectionId: "collection-2",
+          shelfId: "shelf-2",
         }),
       ])
     },
@@ -225,15 +225,15 @@ describe("a selection save", () => {
     expect(errorToast).toHaveBeenCalledExactlyOnceWith(error)
   })
 
-  it("shows one error toast when the book and collection writes fail", async () => {
+  it("shows one error toast when the book and shelf writes fail", async () => {
     const error = new Error("write failed")
     mocks.incrementalUpdateBook.mockRejectedValue(error)
-    mocks.incrementalUpdateCollection.mockRejectedValue(error)
+    mocks.incrementalUpdateShelf.mockRejectedValue(error)
     const { save, queryClient, errorToast } = renderSelectionSave(
-      useSaveCollectionSelection,
+      useSaveShelfSelection,
     )
 
-    await act(async function saveCollections() {
+    await act(async function saveShelves() {
       await expect(save.current.mutateAsync()).rejects.toBe(error)
     })
     await waitForEveryMutationToSettle(queryClient)
@@ -241,15 +241,15 @@ describe("a selection save", () => {
     expect(errorToast).toHaveBeenCalledExactlyOnceWith(error)
   })
 
-  it("waits for the collection write and shows one error toast when it fails after the book write", async () => {
-    const error = new Error("collection write failed")
-    const { promise: collectionWrite, reject: failCollectionWrite } =
+  it("waits for the shelf write and shows one error toast when it fails after the book write", async () => {
+    const error = new Error("shelf write failed")
+    const { promise: shelfWrite, reject: failShelfWrite } =
       Promise.withResolvers<never>()
     mocks.incrementalUpdateBook.mockResolvedValue(null)
-    mocks.incrementalUpdateCollection.mockReturnValue(collectionWrite)
+    mocks.incrementalUpdateShelf.mockReturnValue(shelfWrite)
     const onSaveSettled = vi.fn()
     const { save, queryClient, errorToast } = renderSelectionSave(
-      useSaveCollectionSelection,
+      useSaveShelfSelection,
     )
 
     const saving = save.current.mutateAsync()
@@ -264,8 +264,8 @@ describe("a selection save", () => {
 
     expect(onSaveSettled).not.toHaveBeenCalled()
 
-    await act(async function failTheCollectionWrites() {
-      failCollectionWrite(error)
+    await act(async function failTheShelfWrites() {
+      failShelfWrite(error)
       await expect(saving).rejects.toBe(error)
     })
     await waitForEveryMutationToSettle(queryClient)

@@ -27,7 +27,7 @@ export type SelectionListFilterProps = {
 
 /**
  * Thin search field designed to filter a selectable list (tags,
- * collections, books, ...). Content-agnostic: parents own the query
+ * shelves, books, ...). Content-agnostic: parents own the query
  * state and decide how to match it against their items.
  *
  * Wraps the input in `MuiToolbar` so it shares gutters and height
