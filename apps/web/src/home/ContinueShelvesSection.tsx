@@ -1,7 +1,7 @@
 import { memo, useMemo } from "react"
 import { Typography, Box } from "@mui/material"
 import { useContinueShelves } from "./useContinueShelves"
-import { ShelfList } from "./ShelfList"
+import { HomeShelfList } from "./HomeShelfList"
 
 export const ContinueShelvesSection = memo(function ContinueShelvesSection() {
   const { data: shelves } = useContinueShelves()
@@ -21,7 +21,7 @@ export const ContinueShelvesSection = memo(function ContinueShelvesSection() {
       >
         Continue your collections
       </Typography>
-      <ShelfList data={shelfIds} />
+      <HomeShelfList data={shelfIds} />
     </Box>
   )
 })

@@ -5,7 +5,7 @@ import { useSignalValue } from "reactjrx"
 import { useLibraryShelves } from "../../library/shelves/useLibraryShelves"
 import { Toolbar } from "../../library/shelves/Toolbar"
 import { libraryShelvesFiltersSignal } from "../../library/shelves/filters/states"
-import { openAddShelfDialog } from "../../library/shelves/AddShelfDialog"
+import { openAddShelfDialog } from "../../shelves/AddShelfDialog"
 
 export const LibraryShelvesScreen = memo(function LibraryShelvesScreen() {
   const { viewMode } = useSignalValue(

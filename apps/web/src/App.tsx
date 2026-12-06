@@ -41,7 +41,7 @@ import { RevokeLoggedOutProfiles } from "./auth/RevokeLoggedOutProfiles"
 import { SyncProfilesAcrossTabs } from "./profiles/SyncProfilesAcrossTabs"
 import { NotifyExpiredSession } from "./auth/NotifyExpiredSession"
 import { AddTagDialog } from "./tags/AddTagDialog"
-import { AddShelfDialog } from "./library/shelves/AddShelfDialog"
+import { AddShelfDialog } from "./shelves/AddShelfDialog"
 import { SyncSentryUser } from "./debug/SyncSentryUser"
 import { SyncKoreaderPositions } from "./integrations/koreader/client/SyncKoreaderPositions"
 

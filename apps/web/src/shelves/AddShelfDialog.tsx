@@ -8,8 +8,8 @@ import {
   TextField,
 } from "@mui/material"
 import { signal, useSignalValue } from "reactjrx"
-import { useCreateShelf } from "../../shelves/useCreateShelf"
-import { CancelButton } from "../../common/forms/CancelButton"
+import { useCreateShelf } from "./useCreateShelf"
+import { CancelButton } from "../common/forms/CancelButton"
 
 const addShelfDialogSignal = signal<{ open: boolean }>({
   key: "addShelfDialogState",
