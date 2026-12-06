@@ -5,7 +5,7 @@ import { CancelError } from "../errors/errors.shared"
 import { HttpClientApiContext, type HttpApiClientWeb } from "../http"
 import type { UseRefreshMetadataRequest } from "../integrations/plugins/types"
 import { openAppTestDatabase } from "../rxdb/appDatabase.fixture"
-import { useRefreshCollectionMetadata } from "./useRefreshShelfMetadata"
+import { useRefreshShelfMetadata } from "./useRefreshShelfMetadata"
 
 const { getRefreshMetadataPluginData } = vi.hoisted(
   function createPluginDataSpy() {
@@ -35,11 +35,11 @@ const driveFolder: { linkType: "DRIVE"; linkData: { fileId: string } } = {
   linkData: { fileId: "dune" },
 }
 
-const refreshCollection = async ({
-  collectionId,
+const refreshShelf = async ({
+  shelfId,
   DatabaseWrapper,
 }: {
-  collectionId: string
+  shelfId: string
   DatabaseWrapper: (props: { children: ReactNode }) => ReactNode
 }) => {
   // The plugin step cancels the refresh, so it never reaches the HTTP client.
@@ -57,13 +57,13 @@ const refreshCollection = async ({
       </DatabaseWrapper>
     )
   }
-  const { result, unmount } = renderHook(useRefreshCollectionMetadata, {
+  const { result, unmount } = renderHook(useRefreshShelfMetadata, {
     wrapper,
   })
   onTestFinished(unmount)
 
   getRefreshMetadataPluginData.mockClear()
-  result.current.mutate(collectionId)
+  result.current.mutate(shelfId)
 
   await vi.waitFor(function expectThePluginStep() {
     expect(getRefreshMetadataPluginData).toHaveBeenCalledOnce()
@@ -72,8 +72,8 @@ const refreshCollection = async ({
   return getRefreshMetadataPluginData.mock.lastCall?.[0]
 }
 
-describe("useRefreshCollectionMetadata", () => {
-  it("asks for the source credentials of a collection that a library sync covers", async () => {
+describe("useRefreshShelfMetadata", () => {
+  it("asks for the source credentials of a shelf that a library sync covers", async () => {
     const { database, wrapper } = await openAppTestDatabase()
     const librarySync = await database.datasource.post({
       type: "DRIVE",
@@ -83,7 +83,7 @@ describe("useRefreshCollectionMetadata", () => {
       createdAt: new Date().toISOString(),
       modifiedAt: null,
     })
-    const collection = await database.obokucollection.post({
+    const shelf = await database.obokucollection.post({
       ...driveFolder,
       librarySyncIds: [librarySync._id],
       books: [],
@@ -92,16 +92,16 @@ describe("useRefreshCollectionMetadata", () => {
     })
 
     await expect(
-      refreshCollection({
-        collectionId: collection._id,
+      refreshShelf({
+        shelfId: shelf._id,
         DatabaseWrapper: wrapper,
       }),
     ).resolves.toEqual(driveFolder)
   })
 
-  it("asks for no source credentials for a collection that no library sync covers", async () => {
+  it("asks for no source credentials for a shelf that no library sync covers", async () => {
     const { database, wrapper } = await openAppTestDatabase()
-    const collection = await database.obokucollection.post({
+    const shelf = await database.obokucollection.post({
       ...driveFolder,
       books: [],
       createdAt: new Date().toISOString(),
@@ -109,8 +109,8 @@ describe("useRefreshCollectionMetadata", () => {
     })
 
     await expect(
-      refreshCollection({
-        collectionId: collection._id,
+      refreshShelf({
+        shelfId: shelf._id,
         DatabaseWrapper: wrapper,
       }),
     ).resolves.toEqual({ linkType: "file" })

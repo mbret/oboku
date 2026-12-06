@@ -1,18 +1,18 @@
 import { useMemo, useCallback, memo } from "react"
 import { Box, Button, Stack } from "@mui/material"
-import { CollectionList } from "../../shelves/lists/ShelfList"
+import { ShelfList } from "../../shelves/lists/ShelfList"
 import { useSignalValue } from "reactjrx"
 import { useLibraryShelves } from "../../library/shelves/useLibraryShelves"
 import { Toolbar } from "../../library/shelves/Toolbar"
 import { libraryShelvesFiltersSignal } from "../../library/shelves/filters/states"
-import { openAddCollectionDialog } from "../../library/shelves/AddShelfDialog"
+import { openAddShelfDialog } from "../../library/shelves/AddShelfDialog"
 
-export const LibraryCollectionScreen = memo(function LibraryCollectionScreen() {
+export const LibraryShelvesScreen = memo(function LibraryShelvesScreen() {
   const { viewMode } = useSignalValue(
     libraryShelvesFiltersSignal,
     ({ viewMode }) => ({ viewMode }),
   )
-  const { data: collections } = useLibraryShelves()
+  const { data: shelves } = useLibraryShelves()
 
   const listHeader = useMemo(
     () => (
@@ -22,7 +22,7 @@ export const LibraryCollectionScreen = memo(function LibraryCollectionScreen() {
           pt: 1,
         }}
       >
-        <Button fullWidth variant="outlined" onClick={openAddCollectionDialog}>
+        <Button fullWidth variant="outlined" onClick={openAddShelfDialog}>
           Create a new collection
         </Button>
       </Box>
@@ -48,15 +48,15 @@ export const LibraryCollectionScreen = memo(function LibraryCollectionScreen() {
           }))
         }}
       />
-      {!!collections && (
-        <CollectionList
+      {!!shelves && (
+        <ShelfList
           style={{
             flex: 1,
           }}
-          data={collections}
+          data={shelves}
           renderHeader={listRenderHeader}
           viewMode={viewMode}
-          restoreScrollId="LibraryCollectionScreen"
+          restoreScrollId="LibraryShelvesScreen"
         />
       )}
     </Stack>

@@ -1,7 +1,7 @@
 import { useLocalSettings } from "../settings/useLocalSettings"
 import { directives } from "@oboku/shared"
 
-export const useCollectionDisplayTitle = (title?: string) => {
+export const useShelfDisplayTitle = (title?: string) => {
   const hideDirectivesFromCollectionName = useLocalSettings(
     "hideDirectivesFromCollectionName",
   )

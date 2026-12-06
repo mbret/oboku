@@ -1,6 +1,6 @@
 import { TopBarNavigation } from "../navigation/TopBarNavigation"
 import { ListItem, ListItemText } from "@mui/material"
-import { useCollections } from "../shelves/useShelves"
+import { useShelves } from "../shelves/useShelves"
 import { useBooks } from "../books/states"
 import { PageContainer } from "../common/PageContainer"
 import { PageSection } from "../common/PageSection"
@@ -8,7 +8,7 @@ import { Page } from "../common/Page"
 
 export const StatisticsScreen = () => {
   const { data: books } = useBooks()
-  const { data: collectionsAsArray = [] } = useCollections()
+  const { data: shelvesAsArray = [] } = useShelves()
 
   return (
     <Page sx={{ overflow: "scroll" }} bottomGutter={false}>
@@ -23,7 +23,7 @@ export const StatisticsScreen = () => {
           <ListItem>
             <ListItemText
               primary="Total of collections"
-              secondary={collectionsAsArray.length}
+              secondary={shelvesAsArray.length}
             />
           </ListItem>
         </PageSection>

@@ -5,10 +5,10 @@ import {
   type RxDatabase,
 } from "rxdb"
 import {
-  type CollectionCollection,
-  collectionCollectionMethods,
-  collectionSchema,
-  collectionMigrationStrategies,
+  type ShelfCollection,
+  shelfCollectionMethods,
+  shelfSchema,
+  shelfMigrationStrategies,
 } from "./collections/shelf"
 import { applyHooks } from "./middleware"
 import {
@@ -71,7 +71,7 @@ type MyDatabaseCollections = {
   book: BookCollection
   link: LinkCollection
   settings: SettingsCollection
-  obokucollection: CollectionCollection
+  obokucollection: ShelfCollection
   datasource: LibrarySyncCollection
   secret: SecretCollection
   koreaderpush: KoreaderPushCollection
@@ -161,9 +161,9 @@ export const createDatabase = (
             statics: settingsCollectionMethods,
           },
           obokucollection: {
-            schema: collectionSchema,
-            statics: collectionCollectionMethods,
-            migrationStrategies: collectionMigrationStrategies,
+            schema: shelfSchema,
+            statics: shelfCollectionMethods,
+            migrationStrategies: shelfMigrationStrategies,
           },
           datasource: {
             schema: librarySyncSchema,

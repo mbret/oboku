@@ -9,34 +9,33 @@ import { NotFoundPage } from "../../../../common/NotFoundPage"
 import { Page } from "../../../../common/Page"
 import { TopBarNavigation } from "../../../../navigation/TopBarNavigation"
 import {
-  useAddCollectionToBook,
-  useRemoveCollectionFromBook,
+  useAddShelfToBook,
+  useRemoveShelfFromBook,
 } from "../../../../books/helpers"
 import { useBook } from "../../../../books/states"
-import { useCollections } from "../../../../shelves/useShelves"
-import { SelectableCollectionList } from "../../../../shelves/lists/SelectableShelfList"
-import { getCollectionComputedMetadata } from "../../../../shelves/getShelfComputedMetadata"
-import { openAddCollectionDialog } from "../../../../library/shelves/AddShelfDialog"
+import { useShelves } from "../../../../shelves/useShelves"
+import { SelectableShelfList } from "../../../../shelves/lists/SelectableShelfList"
+import { getShelfComputedMetadata } from "../../../../shelves/getShelfComputedMetadata"
+import { openAddShelfDialog } from "../../../../library/shelves/AddShelfDialog"
 import { EntitySelectionView } from "../../../../common/selection"
 import { notify } from "../../../../notifications/toasts"
 import type { ROUTES } from "../../../../navigation/routes"
 
-const getCollectionSearchableText = (
-  collection: DeepReadonlyObject<ShelfDocType>,
-) => getCollectionComputedMetadata(collection).title ?? ""
+const getShelfSearchableText = (shelf: DeepReadonlyObject<ShelfDocType>) =>
+  getShelfComputedMetadata(shelf).title ?? ""
 
-const EMPTY_COLLECTIONS: DeepReadonlyObject<ShelfDocType>[] = []
+const EMPTY_SHELVES: DeepReadonlyObject<ShelfDocType>[] = []
 const listStyle = { flex: 1 }
 const withoutGlobalErrorToast = { meta: { suppressGlobalErrorToast: true } }
 
-export const BookCollectionsScreen = memo(function BookCollectionsScreen() {
-  const { id: bookId } = useParams<PathParam<typeof ROUTES.BOOK_COLLECTIONS>>()
-  const { data: collections = EMPTY_COLLECTIONS } = useCollections()
+export const BookShelvesScreen = memo(function BookShelvesScreen() {
+  const { id: bookId } = useParams<PathParam<typeof ROUTES.BOOK_SHELVES>>()
+  const { data: shelves = EMPTY_SHELVES } = useShelves()
   const { data: book } = useBook({ id: bookId })
-  const { mutateAsync: addCollectionToBook } = useAddCollectionToBook(
+  const { mutateAsync: addShelfToBook } = useAddShelfToBook(
     withoutGlobalErrorToast,
   )
-  const { mutateAsync: removeCollectionFromBook } = useRemoveCollectionFromBook(
+  const { mutateAsync: removeShelfFromBook } = useRemoveShelfFromBook(
     withoutGlobalErrorToast,
   )
 
@@ -50,11 +49,9 @@ export const BookCollectionsScreen = memo(function BookCollectionsScreen() {
     }) => {
       if (!bookId) return
       await Promise.all([
-        ...toAdd.map((collectionId) =>
-          addCollectionToBook({ _id: bookId, collectionId }),
-        ),
-        ...toRemove.map((collectionId) =>
-          removeCollectionFromBook({ _id: bookId, collectionId }),
+        ...toAdd.map((shelfId) => addShelfToBook({ _id: bookId, shelfId })),
+        ...toRemove.map((shelfId) =>
+          removeShelfFromBook({ _id: bookId, shelfId }),
         ),
       ])
     },
@@ -71,15 +68,15 @@ export const BookCollectionsScreen = memo(function BookCollectionsScreen() {
       <EntitySelectionView
         searchPlaceholder="Search collections…"
         searchAriaLabel="Search collections"
-        items={collections}
+        items={shelves}
         persistedIds={book?.collections}
         entityKey={bookId}
-        getSearchableText={getCollectionSearchableText}
+        getSearchableText={getShelfSearchableText}
         isSaving={isSaving}
         onSave={save}
         toolbarActions={
           <IconButton
-            onClick={openAddCollectionDialog}
+            onClick={openAddShelfDialog}
             color="primary"
             disabled={isSaving}
             aria-label="Create a new collection"
@@ -88,17 +85,17 @@ export const BookCollectionsScreen = memo(function BookCollectionsScreen() {
           </IconButton>
         }
         renderList={({ filteredIds, selectedItems, toggleSelection }) => (
-          <SelectableCollectionList
+          <SelectableShelfList
             style={listStyle}
             data={filteredIds}
             selected={selectedItems}
             onItemClick={({
-              id: collectionId,
+              id: shelfId,
             }: {
               id: string
               selected: boolean
             }) => {
-              toggleSelection(collectionId)
+              toggleSelection(shelfId)
             }}
           />
         )}

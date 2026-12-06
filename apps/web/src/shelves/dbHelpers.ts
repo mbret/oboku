@@ -4,28 +4,28 @@ import type { Database } from "../rxdb"
 import { type ShelfDocType, isShallowEqual } from "@oboku/shared"
 import { observeBooks } from "../books/dbHelpers"
 
-export const observeIsCollectionCoveredByLibrarySync = (
+export const observeIsShelfCoveredByLibrarySync = (
   database: Database,
-  collection: Pick<DeepReadonlyObject<ShelfDocType>, "librarySyncIds">,
+  shelf: Pick<DeepReadonlyObject<ShelfDocType>, "librarySyncIds">,
 ) =>
-  database.datasource.findByIds([...(collection.librarySyncIds ?? [])]).$.pipe(
+  database.datasource.findByIds([...(shelf.librarySyncIds ?? [])]).$.pipe(
     map(function hasExistingLibrarySync(librarySyncsById) {
       return librarySyncsById.size > 0
     }),
   )
 
-export const getCollectionById = (database: Database, id: string) => {
+export const getShelfById = (database: Database, id: string) => {
   return from(database.collections.obokucollection.findOne(id).exec()).pipe(
     map((result) => result?.toJSON()),
   )
 }
 
 /**
- * The virtual collection of the books in no collection this device holds. A
- * book whose collection ids all point to deleted collections, or to
- * collections the device has not received yet, is one of them.
+ * The virtual shelf of the books in no shelf this device holds. A
+ * book whose shelf ids all point to deleted shelves, or to
+ * shelves the device has not received yet, is one of them.
  */
-export const observeEmptyCollection = ({
+export const observeEmptyShelf = ({
   db,
   id,
   includeProtected,
@@ -41,24 +41,22 @@ export const observeEmptyCollection = ({
     isNotInterested,
     protected: includeProtected ? "with" : "none",
   })
-  const heldCollectionIds$ = db.obokucollection.find().$.pipe(
-    map(function toHeldCollectionIds(collections) {
-      return new Set(collections.map(({ _id }) => _id))
+  const heldShelfIds$ = db.obokucollection.find().$.pipe(
+    map(function toHeldShelfIds(shelves) {
+      return new Set(shelves.map(({ _id }) => _id))
     }),
   )
 
-  return combineLatest([books$, heldCollectionIds$]).pipe(
-    map(function toIdsOfBooksInNoHeldCollection([books, heldCollectionIds]) {
+  return combineLatest([books$, heldShelfIds$]).pipe(
+    map(function toIdsOfBooksInNoHeldShelf([books, heldShelfIds]) {
       return books
-        .filter(function isInNoHeldCollection(book) {
-          return !book.collections.some((collectionId) =>
-            heldCollectionIds.has(collectionId),
-          )
+        .filter(function isInNoHeldShelf(book) {
+          return !book.collections.some((shelfId) => heldShelfIds.has(shelfId))
         })
         .map(({ _id }) => _id)
     }),
     distinctUntilChanged(isShallowEqual),
-    map(function toEmptyCollection(bookIds): ShelfDocType {
+    map(function toEmptyShelf(bookIds): ShelfDocType {
       return {
         _id: id,
         _rev: ``,

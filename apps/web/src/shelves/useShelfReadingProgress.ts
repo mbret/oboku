@@ -1,14 +1,10 @@
 import { getReadingStateReachedProgress } from "@oboku/shared"
 import { useBooks } from "../books/states"
-import { useCollection } from "./useShelf"
+import { useShelf } from "./useShelf"
 
-export const useCollectionReadingProgress = ({
-  id,
-}: {
-  id: string | undefined
-}) => {
-  const { data: collection } = useCollection({ id })
-  const { data: books } = useBooks({ ids: collection?.books })
+export const useShelfReadingProgress = ({ id }: { id: string | undefined }) => {
+  const { data: shelf } = useShelf({ id })
+  const { data: books } = useBooks({ ids: shelf?.books })
 
   if (!books || books.length === 0) return undefined
 

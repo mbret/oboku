@@ -4,7 +4,7 @@ import type { UpdateQuery } from "rxdb"
 import type { BookDocType } from "@oboku/shared"
 import { useMutation$ } from "reactjrx"
 
-export const useUpdateCollectionBooks = () => {
+export const useUpdateShelfBooks = () => {
   return useMutation$({
     mutationFn: ({
       id,
@@ -26,15 +26,15 @@ export const useUpdateCollectionBooks = () => {
               })
               .exec(),
           ).pipe(
-            mergeMap((collection) => {
-              if (!collection) throw new Error("no item")
+            mergeMap((shelf) => {
+              if (!shelf) throw new Error("no item")
 
               return from(
                 database.book
                   .find({
                     selector: {
                       _id: {
-                        $in: collection.books,
+                        $in: shelf.books,
                       },
                     },
                   })

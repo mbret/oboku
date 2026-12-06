@@ -10,22 +10,19 @@ import {
 } from "rxjs"
 import { usePluginRefreshMetadata } from "../integrations/plugins/usePluginRefreshMetadata"
 import type { UseRefreshMetadataRequest } from "../integrations/plugins/types"
-import { useCollectionIncrementalModify } from "./useShelfIncrementalModify"
+import { useShelfIncrementalModify } from "./useShelfIncrementalModify"
 import { useHttpClientApi } from "../http"
 import { useWithNetwork } from "../common/network/useWithNetwork"
 import { getLatestDatabase } from "../rxdb/RxDbProvider"
-import {
-  getCollectionById,
-  observeIsCollectionCoveredByLibrarySync,
-} from "./dbHelpers"
+import { getShelfById, observeIsShelfCoveredByLibrarySync } from "./dbHelpers"
 import { CancelError, OfflineError } from "../errors/errors.shared"
 import { useMutation$ } from "reactjrx"
 
 const withoutGlobalErrorToast = { meta: { suppressGlobalErrorToast: true } }
 
-export const useRefreshCollectionMetadata = () => {
+export const useRefreshShelfMetadata = () => {
   const httpClientApi = useHttpClientApi()
-  const { mutateAsync: updateCollection } = useCollectionIncrementalModify(
+  const { mutateAsync: updateShelf } = useShelfIncrementalModify(
     withoutGlobalErrorToast,
   )
   const getRefreshMetadataPluginData = usePluginRefreshMetadata(
@@ -34,24 +31,24 @@ export const useRefreshCollectionMetadata = () => {
   const withNetwork = useWithNetwork()
 
   return useMutation$({
-    mutationFn: (collectionId: string) =>
+    mutationFn: (shelfId: string) =>
       getLatestDatabase().pipe(
         withNetwork,
         switchMap((db) => {
-          const collection$ = getCollectionById(db, collectionId)
+          const shelf$ = getShelfById(db, shelfId)
 
-          return collection$.pipe(
-            switchMap((collection) => {
-              if (!collection) throw new Error("Invalid collection id")
+          return shelf$.pipe(
+            switchMap((shelf) => {
+              if (!shelf) throw new Error("Invalid collection id")
 
-              const pluginData$ = observeIsCollectionCoveredByLibrarySync(
+              const pluginData$ = observeIsShelfCoveredByLibrarySync(
                 db,
-                collection,
+                shelf,
               ).pipe(
                 first(),
                 switchMap(
                   function getSourceCredentials(isCoveredByLibrarySync) {
-                    const { linkType, linkData } = collection
+                    const { linkType, linkData } = shelf
                     const refreshRequest: UseRefreshMetadataRequest =
                       isCoveredByLibrarySync && linkType && linkData
                         ? { linkType, linkData }
@@ -65,8 +62,8 @@ export const useRefreshCollectionMetadata = () => {
               return pluginData$.pipe(
                 switchMap(({ providerCredentials }) => {
                   return from(
-                    updateCollection({
-                      _id: collectionId,
+                    updateShelf({
+                      _id: shelfId,
                       metadataUpdateStatus: "fetching",
                       lastMetadataStartedAt: new Date().toISOString(),
                     }),
@@ -76,7 +73,7 @@ export const useRefreshCollectionMetadata = () => {
                         shelvesRefreshMetadata({
                           client: httpClientApi.sdkClient,
                           body: {
-                            collectionId,
+                            collectionId: shelfId,
                             providerCredentials,
                             // The API refreshes softly when `soft` is missing.
                             soft: false,
@@ -86,8 +83,8 @@ export const useRefreshCollectionMetadata = () => {
                     ),
                     catchError((error) => {
                       return from(
-                        updateCollection({
-                          _id: collectionId,
+                        updateShelf({
+                          _id: shelfId,
                           metadataUpdateStatus: "idle",
                         }),
                       ).pipe(

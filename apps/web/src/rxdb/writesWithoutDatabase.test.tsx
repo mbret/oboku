@@ -4,9 +4,9 @@ import type { ReactNode } from "react"
 import { describe, expect, it, onTestFinished } from "vitest"
 import { useWriteAnnotation } from "../annotations/useWriteAnnotation"
 import { useAddTagToBook, useRemoveTagFromBook } from "../books/helpers"
-import { useCollectionIncrementalModify } from "../shelves/useShelfIncrementalModify"
-import { useCreateCollection } from "../shelves/useCreateShelf"
-import { useRemoveCollection } from "../shelves/useRemoveShelf"
+import { useShelfIncrementalModify } from "../shelves/useShelfIncrementalModify"
+import { useCreateShelf } from "../shelves/useCreateShelf"
+import { useRemoveShelf } from "../shelves/useRemoveShelf"
 import { useSetCatalogEnabled } from "../integrations/catalogs/useSetCatalogEnabled"
 import { useCreateTag, useUpdateTag } from "../tags/helpers"
 import { useDatabase } from "./RxDbProvider"
@@ -19,9 +19,9 @@ const renderWritesWithoutDatabase = () => {
     function renderWriteHooks() {
       return {
         database: useDatabase(),
-        createCollection: useCreateCollection(),
-        removeCollection: useRemoveCollection(),
-        modifyCollection: useCollectionIncrementalModify(),
+        createShelf: useCreateShelf(),
+        removeShelf: useRemoveShelf(),
+        modifyShelf: useShelfIncrementalModify(),
         createTag: useCreateTag(),
         updateTag: useUpdateTag(),
         addTagToBook: useAddTagToBook(),
@@ -50,15 +50,15 @@ describe("database writes", () => {
     const result = renderWritesWithoutDatabase()
     const writes = result.current
     const tagId = crypto.randomUUID()
-    const collectionId = crypto.randomUUID()
+    const shelfId = crypto.randomUUID()
     const annotationId = crypto.randomUUID()
 
     expect(writes.database.db).toBeUndefined()
 
     const results = await Promise.allSettled([
-      writes.createCollection.mutateAsync({ name: "Collection" }),
-      writes.removeCollection.mutateAsync({ _id: collectionId }),
-      writes.modifyCollection.mutateAsync({ _id: collectionId, name: "New" }),
+      writes.createShelf.mutateAsync({ name: "Shelf" }),
+      writes.removeShelf.mutateAsync({ _id: shelfId }),
+      writes.modifyShelf.mutateAsync({ _id: shelfId, name: "New" }),
       writes.createTag.mutateAsync({ name: "Tag" }),
       writes.updateTag.mutateAsync({ _id: tagId, name: "New" }),
       writes.addTagToBook.mutateAsync({ _id: BOOK_ID, tagId }),

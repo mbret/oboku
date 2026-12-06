@@ -3,46 +3,44 @@ import { useCallback } from "react"
 import { useRef } from "react"
 import { signal, useSignalValue } from "reactjrx"
 
-export const collectionActionDrawerState = signal<{
+export const shelfActionDrawerState = signal<{
   openedWith: undefined | string
   lastId?: undefined | string
 }>({
-  key: "collectionActionDrawerState",
+  key: "shelfActionDrawerState",
   default: { openedWith: undefined, lastId: undefined },
 })
 
-export const collectionActionDrawerChangesState = signal<
+export const shelfActionDrawerChangesState = signal<
   undefined | [string, `delete`]
 >({
-  key: `collectionActionDrawerChangesState`,
+  key: `shelfActionDrawerChangesState`,
 })
 
-export const useCollectionActionsDrawer = (
+export const useShelfActionsDrawer = (
   id: string | undefined,
   onChanges?: (change: `delete`) => void,
 ) => {
-  const collectionActionDrawerChanges = useSignalValue(
-    collectionActionDrawerChangesState,
-  )
+  const shelfActionDrawerChanges = useSignalValue(shelfActionDrawerChangesState)
   // we use this to only ever emit once every changes
   // this also ensure when first subscribing to the hook we do not trigger the previous changes
-  const latestChangesEmittedRef = useRef(collectionActionDrawerChanges)
+  const latestChangesEmittedRef = useRef(shelfActionDrawerChanges)
 
   const open = useCallback(() => {
-    collectionActionDrawerState.update({ openedWith: id, lastId: id })
+    shelfActionDrawerState.update({ openedWith: id, lastId: id })
   }, [id])
 
   useEffect(() => {
-    if (collectionActionDrawerChanges) {
-      if (collectionActionDrawerChanges !== latestChangesEmittedRef.current) {
-        const [changeForId, change] = collectionActionDrawerChanges
+    if (shelfActionDrawerChanges) {
+      if (shelfActionDrawerChanges !== latestChangesEmittedRef.current) {
+        const [changeForId, change] = shelfActionDrawerChanges
         if (changeForId === id) {
           onChanges?.(change)
-          latestChangesEmittedRef.current = collectionActionDrawerChanges
+          latestChangesEmittedRef.current = shelfActionDrawerChanges
         }
       }
     }
-  }, [collectionActionDrawerChanges, onChanges, id])
+  }, [shelfActionDrawerChanges, onChanges, id])
 
   return {
     open,

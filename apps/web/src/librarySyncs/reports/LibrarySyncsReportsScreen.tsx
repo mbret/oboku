@@ -150,13 +150,13 @@ const reportItemEvents: ReportItemEvent[] = [
     },
   },
   {
-    hasOccurred: function wasCollectionLinkedToBooks(item) {
+    hasOccurred: function wasShelfLinkedToBooks(item) {
       return (
         item.rx_model === "obokucollection" &&
         getLinkedTo(item, "book").length > 0
       )
     },
-    renderText: function renderCollectionLinkedToBooks(item, label) {
+    renderText: function renderShelfLinkedToBooks(item, label) {
       return (
         <>
           Collection {label} associated with books{" "}
@@ -166,13 +166,13 @@ const reportItemEvents: ReportItemEvent[] = [
     },
   },
   {
-    hasOccurred: function wasBookLinkedToCollections(item) {
+    hasOccurred: function wasBookLinkedToShelves(item) {
       return (
         item.rx_model === "book" &&
         getLinkedTo(item, "obokucollection").length > 0
       )
     },
-    renderText: function renderBookLinkedToCollections(item, label) {
+    renderText: function renderBookLinkedToShelves(item, label) {
       return (
         <>
           Book {label} associated with collections{" "}
@@ -182,13 +182,13 @@ const reportItemEvents: ReportItemEvent[] = [
     },
   },
   {
-    hasOccurred: function isCollectionOnOtherAccount(item) {
+    hasOccurred: function isShelfOnOtherAccount(item) {
       return (
         item.rx_model === "obokucollection" &&
         !!item.hasDifferentProviderCredentials
       )
     },
-    renderText: function renderCollectionOnOtherAccount(_item, label) {
+    renderText: function renderShelfOnOtherAccount(_item, label) {
       return (
         <>
           Collection {label} has its folder on a different connector or account

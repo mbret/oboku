@@ -9,18 +9,18 @@ import { ManageStorageScreen } from "../pages/profile/manage-storage/ManageStora
 import { QuotasScreen } from "../quotas/QuotasScreen"
 import { LibraryTopTabNavigator } from "../library/LibraryTopTabNavigator"
 import { BookDetailsScreen } from "../books/details/BookDetailsScreen"
-import { CollectionDetailsScreen } from "../pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen"
+import { ShelfDetailsScreen } from "../pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen"
 import { LibrarySyncsListScreen } from "../pages/sync/LibrarySyncsListScreen"
 import { SearchScreen } from "../pages/SearchScreen"
 import { SettingsScreen } from "../pages/SettingsScreen"
 import { StatisticsScreen } from "../pages/StatisticsScreen"
 import { LibraryBooksScreen } from "../library/books/LibraryBooksScreen"
-import { LibraryCollectionScreen } from "../pages/library/LibraryShelvesScreen"
+import { LibraryShelvesScreen } from "../pages/library/LibraryShelvesScreen"
 import { LibraryTagsScreen } from "../pages/library/LibraryTagsScreen"
 import { TagBooksScreen } from "../pages/library/tags/$id/books/TagBooksScreen"
-import { CollectionBooksScreen } from "../pages/shelves/$id/books/ShelfBooksScreen"
+import { ShelfBooksScreen } from "../pages/shelves/$id/books/ShelfBooksScreen"
 import { BookTagsScreen } from "../pages/books/$id/tags/BookTagsScreen"
-import { BookCollectionsScreen } from "../pages/books/$id/shelves/BookShelvesScreen"
+import { BookShelvesScreen } from "../pages/books/$id/shelves/BookShelvesScreen"
 import { BookMetadataProviderScreen } from "../pages/books/$id/metadata/$provider/BookMetadataProviderScreen"
 import { BookOptimizeScreen } from "../pages/books/$id/optimize/BookOptimizeScreen"
 import type { ReactNode } from "react"
@@ -118,8 +118,8 @@ export const AppBrowserRouter = ({ children }: { children: ReactNode }) => {
                 element={<BookTagsScreen />}
               />
               <Route
-                path={ROUTES.BOOK_COLLECTIONS.slice(1)}
-                element={<BookCollectionsScreen />}
+                path={ROUTES.BOOK_SHELVES.slice(1)}
+                element={<BookShelvesScreen />}
               />
               <Route
                 path={ROUTES.BOOK_OPTIMIZE.slice(1)}
@@ -130,16 +130,16 @@ export const AppBrowserRouter = ({ children }: { children: ReactNode }) => {
                 element={<BookMetadataProviderScreen />}
               />
               <Route
-                path={ROUTES.COLLECTION_DETAILS.slice(1)}
-                element={<CollectionDetailsScreen />}
+                path={ROUTES.SHELF_DETAILS.slice(1)}
+                element={<ShelfDetailsScreen />}
               />
               <Route
                 path={ROUTES.TAG_BOOKS.slice(1)}
                 element={<TagBooksScreen />}
               />
               <Route
-                path={ROUTES.COLLECTION_BOOKS.slice(1)}
-                element={<CollectionBooksScreen />}
+                path={ROUTES.SHELF_BOOKS.slice(1)}
+                element={<ShelfBooksScreen />}
               />
               <Route path={ROUTES.SEARCH.slice(1)}>
                 <Route index element={<SearchScreen />} />
@@ -250,7 +250,7 @@ export const AppBrowserRouter = ({ children }: { children: ReactNode }) => {
                   <Route path="books" element={<LibraryBooksScreen />} />
                   <Route
                     path="collections"
-                    element={<LibraryCollectionScreen />}
+                    element={<LibraryShelvesScreen />}
                   />
                   <Route path="tags" element={<LibraryTagsScreen />} />
                   <Route path="*" element={<Navigate to="/" replace />} />

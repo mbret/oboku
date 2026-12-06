@@ -8,30 +8,30 @@ import {
   TextField,
 } from "@mui/material"
 import { signal, useSignalValue } from "reactjrx"
-import { useCreateCollection } from "../../shelves/useCreateShelf"
+import { useCreateShelf } from "../../shelves/useCreateShelf"
 import { CancelButton } from "../../common/forms/CancelButton"
 
-const addCollectionDialogSignal = signal<{ open: boolean }>({
-  key: "addCollectionDialogState",
+const addShelfDialogSignal = signal<{ open: boolean }>({
+  key: "addShelfDialogState",
   default: { open: false },
 })
 
-export const openAddCollectionDialog = () => {
-  addCollectionDialogSignal.update({ open: true })
+export const openAddShelfDialog = () => {
+  addShelfDialogSignal.update({ open: true })
 }
 
-const closeAddCollectionDialog = () => {
-  addCollectionDialogSignal.update({ open: false })
+const closeAddShelfDialog = () => {
+  addShelfDialogSignal.update({ open: false })
 }
 
-export function AddCollectionDialog() {
-  const { open } = useSignalValue(addCollectionDialogSignal)
+export function AddShelfDialog() {
+  const { open } = useSignalValue(addShelfDialogSignal)
   const [name, setName] = useState("")
-  const { mutate: addCollection } = useCreateCollection()
+  const { mutate: addShelf } = useCreateShelf()
 
   const onInnerClose = () => {
     setName("")
-    closeAddCollectionDialog()
+    closeAddShelfDialog()
   }
 
   return (
@@ -54,7 +54,7 @@ export function AddCollectionDialog() {
           onClick={() => {
             onInnerClose()
             if (name) {
-              addCollection({ name })
+              addShelf({ name })
             }
           }}
           color="primary"

@@ -2,10 +2,10 @@ import { createBookDefaults } from "@oboku/shared"
 import { renderHook } from "@testing-library/react"
 import { describe, expect, it, onTestFinished, vi } from "vitest"
 import { openAppTestDatabase } from "../rxdb/appDatabase.fixture"
-import { useCollections } from "./useShelves"
+import { useShelves } from "./useShelves"
 
-describe("useCollections", () => {
-  it("hides a collection whose only held book is not interested, even when it lists the id of a missing book", async () => {
+describe("useShelves", () => {
+  it("hides a shelf whose only held book is not interested, even when it lists the id of a missing book", async () => {
     const { database, wrapper } = await openAppTestDatabase()
     const notInterestedBook = await database.book.post({
       ...createBookDefaults(),
@@ -17,23 +17,23 @@ describe("useCollections", () => {
       createdAt: new Date().toISOString(),
       modifiedAt: null,
     })
-    const collectionOfInterestedBook = await database.obokucollection.post({
+    const shelfOfInterestedBook = await database.obokucollection.post({
       books: [interestedBook._id],
       createdAt: new Date().toISOString(),
       modifiedAt: null,
     })
 
     const { result, unmount } = renderHook(
-      function renderUseCollections() {
-        return useCollections({ isNotInterested: "none" })
+      function renderUseShelves() {
+        return useShelves({ isNotInterested: "none" })
       },
       { wrapper },
     )
     onTestFinished(unmount)
 
-    await vi.waitFor(function expectOnlyTheInterestedCollection() {
+    await vi.waitFor(function expectOnlyTheInterestedShelf() {
       expect(result.current.data?.map(({ _id }) => _id)).toEqual([
-        collectionOfInterestedBook._id,
+        shelfOfInterestedBook._id,
       ])
     })
   })

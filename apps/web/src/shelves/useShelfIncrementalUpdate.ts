@@ -5,7 +5,7 @@ import type { ShelfDocType } from "@oboku/shared"
 import type { UseMutationOptions } from "@tanstack/react-query"
 import { useMutation$ } from "reactjrx"
 
-export const useCollectionIncrementalUpdate = (
+export const useShelfIncrementalUpdate = (
   options?: Pick<UseMutationOptions, "meta">,
 ) =>
   useMutation$({

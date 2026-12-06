@@ -1,17 +1,17 @@
 import { sortByTitleComparator } from "@oboku/shared"
-import { getCollectionComputedMetadata } from "../shelves/getShelfComputedMetadata"
+import { getShelfComputedMetadata } from "../shelves/getShelfComputedMetadata"
 import { useMemo } from "react"
 import { useSignalValue } from "reactjrx"
 import { searchListActionsToolbarSignal } from "./list/states"
-import { useCollections } from "../shelves/useShelves"
+import { useShelves } from "../shelves/useShelves"
 
 export const REGEXP_SPECIAL_CHAR = /[!#$%^&*)(+=.<>{}[\]:;'"|~`_-]/g
 
-export const useCollectionsForSearch = (search: string) => {
+export const useShelvesForSearch = (search: string) => {
   const { notInterestedContents } = useSignalValue(
     searchListActionsToolbarSignal,
   )
-  const { data } = useCollections({
+  const { data } = useShelves({
     isNotInterested: notInterestedContents,
   })
 
@@ -19,7 +19,7 @@ export const useCollectionsForSearch = (search: string) => {
     () =>
       data
         ?.filter((item) => {
-          const name = getCollectionComputedMetadata(item).title ?? ""
+          const name = getShelfComputedMetadata(item).title ?? ""
 
           const searchRegexWithoutSpecialCharacters = search.replace(
             REGEXP_SPECIAL_CHAR,
@@ -36,8 +36,8 @@ export const useCollectionsForSearch = (search: string) => {
         })
         .sort((a, b) =>
           sortByTitleComparator(
-            getCollectionComputedMetadata(a).title || "",
-            getCollectionComputedMetadata(b).title || "",
+            getShelfComputedMetadata(a).title || "",
+            getShelfComputedMetadata(b).title || "",
           ),
         )
         .map((item) => item._id),

@@ -1,8 +1,8 @@
-import { useCollections } from "../../shelves/useShelves"
+import { useShelves } from "../../shelves/useShelves"
 import { useMemo } from "react"
 import { useSignalValue } from "reactjrx"
 import { libraryShelvesFiltersSignal } from "./filters/states"
-import { useCollection } from "../../shelves/useShelf"
+import { useShelf } from "../../shelves/useShelf"
 import { useConfig } from "../../config/useConfig"
 
 export const useLibraryShelves = () => {
@@ -11,23 +11,23 @@ export const useLibraryShelves = () => {
     libraryShelvesFiltersSignal,
   )
 
-  const { data: collections } = useCollections({
+  const { data: shelves } = useShelves({
     isNotInterested: showNotInterestedCollections ? "with" : "none",
     readingState,
   })
-  const { data: emptyCollection } = useCollection({
-    id: config?.COLLECTION_EMPTY_ID,
+  const { data: emptyShelf } = useShelf({
+    id: config?.SHELF_EMPTY_ID,
     isNotInterested: showNotInterestedCollections ? "with" : "none",
   })
 
-  const collectionIds = useMemo(() => {
-    const collectionsWithEmpty =
-      emptyCollection && emptyCollection.books.length > 0
-        ? [emptyCollection, ...(collections ?? [])]
-        : collections
+  const shelfIds = useMemo(() => {
+    const shelvesWithEmpty =
+      emptyShelf && emptyShelf.books.length > 0
+        ? [emptyShelf, ...(shelves ?? [])]
+        : shelves
 
-    return collectionsWithEmpty?.map((collection) => collection._id)
-  }, [collections, emptyCollection])
+    return shelvesWithEmpty?.map((shelf) => shelf._id)
+  }, [shelves, emptyShelf])
 
-  return { data: collectionIds }
+  return { data: shelfIds }
 }

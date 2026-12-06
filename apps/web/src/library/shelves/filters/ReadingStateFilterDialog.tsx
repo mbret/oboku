@@ -43,7 +43,7 @@ export const ReadingStateFilterDialog = memo(function ReadingStateFilterDialog({
       <DialogContent>
         <FormControl>
           <RadioGroup
-            name="collection-state-radio-group"
+            name="shelf-state-radio-group"
             value={state.readingState}
             onChange={(event) => {
               libraryShelvesFiltersSignal.update((state) => ({

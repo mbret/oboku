@@ -1,42 +1,42 @@
 import { describe, expect, it } from "vitest"
-import { collectionPassesNotInterestedFilter } from "./useShelves"
+import { shelfPassesNotInterestedFilter } from "./useShelves"
 
-describe("collectionPassesNotInterestedFilter", () => {
+describe("shelfPassesNotInterestedFilter", () => {
   describe(`when isNotInterested is "only"`, () => {
-    it("keeps a collection containing at least one not interested book", () => {
+    it("keeps a shelf containing at least one not interested book", () => {
       expect(
-        collectionPassesNotInterestedFilter({
-          collectionBooks: ["book-1", "book-2"],
+        shelfPassesNotInterestedFilter({
+          shelfBooks: ["book-1", "book-2"],
           isNotInterested: "only",
           notInterestedBookIds: ["book-2"],
         }),
       ).toBe(true)
     })
 
-    it("filters out a collection containing no not interested book", () => {
+    it("filters out a shelf containing no not interested book", () => {
       expect(
-        collectionPassesNotInterestedFilter({
-          collectionBooks: ["book-1", "book-2"],
+        shelfPassesNotInterestedFilter({
+          shelfBooks: ["book-1", "book-2"],
           isNotInterested: "only",
           notInterestedBookIds: ["book-3"],
         }),
       ).toBe(false)
     })
 
-    it("filters out a collection when there is no not interested book at all", () => {
+    it("filters out a shelf when there is no not interested book at all", () => {
       expect(
-        collectionPassesNotInterestedFilter({
-          collectionBooks: ["book-1", "book-2"],
+        shelfPassesNotInterestedFilter({
+          shelfBooks: ["book-1", "book-2"],
           isNotInterested: "only",
           notInterestedBookIds: [],
         }),
       ).toBe(false)
     })
 
-    it("filters out an empty collection", () => {
+    it("filters out an empty shelf", () => {
       expect(
-        collectionPassesNotInterestedFilter({
-          collectionBooks: [],
+        shelfPassesNotInterestedFilter({
+          shelfBooks: [],
           isNotInterested: "only",
           notInterestedBookIds: ["book-1"],
         }),
@@ -45,30 +45,30 @@ describe("collectionPassesNotInterestedFilter", () => {
   })
 
   describe(`when isNotInterested is "none"`, () => {
-    it("filters out a collection containing only not interested books", () => {
+    it("filters out a shelf containing only not interested books", () => {
       expect(
-        collectionPassesNotInterestedFilter({
-          collectionBooks: ["book-1", "book-2"],
+        shelfPassesNotInterestedFilter({
+          shelfBooks: ["book-1", "book-2"],
           isNotInterested: "none",
           notInterestedBookIds: ["book-1", "book-2"],
         }),
       ).toBe(false)
     })
 
-    it("keeps a collection containing at least one interesting book", () => {
+    it("keeps a shelf containing at least one interesting book", () => {
       expect(
-        collectionPassesNotInterestedFilter({
-          collectionBooks: ["book-1", "book-2"],
+        shelfPassesNotInterestedFilter({
+          shelfBooks: ["book-1", "book-2"],
           isNotInterested: "none",
           notInterestedBookIds: ["book-2"],
         }),
       ).toBe(true)
     })
 
-    it("keeps an empty collection", () => {
+    it("keeps an empty shelf", () => {
       expect(
-        collectionPassesNotInterestedFilter({
-          collectionBooks: [],
+        shelfPassesNotInterestedFilter({
+          shelfBooks: [],
           isNotInterested: "none",
           notInterestedBookIds: ["book-1"],
         }),
@@ -77,18 +77,18 @@ describe("collectionPassesNotInterestedFilter", () => {
   })
 
   describe(`when isNotInterested is "with" or undefined`, () => {
-    it("keeps every collection", () => {
+    it("keeps every shelf", () => {
       expect(
-        collectionPassesNotInterestedFilter({
-          collectionBooks: ["book-1"],
+        shelfPassesNotInterestedFilter({
+          shelfBooks: ["book-1"],
           isNotInterested: "with",
           notInterestedBookIds: ["book-1"],
         }),
       ).toBe(true)
 
       expect(
-        collectionPassesNotInterestedFilter({
-          collectionBooks: ["book-1"],
+        shelfPassesNotInterestedFilter({
+          shelfBooks: ["book-1"],
           isNotInterested: undefined,
           notInterestedBookIds: ["book-1"],
         }),

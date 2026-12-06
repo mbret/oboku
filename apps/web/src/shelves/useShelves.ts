@@ -16,31 +16,31 @@ import {
 import { intersection } from "@oboku/shared"
 import { observeBooks } from "../books/dbHelpers"
 
-type CollectionReadingState = "ongoing" | "finished" | "unread" | undefined
+type ShelfReadingState = "ongoing" | "finished" | "unread" | undefined
 
-export const collectionPassesNotInterestedFilter = ({
-  collectionBooks,
+export const shelfPassesNotInterestedFilter = ({
+  shelfBooks,
   isNotInterested,
   notInterestedBookIds,
 }: {
-  collectionBooks: DeepReadonlyArray<string>
+  shelfBooks: DeepReadonlyArray<string>
   isNotInterested: "with" | "none" | "only" | undefined
   notInterestedBookIds: string[]
 }) => {
   if (isNotInterested === "only") {
-    return collectionBooks.length === 0
+    return shelfBooks.length === 0
       ? false
-      : intersection(collectionBooks, notInterestedBookIds).length > 0
+      : intersection(shelfBooks, notInterestedBookIds).length > 0
   }
 
-  if (isNotInterested === "none" && collectionBooks.length > 0) {
-    return difference(collectionBooks, notInterestedBookIds).length > 0
+  if (isNotInterested === "none" && shelfBooks.length > 0) {
+    return difference(shelfBooks, notInterestedBookIds).length > 0
   }
 
   return true
 }
 
-export const useCollections = ({
+export const useShelves = ({
   queryObj,
   bookIds,
   ids,
@@ -52,12 +52,12 @@ export const useCollections = ({
   enabled?: boolean
   bookIds?: DeepReadonlyArray<string>
   /**
-   * `with`: will show all collections
-   * `none`: will not return collections containing only not interested books
-   * `only`: will return collections containing only not interested books
+   * `with`: will show all shelves
+   * `none`: will not return shelves containing only not interested books
+   * `only`: will return shelves containing only not interested books
    */
   isNotInterested?: "with" | "none" | "only" | undefined
-  readingState?: CollectionReadingState | "any"
+  readingState?: ShelfReadingState | "any"
   ids?: DeepReadonlyArray<string>
 } = {}) => {
   const { db } = useDatabase()
@@ -75,7 +75,7 @@ export const useCollections = ({
     queryKey: createRxdbQueryKey(
       db,
       "get",
-      "collections",
+      "shelves",
       {
         serializedBookIds,
         serializedIds,
@@ -87,7 +87,7 @@ export const useCollections = ({
       queryObj,
     ),
     queryFn: db
-      ? function observeCollections() {
+      ? function observeShelves() {
           const protectedBooks$ = observeBooks({
             db,
             protected: "only",
@@ -132,29 +132,28 @@ export const useCollections = ({
                 },
               }
 
-              const collections$ =
+              const shelves$ =
                 db.collections.obokucollection.find(finalQueryObj).$
 
-              return collections$.pipe(
-                map((collections) =>
-                  collections
+              return shelves$.pipe(
+                map((shelves) =>
+                  shelves
                     /**
                      * @important
                      *
-                     * Filter out collections containing protected books
+                     * Filter out shelves containing protected books
                      */
-                    .filter((collection) => {
+                    .filter((shelf) => {
                       if (
                         includeProtected ||
-                        collection.books.length === 0 ||
+                        shelf.books.length === 0 ||
                         showCollectionWithProtectedContent ===
                           "hasNormalContent"
                       )
                         return true
 
                       const hasProtectedBook =
-                        intersection(collection.books, protectedBookIds)
-                          .length > 0
+                        intersection(shelf.books, protectedBookIds).length > 0
 
                       if (hasProtectedBook) return false
 
@@ -163,14 +162,14 @@ export const useCollections = ({
                     /**
                      * @important
                      *
-                     * Filter out collections based on interest content.
+                     * Filter out shelves based on interest content.
                      * The only case is if we only want not interested, in
-                     * this case we want collections that contains at least
-                     * one of the not interested book.
+                     * this case we want shelves that contain at least
+                     * one not interested book.
                      */
-                    .filter((collection) =>
-                      collectionPassesNotInterestedFilter({
-                        collectionBooks: collection.books.filter((id) =>
+                    .filter((shelf) =>
+                      shelfPassesNotInterestedFilter({
+                        shelfBooks: shelf.books.filter((id) =>
                           heldBookIds.has(id),
                         ),
                         isNotInterested,
@@ -178,40 +177,41 @@ export const useCollections = ({
                       }),
                     )
                     /**
-                     * Filter collection by reading state
+                     * Filter shelves by reading state
                      */
-                    .filter((collection) => {
-                      const booksFromCollection = visibleBooks.filter((book) =>
-                        collection.books.includes(book._id),
+                    .filter((shelf) => {
+                      const booksFromShelf = visibleBooks.filter((book) =>
+                        shelf.books.includes(book._id),
                       )
 
-                      const collectionReadingState =
-                        booksFromCollection.reduce<
-                          CollectionReadingState | undefined
-                        >((acc, book) => {
-                          const bookState = book.readingStateCurrentState
+                      const shelfReadingState =
+                        booksFromShelf.reduce<ShelfReadingState | undefined>(
+                          (acc, book) => {
+                            const bookState = book.readingStateCurrentState
 
-                          if (acc === "ongoing") return "ongoing"
-                          if (bookState === ReadingStateState.Reading)
-                            return "ongoing"
-                          if (bookState === ReadingStateState.Finished) {
-                            return acc === "unread" ? "ongoing" : "finished"
-                          }
-                          if (bookState === ReadingStateState.NotStarted) {
-                            // If previous state was finished, now it's ongoing (mixed states)
-                            return acc === "finished" ? "ongoing" : "unread"
-                          }
+                            if (acc === "ongoing") return "ongoing"
+                            if (bookState === ReadingStateState.Reading)
+                              return "ongoing"
+                            if (bookState === ReadingStateState.Finished) {
+                              return acc === "unread" ? "ongoing" : "finished"
+                            }
+                            if (bookState === ReadingStateState.NotStarted) {
+                              // If previous state was finished, now it's ongoing (mixed states)
+                              return acc === "finished" ? "ongoing" : "unread"
+                            }
 
-                          return acc
-                        }, undefined) ?? "unread"
+                            return acc
+                          },
+                          undefined,
+                        ) ?? "unread"
 
                       if (
                         (readingState === "ongoing" &&
-                          collectionReadingState !== "ongoing") ||
+                          shelfReadingState !== "ongoing") ||
                         (readingState === "finished" &&
-                          collectionReadingState !== "finished") ||
+                          shelfReadingState !== "finished") ||
                         (readingState === "unread" &&
-                          collectionReadingState !== "unread")
+                          shelfReadingState !== "unread")
                       ) {
                         return false
                       }

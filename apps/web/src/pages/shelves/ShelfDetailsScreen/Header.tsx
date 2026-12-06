@@ -1,12 +1,12 @@
 import { Box, Chip, Stack, Typography, useTheme } from "@mui/material"
 import { memo } from "react"
-import { useCollectionCoverUri } from "../../../shelves/useShelfCoverUri"
+import { useShelfCoverUri } from "../../../shelves/useShelfCoverUri"
 import { useLocalSettings } from "../../../settings/useLocalSettings"
-import { useCollection } from "../../../shelves/useShelf"
+import { useShelf } from "../../../shelves/useShelf"
 import coverPlaceholder from "../../../assets/cover-placeholder.jpg"
-import CollectionBgSvg from "../../../assets/series-bg.svg"
+import ShelfBgSvg from "../../../assets/series-bg.svg"
 import { StatusChip } from "../../../shelves/series/StatusChip"
-import { useCollectionComputedMetadata } from "../../../shelves/useShelfComputedMetadata"
+import { useShelfComputedMetadata } from "../../../shelves/useShelfComputedMetadata"
 import { selectHeldIds, useBookIds } from "../../../books/states"
 import { formatBookCount } from "../../../books/formatBookCount"
 
@@ -14,13 +14,13 @@ export const Header = memo(function Header({ id }: { id: string | undefined }) {
   const theme = useTheme()
   const { themeMode } = useLocalSettings()
   const useOptimizedTheme = themeMode === "e-ink"
-  const { data: collection } = useCollection({
+  const { data: shelf } = useShelf({
     id,
   })
-  const { uri: coverUri, hasCover } = useCollectionCoverUri(collection)
-  const metadata = useCollectionComputedMetadata(collection)
+  const { uri: coverUri, hasCover } = useShelfCoverUri(shelf)
+  const metadata = useShelfComputedMetadata(shelf)
   const { data: heldBookIds } = useBookIds({
-    select: selectHeldIds(collection?.books),
+    select: selectHeldIds(shelf?.books),
   })
   const headerPt = [
     `calc(${theme.spacing(1)} + ${50}px)`,
@@ -48,7 +48,7 @@ export const Header = memo(function Header({ id }: { id: string | undefined }) {
       style={{
         backgroundImage: useOptimizedTheme
           ? undefined
-          : `url(${hasCover ? (coverUri ?? coverPlaceholder) : CollectionBgSvg})`,
+          : `url(${hasCover ? (coverUri ?? coverPlaceholder) : ShelfBgSvg})`,
         backgroundRepeat: "no-repeat",
         backgroundSize: "cover",
         backgroundPosition: "center",
@@ -117,7 +117,7 @@ export const Header = memo(function Header({ id }: { id: string | undefined }) {
           >
             {formatBookCount(heldBookIds?.length)}
           </Typography>
-          {collection?.type === "series" && (
+          {shelf?.type === "series" && (
             <Stack
               direction="row"
               sx={{
@@ -148,7 +148,7 @@ export const Header = memo(function Header({ id }: { id: string | undefined }) {
                 {metadata.startYear}
               </Typography>
             )}
-            {collection?.type === "series" && (
+            {shelf?.type === "series" && (
               <StatusChip rating={metadata.rating} status={metadata.status} />
             )}
           </Stack>

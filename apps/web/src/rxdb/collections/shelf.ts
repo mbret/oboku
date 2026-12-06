@@ -3,18 +3,18 @@ import { getReplicationProperties } from "../replication/getReplicationPropertie
 import type { ShelfDocType } from "@oboku/shared"
 import { generateId, migrateResourceIdToData } from "./utils"
 
-type CollectionDocument = RxDocument<ShelfDocType>
+type ShelfDocument = RxDocument<ShelfDocType>
 
-type CollectionCollectionMethods = {
+type ShelfCollectionMethods = {
   post: (
     json: Omit<ShelfDocType, "_id" | "rx_model" | "_rev" | `rxdbMeta`>,
-  ) => Promise<CollectionDocument>
+  ) => Promise<ShelfDocument>
 }
 
-export type CollectionCollection = RxCollection<
+export type ShelfCollection = RxCollection<
   ShelfDocType,
   object,
-  CollectionCollectionMethods
+  ShelfCollectionMethods
 >
 
 type DeprecatedProps = {
@@ -23,7 +23,7 @@ type DeprecatedProps = {
   dataSourceId?: string
 }
 
-export const collectionSchema: RxJsonSchema<
+export const shelfSchema: RxJsonSchema<
   Omit<ShelfDocType & DeprecatedProps, `_rev` | `rxdbMeta`>
 > = {
   title: "obokucollection",
@@ -63,7 +63,7 @@ export function migrateLinkResourceIdToLinkData(
   return migrateResourceIdToData(linkType, linkResourceId, existingLinkData)
 }
 
-export const collectionMigrationStrategies = {
+export const shelfMigrationStrategies = {
   1: (oldDoc: Record<string, unknown>) => {
     const linkType = oldDoc.linkType as string | undefined
     const linkResourceId = oldDoc.linkResourceId as string | undefined
@@ -88,8 +88,8 @@ export const collectionMigrationStrategies = {
   3: (oldDoc: Record<string, unknown>) => oldDoc,
 }
 
-export const collectionCollectionMethods: CollectionCollectionMethods = {
-  post: async function (this: CollectionCollection, json) {
+export const shelfCollectionMethods: ShelfCollectionMethods = {
+  post: async function (this: ShelfCollection, json) {
     return this.insert({ _id: generateId(), ...json } as ShelfDocType)
   },
 }

@@ -7,25 +7,25 @@ import {
   createRxdbQueryKey,
 } from "../queries/queryClient"
 import { useDatabase } from "../rxdb/RxDbProvider"
-import { observeIsCollectionCoveredByLibrarySync } from "./dbHelpers"
+import { observeIsShelfCoveredByLibrarySync } from "./dbHelpers"
 
-export const useIsCollectionCoveredByLibrarySync = (
-  collection?: Pick<DeepReadonlyObject<ShelfDocType>, "librarySyncIds"> | null,
+export const useIsShelfCoveredByLibrarySync = (
+  shelf?: Pick<DeepReadonlyObject<ShelfDocType>, "librarySyncIds"> | null,
 ) => {
   const { db } = useDatabase()
-  const librarySyncIds = collection?.librarySyncIds ?? []
+  const librarySyncIds = shelf?.librarySyncIds ?? []
 
   return useLiveQuery$({
     ...createRxdbQueryDefaultOptions(),
     queryKey: createRxdbQueryKey(
       db,
-      "isCollectionCoveredByLibrarySync",
+      "isShelfCoveredByLibrarySync",
       librarySyncIds,
     ),
-    enabled: !!collection,
+    enabled: !!shelf,
     queryFn: db
-      ? function observeIsCollectionCovered() {
-          return observeIsCollectionCoveredByLibrarySync(db, {
+      ? function observeIsShelfCovered() {
+          return observeIsShelfCoveredByLibrarySync(db, {
             librarySyncIds,
           })
         }

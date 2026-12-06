@@ -2,11 +2,7 @@ import { CheckOutlined } from "@mui/icons-material"
 import { Box } from "@mui/material"
 import { CoverIconBadge } from "../../books/BookCoverCard"
 
-export const CollectionListItemProgress = ({
-  progress,
-}: {
-  progress: number
-}) => {
+export const ShelfListItemProgress = ({ progress }: { progress: number }) => {
   const isFinished = progress >= 100
 
   return (

@@ -1,18 +1,15 @@
 import type { ShelfDocType } from "@oboku/shared"
 import { useMemo } from "react"
-import { getCollectionComputedMetadata } from "./getShelfComputedMetadata"
+import { getShelfComputedMetadata } from "./getShelfComputedMetadata"
 import type { DeepReadonlyObject } from "rxdb"
-import { useCollectionDisplayTitle } from "./useShelfDisplayTitle"
+import { useShelfDisplayTitle } from "./useShelfDisplayTitle"
 
-export const useCollectionComputedMetadata = (
-  collection?: DeepReadonlyObject<ShelfDocType> | null,
+export const useShelfComputedMetadata = (
+  shelf?: DeepReadonlyObject<ShelfDocType> | null,
 ) => {
-  const metadata = useMemo(
-    () => getCollectionComputedMetadata(collection),
-    [collection],
-  )
+  const metadata = useMemo(() => getShelfComputedMetadata(shelf), [shelf])
 
-  const displayTitle = useCollectionDisplayTitle(metadata.title)
+  const displayTitle = useShelfDisplayTitle(metadata.title)
 
   return useMemo(
     () => ({

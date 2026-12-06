@@ -19,73 +19,67 @@ import {
 import { useSignalValue } from "reactjrx"
 import { generatePath, useNavigate } from "react-router"
 import {
-  collectionActionDrawerChangesState,
-  collectionActionDrawerState,
+  shelfActionDrawerChangesState,
+  shelfActionDrawerState,
 } from "./useShelfActionsDrawer"
-import { RenameCollectionDialog } from "./RenameShelfDialog"
+import { RenameShelfDialog } from "./RenameShelfDialog"
 import { useDismissibleOverlay } from "../../navigation/modalHistory"
 import { ROUTES } from "../../navigation/routes"
-import { useRefreshCollectionMetadata } from "../useRefreshShelfMetadata"
-import { useIsCollectionMetadataRefreshing } from "../useIsShelfMetadataRefreshing"
-import { useRemoveCollection } from "../useRemoveShelf"
-import { useUpdateCollectionBooks } from "../useUpdateShelfBooks"
-import { useCollection } from "../useShelf"
+import { useRefreshShelfMetadata } from "../useRefreshShelfMetadata"
+import { useIsShelfMetadataRefreshing } from "../useIsShelfMetadataRefreshing"
+import { useRemoveShelf } from "../useRemoveShelf"
+import { useUpdateShelfBooks } from "../useUpdateShelfBooks"
+import { useShelf } from "../useShelf"
 import { useConfig } from "../../config/useConfig"
-import { useCollectionReadingProgress } from "../useShelfReadingProgress"
+import { useShelfReadingProgress } from "../useShelfReadingProgress"
 import { useMarkBooksAsFinished } from "../../books/useMarkBookAs"
 import { useResolvedMetadataFetchEnabled } from "../../metadata/useResolvedMetadataFetchEnabled"
-import { useIsCollectionCoveredByLibrarySync } from "../useIsShelfCoveredByLibrarySync"
+import { useIsShelfCoveredByLibrarySync } from "../useIsShelfCoveredByLibrarySync"
 
-export const CollectionActionsDrawer = memo(function CollectionActionsDrawer() {
-  const { openedWith, lastId: collectionId } = useSignalValue(
-    collectionActionDrawerState,
-  )
-  const [
-    isEditCollectionDialogOpenedWithId,
-    setIsEditCollectionDialogOpenedWithId,
-  ] = useState<string | undefined>(undefined)
-  const { mutate: removeCollection } = useRemoveCollection()
+export const ShelfActionsDrawer = memo(function ShelfActionsDrawer() {
+  const { openedWith, lastId: shelfId } = useSignalValue(shelfActionDrawerState)
+  const [isEditShelfDialogOpenedWithId, setIsEditShelfDialogOpenedWithId] =
+    useState<string | undefined>(undefined)
+  const { mutate: removeShelf } = useRemoveShelf()
   const navigate = useNavigate()
-  const { mutate: refreshCollectionMetadata } = useRefreshCollectionMetadata()
-  const subActionOpened = !!isEditCollectionDialogOpenedWithId
-  const { mutate: updateCollectionBooks } = useUpdateCollectionBooks()
+  const { mutate: refreshShelfMetadata } = useRefreshShelfMetadata()
+  const subActionOpened = !!isEditShelfDialogOpenedWithId
+  const { mutate: updateShelfBooks } = useUpdateShelfBooks()
   const { mutate: markBooksAsFinished } = useMarkBooksAsFinished()
   const { close: closeModalWithNavigation } = useDismissibleOverlay({
     open: !!openedWith,
     onClose: () => {
-      collectionActionDrawerState.update({
+      shelfActionDrawerState.update({
         openedWith: undefined,
-        lastId: collectionId,
+        lastId: shelfId,
       })
 
-      setIsEditCollectionDialogOpenedWithId(undefined)
+      setIsEditShelfDialogOpenedWithId(undefined)
     },
   })
   const { data: config } = useConfig()
-  const { data: collection } = useCollection({ id: collectionId })
-  const collectionReadingProgress = useCollectionReadingProgress({
-    id: collectionId,
+  const { data: shelf } = useShelf({ id: shelfId })
+  const shelfReadingProgress = useShelfReadingProgress({
+    id: shelfId,
   })
-  const isCollectionFinished =
-    collectionReadingProgress !== undefined
-      ? collectionReadingProgress >= 1
-      : undefined
+  const isShelfFinished =
+    shelfReadingProgress !== undefined ? shelfReadingProgress >= 1 : undefined
   const { resolved: metadataFetchResolved } = useResolvedMetadataFetchEnabled({
-    kind: "collection",
-    collection,
+    kind: "shelf",
+    shelf,
   })
   const metadataFetchDisabled = metadataFetchResolved === false
 
-  const onRemoveCollection = (id: string) => {
+  const onRemoveShelf = (id: string) => {
     closeModalWithNavigation()
-    collectionActionDrawerChangesState.update([id, `delete`])
-    id && removeCollection({ _id: id })
+    shelfActionDrawerChangesState.update([id, `delete`])
+    id && removeShelf({ _id: id })
   }
 
-  const isRefreshingMetadata = useIsCollectionMetadataRefreshing(collection)
+  const isRefreshingMetadata = useIsShelfMetadataRefreshing(shelf)
 
-  const { data: isCollectionCoveredByLibrarySync } =
-    useIsCollectionCoveredByLibrarySync(collection)
+  const { data: isShelfCoveredByLibrarySync } =
+    useIsShelfCoveredByLibrarySync(shelf)
 
   return (
     <>
@@ -97,7 +91,7 @@ export const CollectionActionsDrawer = memo(function CollectionActionsDrawer() {
         <List>
           <ListItemButton
             onClick={() => {
-              setIsEditCollectionDialogOpenedWithId(collectionId)
+              setIsEditShelfDialogOpenedWithId(shelfId)
             }}
           >
             <ListItemIcon>
@@ -106,13 +100,13 @@ export const CollectionActionsDrawer = memo(function CollectionActionsDrawer() {
             <ListItemText primary="Rename" />
           </ListItemButton>
 
-          {collection && collection._id !== config?.COLLECTION_EMPTY_ID && (
+          {shelf && shelf._id !== config?.SHELF_EMPTY_ID && (
             <ListItemButton
               onClick={() => {
                 closeModalWithNavigation(() => {
                   navigate(
-                    generatePath(ROUTES.COLLECTION_BOOKS, {
-                      id: collectionId ?? `-1`,
+                    generatePath(ROUTES.SHELF_BOOKS, {
+                      id: shelfId ?? `-1`,
                     }),
                   )
                 })
@@ -124,10 +118,10 @@ export const CollectionActionsDrawer = memo(function CollectionActionsDrawer() {
               <ListItemText primary="Manage books" />
             </ListItemButton>
           )}
-          {collection && collection._id !== config?.COLLECTION_EMPTY_ID && (
+          {shelf && shelf._id !== config?.SHELF_EMPTY_ID && (
             <ListItemButton
               onClick={() => {
-                refreshCollectionMetadata(collectionId ?? ``)
+                refreshShelfMetadata(shelfId ?? ``)
               }}
               disabled={isRefreshingMetadata || metadataFetchDisabled}
             >
@@ -151,12 +145,12 @@ export const CollectionActionsDrawer = memo(function CollectionActionsDrawer() {
         </List>
         <Divider />
         <List>
-          {isCollectionFinished !== undefined && !isCollectionFinished && (
+          {isShelfFinished !== undefined && !isShelfFinished && (
             <ListItemButton
               onClick={() => {
                 closeModalWithNavigation()
                 markBooksAsFinished({
-                  bookIds: collection?.books ?? [],
+                  bookIds: shelf?.books ?? [],
                 })
               }}
             >
@@ -169,8 +163,8 @@ export const CollectionActionsDrawer = memo(function CollectionActionsDrawer() {
           <ListItemButton
             onClick={() => {
               closeModalWithNavigation()
-              updateCollectionBooks({
-                id: collectionId ?? ``,
+              updateShelfBooks({
+                id: shelfId ?? ``,
                 updateObj: {
                   $set: {
                     isNotInterested: true,
@@ -187,8 +181,8 @@ export const CollectionActionsDrawer = memo(function CollectionActionsDrawer() {
           <ListItemButton
             onClick={() => {
               closeModalWithNavigation()
-              updateCollectionBooks({
-                id: collectionId ?? ``,
+              updateShelfBooks({
+                id: shelfId ?? ``,
                 updateObj: {
                   $set: {
                     isNotInterested: false,
@@ -206,8 +200,8 @@ export const CollectionActionsDrawer = memo(function CollectionActionsDrawer() {
         <Divider />
         <List>
           <ListItemButton
-            onClick={() => onRemoveCollection(collectionId ?? ``)}
-            disabled={!collection}
+            onClick={() => onRemoveShelf(shelfId ?? ``)}
+            disabled={!shelf}
           >
             <ListItemIcon>
               <DeleteForeverRounded />
@@ -215,7 +209,7 @@ export const CollectionActionsDrawer = memo(function CollectionActionsDrawer() {
             <ListItemText
               primary="Remove"
               secondary={
-                isCollectionCoveredByLibrarySync
+                isShelfCoveredByLibrarySync
                   ? "A library sync adds it back, without your changes, if its source still has it"
                   : undefined
               }
@@ -223,10 +217,10 @@ export const CollectionActionsDrawer = memo(function CollectionActionsDrawer() {
           </ListItemButton>
         </List>
       </Drawer>
-      <RenameCollectionDialog
-        openWith={isEditCollectionDialogOpenedWithId}
+      <RenameShelfDialog
+        openWith={isEditShelfDialogOpenedWithId}
         onClose={() => {
-          setIsEditCollectionDialogOpenedWithId(undefined)
+          setIsEditShelfDialogOpenedWithId(undefined)
         }}
       />
     </>

@@ -1,7 +1,7 @@
 import { memo, useMemo } from "react"
-import { CollectionList as CollectionListComponent } from "../shelves/lists/ShelfList"
+import { ShelfList as ShelfListComponent } from "../shelves/lists/ShelfList"
 
-export const CollectionList = memo(function CollectionList({
+export const ShelfList = memo(function ShelfList({
   data,
 }: {
   data: string[] | undefined
@@ -14,7 +14,7 @@ export const CollectionList = memo(function CollectionList({
   )
 
   return (
-    <CollectionListComponent
+    <ShelfListComponent
       data={data}
       viewMode="horizontal"
       style={listStyle}

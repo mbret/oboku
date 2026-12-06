@@ -1,12 +1,12 @@
 import { memo, useState } from "react"
 import { Box, useTheme, Stack, Chip } from "@mui/material"
 import { FolderRounded, StyleRounded } from "@mui/icons-material"
-import { useCollection } from "../useShelf"
-import { CollectionListItemBookCovers } from "./ShelfListItemBookCovers"
-import { getCollectionComputedMetadata } from "../getShelfComputedMetadata"
-import { CollectionListItemProgress } from "./ShelfListItemProgress"
-import { useCollectionReadingProgress } from "../useShelfReadingProgress"
-import { useCollectionCoverUri } from "../useShelfCoverUri"
+import { useShelf } from "../useShelf"
+import { ShelfListItemBookCovers } from "./ShelfListItemBookCovers"
+import { getShelfComputedMetadata } from "../getShelfComputedMetadata"
+import { ShelfListItemProgress } from "./ShelfListItemProgress"
+import { useShelfReadingProgress } from "../useShelfReadingProgress"
+import { useShelfCoverUri } from "../useShelfCoverUri"
 import { StatusChip } from "../series/StatusChip"
 import { useConfig } from "../../config/useConfig"
 
@@ -30,7 +30,7 @@ const DefaultBackground = () => {
   )
 }
 
-export const CollectionListItemCover = memo(function CollectionListItemCover({
+export const ShelfListItemCover = memo(function ShelfListItemCover({
   id,
   showType = true,
 }: {
@@ -38,12 +38,12 @@ export const CollectionListItemCover = memo(function CollectionListItemCover({
   showType?: boolean
 }) {
   const { data: config } = useConfig()
-  const { data: item } = useCollection({
+  const { data: item } = useShelf({
     id,
   })
-  const metadata = getCollectionComputedMetadata(item)
-  const readingProgress = useCollectionReadingProgress({ id })
-  const { uri: coverUri } = useCollectionCoverUri(item)
+  const metadata = getShelfComputedMetadata(item)
+  const readingProgress = useShelfReadingProgress({ id })
+  const { uri: coverUri } = useShelfCoverUri(item)
   const [bgLoaded, setBgLoaded] = useState<string | null>(null)
 
   return (
@@ -58,7 +58,7 @@ export const CollectionListItemCover = memo(function CollectionListItemCover({
         position: "relative",
         alignItems: "center",
 
-        ...(id === config?.COLLECTION_EMPTY_ID && {
+        ...(id === config?.SHELF_EMPTY_ID && {
           opacity: 0.5,
         }),
       }}
@@ -81,10 +81,10 @@ export const CollectionListItemCover = memo(function CollectionListItemCover({
           }}
         />
       )}
-      <CollectionListItemBookCovers id={id} />
-      {id !== config?.COLLECTION_EMPTY_ID && (
+      <ShelfListItemBookCovers id={id} />
+      {id !== config?.SHELF_EMPTY_ID && (
         <>
-          <CollectionListItemProgress progress={(readingProgress ?? 0) * 100} />
+          <ShelfListItemProgress progress={(readingProgress ?? 0) * 100} />
           {showType && (
             <Chip
               label={item?.type === "series" ? "Series" : "Collection"}

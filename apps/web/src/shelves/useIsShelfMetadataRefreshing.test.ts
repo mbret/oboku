@@ -1,12 +1,12 @@
 import { SHELF_METADATA_LOCK_MN } from "@oboku/shared"
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { useIsCollectionMetadataRefreshing } from "./useIsShelfMetadataRefreshing"
+import { useIsShelfMetadataRefreshing } from "./useIsShelfMetadataRefreshing"
 
 const MINUTE_IN_MILLISECONDS = 60_000
 const LOCK_IN_MILLISECONDS = SHELF_METADATA_LOCK_MN * MINUTE_IN_MILLISECONDS
 
-describe("useIsCollectionMetadataRefreshing", () => {
+describe("useIsShelfMetadataRefreshing", () => {
   beforeEach(() => {
     vi.useFakeTimers()
   })
@@ -18,7 +18,7 @@ describe("useIsCollectionMetadataRefreshing", () => {
   it("is refreshing while the lock is active, then unlocks when it expires", () => {
     const startedAt = new Date()
     const { result } = renderHook(() =>
-      useIsCollectionMetadataRefreshing({
+      useIsShelfMetadataRefreshing({
         metadataUpdateStatus: "fetching",
         lastMetadataStartedAt: startedAt.toISOString(),
       }),
@@ -43,7 +43,7 @@ describe("useIsCollectionMetadataRefreshing", () => {
     const onRender = vi.fn()
 
     renderHook(() => {
-      const isRefreshing = useIsCollectionMetadataRefreshing({
+      const isRefreshing = useIsShelfMetadataRefreshing({
         metadataUpdateStatus: "fetching",
         lastMetadataStartedAt: new Date().toISOString(),
       })
@@ -59,7 +59,7 @@ describe("useIsCollectionMetadataRefreshing", () => {
   it("is not refreshing when the lock has already expired", () => {
     const startedAt = new Date(Date.now() - LOCK_IN_MILLISECONDS)
     const { result } = renderHook(() =>
-      useIsCollectionMetadataRefreshing({
+      useIsShelfMetadataRefreshing({
         metadataUpdateStatus: "fetching",
         lastMetadataStartedAt: startedAt.toISOString(),
       }),
@@ -68,9 +68,9 @@ describe("useIsCollectionMetadataRefreshing", () => {
     expect(result.current).toBe(false)
   })
 
-  it("is not refreshing when the collection is idle", () => {
+  it("is not refreshing when the shelf is idle", () => {
     const { result } = renderHook(() =>
-      useIsCollectionMetadataRefreshing({
+      useIsShelfMetadataRefreshing({
         metadataUpdateStatus: "idle",
         lastMetadataStartedAt: new Date().toISOString(),
       }),
@@ -80,11 +80,11 @@ describe("useIsCollectionMetadataRefreshing", () => {
   })
 
   it("is refreshing again when a new refresh starts", () => {
-    const idleCollection: Parameters<
-      typeof useIsCollectionMetadataRefreshing
-    >[0] = { metadataUpdateStatus: "idle" }
-    const { result, rerender } = renderHook(useIsCollectionMetadataRefreshing, {
-      initialProps: idleCollection,
+    const idleShelf: Parameters<typeof useIsShelfMetadataRefreshing>[0] = {
+      metadataUpdateStatus: "idle",
+    }
+    const { result, rerender } = renderHook(useIsShelfMetadataRefreshing, {
+      initialProps: idleShelf,
     })
 
     expect(result.current).toBe(false)

@@ -1,11 +1,11 @@
 import { useCallback, memo, type ComponentProps } from "react"
 import { List, Stack, useTheme } from "@mui/material"
-import { CollectionListItem } from "./ShelfListItem"
+import { ShelfListItem } from "./ShelfListItem"
 import { useWindowSize } from "react-use"
 import type { ListActionViewMode } from "../../common/lists/ListActionsToolbar"
 import { VirtuosoList } from "../../common/lists/VirtuosoList"
 
-export const CollectionList = memo(function CollectionList({
+export const ShelfList = memo(function ShelfList({
   viewMode,
   data,
   static: isStatic,
@@ -15,10 +15,7 @@ export const CollectionList = memo(function CollectionList({
   viewMode?: ListActionViewMode
   static?: boolean
   slotProps?: {
-    listItem?: Omit<
-      ComponentProps<typeof CollectionListItem>,
-      "id" | "onItemClick"
-    >
+    listItem?: Omit<ComponentProps<typeof ShelfListItem>, "id" | "onItemClick">
   }
 } & ComponentProps<typeof VirtuosoList>) {
   const { listItem: listItemProps } = slotProps ?? {}
@@ -36,7 +33,7 @@ export const CollectionList = memo(function CollectionList({
 
   const rowRenderer = useCallback(
     (_: number, item: string) => (
-      <CollectionListItem
+      <ShelfListItem
         id={item}
         style={{
           ...(viewMode === "horizontal"

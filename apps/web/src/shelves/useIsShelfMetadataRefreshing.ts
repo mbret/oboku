@@ -5,19 +5,19 @@ import { addSeconds } from "../common/date/addSeconds"
 const SECONDS_IN_MINUTE = 60
 
 /**
- * Whether the collection's metadata refresh lock is active. Re-renders when the
+ * Whether the shelf's metadata refresh lock is active. Re-renders when the
  * lock expires, so a refresh stuck in `fetching` unlocks after
  * `SHELF_METADATA_LOCK_MN` minutes.
  */
-export const useIsCollectionMetadataRefreshing = (
-  collection:
+export const useIsShelfMetadataRefreshing = (
+  shelf:
     | Pick<ShelfDocType, "metadataUpdateStatus" | "lastMetadataStartedAt">
     | null
     | undefined,
 ) => {
   const lockStartedAt =
-    collection?.metadataUpdateStatus === "fetching"
-      ? collection.lastMetadataStartedAt
+    shelf?.metadataUpdateStatus === "fetching"
+      ? shelf.lastMetadataStartedAt
       : undefined
   const lockExpiresAt = lockStartedAt
     ? addSeconds(

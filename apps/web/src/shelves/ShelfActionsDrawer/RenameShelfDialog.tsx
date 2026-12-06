@@ -7,12 +7,12 @@ import {
   Button,
 } from "@mui/material"
 import { useEffect, useState } from "react"
-import { getCollectionComputedMetadata } from "../getShelfComputedMetadata"
-import { useCollectionIncrementalModify } from "../useShelfIncrementalModify"
-import { useCollection } from "../useShelf"
+import { getShelfComputedMetadata } from "../getShelfComputedMetadata"
+import { useShelfIncrementalModify } from "../useShelfIncrementalModify"
+import { useShelf } from "../useShelf"
 import { CancelButton } from "../../common/forms/CancelButton"
 
-export const RenameCollectionDialog = ({
+export const RenameShelfDialog = ({
   onClose,
   openWith,
 }: {
@@ -20,10 +20,10 @@ export const RenameCollectionDialog = ({
   onClose: () => void
 }) => {
   const [name, setName] = useState("")
-  const { data: collection } = useCollection({
+  const { data: shelf } = useShelf({
     id: openWith,
   })
-  const { mutate: editCollection } = useCollectionIncrementalModify()
+  const { mutate: editShelf } = useShelfIncrementalModify()
 
   const onInnerClose = () => {
     setName("")
@@ -32,11 +32,11 @@ export const RenameCollectionDialog = ({
 
   const onConfirm = (id: string, name: string) => {
     if (name) {
-      editCollection({ _id: id, name })
+      editShelf({ _id: id, name })
     }
   }
 
-  const title = getCollectionComputedMetadata(collection)?.title
+  const title = getShelfComputedMetadata(shelf)?.title
 
   useEffect(() => {
     void openWith

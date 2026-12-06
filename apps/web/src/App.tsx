@@ -32,7 +32,7 @@ import { SetupSecretDialog } from "./secrets/SetupSecretDialog"
 import { DebugMenu } from "./debug/DebugMenu"
 import { BackToReadingDialog } from "./reading/BackToReadingDialog"
 import { PluginDownloadFlowHost } from "./download/flow/PluginDownloadFlowHost"
-import { CollectionActionsDrawer } from "./shelves/ShelfActionsDrawer/ShelfActionsDrawer"
+import { ShelfActionsDrawer } from "./shelves/ShelfActionsDrawer/ShelfActionsDrawer"
 import { BookActionsDrawer } from "./books/drawer/BookActionsDrawer"
 import { UploadBookDialogWithDragOver } from "./upload/UploadBookDialogWithDragOver"
 import { WithAuthentication } from "./auth/WithAuthentication"
@@ -41,7 +41,7 @@ import { RevokeLoggedOutProfiles } from "./auth/RevokeLoggedOutProfiles"
 import { SyncProfilesAcrossTabs } from "./profiles/SyncProfilesAcrossTabs"
 import { NotifyExpiredSession } from "./auth/NotifyExpiredSession"
 import { AddTagDialog } from "./tags/AddTagDialog"
-import { AddCollectionDialog } from "./library/shelves/AddShelfDialog"
+import { AddShelfDialog } from "./library/shelves/AddShelfDialog"
 import { SyncSentryUser } from "./debug/SyncSentryUser"
 import { SyncKoreaderPositions } from "./integrations/koreader/client/SyncKoreaderPositions"
 
@@ -100,12 +100,12 @@ const App = memo(function App({
               <WithAuthentication>
                 <UploadBookDialogWithDragOver />
                 <BookActionsDrawer />
-                <CollectionActionsDrawer />
+                <ShelfActionsDrawer />
                 <PluginDownloadFlowHost />
                 <BackToReadingDialog isProfileHydrated={isProfileHydrated} />
                 <SetupSecretDialog />
                 <AddTagDialog />
-                <AddCollectionDialog />
+                <AddShelfDialog />
                 <SyncKoreaderPositions />
               </WithAuthentication>
               <AuthorizeActionDialog />

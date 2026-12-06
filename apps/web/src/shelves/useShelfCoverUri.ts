@@ -4,13 +4,13 @@ import { useBookCoverUrl } from "../books/useBookCover"
 import { useConfig } from "../config/useConfig"
 import { selectHeldIds, useBookIds } from "../books/states"
 
-export const useCollectionCoverUri = (
-  collection?: DeepReadonlyObject<ShelfDocType> | null,
+export const useShelfCoverUri = (
+  shelf?: DeepReadonlyObject<ShelfDocType> | null,
 ) => {
   const { data: config } = useConfig()
-  const assetHash = collection?.lastMetadataUpdatedAt?.toString()
+  const assetHash = shelf?.lastMetadataUpdatedAt?.toString()
   const { data: heldBookIds } = useBookIds({
-    select: selectHeldIds(collection?.books),
+    select: selectHeldIds(shelf?.books),
   })
   const { coverSrc: firstBookCoverSrc, hasCoverMetadata } = useBookCoverUrl({
     bookId: heldBookIds?.[0],
@@ -21,9 +21,9 @@ export const useCollectionCoverUri = (
     }),
   })
 
-  if (!collection) return { uri: undefined, hasCover: undefined }
+  if (!shelf) return { uri: undefined, hasCover: undefined }
 
-  const hasCover = !!collection.metadata?.find((metadata) => metadata.cover)
+  const hasCover = !!shelf.metadata?.find((metadata) => metadata.cover)
 
   if (!hasCover) {
     if (firstBookCoverSrc && hasCoverMetadata) {
@@ -37,7 +37,7 @@ export const useCollectionCoverUri = (
   }
 
   return {
-    uri: `${config?.API_URL}/covers/collections/${collection._id}?${urlParams.toString()}`,
+    uri: `${config?.API_URL}/covers/collections/${shelf._id}?${urlParams.toString()}`,
     hasCover: true,
   }
 }

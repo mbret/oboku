@@ -3,64 +3,64 @@ import { firstValueFrom } from "rxjs"
 import { describe, expect, it, onTestFinished, vi } from "vitest"
 import { openTestDatabase } from "../rxdb/databases.fixture"
 import {
-  observeEmptyCollection,
-  observeIsCollectionCoveredByLibrarySync,
+  observeEmptyShelf,
+  observeIsShelfCoveredByLibrarySync,
 } from "./dbHelpers"
 
-describe("observeEmptyCollection", () => {
-  it("lists a book in no collection and a book whose collections the device does not hold, and leaves out a book in a held collection", async () => {
+describe("observeEmptyShelf", () => {
+  it("lists a book in no shelf and a book whose shelves the device does not hold, and leaves out a book in a held shelf", async () => {
     const database = await openTestDatabase()
-    const heldCollection = await database.obokucollection.post({
+    const heldShelf = await database.obokucollection.post({
       books: [],
       createdAt: new Date().toISOString(),
       modifiedAt: null,
     })
-    const bookInNoCollection = await database.book.post(createBookDefaults())
-    const bookOfMissingCollection = await database.book.post({
+    const bookInNoShelf = await database.book.post(createBookDefaults())
+    const bookOfMissingShelf = await database.book.post({
       ...createBookDefaults(),
-      collections: ["missing-collection"],
+      collections: ["missing-shelf"],
     })
     await database.book.post({
       ...createBookDefaults(),
-      collections: [heldCollection._id, "missing-collection"],
+      collections: [heldShelf._id, "missing-shelf"],
     })
 
-    const emptyCollection = await firstValueFrom(
-      observeEmptyCollection({
+    const emptyShelf = await firstValueFrom(
+      observeEmptyShelf({
         db: database,
-        id: "books-without-collection",
+        id: "books-without-shelf",
         includeProtected: true,
       }),
     )
 
-    expect(emptyCollection.books.toSorted()).toEqual(
-      [bookInNoCollection._id, bookOfMissingCollection._id].toSorted(),
+    expect(emptyShelf.books.toSorted()).toEqual(
+      [bookInNoShelf._id, bookOfMissingShelf._id].toSorted(),
     )
   })
 
-  it("leaves out a book once its collection reaches the device", async () => {
+  it("leaves out a book once its shelf reaches the device", async () => {
     const database = await openTestDatabase()
     const book = await database.book.post({
       ...createBookDefaults(),
-      collections: ["collection-not-received-yet"],
+      collections: ["shelf-not-received-yet"],
     })
-    const onEmptyCollection = vi.fn()
-    const subscription = observeEmptyCollection({
+    const onEmptyShelf = vi.fn()
+    const subscription = observeEmptyShelf({
       db: database,
-      id: "books-without-collection",
+      id: "books-without-shelf",
       includeProtected: true,
-    }).subscribe(onEmptyCollection)
-    onTestFinished(function stopObservingEmptyCollection() {
+    }).subscribe(onEmptyShelf)
+    onTestFinished(function stopObservingEmptyShelf() {
       subscription.unsubscribe()
     })
-    await vi.waitFor(function expectBookWithoutCollection() {
-      expect(onEmptyCollection).toHaveBeenLastCalledWith(
+    await vi.waitFor(function expectBookWithoutShelf() {
+      expect(onEmptyShelf).toHaveBeenLastCalledWith(
         expect.objectContaining({ books: [book._id] }),
       )
     })
 
     await database.obokucollection.insert({
-      _id: "collection-not-received-yet",
+      _id: "shelf-not-received-yet",
       _rev: "",
       rxdbMeta: { lwt: 0 },
       rx_model: "obokucollection",
@@ -69,16 +69,16 @@ describe("observeEmptyCollection", () => {
       modifiedAt: null,
     })
 
-    await vi.waitFor(function expectNoBookWithoutCollection() {
-      expect(onEmptyCollection).toHaveBeenLastCalledWith(
+    await vi.waitFor(function expectNoBookWithoutShelf() {
+      expect(onEmptyShelf).toHaveBeenLastCalledWith(
         expect.objectContaining({ books: [] }),
       )
     })
   })
 })
 
-describe("observeIsCollectionCoveredByLibrarySync", () => {
-  it("covers a collection that lists a library sync, until that library sync is removed", async () => {
+describe("observeIsShelfCoveredByLibrarySync", () => {
+  it("covers a shelf that lists a library sync, until that library sync is removed", async () => {
     const database = await openTestDatabase()
     const librarySync = await database.datasource.post({
       type: "dropbox",
@@ -88,13 +88,13 @@ describe("observeIsCollectionCoveredByLibrarySync", () => {
       createdAt: new Date().toISOString(),
       modifiedAt: null,
     })
-    const collection = {
+    const shelf = {
       librarySyncIds: ["removed-library-sync", librarySync._id],
     }
     const isCovered = vi.fn<(isCovered: boolean) => void>()
-    const subscription = observeIsCollectionCoveredByLibrarySync(
+    const subscription = observeIsShelfCoveredByLibrarySync(
       database,
-      collection,
+      shelf,
     ).subscribe(isCovered)
     onTestFinished(function unsubscribeFromCoverage() {
       subscription.unsubscribe()
@@ -111,11 +111,11 @@ describe("observeIsCollectionCoveredByLibrarySync", () => {
     })
   })
 
-  it("does not cover a collection that lists no library sync", async () => {
+  it("does not cover a shelf that lists no library sync", async () => {
     const database = await openTestDatabase()
 
     const isCovered = await firstValueFrom(
-      observeIsCollectionCoveredByLibrarySync(database, {}),
+      observeIsShelfCoveredByLibrarySync(database, {}),
     )
 
     expect(isCovered).toBe(false)

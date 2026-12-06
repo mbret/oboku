@@ -247,7 +247,7 @@ export const BookActionsDrawer = memo(function BookActionsDrawer() {
                   handleClose(() => {
                     if (bookId) {
                       navigate(
-                        generatePath(ROUTES.BOOK_COLLECTIONS, { id: bookId }),
+                        generatePath(ROUTES.BOOK_SHELVES, { id: bookId }),
                       )
                     }
                   })

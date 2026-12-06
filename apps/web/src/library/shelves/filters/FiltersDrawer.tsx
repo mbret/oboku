@@ -21,7 +21,7 @@ export const FiltersDrawer = memo(function FiltersDrawer({
 }) {
   const [isReadingStateDialogOpened, setIsReadingStateDialogOpened] =
     useState(false)
-  const { readingState: collectionReadingState, showNotInterestedCollections } =
+  const { readingState: shelfReadingState, showNotInterestedCollections } =
     useSignalValue(
       libraryShelvesFiltersSignal,
       ({ readingState, showNotInterestedCollections }) => ({
@@ -42,7 +42,7 @@ export const FiltersDrawer = memo(function FiltersDrawer({
             >
               <ListItemText
                 primary="Reading state"
-                secondary={getLabel(collectionReadingState)}
+                secondary={getLabel(shelfReadingState)}
               />
               <ListItemIcon>
                 <ArrowForwardIosRounded />

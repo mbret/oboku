@@ -17,9 +17,9 @@ import { useCallback, useMemo, useRef, useState } from "react"
 import { generatePath, Link, useSearchParams } from "react-router"
 import { useMount } from "react-use"
 import { BookList } from "../books/lists"
-import { CollectionList } from "../shelves/lists/ShelfList"
+import { ShelfList } from "../shelves/lists/ShelfList"
 import { TopBarNavigation } from "../navigation/TopBarNavigation"
-import { useCollectionsForSearch } from "../search/useShelvesForSearch"
+import { useShelvesForSearch } from "../search/useShelvesForSearch"
 import { useSignalValue } from "reactjrx"
 import { useBooksForSearch } from "../search/useBooksForSearch"
 import { ListActionsToolbar } from "../search/list/ListActionsToolbar"
@@ -85,11 +85,11 @@ export const SearchScreen = () => {
   const { data: config } = useConfig()
   const searchMaxPreviewItems = config?.SEARCH_MAX_PREVIEW_ITEMS ?? 0
   const value = useSignalValue(searchStateSignal)
-  const { data: collections = [] } = useCollectionsForSearch(value)
+  const { data: shelves = [] } = useShelvesForSearch(value)
   const { data: books = [] } = useBooksForSearch(value)
   const inputRef = useRef<HTMLElement>(undefined)
   const [bookExpanded, setBookExpanded] = useState(true)
-  const [collectionsExpanded, setCollectionsExpanded] = useState(true)
+  const [shelvesExpanded, setShelvesExpanded] = useState(true)
 
   const onSubmit = useCallback((e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -100,9 +100,9 @@ export const SearchScreen = () => {
     searchStateSignal.update(searchParams.get("value") || "")
   })
 
-  const visibleCollections = useMemo(
-    () => collections.slice(0, searchMaxPreviewItems),
-    [collections, searchMaxPreviewItems],
+  const visibleShelves = useMemo(
+    () => shelves.slice(0, searchMaxPreviewItems),
+    [shelves, searchMaxPreviewItems],
   )
 
   return (
@@ -195,29 +195,25 @@ export const SearchScreen = () => {
           disableGutters
           style={{ border: "none" }}
           elevation={0}
-          expanded={collectionsExpanded}
-          onChange={(_, expanded) => setCollectionsExpanded(expanded)}
+          expanded={shelvesExpanded}
+          onChange={(_, expanded) => setShelvesExpanded(expanded)}
         >
           <AccordionSummary expandIcon={<ExpandMore />}>
-            <Typography>Collections ({collections.length ?? 0})</Typography>
+            <Typography>Collections ({shelves.length ?? 0})</Typography>
           </AccordionSummary>
           <AccordionDetails
-            {...(collections.length && {
+            {...(shelves.length && {
               style: {
                 padding: 0,
               },
             })}
           >
-            {collections.length ? (
+            {shelves.length ? (
               <>
-                <CollectionList
-                  data={visibleCollections}
-                  viewMode="list"
-                  static
-                />
-                {(collections.length ?? 0) > searchMaxPreviewItems && (
+                <ShelfList data={visibleShelves} viewMode="list" static />
+                {(shelves.length ?? 0) > searchMaxPreviewItems && (
                   <SeeMore
-                    size={collections.length}
+                    size={shelves.length}
                     search={value}
                     type="collection"
                   />

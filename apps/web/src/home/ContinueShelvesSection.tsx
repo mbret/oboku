@@ -1,32 +1,27 @@
 import { memo, useMemo } from "react"
 import { Typography, Box } from "@mui/material"
-import { useContinueCollections } from "./useContinueShelves"
-import { CollectionList } from "./ShelfList"
+import { useContinueShelves } from "./useContinueShelves"
+import { ShelfList } from "./ShelfList"
 
-export const ContinueCollectionsSection = memo(
-  function ContinueCollectionsSection() {
-    const { data: collections } = useContinueCollections()
-    const collectionIds = useMemo(
-      () => collections?.map(({ _id }) => _id),
-      [collections],
-    )
+export const ContinueShelvesSection = memo(function ContinueShelvesSection() {
+  const { data: shelves } = useContinueShelves()
+  const shelfIds = useMemo(() => shelves?.map(({ _id }) => _id), [shelves])
 
-    if ((collections?.length ?? 0) <= 0) return null
+  if ((shelves?.length ?? 0) <= 0) return null
 
-    return (
-      <Box>
-        <Typography
-          variant="h6"
-          component="h1"
-          sx={{
-            padding: 1,
-            paddingTop: 2,
-          }}
-        >
-          Continue your collections
-        </Typography>
-        <CollectionList data={collectionIds} />
-      </Box>
-    )
-  },
-)
+  return (
+    <Box>
+      <Typography
+        variant="h6"
+        component="h1"
+        sx={{
+          padding: 1,
+          paddingTop: 2,
+        }}
+      >
+        Continue your collections
+      </Typography>
+      <ShelfList data={shelfIds} />
+    </Box>
+  )
+})

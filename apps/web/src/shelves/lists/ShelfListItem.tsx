@@ -9,11 +9,11 @@ import {
   type ListItemProps,
 } from "@mui/material"
 import { LockRounded, MoreVert } from "@mui/icons-material"
-import { CollectionListItemCover } from "./ShelfListItemCover"
-import { useCollectionActionsDrawer } from "../ShelfActionsDrawer/useShelfActionsDrawer"
-import { getCollectionComputedMetadata } from "../getShelfComputedMetadata"
-import { useCollection } from "../useShelf"
-import { useCollectionDisplayTitle } from "../useShelfDisplayTitle"
+import { ShelfListItemCover } from "./ShelfListItemCover"
+import { useShelfActionsDrawer } from "../ShelfActionsDrawer/useShelfActionsDrawer"
+import { getShelfComputedMetadata } from "../getShelfComputedMetadata"
+import { useShelf } from "../useShelf"
+import { useShelfDisplayTitle } from "../useShelfDisplayTitle"
 import { useConfig } from "../../config/useConfig"
 import { generatePath, useNavigate } from "react-router"
 import { ROUTES } from "../../navigation/routes"
@@ -35,7 +35,7 @@ const LockIconSpan = styled("span")(({ theme }) => ({
   color: theme.palette.action.active,
 }))
 
-export const CollectionListItem = memo(function CollectionListItem({
+export const ShelfListItem = memo(function ShelfListItem({
   id,
   showType,
   ...rest
@@ -44,14 +44,14 @@ export const CollectionListItem = memo(function CollectionListItem({
   showType?: boolean
 } & ListItemProps) {
   const { data: config } = useConfig()
-  const { data: item } = useCollection({
+  const { data: item } = useShelf({
     id,
   })
   const navigate = useNavigate()
-  const metadata = getCollectionComputedMetadata(item)
-  const { open: openActionDrawer } = useCollectionActionsDrawer(id)
-  const title = useCollectionDisplayTitle(metadata.title)
-  const isEmptyCollection = id === config?.COLLECTION_EMPTY_ID
+  const metadata = getShelfComputedMetadata(item)
+  const { open: openActionDrawer } = useShelfActionsDrawer(id)
+  const title = useShelfDisplayTitle(metadata.title)
+  const isEmptyShelf = id === config?.SHELF_EMPTY_ID
   const { data: heldBookIds } = useBookIds({
     select: selectHeldIds(item?.books),
   })
@@ -60,7 +60,7 @@ export const CollectionListItem = memo(function CollectionListItem({
     <ListItem
       onClick={() => {
         if (item) {
-          navigate(generatePath(ROUTES.COLLECTION_DETAILS, { id: item._id }))
+          navigate(generatePath(ROUTES.SHELF_DETAILS, { id: item._id }))
         }
       }}
       component="div"
@@ -76,11 +76,11 @@ export const CollectionListItem = memo(function CollectionListItem({
           alignSelf: "stretch",
         }}
       >
-        <CollectionListItemCover id={id} showType={showType} />
+        <ShelfListItemCover id={id} showType={showType} />
         <Stack
           direction="row"
           onClick={(e) => {
-            if (!isEmptyCollection) {
+            if (!isEmptyShelf) {
               e.stopPropagation()
               openActionDrawer()
             }
@@ -104,7 +104,7 @@ export const CollectionListItem = memo(function CollectionListItem({
             }}
           />
 
-          {isEmptyCollection ? (
+          {isEmptyShelf ? (
             <LockIconSpan role="img" aria-label="This shelf cannot be edited">
               <LockRounded />
             </LockIconSpan>

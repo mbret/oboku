@@ -37,7 +37,7 @@ const staticConfig = {
   API_COUCH_URI_3,
   API_COUCH_URI_4,
   SEARCH_MAX_PREVIEW_ITEMS: 8,
-  COLLECTION_EMPTY_ID: `oboku_dangling_books`,
+  SHELF_EMPTY_ID: `oboku_dangling_books`,
   MINIMUM_TOKEN_VALIDITY_MS,
 }
 

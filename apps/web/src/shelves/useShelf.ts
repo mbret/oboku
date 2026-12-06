@@ -6,14 +6,14 @@ import {
 } from "../queries/queryClient"
 import { map } from "rxjs"
 import { useDatabase } from "../rxdb/RxDbProvider"
-import { observeEmptyCollection } from "./dbHelpers"
+import { observeEmptyShelf } from "./dbHelpers"
 import {
   libraryStateSignal,
   selectIsLibraryUnlocked,
 } from "../library/books/states"
 import { useConfig } from "../config/useConfig"
 
-export const useCollection = ({
+export const useShelf = ({
   id,
   isNotInterested,
   enabled = true,
@@ -31,20 +31,19 @@ export const useCollection = ({
 
   return useLiveQuery$({
     ...createRxdbQueryDefaultOptions(),
-    queryKey: createRxdbQueryKey(db, "collection", id, {
+    queryKey: createRxdbQueryKey(db, "shelf", id, {
       isLibraryUnlocked,
       isNotInterested,
     }),
     enabled: !!id && !!enabled,
     queryFn: db
-      ? function observeCollection() {
-          const emptyCollectionId = config?.COLLECTION_EMPTY_ID
-          const isEmptyCollection =
-            !!emptyCollectionId && id === emptyCollectionId
-          const collection$ = isEmptyCollection
-            ? observeEmptyCollection({
+      ? function observeShelf() {
+          const emptyShelfId = config?.SHELF_EMPTY_ID
+          const isEmptyShelf = !!emptyShelfId && id === emptyShelfId
+          const shelf$ = isEmptyShelf
+            ? observeEmptyShelf({
                 db,
-                id: emptyCollectionId,
+                id: emptyShelfId,
                 includeProtected: isLibraryUnlocked,
                 isNotInterested,
               })
@@ -54,9 +53,9 @@ export const useCollection = ({
                     _id: id,
                   },
                 })
-                .$.pipe(map((collection) => collection?.toJSON()))
+                .$.pipe(map((shelf) => shelf?.toJSON()))
 
-          return collection$.pipe(map((collection) => collection ?? null))
+          return shelf$.pipe(map((shelf) => shelf ?? null))
         }
       : skipToken,
   })

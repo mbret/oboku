@@ -2,7 +2,7 @@ import type { ShelfDocType } from "@oboku/shared"
 import { ensureDatabase, useDatabase } from "../rxdb"
 import { type UseMutationOptions, useMutation } from "@tanstack/react-query"
 
-export const useCollectionIncrementalModify = (
+export const useShelfIncrementalModify = (
   options?: Pick<UseMutationOptions, "meta">,
 ) => {
   const { db } = useDatabase()

@@ -9,6 +9,6 @@ type DeprecatedDocType = {
   name: string
 }
 
-export const getCollectionComputedMetadata = (
+export const getShelfComputedMetadata = (
   item?: DeepReadonlyObject<ShelfDocType & Partial<DeprecatedDocType>> | null,
 ): ShelfComputedMetadata => computeShelfMetadata(item?.metadata ?? [])

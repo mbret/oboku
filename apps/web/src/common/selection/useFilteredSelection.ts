@@ -37,7 +37,7 @@ export type UseFilteredSelectionOptions<T extends ListFilterItem> = {
 /**
  * Combined state for a "manage X" page that selects items, batches the
  * user's edits, and commits via a Save button (see `BookSelectionView`,
- * `BookTagsScreen`, `BookCollectionsScreen`).
+ * `BookTagsScreen`, `BookShelvesScreen`).
  *
  * Composes {@link useListFilter} for fuzzy filtering and
  * {@link useSelectionState} for selection tracking + diffing, and adds:

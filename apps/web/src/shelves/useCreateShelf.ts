@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query"
 import { ensureDatabase, useDatabase } from "../rxdb"
 
-export const useCreateCollection = () => {
+export const useCreateShelf = () => {
   const { db } = useDatabase()
 
   return useMutation({

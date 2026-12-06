@@ -68,7 +68,7 @@ export const LibraryTopTabNavigator = () => {
         }}
       >
         <Tab label="Books" value={ROUTES.LIBRARY_BOOKS} />
-        <Tab label="Shelves" value={ROUTES.LIBRARY_COLLECTIONS} />
+        <Tab label="Shelves" value={ROUTES.LIBRARY_SHELVES} />
         <Tab label="Tags" value={ROUTES.LIBRARY_TAGS} />
       </Tabs>
       <Outlet />

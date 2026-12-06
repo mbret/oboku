@@ -4,15 +4,15 @@ import { useBooks } from "../books/states"
 import { useProtectedTagIds } from "../tags/helpers"
 
 /**
- * A collection is protected when at least one of its books carries a tag with
+ * A shelf is protected when at least one of its books carries a tag with
  * `isProtected: true`. Mirrors `useIsBookProtected` but resolves through the
- * collection's `books` array.
+ * shelf's `books` array.
  */
-export const useIsCollectionProtected = (
-  collection?: Pick<DeepReadonlyObject<ShelfDocType>, "books"> | null,
+export const useIsShelfProtected = (
+  shelf?: Pick<DeepReadonlyObject<ShelfDocType>, "books"> | null,
 ) => {
-  const enabled = !!collection
-  const bookIds = collection?.books
+  const enabled = !!shelf
+  const bookIds = shelf?.books
 
   const { data: protectedTagIds } = useProtectedTagIds({ enabled })
   const { data: books, ...rest } = useBooks({

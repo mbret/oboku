@@ -4,12 +4,12 @@ import { useMutation } from "@tanstack/react-query"
 import { useSignalValue } from "reactjrx"
 import { BookSelectionView } from "../../../../books/BookSelectionView"
 import {
-  useAddCollectionToBook,
-  useRemoveCollectionFromBook,
+  useAddShelfToBook,
+  useRemoveShelfFromBook,
 } from "../../../../books/helpers"
-import { useCollection } from "../../../../shelves/useShelf"
-import { useCollectionComputedMetadata } from "../../../../shelves/useShelfComputedMetadata"
-import { useIsCollectionProtected } from "../../../../shelves/useIsShelfProtected"
+import { useShelf } from "../../../../shelves/useShelf"
+import { useShelfComputedMetadata } from "../../../../shelves/useShelfComputedMetadata"
+import { useIsShelfProtected } from "../../../../shelves/useIsShelfProtected"
 import { notify } from "../../../../notifications/toasts"
 import { NotFoundPage } from "../../../../common/NotFoundPage"
 import { Page } from "../../../../common/Page"
@@ -23,20 +23,19 @@ import type { ROUTES } from "../../../../navigation/routes"
 
 const withoutGlobalErrorToast = { meta: { suppressGlobalErrorToast: true } }
 
-export const CollectionBooksScreen = memo(function CollectionBooksScreen() {
-  const { id: collectionId } =
-    useParams<PathParam<typeof ROUTES.COLLECTION_BOOKS>>()
-  const { data: collection } = useCollection({ id: collectionId })
-  const metadata = useCollectionComputedMetadata(collection)
-  const { data: isCollectionProtected } = useIsCollectionProtected(collection)
+export const ShelfBooksScreen = memo(function ShelfBooksScreen() {
+  const { id: shelfId } = useParams<PathParam<typeof ROUTES.SHELF_BOOKS>>()
+  const { data: shelf } = useShelf({ id: shelfId })
+  const metadata = useShelfComputedMetadata(shelf)
+  const { data: isShelfProtected } = useIsShelfProtected(shelf)
   const isLibraryUnlocked = useSignalValue(
     libraryStateSignal,
     selectIsLibraryUnlocked,
   )
-  const { mutateAsync: addCollectionToBook } = useAddCollectionToBook(
+  const { mutateAsync: addShelfToBook } = useAddShelfToBook(
     withoutGlobalErrorToast,
   )
-  const { mutateAsync: removeCollectionFromBook } = useRemoveCollectionFromBook(
+  const { mutateAsync: removeShelfFromBook } = useRemoveShelfFromBook(
     withoutGlobalErrorToast,
   )
 
@@ -48,13 +47,11 @@ export const CollectionBooksScreen = memo(function CollectionBooksScreen() {
       toAdd: string[]
       toRemove: string[]
     }) => {
-      if (!collectionId) return
+      if (!shelfId) return
       await Promise.all([
-        ...toAdd.map((bookId) =>
-          addCollectionToBook({ _id: bookId, collectionId }),
-        ),
+        ...toAdd.map((bookId) => addShelfToBook({ _id: bookId, shelfId })),
         ...toRemove.map((bookId) =>
-          removeCollectionFromBook({ _id: bookId, collectionId }),
+          removeShelfFromBook({ _id: bookId, shelfId }),
         ),
       ])
     },
@@ -63,17 +60,17 @@ export const CollectionBooksScreen = memo(function CollectionBooksScreen() {
     },
   })
 
-  if (!collectionId || collection === null) return <NotFoundPage />
+  if (!shelfId || shelf === null) return <NotFoundPage />
 
   /**
-   * A collection is protected when at least one of its books carries a
+   * A shelf is protected when at least one of its books carries a
    * protected tag. While the library is locked, `useBooks()` filters
    * those books out, so the management screen would silently operate on
    * a partial set (hidden persisted selection, misleading counters,
    * partial saves). Gate the screen behind a global unlock until we
-   * confirm the collection is fully visible.
+   * confirm the shelf is fully visible.
    */
-  const isLocked = !!isCollectionProtected && !isLibraryUnlocked
+  const isLocked = !!isShelfProtected && !isLibraryUnlocked
 
   return (
     <Page sx={{ overflow: "hidden" }} bottomGutter={false}>
@@ -85,8 +82,8 @@ export const CollectionBooksScreen = memo(function CollectionBooksScreen() {
         />
       ) : (
         <BookSelectionView
-          persistedBookIds={collection?.books}
-          entityKey={collectionId}
+          persistedBookIds={shelf?.books}
+          entityKey={shelfId}
           isSaving={isSaving}
           onSave={save}
         />

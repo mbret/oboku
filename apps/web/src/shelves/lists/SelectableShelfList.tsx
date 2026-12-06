@@ -1,8 +1,8 @@
 import { useCallback, memo, type ComponentProps } from "react"
-import { SelectableCollectionListItem } from "./SelectableShelfListItem"
+import { SelectableShelfListItem } from "./SelectableShelfListItem"
 import { VirtuosoList } from "../../common/lists/VirtuosoList"
 
-export const SelectableCollectionList = memo(function SelectableCollectionList({
+export const SelectableShelfList = memo(function SelectableShelfList({
   data,
   onItemClick,
   selected,
@@ -13,7 +13,7 @@ export const SelectableCollectionList = memo(function SelectableCollectionList({
 } & ComponentProps<typeof VirtuosoList>) {
   const rowRenderer = useCallback(
     (_: number, item: string) => (
-      <SelectableCollectionListItem
+      <SelectableShelfListItem
         id={item}
         selected={!!selected[item]}
         onItemClick={() =>

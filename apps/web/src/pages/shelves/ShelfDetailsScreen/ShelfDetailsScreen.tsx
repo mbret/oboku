@@ -7,24 +7,24 @@ import type {
   ListActionSorting,
   ListActionViewMode,
 } from "../../../common/lists/ListActionsToolbar"
-import { useCollectionActionsDrawer } from "../../../shelves/ShelfActionsDrawer/useShelfActionsDrawer"
-import { useCollection } from "../../../shelves/useShelf"
+import { useShelfActionsDrawer } from "../../../shelves/ShelfActionsDrawer/useShelfActionsDrawer"
+import { useShelf } from "../../../shelves/useShelf"
 import { useCallback, useEffect, useState } from "react"
 import { useBooks } from "../../../books/states"
 import { sortBooksBy } from "../../../books/helpers"
 import type { BookQueryResult } from "../../../books/states"
 import { Logger } from "../../../debug/logger.shared"
-import { useCollectionComputedMetadata } from "../../../shelves/useShelfComputedMetadata"
+import { useShelfComputedMetadata } from "../../../shelves/useShelfComputedMetadata"
 import { useConfig } from "../../../config/useConfig"
 import { Header } from "./Header"
 import { EmptyList } from "../../../common/lists/EmptyList"
 import EmptyLibraryAsset from "../../../assets/empty-library.svg"
 import { MetadataFetchPolicyPane } from "../../../metadata/MetadataFetchPolicyPane"
 import { useResolvedMetadataFetchEnabled } from "../../../metadata/useResolvedMetadataFetchEnabled"
-import { useCollectionIncrementalModify } from "../../../shelves/useShelfIncrementalModify"
+import { useShelfIncrementalModify } from "../../../shelves/useShelfIncrementalModify"
 import type { ROUTES } from "../../../navigation/routes"
 
-type CollectionDetailsTab = "books" | "details"
+type ShelfDetailsTab = "books" | "details"
 
 /**
  * The whole screen is a single scroller. Top bar + Header + Tabs + tab
@@ -60,10 +60,11 @@ const bookListStyle = { width: "100%" }
 
 const EMPTY_BOOK_IDS: string[] = []
 
-export const collectionDetailsScreenListControlsStateSignal = signal<{
+export const shelfDetailsScreenListControlsStateSignal = signal<{
   viewMode?: ListActionViewMode
   sorting?: ListActionSorting
 }>({
+  // Stored under this key: a new key drops the view mode and sorting that each user saved.
   key: "collectionDetailsScreenListControlsStateSignal",
   default: {
     viewMode: "grid",
@@ -71,14 +72,14 @@ export const collectionDetailsScreenListControlsStateSignal = signal<{
   },
 })
 
-export const CollectionDetailsScreen = () => {
+export const ShelfDetailsScreen = () => {
   const navigate = useNavigate()
-  const { id } = useParams<PathParam<typeof ROUTES.COLLECTION_DETAILS>>()
+  const { id } = useParams<PathParam<typeof ROUTES.SHELF_DETAILS>>()
   const { viewMode, sorting } = useSignalValue(
-    collectionDetailsScreenListControlsStateSignal,
+    shelfDetailsScreenListControlsStateSignal,
   )
   const { data: config } = useConfig()
-  const { data: collection } = useCollection({
+  const { data: shelf } = useShelf({
     id,
   })
   const selectSortedIds = useCallback(
@@ -87,36 +88,33 @@ export const CollectionDetailsScreen = () => {
     [sorting],
   )
   const { data: visibleBookIds = EMPTY_BOOK_IDS } = useBooks({
-    ids: collection?.books ?? [],
+    ids: shelf?.books ?? [],
     select: selectSortedIds,
   })
 
-  const metadata = useCollectionComputedMetadata(collection)
-  const { open: openActionDrawer } = useCollectionActionsDrawer(
-    id,
-    (changes) => {
-      if (changes === `delete`) {
-        navigate(-1)
-      }
-    },
-  )
-  const [tab, setTab] = useState<CollectionDetailsTab>("books")
+  const metadata = useShelfComputedMetadata(shelf)
+  const { open: openActionDrawer } = useShelfActionsDrawer(id, (changes) => {
+    if (changes === `delete`) {
+      navigate(-1)
+    }
+  })
+  const [tab, setTab] = useState<ShelfDetailsTab>("books")
   const [scrollerEl, setScrollerEl] = useState<HTMLDivElement | null>(null)
-  const isEmptyCollection = id === config?.COLLECTION_EMPTY_ID
+  const isEmptyShelf = id === config?.SHELF_EMPTY_ID
 
   const {
     override: metadataFetchOverride,
     isProtected: metadataFetchIsProtected,
     resolved: metadataFetchResolved,
-  } = useResolvedMetadataFetchEnabled({ kind: "collection", collection })
-  const { mutate: updateCollection } = useCollectionIncrementalModify()
+  } = useResolvedMetadataFetchEnabled({ kind: "shelf", shelf })
+  const { mutate: updateShelf } = useShelfIncrementalModify()
 
   useEffect(() => {
     Logger.log({
-      collection,
+      shelf,
       metadata,
     })
-  }, [collection, metadata])
+  }, [shelf, metadata])
 
   return (
     <ScrollContainer ref={setScrollerEl}>
@@ -125,15 +123,15 @@ export const CollectionDetailsScreen = () => {
           showBack
           color="transparent"
           elevation={0}
-          {...(!isEmptyCollection && {
+          {...(!isEmptyShelf && {
             onMoreClick: openActionDrawer,
           })}
         />
         <Header id={id} />
-        {!isEmptyCollection && (
+        {!isEmptyShelf && (
           <Tabs
             value={tab}
-            onChange={(_e, value: CollectionDetailsTab) => setTab(value)}
+            onChange={(_e, value: ShelfDetailsTab) => setTab(value)}
             indicatorColor="primary"
           >
             <Tab label="Books" value="books" />
@@ -148,20 +146,16 @@ export const CollectionDetailsScreen = () => {
             customScrollParent={scrollerEl ?? undefined}
             style={bookListStyle}
             onViewModeChange={(value) => {
-              collectionDetailsScreenListControlsStateSignal.update(
-                (state) => ({
-                  ...state,
-                  viewMode: value,
-                }),
-              )
+              shelfDetailsScreenListControlsStateSignal.update((state) => ({
+                ...state,
+                viewMode: value,
+              }))
             }}
             onSortingChange={(value) => {
-              collectionDetailsScreenListControlsStateSignal.update(
-                (state) => ({
-                  ...state,
-                  sorting: value,
-                }),
-              )
+              shelfDetailsScreenListControlsStateSignal.update((state) => ({
+                ...state,
+                sorting: value,
+              }))
             }}
             renderEmptyList={
               <EmptyList
@@ -171,15 +165,15 @@ export const CollectionDetailsScreen = () => {
             }
           />
         )}
-        {tab === "details" && !isEmptyCollection && (
+        {tab === "details" && !isEmptyShelf && (
           <MetadataFetchPolicyPane
             override={metadataFetchOverride}
             isProtected={metadataFetchIsProtected}
             resolved={metadataFetchResolved}
             onChange={(next) => {
-              if (!collection) return
-              updateCollection({
-                _id: collection._id,
+              if (!shelf) return
+              updateShelf({
+                _id: shelf._id,
                 metadataFetchEnabled: next,
               })
             }}
