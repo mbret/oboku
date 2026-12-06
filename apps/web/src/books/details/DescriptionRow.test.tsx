@@ -1,5 +1,5 @@
 import type { BookMetadata } from "@oboku/shared"
-import { cleanup, render } from "@testing-library/react"
+import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { DescriptionRow } from "./DescriptionRow"
 
@@ -21,37 +21,21 @@ const renderRowForDescription = (description: string) => {
 }
 
 describe("DescriptionRow", () => {
-  it("shows the paragraphs and emphasis of an HTML description, without its tags", () => {
+  it("renders only the allowed tags of an HTML description, without attributes, links, images, scripts or styles", () => {
     const { container } = renderRowForDescription(
-      "<p><i>Treasure Island</i> invented <b>pirates</b>.</p><p>Peg legs and parrots.</p>",
-    )
-
-    expect(container.querySelectorAll("p")).toHaveLength(2)
-    expect(container.querySelector("em")?.textContent).toBe("Treasure Island")
-    expect(container.querySelector("strong")?.textContent).toBe("pirates")
-    expect(container.textContent).toBe(
-      "Treasure Island invented pirates.Peg legs and parrots.",
-    )
-  })
-
-  it("renders no attribute, link, image, script or style of an HTML description", () => {
-    const { container } = renderRowForDescription(
-      '<script>window.v = 1</script><p style="color: red" onclick="window.x = 1">Hi <a href="javascript:window.y = 1">there</a><img src="cover.png" onerror="window.z = 1"></p><script>window.w = 1</script><style>p { color: red }</style>',
-    )
-    const description = container.firstElementChild
-
-    expect(description?.querySelectorAll("*")).toHaveLength(1)
-    expect(description?.querySelector("p")?.attributes).toHaveLength(0)
-    expect(description?.textContent).toBe("Hi there")
-  })
-
-  it("shows a plain-text description as written, with its line breaks", () => {
-    const { container } = renderRowForDescription(
-      "Press <Ctrl> to skip.\nThen press <Enter>.",
+      '<script>window.v = 1</script><p style="color: red" onclick="window.x = 1">Hi <b class="loud">bold</b> <a href="javascript:window.y = 1">there</a><img src="cover.png" onerror="window.z = 1"></p><script>window.w = 1</script><style>p { color: red }</style>',
     )
 
     expect(container.firstElementChild?.innerHTML).toBe(
-      "Press &lt;Ctrl&gt; to skip.<br>Then press &lt;Enter&gt;.",
+      "<p>Hi <strong>bold</strong> there</p>",
+    )
+  })
+
+  it("asks to refresh the metadata when the description has no text", () => {
+    renderRowForDescription("<p>&nbsp;</p>")
+
+    expect(screen.getByRole("alert").textContent).toBe(
+      "No synopsis! Try to refresh metadata.",
     )
   })
 })

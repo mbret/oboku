@@ -66,7 +66,7 @@ describe("parseBookDescription", () => {
   it("keeps a description without the elements descriptions use as written, line by line", () => {
     expect(
       parseBookDescription(
-        "Read the <Summary> first.\r\n\r\nThen press <Ctrl> &amp; read.",
+        "\n\t\tRead the <Summary> first.\r\n\r\nThen press <Ctrl> &amp; read.\n\t",
       ),
     ).toEqual([
       "Read the <Summary> first.",
@@ -77,6 +77,14 @@ describe("parseBookDescription", () => {
     ])
   })
 
+  it.each([
+    "Press <Ctrl-C> to copy.",
+    "Learn how the <script> element loads code.",
+    "<title>Foo</title>",
+  ])("keeps the words of the plain text %j", (plainText) => {
+    expect(parseBookDescription(plainText)).toEqual([plainText])
+  })
+
   it("reads a description with an unknown element as HTML when it also holds a known one", () => {
     expect(
       parseBookDescription(
@@ -84,4 +92,11 @@ describe("parseBookDescription", () => {
       ),
     ).toEqual([{ tag: "p", children: ["A tale of two cities"] }])
   })
+
+  it.each(["<div><p></p></div>", "<p>&nbsp;</p>", " \n "])(
+    "returns no node for the description without text %j",
+    (emptyDescription) => {
+      expect(parseBookDescription(emptyDescription)).toEqual([])
+    },
+  )
 })

@@ -30,14 +30,17 @@ export const DescriptionRow = ({ bookId }: { bookId?: string }) => {
   const { data: book } = useBook({ id: bookId })
 
   const metadata = getMetadataFromBook(book)
+  const descriptionNodes = metadata.description
+    ? parseBookDescription(metadata.description)
+    : []
 
-  if (!metadata.description) {
+  if (descriptionNodes.length === 0) {
     return <Alert severity="info">No synopsis! Try to refresh metadata.</Alert>
   }
 
   return (
     <DescriptionDiv>
-      {parseBookDescription(metadata.description).map(renderDescriptionNode)}
+      {descriptionNodes.map(renderDescriptionNode)}
     </DescriptionDiv>
   )
 }
