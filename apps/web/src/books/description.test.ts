@@ -6,37 +6,48 @@ describe("parseBookDescription", () => {
     const calibreComments =
       '<div><p><span style="font-weight: bold">From Publishers Weekly</span></p><p>Opening with a wedding.<br><em>- Beth Ann Mills</em></p></div>'
 
-    expect(parseBookDescription(calibreComments)).toEqual({
-      format: "html",
-      nodes: [
-        {
-          tag: "div",
-          children: [
-            { tag: "p", children: ["From Publishers Weekly"] },
-            {
-              tag: "p",
-              children: [
-                "Opening with a wedding.",
-                { tag: "br", children: [] },
-                { tag: "em", children: ["- Beth Ann Mills"] },
-              ],
-            },
-          ],
-        },
-      ],
-    })
+    expect(parseBookDescription(calibreComments)).toEqual([
+      {
+        tag: "div",
+        children: [
+          { tag: "p", children: ["From Publishers Weekly"] },
+          {
+            tag: "p",
+            children: [
+              "Opening with a wedding.",
+              { tag: "br", children: [] },
+              { tag: "em", children: ["- Beth Ann Mills"] },
+            ],
+          },
+        ],
+      },
+    ])
   })
 
   it("turns a heading into a bold line", () => {
-    expect(parseBookDescription("<h3>From Library Journal</h3>")).toEqual({
-      format: "html",
-      nodes: [
-        {
-          tag: "div",
-          children: [{ tag: "strong", children: ["From Library Journal"] }],
-        },
-      ],
-    })
+    expect(parseBookDescription("<h3>From Library Journal</h3>")).toEqual([
+      {
+        tag: "div",
+        children: [{ tag: "strong", children: ["From Library Journal"] }],
+      },
+    ])
+  })
+
+  it("keeps a block element it has no tag for as a block", () => {
+    expect(
+      parseBookDescription(
+        "<section>Part one</section><dl><dt>Author</dt><dd>Bio</dd></dl>",
+      ),
+    ).toEqual([
+      { tag: "div", children: ["Part one"] },
+      {
+        tag: "div",
+        children: [
+          { tag: "div", children: ["Author"] },
+          { tag: "div", children: ["Bio"] },
+        ],
+      },
+    ])
   })
 
   it("keeps a less-than sign that opens no tag, and decodes entities", () => {
@@ -44,24 +55,26 @@ describe("parseBookDescription", () => {
       parseBookDescription(
         "<p>I <3 it, 5 < 6, Tom &amp; Jerry, the &lt;div&gt; element</p>",
       ),
-    ).toEqual({
-      format: "html",
-      nodes: [
-        {
-          tag: "p",
-          children: ["I <3 it, 5 < 6, Tom & Jerry, the <div> element"],
-        },
-      ],
-    })
+    ).toEqual([
+      {
+        tag: "p",
+        children: ["I <3 it, 5 < 6, Tom & Jerry, the <div> element"],
+      },
+    ])
   })
 
-  it("returns a description without any known HTML element as written", () => {
-    const plainText = "Press <Ctrl> to skip.\n\nThen press <Enter> &amp; read."
-
-    expect(parseBookDescription(plainText)).toEqual({
-      format: "text",
-      text: plainText,
-    })
+  it("keeps a description without the elements descriptions use as written, line by line", () => {
+    expect(
+      parseBookDescription(
+        "Read the <Summary> first.\r\n\r\nThen press <Ctrl> &amp; read.",
+      ),
+    ).toEqual([
+      "Read the <Summary> first.",
+      { tag: "br", children: [] },
+      "",
+      { tag: "br", children: [] },
+      "Then press <Ctrl> &amp; read.",
+    ])
   })
 
   it("reads a description with an unknown element as HTML when it also holds a known one", () => {
@@ -69,20 +82,6 @@ describe("parseBookDescription", () => {
       parseBookDescription(
         '<p class="MsoNormal">A tale of two cities<o:p></o:p></p>',
       ),
-    ).toEqual({
-      format: "html",
-      nodes: [{ tag: "p", children: ["A tale of two cities"] }],
-    })
-  })
-
-  it("leaves out scripts, styles, links and images", () => {
-    expect(
-      parseBookDescription(
-        '<script>window.x = 1</script><p>Hi <a href="javascript:window.y = 1">there</a><img src="cover.png" onerror="window.z = 1"></p><style>p { color: red }</style>',
-      ),
-    ).toEqual({
-      format: "html",
-      nodes: [{ tag: "p", children: ["Hi ", "there"] }],
-    })
+    ).toEqual([{ tag: "p", children: ["A tale of two cities"] }])
   })
 })

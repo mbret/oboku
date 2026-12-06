@@ -1,4 +1,4 @@
-import { Alert, styled, Typography } from "@mui/material"
+import { Alert, styled } from "@mui/material"
 import { createElement, type ReactNode } from "react"
 import { useBook } from "../states"
 import { getMetadataFromBook } from "../metadata"
@@ -7,17 +7,12 @@ import { type DescriptionNode, parseBookDescription } from "../description"
 const DescriptionDiv = styled("div")(({ theme }) => ({
   ...theme.typography.body1,
   "& p, & ul, & ol, & blockquote": {
-    marginTop: 0,
-    marginBottom: theme.spacing(1),
+    marginBlock: 0,
   },
-  "& > :last-child": {
-    marginBottom: 0,
+  "& * + :is(p, ul, ol, blockquote, div)": {
+    marginTop: theme.spacing(1),
   },
 }))
-
-const PlainTextTypography = styled(Typography)({
-  whiteSpace: "pre-line",
-})
 
 const renderDescriptionNode = (
   node: DescriptionNode,
@@ -40,15 +35,9 @@ export const DescriptionRow = ({ bookId }: { bookId?: string }) => {
     return <Alert severity="info">No synopsis! Try to refresh metadata.</Alert>
   }
 
-  const description = parseBookDescription(metadata.description)
-
-  if (description.format === "text") {
-    return <PlainTextTypography>{description.text}</PlainTextTypography>
-  }
-
   return (
     <DescriptionDiv>
-      {description.nodes.map(renderDescriptionNode)}
+      {parseBookDescription(metadata.description).map(renderDescriptionNode)}
     </DescriptionDiv>
   )
 }

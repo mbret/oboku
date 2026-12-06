@@ -1,5 +1,5 @@
 import type { BookMetadata } from "@oboku/shared"
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, render } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { DescriptionRow } from "./DescriptionRow"
 
@@ -34,9 +34,9 @@ describe("DescriptionRow", () => {
     )
   })
 
-  it("renders no attribute, link, image or script of an HTML description", () => {
+  it("renders no attribute, link, image, script or style of an HTML description", () => {
     const { container } = renderRowForDescription(
-      '<p style="color: red" onclick="window.x = 1">Hi <a href="javascript:window.y = 1">there</a><img src="cover.png" onerror="window.z = 1"></p><script>window.w = 1</script>',
+      '<script>window.v = 1</script><p style="color: red" onclick="window.x = 1">Hi <a href="javascript:window.y = 1">there</a><img src="cover.png" onerror="window.z = 1"></p><script>window.w = 1</script><style>p { color: red }</style>',
     )
     const description = container.firstElementChild
 
@@ -45,11 +45,13 @@ describe("DescriptionRow", () => {
     expect(description?.textContent).toBe("Hi there")
   })
 
-  it("shows a plain-text description as written", () => {
-    renderRowForDescription("Press <Ctrl> to skip.\nThen press <Enter>.")
-
-    expect(screen.getByText(/Press <Ctrl> to skip/).textContent).toBe(
+  it("shows a plain-text description as written, with its line breaks", () => {
+    const { container } = renderRowForDescription(
       "Press <Ctrl> to skip.\nThen press <Enter>.",
+    )
+
+    expect(container.firstElementChild?.innerHTML).toBe(
+      "Press &lt;Ctrl&gt; to skip.<br>Then press &lt;Enter&gt;.",
     )
   })
 })

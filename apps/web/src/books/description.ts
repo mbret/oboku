@@ -13,13 +13,27 @@ export type DescriptionNode =
   | string
   | { tag: DescriptionTag; children: DescriptionNode[] }
 
-export type ParsedBookDescription =
-  | { format: "html"; nodes: DescriptionNode[] }
-  | { format: "text"; text: string }
+const GENERIC_BLOCK_ELEMENT_NAMES = [
+  "div",
+  "section",
+  "article",
+  "header",
+  "footer",
+  "aside",
+  "figure",
+  "figcaption",
+  "dl",
+  "dt",
+  "dd",
+  "table",
+  "caption",
+  "tr",
+  "td",
+  "th",
+]
 
 const TAG_BY_ELEMENT_NAME = new Map<string, DescriptionTag>([
   ["p", "p"],
-  ["div", "div"],
   ["blockquote", "blockquote"],
   ["br", "br"],
   ["b", "strong"],
@@ -29,22 +43,33 @@ const TAG_BY_ELEMENT_NAME = new Map<string, DescriptionTag>([
   ["ul", "ul"],
   ["ol", "ol"],
   ["li", "li"],
+  ...GENERIC_BLOCK_ELEMENT_NAMES.map((name): [string, DescriptionTag] => [
+    name,
+    "div",
+  ]),
 ])
 
 const HEADING_ELEMENT_NAMES = new Set(["h1", "h2", "h3", "h4", "h5", "h6"])
 
-const NON_TEXT_ELEMENT_NAMES = new Set(["script", "style"])
+const DESCRIPTION_ELEMENT_NAMES = new Set([
+  ...TAG_BY_ELEMENT_NAME.keys(),
+  ...HEADING_ELEMENT_NAMES,
+  "span",
+  "a",
+])
 
-const isKnownHtmlElement = (element: Element) =>
-  !(element instanceof HTMLUnknownElement)
+const UNREADABLE_ELEMENT_NAMES = new Set(["script", "style"])
+
+const isDescriptionElement = (element: Element) =>
+  DESCRIPTION_ELEMENT_NAMES.has(element.localName)
 
 const toDescriptionNodes = (node: Node): DescriptionNode[] => {
   if (node instanceof Text) return [node.data]
 
-  const isTextElement =
-    node instanceof Element && !NON_TEXT_ELEMENT_NAMES.has(node.localName)
+  const isElementWithReadableText =
+    node instanceof Element && !UNREADABLE_ELEMENT_NAMES.has(node.localName)
 
-  if (!isTextElement) return []
+  if (!isElementWithReadableText) return []
 
   const children = [...node.childNodes].flatMap(toDescriptionNodes)
 
@@ -57,27 +82,31 @@ const toDescriptionNodes = (node: Node): DescriptionNode[] => {
   return tag ? [{ tag, children }] : children
 }
 
+const toLineNodes = (text: string): DescriptionNode[] =>
+  text
+    .split(/\r?\n/)
+    .flatMap((line, index): DescriptionNode[] =>
+      index === 0 ? [line] : [{ tag: "br", children: [] }, line],
+    )
+
 /**
  * Metadata providers give a description as HTML (Google Books, Calibre's
  * EPUBs) or as plain text (ComicInfo), and no field says which. A description
- * is HTML when it holds at least one element the browser knows, so a plain
- * text such as `Press <Ctrl>` keeps its words.
+ * is HTML when it holds one of the elements descriptions use, so a plain text
+ * such as `Press <Ctrl>` or `Read the <Summary> first` keeps its words.
  */
 export const parseBookDescription = (
   description: string,
-): ParsedBookDescription => {
+): DescriptionNode[] => {
   const parsedDocument = new DOMParser().parseFromString(
     description,
     "text/html",
   )
   const isHtml = [...parsedDocument.querySelectorAll("head *, body *")].some(
-    isKnownHtmlElement,
+    isDescriptionElement,
   )
 
   return isHtml
-    ? {
-        format: "html",
-        nodes: [...parsedDocument.body.childNodes].flatMap(toDescriptionNodes),
-      }
-    : { format: "text", text: description }
+    ? [...parsedDocument.body.childNodes].flatMap(toDescriptionNodes)
+    : toLineNodes(description)
 }
