@@ -19,10 +19,10 @@ export const StatisticsScreen = () => {
             <ListItemText primary="Total of books" secondary={books?.length} />
           </ListItem>
         </PageSection>
-        <PageSection title="Collections">
+        <PageSection title="Shelves">
           <ListItem>
             <ListItemText
-              primary="Total of collections"
+              primary="Total of shelves"
               secondary={shelvesAsArray.length}
             />
           </ListItem>

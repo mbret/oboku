@@ -48,8 +48,8 @@ msgid "Automatic (based on device)"
 msgstr "Automatique (selon l'appareil)"
 
 #: src/pages/SettingsScreen.tsx
-msgid "Automatically hide directives from collection name"
-msgstr "Masquer automatiquement les directives dans le nom des collections"
+msgid "Automatically hide directives from shelf names"
+msgstr "Masquer automatiquement les directives dans le nom des étagères"
 
 #: src/settings/ReadingSettings.tsx
 msgid "Automatically switch to fullscreen upon opening"
@@ -215,10 +215,6 @@ msgstr "Envoi vers {kindleEmail}"
 msgid "Settings"
 msgstr "Paramètres"
 
-#: src/pages/SettingsScreen.tsx
-msgid "Show collections containing protected content"
-msgstr "Afficher les collections qui contiennent du contenu protégé"
-
 #: src/settings/ReadingSettings.tsx
 msgid "Show current progress"
 msgstr "Afficher la progression"
@@ -226,6 +222,10 @@ msgstr "Afficher la progression"
 #: src/settings/ReadingSettings.tsx
 msgid "Show current time"
 msgstr "Afficher l'heure"
+
+#: src/pages/SettingsScreen.tsx
+msgid "Show shelves containing protected content"
+msgstr "Afficher les étagères qui contiennent du contenu protégé"
 
 #: src/theme/themeOptions.ts
 msgid "System"
@@ -260,8 +260,8 @@ msgid "Up to {maxFileSize} for a book"
 msgstr "Jusqu'à {maxFileSize} par livre"
 
 #: src/pages/SettingsScreen.tsx
-msgid "Will display a collection named \"My collection [oboku~foo]\" as \"My collection\""
-msgstr "Affiche une collection nommée « Ma collection [oboku~foo] » comme « Ma collection »"
+msgid "Will display a shelf named \"My shelf [oboku~foo]\" as \"My shelf\""
+msgstr "Affiche une étagère nommée « Mon étagère [oboku~foo] » comme « Mon étagère »"
 
 #: src/pages/SettingsScreen.tsx
 msgid "Yes (unsafe)"

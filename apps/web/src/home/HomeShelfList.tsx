@@ -20,7 +20,7 @@ export const HomeShelfList = memo(function HomeShelfList({
       style={listStyle}
       slotProps={{
         listItem: {
-          showType: false,
+          showSeriesChip: false,
         },
       }}
     />

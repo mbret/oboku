@@ -58,8 +58,8 @@ export const FiltersDrawer = memo(function FiltersDrawer({
               }
             >
               <ListItemText
-                primary="Show not interested collections"
-                secondary="Does not hide collections which contains only not interested books"
+                primary="Show not interested shelves"
+                secondary="Does not hide shelves which contain only not interested books"
               />
               <ListItemIcon>
                 <Checkbox selected={!!showNotInterestedCollections} />

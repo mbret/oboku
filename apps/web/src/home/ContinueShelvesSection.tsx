@@ -19,7 +19,7 @@ export const ContinueShelvesSection = memo(function ContinueShelvesSection() {
           paddingTop: 2,
         }}
       >
-        Continue your collections
+        Continue your shelves
       </Typography>
       <HomeShelfList data={shelfIds} />
     </Box>

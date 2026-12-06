@@ -39,7 +39,7 @@ export const useRefreshShelfMetadata = () => {
 
           return shelf$.pipe(
             switchMap((shelf) => {
-              if (!shelf) throw new Error("Invalid collection id")
+              if (!shelf) throw new Error("Invalid shelf id")
 
               const pluginData$ = observeIsShelfCoveredByLibrarySync(
                 db,

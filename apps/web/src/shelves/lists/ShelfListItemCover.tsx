@@ -1,6 +1,6 @@
 import { memo, useState } from "react"
 import { Box, useTheme, Stack, Chip } from "@mui/material"
-import { FolderRounded, StyleRounded } from "@mui/icons-material"
+import { StyleRounded } from "@mui/icons-material"
 import { useShelf } from "../useShelf"
 import { ShelfListItemBookCovers } from "./ShelfListItemBookCovers"
 import { getShelfComputedMetadata } from "../getShelfComputedMetadata"
@@ -32,16 +32,17 @@ const DefaultBackground = () => {
 
 export const ShelfListItemCover = memo(function ShelfListItemCover({
   id,
-  showType = true,
+  showSeriesChip = true,
 }: {
   id: string
-  showType?: boolean
+  showSeriesChip?: boolean
 }) {
   const { data: config } = useConfig()
   const { data: item } = useShelf({
     id,
   })
   const metadata = getShelfComputedMetadata(item)
+  const isSeries = item?.type === "series"
   const readingProgress = useShelfReadingProgress({ id })
   const { uri: coverUri } = useShelfCoverUri(item)
   const [bgLoaded, setBgLoaded] = useState<string | null>(null)
@@ -85,33 +86,33 @@ export const ShelfListItemCover = memo(function ShelfListItemCover({
       {id !== config?.SHELF_EMPTY_ID && (
         <>
           <ShelfListItemProgress progress={(readingProgress ?? 0) * 100} />
-          {showType && (
-            <Chip
-              label={item?.type === "series" ? "Series" : "Collection"}
-              color="primary"
-              size="small"
-              icon={
-                item?.type === "series" ? <StyleRounded /> : <FolderRounded />
-              }
-              sx={{
-                position: "absolute",
-                left: 0,
-                bottom: 0,
-                m: 1,
-              }}
-            />
-          )}
-          {item?.type === "series" && (
-            <StatusChip
-              rating={metadata.rating}
-              status={metadata.status}
-              sx={{
-                position: "absolute",
-                right: 0,
-                bottom: 0,
-                m: 1,
-              }}
-            />
+          {isSeries && (
+            <>
+              {showSeriesChip && (
+                <Chip
+                  label="Series"
+                  color="primary"
+                  size="small"
+                  icon={<StyleRounded />}
+                  sx={{
+                    position: "absolute",
+                    left: 0,
+                    bottom: 0,
+                    m: 1,
+                  }}
+                />
+              )}
+              <StatusChip
+                rating={metadata.rating}
+                status={metadata.status}
+                sx={{
+                  position: "absolute",
+                  right: 0,
+                  bottom: 0,
+                  m: 1,
+                }}
+              />
+            </>
           )}
         </>
       )}

@@ -14,7 +14,7 @@ export const ShelvesPane = ({ bookId }: { bookId?: string }) => {
 
   return (
     <MetadataItemList
-      label="Member of collections"
+      label="Shelves"
       values={shelves?.map((item) => ({
         label: getShelfComputedMetadata(item).title,
         to: generatePath(ROUTES.SHELF_DETAILS, { id: item._id }),

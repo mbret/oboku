@@ -37,11 +37,11 @@ const LockIconSpan = styled("span")(({ theme }) => ({
 
 export const ShelfListItem = memo(function ShelfListItem({
   id,
-  showType,
+  showSeriesChip,
   ...rest
 }: {
   id: string
-  showType?: boolean
+  showSeriesChip?: boolean
 } & ListItemProps) {
   const { data: config } = useConfig()
   const { data: item } = useShelf({
@@ -76,7 +76,7 @@ export const ShelfListItem = memo(function ShelfListItem({
           alignSelf: "stretch",
         }}
       >
-        <ShelfListItemCover id={id} showType={showType} />
+        <ShelfListItemCover id={id} showSeriesChip={showSeriesChip} />
         <Stack
           direction="row"
           onClick={(e) => {

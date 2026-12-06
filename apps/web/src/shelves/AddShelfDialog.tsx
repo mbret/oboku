@@ -36,7 +36,7 @@ export function AddShelfDialog() {
 
   return (
     <Dialog onClose={onInnerClose} open={open}>
-      <DialogTitle>Create a new collection</DialogTitle>
+      <DialogTitle>Create a new shelf</DialogTitle>
       <DialogContent>
         <TextField
           autoFocus

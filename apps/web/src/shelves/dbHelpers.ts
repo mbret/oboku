@@ -65,7 +65,7 @@ export const observeEmptyShelf = ({
         modifiedAt: null,
         rx_model: "obokucollection",
         rxdbMeta: { lwt: 0 },
-        metadata: [{ type: "user", title: "Books without collection" }],
+        metadata: [{ type: "user", title: "Books without a shelf" }],
       }
     }),
   )
