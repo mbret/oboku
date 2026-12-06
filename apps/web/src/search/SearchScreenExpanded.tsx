@@ -10,8 +10,8 @@ import { truncate } from "@oboku/shared"
 
 const getTitle = (type?: string) => {
   switch (type) {
-    case "collection":
-      return "Collection"
+    case "shelf":
+      return "Shelf"
     default:
       return "Book"
   }
@@ -35,7 +35,7 @@ export const SearchScreenExpanded = () => {
       {type === "book" && (
         <BookList data={books} viewMode="list" style={{ height: "100%" }} />
       )}
-      {type === "collection" && (
+      {type === "shelf" && (
         <ShelfList data={shelves} viewMode="list" style={{ height: "100%" }} />
       )}
     </>

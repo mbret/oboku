@@ -40,7 +40,7 @@ const SeeMore = ({
 }: {
   size?: number
   search: string
-  type: "book" | "collection"
+  type: "book" | "shelf"
 }) => {
   return (
     <List>
@@ -199,7 +199,7 @@ export const SearchScreen = () => {
           onChange={(_, expanded) => setShelvesExpanded(expanded)}
         >
           <AccordionSummary expandIcon={<ExpandMore />}>
-            <Typography>Collections ({shelves.length ?? 0})</Typography>
+            <Typography>Shelves ({shelves.length ?? 0})</Typography>
           </AccordionSummary>
           <AccordionDetails
             {...(shelves.length && {
@@ -212,11 +212,7 @@ export const SearchScreen = () => {
               <>
                 <ShelfList data={visibleShelves} viewMode="list" static />
                 {(shelves.length ?? 0) > searchMaxPreviewItems && (
-                  <SeeMore
-                    size={shelves.length}
-                    search={value}
-                    type="collection"
-                  />
+                  <SeeMore size={shelves.length} search={value} type="shelf" />
                 )}
               </>
             ) : (
