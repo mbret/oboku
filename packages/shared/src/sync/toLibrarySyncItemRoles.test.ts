@@ -46,14 +46,28 @@ describe("toLibrarySyncItemRoles", () => {
     })
   })
 
-  it("makes shelves of the folders inside a top-level folder with the no_collection directive", () => {
+  it("makes shelves of the folders inside a top-level folder with the not-shelf directive", () => {
     expect(
       toRolesByName([
-        folder("Books [oboku~no_collection]", [folder("Dune"), folder("Emma")]),
+        folder("Books [oboku~not-shelf]", [folder("Dune"), folder("Emma")]),
+      ]),
+    ).toEqual({
+      "Books [oboku~not-shelf]": "folder",
+      Dune: "shelf",
+      Emma: "shelf",
+    })
+  })
+
+  it("reads the legacy no_collection directive as not-shelf", () => {
+    expect(
+      toRolesByName([
+        folder("Books [oboku~no_collection]", [folder("Dune")]),
+        folder("Koofr", [folder("Emma")], { directives: ["no_collection"] }),
       ]),
     ).toEqual({
       "Books [oboku~no_collection]": "folder",
       Dune: "shelf",
+      Koofr: "folder",
       Emma: "shelf",
     })
   })
@@ -80,10 +94,10 @@ describe("toLibrarySyncItemRoles", () => {
           "Koofr",
           [
             folder("My Books", [folder("Dune"), folder("Emma")], {
-              directives: ["no_collection"],
+              directives: ["not-shelf"],
             }),
           ],
-          { directives: ["no_collection"] },
+          { directives: ["not-shelf"] },
         ),
       ]),
     ).toEqual({
