@@ -1,34 +1,34 @@
 ---
-title: "Collections"
-description: Group your books by shelves or series
+title: "Shelves"
+description: Group your books on shelves or in series
 ---
 
-## Collections vs Series
+## Shelves vs Series
 
-By default a shelve is a collection, a simple folder containing items. In order to start having more metadata and features enabled, you can turn a collection into a series. By doing so, oboku will try to fetch metadata for existing matching series (eg: published year, publisher, number of books, etc). Series may also offer a better reading experience by suggesting continuation etc.
+By default a shelf is a simple group of books. In order to start having more metadata and features enabled, you can turn a shelf into a series. By doing so, oboku will try to fetch metadata for existing matching series (eg: published year, publisher, number of books, etc). Series may also offer a better reading experience by suggesting continuation etc.
 
-## Convert a collection into a series
+## Convert a shelf into a series
 
-To make a collection a series you can either mark it in the app or use a [Directives](/guides/directives).
+To make a shelf a series you can either mark it in the app or use a [Directives](/guides/directives).
 
-## Remove a collection
+## Remove a shelf
 
-Open the actions of a collection, then select **Remove**. Its books stay in your library.
+Open the actions of a shelf, then select **Remove**. Its books stay in your library.
 
-If a library sync still finds the folder or the feed of a collection, its next run adds the collection back. The collection comes back without your changes, such as its new name. To keep a folder out of your collections, mark it with the [`no_collection`](/guides/directives#no_collection) directive before you remove its collection.
+If a library sync still finds the folder or the feed of a shelf, its next run adds the shelf back. The shelf comes back without your changes, such as its new name. To keep a folder out of your shelves, mark it with the [`not-shelf`](/guides/directives#not-shelf) directive before you remove its shelf.
 
-## Collections that leave a library sync
+## Shelves that leave a library sync
 
-A library sync never removes a collection. When no library sync finds the folder of a collection any more, the collection becomes your own and keeps its books. This happens when you:
+A library sync never removes a shelf. When no library sync finds the folder of a shelf any more, the shelf becomes your own and keeps its books. This happens when you:
 
 - delete the folder at its source
-- mark the folder with the `no_collection` or [`ignore`](/guides/directives#ignore) directive
+- mark the folder with the `not-shelf` or [`ignore`](/guides/directives#ignore) directive
 - remove its location from the library sync
 - remove the library sync
 
-You can then remove the collection, and no library sync adds it back. A library sync that stops early, such as an [OPDS](/sources/opds#limitations) sync over its limits, makes none of your collections your own.
+You can then remove the shelf, and no library sync adds it back. A library sync that stops early, such as an [OPDS](/sources/opds#limitations) sync over its limits, makes none of your shelves your own.
 
-If a library sync finds the folder again, the collection belongs to that library sync again and keeps your changes.
+If a library sync finds the folder again, the shelf belongs to that library sync again and keeps your changes.
 
 ## Series metadata
 
@@ -38,7 +38,7 @@ Metadata are collected for series only and provide extra information when possib
 
 Metadata for a series are automatically refreshed on two occasion:
 
-- **sync**: Your collection will be refreshed if it has not been refreshed yet or if the link has been updated recently
-- **manual**: You can force a metadata refresh manually on the collection detail page.
+- **sync**: Your shelf will be refreshed if it has not been refreshed yet or if the link has been updated recently
+- **manual**: You can force a metadata refresh manually on the shelf detail page.
 
-The refresh of a collection that no library sync covers does not read its source. It uses the name that its folder had at the last sync.
+The refresh of a shelf that no library sync covers does not read its source. It uses the name that its folder had at the last sync.

@@ -46,15 +46,15 @@ Below the picker, the form shows a tree of what the sync covers, as your library
 
 - To see the tree, select **Connect** in its frame. A pick connects too. While oboku remembers your app password, the form connects on its own.
 - Each pick stays under the folders that lead to it from its place. If you pick `Books/Sci-Fi`, the tree shows `Koofr`, then `Books`, then `Sci-Fi`.
-- A folder at the top of the tree becomes a collection, and the books of the folders inside it join it. Since each pick stays under its place, the place is the collection: if you pick `Books/Sci-Fi`, `Koofr` becomes the collection and `Sci-Fi` is a folder inside it. With Everything, each place is a collection too.
-- To make the folders inside a folder the collections, mark that folder and each folder above it, such as its place, as **Not a collection**: select the directives button next to its name, then **Not a collection**. For example, mark `Koofr` and `Books` to get one collection per folder in `Books`. See the [`no_collection` directive](/guides/directives#no_collection).
-- The [directives](/guides/directives) in the names of your folders and files apply too. The tree shows the folders that become collections, those that are not, and the items that are ignored. A lock marks what a name sets, which the tree view cannot change.
+- A folder at the top of the tree becomes a shelf, and the books of the folders inside it join it. Since each pick stays under its place, the place is the shelf: if you pick `Books/Sci-Fi`, `Koofr` becomes the shelf and `Sci-Fi` is a folder inside it. With Everything, each place is a shelf too.
+- To make the folders inside a folder the shelves, mark that folder and each folder above it, such as its place, as **Not a shelf**: select the directives button next to its name, then **Not a shelf**. For example, mark `Koofr` and `Books` to get one shelf per folder in `Books`. See the [`not-shelf` directive](/guides/directives#not-shelf).
+- The [directives](/guides/directives) in the names of your folders and files apply too. The tree shows the folders that become shelves, those that are not, and the items that are ignored. A lock marks what a name sets, which the tree view cannot change.
 
 ## Book identity
 
 oboku identifies a Koofr book by its place and its path. It also keeps the MD5 of the book's file, which Koofr computes from the file's content.
 
-If you move or rename a file in Koofr, the next library sync of its connector finds its book by that MD5. The book keeps its reading progress, tags and collections. It joins the collections of its new folders, and stays in those of its old ones. A move to another place of the same Koofr account works too.
+If you move or rename a file in Koofr, the next library sync of its connector finds its book by that MD5. The book keeps its reading progress, tags and shelves. It joins the shelves of its new folders, and stays in those of its old ones. A move to another place of the same Koofr account works too.
 
 If several new files have the same content, such as two copies of one file, the book goes to the one with the name of its old file, without its [directives](/guides/directives). The same rule applies when several books whose file is gone have the same content.
 
@@ -64,7 +64,7 @@ A library sync creates a new book instead when:
 - you also changed the content of the file;
 - no library sync read the file's MD5 before the move, such as for a book that you added by hand and that no library sync covers.
 
-A folder has no MD5. If you move a folder that is a collection, the next sync makes a new collection of it.
+A folder has no MD5. If you move a folder that is a shelf, the next sync makes a new shelf of it.
 
 ## Koofr through WebDAV
 
