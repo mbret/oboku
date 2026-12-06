@@ -4,15 +4,17 @@ import { useBook } from "../states"
 import { getMetadataFromBook } from "../metadata"
 import { type DescriptionNode, parseBookDescription } from "../description"
 
-const DescriptionDiv = styled("div")(({ theme }) => ({
-  ...theme.typography.body1,
-  "& p, & ul, & ol, & blockquote": {
-    marginBlock: 0,
-  },
-  "& * + :is(p, ul, ol, blockquote, div)": {
-    marginTop: theme.spacing(1),
-  },
-}))
+const DescriptionDiv = styled("div")(function styleDescriptionDiv({ theme }) {
+  return {
+    ...theme.typography.body1,
+    "& p, & ul, & ol, & blockquote": {
+      marginBlock: 0,
+    },
+    "& * + :is(p, ul, ol, blockquote, div)": {
+      marginTop: theme.spacing(1),
+    },
+  }
+})
 
 const renderDescriptionNode = (
   node: DescriptionNode,
