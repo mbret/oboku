@@ -16,7 +16,7 @@
     },
     {
       "source": "/collections",
-      "destination": "/guides/collections",
+      "destination": "/guides/shelves",
       "permanent": true
     },
     {
@@ -91,7 +91,7 @@
     },
     {
       "source": "/wiki/collections",
-      "destination": "/guides/collections",
+      "destination": "/guides/shelves",
       "permanent": true
     },
     {

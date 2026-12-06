@@ -29,7 +29,7 @@ Each book comes with the cover oboku shows for it. Covers do not count towards t
 A catalog opens on two entries, each listing 50 items per page:
 
 - **All books**: every book it lists, newest first.
-- **Shelves**: your [shelves](/guides/collections), from A to Z, as in the app's **Shelves** tab, each with its books from A to Z. It leaves out a shelf holding a book under a protected tag, and shelves without a book the catalog lists.
+- **Shelves**: your [shelves](/guides/shelves), from A to Z, as in the app's **Shelves** tab, each with its books from A to Z. It leaves out a shelf holding a book under a protected tag, and shelves without a book the catalog lists.
 
 Some listed books cannot be downloaded yet:
 

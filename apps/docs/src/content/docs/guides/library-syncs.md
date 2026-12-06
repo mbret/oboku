@@ -89,7 +89,7 @@ See [Identifier based on resource and source](/guides/resources-matching-and-syn
 A sync creates and updates books, collections and tags. It never removes them:
 
 - If you delete a file at its source, its book stays in your library.
-- If you delete a folder at its source, its collection stays and becomes your own. See [Collections that leave a library sync](/guides/collections#collections-that-leave-a-library-sync).
+- If you delete a folder at its source, its collection stays and becomes your own. See [Collections that leave a library sync](/guides/shelves#collections-that-leave-a-library-sync).
 - If you remove a tag from the name of a file or folder, its books keep the tag.
 - If you remove a book from your library while its file is still at the source, the next sync adds the file again, as a new book. To keep a file out of your library, mark it with the [`ignore`](/guides/directives#ignore) directive.
 
