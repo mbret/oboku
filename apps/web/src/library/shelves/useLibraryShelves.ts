@@ -1,8 +1,8 @@
-import { useCollections } from "../../collections/useCollections"
+import { useCollections } from "../../shelves/useShelves"
 import { useMemo } from "react"
 import { useSignalValue } from "reactjrx"
 import { libraryShelvesFiltersSignal } from "./filters/states"
-import { useCollection } from "../../collections/useCollection"
+import { useCollection } from "../../shelves/useShelf"
 import { useConfig } from "../../config/useConfig"
 
 export const useLibraryShelves = () => {

@@ -1,0 +1,20 @@
+import type { ShelfDocType, MongoQueryLogicalIn } from "@oboku/shared"
+import { useCollections } from "../shelves/useShelves"
+
+export const useContinueCollections = () => {
+  const data = useCollections({
+    isNotInterested: "none",
+    readingState: "ongoing",
+    queryObj: {
+      selector: {
+        type: {
+          $in: ["shelve", null] satisfies MongoQueryLogicalIn<
+            ShelfDocType["type"]
+          >,
+        },
+      },
+    },
+  })
+
+  return data
+}

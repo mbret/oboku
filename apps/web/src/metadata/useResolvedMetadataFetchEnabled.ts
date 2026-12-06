@@ -6,7 +6,7 @@ import {
 } from "@oboku/shared"
 import type { DeepReadonlyObject } from "rxdb"
 import { useIsBookProtected } from "../books/states"
-import { useIsCollectionProtected } from "../collections/useIsCollectionProtected"
+import { useIsCollectionProtected } from "../shelves/useIsShelfProtected"
 
 type Target =
   | {

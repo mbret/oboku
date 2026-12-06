@@ -1,6 +1,6 @@
 import { TopBarNavigation } from "../navigation/TopBarNavigation"
 import { ListItem, ListItemText } from "@mui/material"
-import { useCollections } from "../collections/useCollections"
+import { useCollections } from "../shelves/useShelves"
 import { useBooks } from "../books/states"
 import { PageContainer } from "../common/PageContainer"
 import { PageSection } from "../common/PageSection"

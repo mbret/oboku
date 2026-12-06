@@ -9,7 +9,7 @@ import {
   collectionCollectionMethods,
   collectionSchema,
   collectionMigrationStrategies,
-} from "./collections/collection"
+} from "./collections/shelf"
 import { applyHooks } from "./middleware"
 import {
   librarySyncSchema,

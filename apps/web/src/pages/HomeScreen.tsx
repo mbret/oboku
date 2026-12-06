@@ -7,7 +7,7 @@ import { useContinueReadingBooks } from "../home/useContinueReadingBooks"
 import { ContinueReadingSection } from "../home/ContinueReadingSection"
 import { RecentlyAddedSection } from "../home/RecentlyAddedSection"
 import { ROUTES } from "../navigation/routes"
-import { ContinueCollectionsSection } from "../home/ContinueCollectionsSection"
+import { ContinueCollectionsSection } from "../home/ContinueShelvesSection"
 import { Page } from "../common/Page"
 
 export const HomeScreen = memo(function HomeScreen() {

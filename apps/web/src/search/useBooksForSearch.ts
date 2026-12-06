@@ -1,7 +1,7 @@
 import { getMetadataFromBook } from "../books/metadata"
 import { getBookMetadataEntryFields } from "../books/metadata/fields"
 import { sortBooksBy } from "../books/helpers"
-import { REGEXP_SPECIAL_CHAR } from "./useCollectionsForSearch"
+import { REGEXP_SPECIAL_CHAR } from "./useShelvesForSearch"
 import { useMemo } from "react"
 import { useSignalValue } from "reactjrx"
 import { searchListActionsToolbarSignal } from "./list/states"

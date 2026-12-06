@@ -13,7 +13,7 @@ import { useRefreshBookMetadata } from "./useRefreshBookMetadata"
 import { type UseMutationOptions, useMutation } from "@tanstack/react-query"
 import { useMutation$ } from "reactjrx"
 import { combineLatest, from } from "rxjs"
-import { useCollectionIncrementalUpdate } from "../collections/useCollectionIncrementalUpdate"
+import { useCollectionIncrementalUpdate } from "../shelves/useShelfIncrementalUpdate"
 import { useIncrementalBookUpdate } from "./useIncrementalBookUpdate"
 
 const withoutGlobalErrorToast = { meta: { suppressGlobalErrorToast: true } }

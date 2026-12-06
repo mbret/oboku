@@ -13,7 +13,7 @@ import { AutoFixHighRounded, ChevronRightRounded } from "@mui/icons-material"
 import { Link } from "react-router"
 import { useBook } from "../states"
 import { MetadataPane } from "./MetadataPane"
-import { CollectionsPane } from "./CollectionsPane"
+import { CollectionsPane } from "./ShelvesPane"
 import { BOOK_OPTIMIZE_TABS, getBookOptimizeRoute } from "../optimize/tabs"
 
 type Props = {
