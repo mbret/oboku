@@ -36,7 +36,6 @@ import { pluginsByType } from "../../integrations/plugins/configure"
 import { useSelectableItemInteractions } from "../../common/selection"
 import { BookCoverCard } from "../BookCoverCard"
 import { bookActionDrawerSignal } from "../drawer/BookActionsDrawer"
-import { getBookDescriptionText } from "../description"
 import { getMetadataFromBook } from "../metadata"
 import { useBook, useIsBookProtected } from "../states"
 import { useDefaultListItemClickHandler } from "./useDefaultListItemClickHandler"
@@ -74,17 +73,6 @@ const StyledListItemButton = styled(ListItemButton, {
     paddingBottom: theme.spacing(1),
   }),
 }))
-
-const DescriptionExcerptBox = styled(Box)({
-  flex: "1 1 0",
-  minHeight: 0,
-  containerType: "size",
-})
-
-const DescriptionExcerptTypography = styled(Typography)({
-  maxHeight: "round(down, 100cqb, 1lh)",
-  overflow: "hidden",
-})
 
 const BookMetadataStatusRoot = styled(Box)(({ theme }) => ({
   display: "flex",
@@ -213,10 +201,6 @@ export const BookListItemHorizontal = memo(function BookListItemHorizontal({
   const onDefaultItemClick = useDefaultListItemClickHandler()
   const metadata = getMetadataFromBook(book)
   const isCompact = variant === "compact"
-  const descriptionExcerpt =
-    !isCompact && metadata.description
-      ? getBookDescriptionText(metadata.description)
-      : undefined
   const isCheckboxPersistentlyVisible = selectionMode || selected
 
   const handleItemClick = useCallback(() => {
@@ -335,16 +319,6 @@ export const BookListItemHorizontal = memo(function BookListItemHorizontal({
             <Typography noWrap color="textSecondary" variant="body2">
               {(metadata?.authors ?? [])[0] || "Unknown"}
             </Typography>
-          )}
-          {descriptionExcerpt && (
-            <DescriptionExcerptBox>
-              <DescriptionExcerptTypography
-                color="textSecondary"
-                variant="body2"
-              >
-                {descriptionExcerpt}
-              </DescriptionExcerptTypography>
-            </DescriptionExcerptBox>
           )}
           <BookMetadataStatus
             bookId={bookId}
