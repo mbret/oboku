@@ -101,6 +101,11 @@ const DescriptionExcerptTypography = styled(Typography)({
   },
 })
 
+const ReadingProgressTypography = styled(Typography)({
+  // A taller line box puts the digits above the icon's center line.
+  lineHeight: 1,
+})
+
 const BookMetadataStatusRoot = styled(Box)(({ theme }) => ({
   display: "flex",
   justifyContent: "space-between",
@@ -111,11 +116,11 @@ const BookMetadataStatusRoot = styled(Box)(({ theme }) => ({
 
 function BookMetadataStatus({
   bookId,
-  withDownloadIcons = false,
+  variant,
   ...rest
 }: {
   bookId: string
-  withDownloadIcons?: boolean
+  variant: "default" | "compact"
 } & BoxProps) {
   const { data: book } = useBook({
     id: bookId,
@@ -124,6 +129,8 @@ function BookMetadataStatus({
   const linkPlugin = link?.type ? pluginsByType[link?.type] : undefined
   const bookDownloadState = useBookDownloadState(bookId)
   const { data: isBookProtected } = useIsBookProtected(book)
+  const isCompact = variant === "compact"
+  const statusIconFontSize = isCompact ? "medium" : "small"
 
   return (
     <BookMetadataStatusRoot {...rest}>
@@ -138,7 +145,7 @@ function BookMetadataStatus({
         {linkPlugin && (
           <linkPlugin.Icon fontSize="small" sx={{ display: "block" }} />
         )}
-        {withDownloadIcons &&
+        {isCompact &&
           (bookDownloadState?.isDownloading ? (
             <DownloadingRounded color="action" />
           ) : bookDownloadState?.isDownloaded ? (
@@ -146,10 +153,14 @@ function BookMetadataStatus({
           ) : (
             <CloudDownloadRounded color="action" />
           ))}
-        {isBookProtected && <NoEncryptionRounded color="action" />}
-        {book?.isNotInterested && <ThumbDownOutlined color="action" />}
+        {isBookProtected && (
+          <NoEncryptionRounded color="action" fontSize={statusIconFontSize} />
+        )}
+        {book?.isNotInterested && (
+          <ThumbDownOutlined color="action" fontSize={statusIconFontSize} />
+        )}
         {book?.readingStateCurrentState === ReadingStateState.Finished && (
-          <DoneRounded color="action" />
+          <DoneRounded color="action" fontSize={statusIconFontSize} />
         )}
         {book?.readingStateCurrentState === ReadingStateState.Reading && (
           <Box
@@ -160,13 +171,15 @@ function BookMetadataStatus({
               gap: 0.5,
             }}
           >
-            <MenuBookRounded color="action" />
-            <Typography variant="body2">
+            <MenuBookRounded color="action" fontSize={statusIconFontSize} />
+            <ReadingProgressTypography
+              variant={isCompact ? "body2" : "caption"}
+            >
               {Math.floor(
                 (book ? getReadingStateReachedProgress(book) : 0) * 100,
               ) || 1}
               %
-            </Typography>
+            </ReadingProgressTypography>
           </Box>
         )}
       </Box>
@@ -363,7 +376,7 @@ export const BookListItemHorizontal = memo(function BookListItemHorizontal({
           )}
           <BookMetadataStatus
             bookId={bookId}
-            withDownloadIcons={isCompact}
+            variant={variant}
             sx={{ mt: "auto" }}
           />
         </Stack>
