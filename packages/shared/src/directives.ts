@@ -1,7 +1,33 @@
 const BASE_DETECTION_REGEX = `\\[oboku\\~[^\\]]*\\]`
 
-/** The directive that keeps a folder from being a collection: `[oboku~no_collection]`. */
-export const NO_COLLECTION_DIRECTIVE = "no_collection"
+/** The directive that keeps a folder from being a shelf: `[oboku~not-shelf]`. */
+const NOT_SHELF_DIRECTIVE = "not-shelf"
+
+/**
+ * The former name of `not-shelf`. Folder names and the directives that library
+ * syncs store keep it, so oboku reads it but never writes it.
+ */
+const LEGACY_NOT_SHELF_DIRECTIVE = "no_collection"
+
+const isNotShelfDirective = (directive: string) =>
+  directive === NOT_SHELF_DIRECTIVE || directive === LEGACY_NOT_SHELF_DIRECTIVE
+
+/**
+ * The stored directives of an item, with `not-shelf` turned on or off.
+ * Turning it off removes its former name too.
+ */
+export const toggleNotShelfDirective = (
+  directives: ReadonlyArray<string>,
+): string[] => {
+  const otherDirectives = directives.filter(
+    (directive) => !isNotShelfDirective(directive),
+  )
+  const isStoredAsNotAShelf = otherDirectives.length < directives.length
+
+  return isStoredAsNotAShelf
+    ? otherDirectives
+    : [...otherDirectives, NOT_SHELF_DIRECTIVE]
+}
 
 /**
  * The directives in a name, without their `[oboku~` and `]`:
@@ -16,7 +42,7 @@ export const toDirectivesOfName = (name: string) =>
  * Will extract any oboku normalized metadata that exist in the resource id string.
  * Use this method to enrich the content that is being synchronized
  * @example
- * "foo [oboku~no_collection]" -> { isCollection: false }
+ * "foo [oboku~not-shelf]" -> { isNotAShelf: true }
  * "foo [oboku~tags~bar]" -> { tags: ['bar'] }
  * "foo [oboku~tags~bar,bar2]" -> { tags: ['bar', 'bar2'] }
  */
@@ -30,7 +56,7 @@ export const extractDirectivesFromName = (name: string) =>
 export const extractDirectives = (
   directives: ReadonlyArray<string>,
 ): {
-  isNotACollection: boolean
+  isNotAShelf: boolean
   tags: string[]
   isIgnored: boolean
   direction: "rtl" | "ltr" | undefined
@@ -44,7 +70,7 @@ export const extractDirectives = (
   googleVolumeId?: string | undefined
   metadataProviderOnly?: string | undefined
 } => {
-  let isNotACollection = false
+  let isNotAShelf = false
   let tags: string[] = []
   let isIgnored = false
   let direction: "rtl" | "ltr" | undefined
@@ -59,8 +85,8 @@ export const extractDirectives = (
   let metadataProviderOnly: string | undefined
 
   directives.forEach((directive) => {
-    if (directive === NO_COLLECTION_DIRECTIVE) {
-      isNotACollection = true
+    if (isNotShelfDirective(directive)) {
+      isNotAShelf = true
     }
 
     if (directive === "webtoon") {
@@ -128,7 +154,7 @@ export const extractDirectives = (
 
   return {
     series,
-    isNotACollection,
+    isNotAShelf,
     tags,
     isIgnored,
     direction,

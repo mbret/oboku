@@ -77,8 +77,8 @@ export const ShelfBooksScreen = memo(function ShelfBooksScreen() {
       <TopBarNavigation title={`Manage ${metadata.title} books`} showBack />
       {isLocked ? (
         <ProtectedContentGuard
-          title="This collection contains protected books"
-          description="Unlock protected contents to view and manage every book in this collection."
+          title="This shelf contains protected books"
+          description="Unlock protected contents to view and manage every book on this shelf."
         />
       ) : (
         <BookSelectionView

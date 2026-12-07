@@ -15,7 +15,7 @@ You are free to drop in or upload any content directly from the app using variou
 
 ## Library syncs { #synchronize-and-data-sources }
 
-Instead of adding your content one by one and creating your collections manually you can create a library sync from one of your sources. By doing so oboku will be able to synchronize everything it can find automatically for you.
+Instead of adding your content one by one and creating your shelves manually you can create a library sync from one of your sources. By doing so oboku will be able to synchronize everything it can find automatically for you.
 
 Visit [Library Syncs](/guides/library-syncs) for more information
 

@@ -98,7 +98,7 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
         control={control}
         rules={{ required: true, validate: validateFeedUrl }}
         fullWidth
-        helperText="Pick a feed rather than the root of the catalog, like its list of series. Each of its sections becomes a collection."
+        helperText="Pick a feed rather than the root of the catalog, like its list of series. Each of its sections becomes a shelf."
       />
     </LibrarySyncFormLayout>
   )

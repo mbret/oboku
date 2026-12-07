@@ -72,7 +72,7 @@ We do use ISBN for metadata such as cover, rating, description, etc. This is a d
 
 #### Simply no ISBN to be found
 
-Many of our users read fan books or organize their books by collections name that don't matches anything publicly known. If ISBN are possible half of the time and we have to use something else as fallback, why bother and why not use a different unique system at all.
+Many of our users read fan books or organize their books by shelf names that don't match anything publicly known. If ISBN are possible half of the time and we have to use something else as fallback, why bother and why not use a different unique system at all.
 
 ### What we use
 

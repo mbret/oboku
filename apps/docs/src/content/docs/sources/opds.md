@@ -2,7 +2,7 @@
 title: "OPDS catalog"
 ---
 
-oboku can sync the free books of an OPDS catalog, the protocol that self-hosted library servers such as Komga, Calibre-Web and Kavita share. A sync reads one feed of the catalog and creates books and collections from it, like the other sources.
+oboku can sync the free books of an OPDS catalog, the protocol that self-hosted library servers such as Komga, Calibre-Web and Kavita share. A sync reads one feed of the catalog and creates books and shelves from it, like the other sources.
 
 To let reading apps browse your oboku library through OPDS instead, see [OPDS Servers](/guides/opds-servers).
 
@@ -27,12 +27,12 @@ Kavita does not ask OPDS readers to log in: the OPDS URL it gives you carries yo
 
 ## Which feed to sync
 
-A library sync reads the feed whose URL you enter, which has to be on the connector's server. oboku follows it down: each entry leading to another feed becomes a folder of what that feed holds, so the sections of the feed you enter become collections. In a feed listing series, each series becomes a collection. A feed listed in several sections, like a series in two collections, shows up in each. oboku does not follow the links that lead back up the catalog, to searches, to related feeds, or to sorted and filtered views of the same books.
+A library sync reads the feed whose URL you enter, which has to be on the connector's server. oboku follows it down: each entry leading to another feed becomes a folder of what that feed holds, so the sections of the feed you enter become shelves. In a feed listing series, each series becomes a shelf. A feed listed in several sections, like a series in two of the catalog's collections, shows up in each. oboku does not follow the links that lead back up the catalog, to searches, to related feeds, or to sorted and filtered views of the same books.
 
-Enter a list such as the catalog's series rather than its root, or entries like "Recently added" become collections. Lists that change on their own, like Komga's "Keep reading", make poor collections too: a book stays in a collection after its feed stops listing it. For instance:
+Enter a list such as the catalog's series rather than its root, or entries like "Recently added" become shelves. Lists that change on their own, like Komga's "Keep reading", make poor shelves too: a book stays on a shelf after its feed stops listing it. For instance:
 
 - **Komga**: all series at `https://komga.example.com/opds/v1.2/series`, or `/opds/v1.2/libraries`, `/opds/v1.2/collections` and `/opds/v1.2/readlists` on the same server. The catalog's root is `/opds/v1.2/catalog`.
-- **Calibre-Web**: all series at `https://calibre-web.example.com/opds/series/letter/00`, or the shelves at `/opds/shelfindex`. `/opds/series` lists letters, which would become the collections. The catalog's root is `/opds`.
+- **Calibre-Web**: all series at `https://calibre-web.example.com/opds/series/letter/00`, or Calibre-Web's shelves at `/opds/shelfindex`. `/opds/series` lists letters, and each letter would become a shelf. The catalog's root is `/opds`.
 - **Kavita**: start from the OPDS URL your user settings give you, and follow the catalog to the list you want.
 
 To find a feed, open the catalog in an OPDS reader, or its root in your browser, which shows the XML, and follow the entries to the list you want.
@@ -70,7 +70,7 @@ oboku's server connects to your catalog to read its feeds during syncs, to downl
 ## Limitations
 
 - oboku recognizes a book by the id the catalog gives its entry. A server that changes these ids, when it rebuilds or re-imports its library for instance, makes every book come back as a new one, without its reading progress.
-- oboku recognizes a collection by the address of its feed. When that address changes, because your server moves or you get a new Kavita key for instance, the next sync creates new collections and leaves the old ones in place. The old collections become your own, and you can remove them.
+- oboku recognizes a shelf by the address of its feed. When that address changes, because your server moves or you get a new Kavita key for instance, the next sync creates new shelves and leaves the old ones in place. The old shelves become your own, and you can remove them.
 - Each sync refreshes the metadata of the books whose entry has a new update date. A server that dates every entry with the current time makes every sync refresh every book.
 - Kavita dates its entries with the time of the request and no time zone, which oboku ignores: a sync refreshes a Kavita book's metadata only when the book is new or has no cover.
 - A sync that stops early, at one of the limits above, shows no warning in the app yet, and the books it did not reach are missing. A warning is tracked in [#899](https://github.com/mbret/oboku/issues/899).

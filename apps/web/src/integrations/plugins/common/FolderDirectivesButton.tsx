@@ -27,14 +27,14 @@ function stopAtMenu(event: SyntheticEvent) {
 /** The button and the menu that set the directives of a folder in a tree view. */
 export function FolderDirectivesButton({
   folderName,
-  isNotACollection,
-  isNotACollectionInName,
-  onToggleNotACollection,
+  isNotAShelf,
+  isNotAShelfInName,
+  onToggleNotAShelf,
 }: {
   folderName: string
-  isNotACollection: boolean
-  isNotACollectionInName: boolean
-  onToggleNotACollection: () => void
+  isNotAShelf: boolean
+  isNotAShelfInName: boolean
+  onToggleNotAShelf: () => void
 }) {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | undefined>(undefined)
 
@@ -73,23 +73,23 @@ export function FolderDirectivesButton({
       >
         <MenuItem
           role="menuitemcheckbox"
-          aria-checked={isNotACollection}
-          disabled={isNotACollectionInName}
-          onClick={function toggleNotACollection() {
-            onToggleNotACollection()
+          aria-checked={isNotAShelf}
+          disabled={isNotAShelfInName}
+          onClick={function toggleNotAShelf() {
+            onToggleNotAShelf()
             setAnchorEl(undefined)
           }}
         >
           <ListItemIcon>
-            {isNotACollection ? (
+            {isNotAShelf ? (
               <CheckBoxRounded fontSize="small" />
             ) : (
               <CheckBoxOutlineBlankRounded fontSize="small" />
             )}
           </ListItemIcon>
           <ListItemText
-            primary="Not a collection"
-            secondary="The folders inside it can become collections"
+            primary="Not a shelf"
+            secondary="The folders inside it can become shelves"
           />
         </MenuItem>
       </Menu>

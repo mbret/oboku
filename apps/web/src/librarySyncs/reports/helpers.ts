@@ -4,6 +4,7 @@ import {
   LocalOfferRounded,
   MenuBookRounded,
 } from "@mui/icons-material"
+import type { SyncReportEntryDto } from "@oboku/shared"
 import { createDurationFromSeconds } from "../../common/date/duration"
 
 const reportDateTimeFormatter = new Intl.DateTimeFormat(undefined, {
@@ -21,26 +22,27 @@ const reportZeroSecondsFormatter = new Intl.NumberFormat(undefined, {
   unitDisplay: "short",
 })
 
-export const getRxModelLabelFromValue = (
-  rxModel: "obokucollection" | "book" | "tag" | "link" | "datasource",
-) => {
-  switch (rxModel) {
-    case "obokucollection":
-      return "collection"
-    case "tag":
-      return "tag"
-    case "datasource":
-      return "library sync"
-    case "link":
-      return "book file"
-    default:
-      return "book"
-  }
+type ReportRxModel = SyncReportEntryDto["rx_model"]
+
+const rxModelNouns: Record<ReportRxModel, { one: string; other: string }> = {
+  obokucollection: { one: "shelf", other: "shelves" },
+  book: { one: "book", other: "books" },
+  tag: { one: "tag", other: "tags" },
+  link: { one: "book file", other: "book files" },
+  datasource: { one: "library sync", other: "library syncs" },
 }
 
-export const getRxModelIconFromValue = (
-  rxModel: "obokucollection" | "book" | "tag" | "link" | "datasource",
-) => {
+export const getRxModelLabelFromValue = (rxModel: ReportRxModel) =>
+  rxModelNouns[rxModel].one
+
+/** "1 shelf", "3 shelves". */
+export const formatRxModelCount = (rxModel: ReportRxModel, count: number) => {
+  const nouns = rxModelNouns[rxModel]
+
+  return `${count} ${count === 1 ? nouns.one : nouns.other}`
+}
+
+export const getRxModelIconFromValue = (rxModel: ReportRxModel) => {
   switch (rxModel) {
     case "obokucollection":
       return FolderRounded

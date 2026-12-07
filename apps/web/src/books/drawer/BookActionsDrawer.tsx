@@ -256,7 +256,7 @@ export const BookActionsDrawer = memo(function BookActionsDrawer() {
                 <ListItemIcon>
                   <CollectionsRounded />
                 </ListItemIcon>
-                <ListItemText primary="Manage collections" />
+                <ListItemText primary="Manage shelves" />
               </ListItemButton>
             )}
             {!actions && (

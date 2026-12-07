@@ -93,7 +93,7 @@ export default defineConfig({
             "guides/send-to-kindle",
             "guides/google-account-connection",
             "guides/connectors",
-            "guides/collections",
+            "guides/shelves",
             "guides/tags",
             "guides/books",
             "guides/library-syncs",

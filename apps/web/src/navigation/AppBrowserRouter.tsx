@@ -248,10 +248,7 @@ export const AppBrowserRouter = ({ children }: { children: ReactNode }) => {
                 <Route path="library" element={<LibraryTopTabNavigator />}>
                   <Route index element={<Navigate to="books" replace />} />
                   <Route path="books" element={<LibraryBooksScreen />} />
-                  <Route
-                    path="collections"
-                    element={<LibraryShelvesScreen />}
-                  />
+                  <Route path="shelves" element={<LibraryShelvesScreen />} />
                   <Route path="tags" element={<LibraryTagsScreen />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Route>

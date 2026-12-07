@@ -22,14 +22,14 @@ const RoleChip = styled(Chip)(function styleRoleChip({ theme }) {
 type RoleChipContent = Pick<ChipProps, "label" | "color">
 
 const ROLE_CHIPS: Record<LibrarySyncItemRole, RoleChipContent | undefined> = {
-  shelf: { label: "Collection", color: "primary" },
+  shelf: { label: "Shelf", color: "primary" },
   folder: undefined,
   book: undefined,
   ignored: { label: "Ignored", color: "default" },
 }
 
-const NOT_A_COLLECTION_CHIP: RoleChipContent = {
-  label: "Not a collection",
+const NOT_A_SHELF_CHIP: RoleChipContent = {
+  label: "Not a shelf",
   color: "default",
 }
 
@@ -57,11 +57,11 @@ export type LocationsTreeViewDirectives = {
 
 /**
  * Shows each item that a library sync covers as it will be in the library: a
- * shelf, a folder marked "Not a collection", or ignored. The folders that come
+ * shelf, a folder marked "Not a shelf", or ignored. The folders that come
  * with their children, such as the parents of a pick, start open. The others
  * load their children when opened.
  * - With `removal`, the user can tick the picks and remove them.
- * - With `directives`, the user can mark a folder "Not a collection".
+ * - With `directives`, the user can mark a folder "Not a shelf".
  */
 export function LocationsTreeView({
   roots,
@@ -99,19 +99,13 @@ export function LocationsTreeView({
     ),
   )
 
-  const toggleNotACollectionOf = (id: string) => {
+  const toggleNotAShelfOf = (id: string) => {
     if (!directives) return
 
     const storedEntry = findStoredEntry(id)
-    const storedDirectives = storedEntry?.directives ?? []
-    const otherDirectives = storedDirectives.filter(
-      (directive) => directive !== directiveParser.NO_COLLECTION_DIRECTIVE,
+    const nextDirectives = directiveParser.toggleNotShelfDirective(
+      storedEntry?.directives ?? [],
     )
-    const isStoredAsNotACollection =
-      otherDirectives.length < storedDirectives.length
-    const nextDirectives = isStoredAsNotACollection
-      ? otherDirectives
-      : [...otherDirectives, directiveParser.NO_COLLECTION_DIRECTIVE]
     const otherEntries = directives.entries.filter(
       (entry) => entry !== storedEntry,
     )
@@ -140,23 +134,21 @@ export function LocationsTreeView({
       renderItemEnd={function renderRoleAndDirectives(item) {
         const role = rolesById.get(item.id)
         const nameDirectives = directiveParser.toDirectivesOfName(item.label)
-        const { isNotACollection } = directiveParser.extractDirectives([
+        const { isNotAShelf } = directiveParser.extractDirectives([
           ...nameDirectives,
           ...(findStoredEntry(item.id)?.directives ?? []),
         ])
-        const {
-          isNotACollection: isNotACollectionInName,
-          isIgnored: isIgnoredInName,
-        } = directiveParser.extractDirectives(nameDirectives)
+        const { isNotAShelf: isNotAShelfInName, isIgnored: isIgnoredInName } =
+          directiveParser.extractDirectives(nameDirectives)
         const isSyncedFolder =
           item.type === "folder" && role !== undefined && role !== "ignored"
         const roleChip =
-          isSyncedFolder && isNotACollection
-            ? NOT_A_COLLECTION_CHIP
+          isSyncedFolder && isNotAShelf
+            ? NOT_A_SHELF_CHIP
             : role && ROLE_CHIPS[role]
         const isLabelFromName =
           (role === "ignored" && isIgnoredInName) ||
-          (isSyncedFolder && isNotACollectionInName)
+          (isSyncedFolder && isNotAShelfInName)
 
         return (
           <>
@@ -171,10 +163,10 @@ export function LocationsTreeView({
             {directives && isSyncedFolder ? (
               <FolderDirectivesButton
                 folderName={item.label}
-                isNotACollection={isNotACollection}
-                isNotACollectionInName={isNotACollectionInName}
-                onToggleNotACollection={function toggleNotACollection() {
-                  toggleNotACollectionOf(item.id)
+                isNotAShelf={isNotAShelf}
+                isNotAShelfInName={isNotAShelfInName}
+                onToggleNotAShelf={function toggleNotAShelf() {
+                  toggleNotAShelfOf(item.id)
                 }}
               />
             ) : null}

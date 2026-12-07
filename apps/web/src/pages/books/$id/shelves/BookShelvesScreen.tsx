@@ -64,10 +64,10 @@ export const BookShelvesScreen = memo(function BookShelvesScreen() {
 
   return (
     <Page sx={{ overflow: "hidden" }} bottomGutter={false}>
-      <TopBarNavigation title="Manage collections" showBack />
+      <TopBarNavigation title="Manage shelves" showBack />
       <EntitySelectionView
-        searchPlaceholder="Search collections…"
-        searchAriaLabel="Search collections"
+        searchPlaceholder="Search shelves…"
+        searchAriaLabel="Search shelves"
         items={shelves}
         persistedIds={book?.collections}
         entityKey={bookId}
@@ -79,7 +79,7 @@ export const BookShelvesScreen = memo(function BookShelvesScreen() {
             onClick={openAddShelfDialog}
             color="primary"
             disabled={isSaving}
-            aria-label="Create a new collection"
+            aria-label="Create a new shelf"
           >
             <AddRounded />
           </IconButton>

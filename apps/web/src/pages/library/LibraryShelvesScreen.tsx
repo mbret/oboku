@@ -23,7 +23,7 @@ export const LibraryShelvesScreen = memo(function LibraryShelvesScreen() {
         }}
       >
         <Button fullWidth variant="outlined" onClick={openAddShelfDialog}>
-          Create a new collection
+          Create a new shelf
         </Button>
       </Box>
     ),

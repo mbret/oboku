@@ -159,8 +159,7 @@ const reportItemEvents: ReportItemEvent[] = [
     renderText: function renderShelfLinkedToBooks(item, label) {
       return (
         <>
-          Collection {label} associated with books{" "}
-          {formatLinkedLabels(item, "book")}
+          Shelf {label} associated with books {formatLinkedLabels(item, "book")}
         </>
       )
     },
@@ -175,7 +174,7 @@ const reportItemEvents: ReportItemEvent[] = [
     renderText: function renderBookLinkedToShelves(item, label) {
       return (
         <>
-          Book {label} associated with collections{" "}
+          Book {label} associated with shelves{" "}
           {formatLinkedLabels(item, "obokucollection")}
         </>
       )
@@ -191,8 +190,8 @@ const reportItemEvents: ReportItemEvent[] = [
     renderText: function renderShelfOnOtherAccount(_item, label) {
       return (
         <>
-          Collection {label} has its folder on a different connector or account
-          than this sync. Metadata refresh skipped.
+          Shelf {label} has its folder on a different connector or account than
+          this sync. Metadata refresh skipped.
         </>
       )
     },
@@ -298,9 +297,9 @@ function ReportHeaderRow({
         )}
         {entry.report.has_different_provider_credentials && (
           <Alert severity="info">
-            Some books or collections were synced but could not have their
-            metadata refreshed because their files use a different connector or
-            account than this sync.
+            Some books or shelves were synced but could not have their metadata
+            refreshed because their files use a different connector or account
+            than this sync.
           </Alert>
         )}
         <ReportSummary entry={entry} />
