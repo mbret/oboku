@@ -1,5 +1,6 @@
 import {
   assertNever,
+  isDropboxPathNotFound,
   ObokuErrorCode,
   ObokuSharedError,
   type SourceType,
@@ -10,7 +11,6 @@ import {
   toDriveRefusal,
   toGoogleApiFailure,
 } from "../http/googleApiFailure.js"
-import { isRecord } from "../http/isRecord.js"
 import { isNonPublicAddressError } from "../http/publicAddress.js"
 import {
   ConnectorNotConfiguredError,
@@ -93,22 +93,6 @@ const toAccountSourceErrorCode = (error: unknown): ObokuErrorCode => {
   return isAccessRefused
     ? ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED
     : ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN
-}
-
-/**
- * Dropbox answers a path it does not find with 409 and names the error in the
- * body's `error_summary`. The Dropbox SDK puts the parsed body on the error's
- * `error`, although its typings give it the type of the body's own `error`.
- */
-const isDropboxPathNotFound = (error: unknown) => {
-  const body = isRecord(error) ? error.error : undefined
-  const errorSummary = isRecord(body) ? body.error_summary : undefined
-
-  return (
-    toAnsweredStatus(error) === 409 &&
-    typeof errorSummary === "string" &&
-    errorSummary.startsWith("path/not_found")
-  )
 }
 
 const toDropboxErrorCode = (error: unknown): ObokuErrorCode =>
