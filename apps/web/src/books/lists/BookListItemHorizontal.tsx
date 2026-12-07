@@ -75,6 +75,22 @@ const StyledListItemButton = styled(ListItemButton, {
   }),
 }))
 
+const SelectionCheckbox = styled(Checkbox)(function styleSelectionCheckbox({
+  theme,
+}) {
+  return {
+    // MUI drops a checkbox's hover background along with its ripple.
+    "@media (hover: hover)": {
+      "&:hover": {
+        backgroundColor: theme.alpha(
+          theme.palette.primary.main,
+          theme.palette.action.hoverOpacity,
+        ),
+      },
+    },
+  }
+})
+
 const DescriptionExcerptBox = styled(Box)(function styleDescriptionExcerptBox({
   theme,
 }) {
@@ -307,7 +323,7 @@ export const BookListItemHorizontal = memo(function BookListItemHorizontal({
               minWidth: "auto",
             }}
           >
-            <Checkbox
+            <SelectionCheckbox
               checked={selected}
               color="primary"
               disableRipple
