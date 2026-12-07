@@ -22,10 +22,7 @@ export const useListItemHeight = ({
     densityMultiplier
 
   const listItemHeight =
-    ((windowSize.width > theme.breakpoints.values.sm ? 200 : 150) *
-      theme.custom.coverAverageRatio +
-      listItemMargin) *
-    densityMultiplier
+    (200 * theme.custom.coverAverageRatio + listItemMargin) * densityMultiplier
 
   const compactItemHeight =
     ((windowSize.width > theme.breakpoints.values.sm ? 80 : 80) *

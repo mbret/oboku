@@ -118,3 +118,47 @@ export const parseBookDescription = (
 
   return nodes.some(hasReadableText) ? nodes : []
 }
+
+const LINE_SEPARATOR = " "
+
+const BLOCK_TAGS = new Set<DescriptionTag>([
+  "p",
+  "div",
+  "blockquote",
+  "ul",
+  "ol",
+  "li",
+])
+
+const SENTENCE_END = /[.!?…:;]["'”’)\]]*$/
+
+const toTextWithLineSeparators = (node: DescriptionNode): string => {
+  if (typeof node === "string") return node
+  if (node.tag === "br") return LINE_SEPARATOR
+
+  const text = node.children.map(toTextWithLineSeparators).join("")
+
+  return BLOCK_TAGS.has(node.tag)
+    ? `${LINE_SEPARATOR}${text}${LINE_SEPARATOR}`
+    : text
+}
+
+const toSentence = (line: string) =>
+  SENTENCE_END.test(line) ? line : `${line}.`
+
+/**
+ * The description as one run of plain text, for a short preview. Each
+ * paragraph or line ends with punctuation, so a heading such as `From
+ * Publishers Weekly` does not run into the next sentence.
+ *
+ * Returns an empty string when the description has no readable text.
+ */
+export const getBookDescriptionExcerpt = (description: string) =>
+  parseBookDescription(description)
+    .map(toTextWithLineSeparators)
+    .join("")
+    .split(LINE_SEPARATOR)
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter((line) => line !== "")
+    .map(toSentence)
+    .join(" ")

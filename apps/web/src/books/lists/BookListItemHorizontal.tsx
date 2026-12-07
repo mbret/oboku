@@ -35,6 +35,7 @@ import { useLink } from "../../links/states"
 import { pluginsByType } from "../../integrations/plugins/configure"
 import { useSelectableItemInteractions } from "../../common/selection"
 import { BookCoverCard } from "../BookCoverCard"
+import { getBookDescriptionExcerpt } from "../description"
 import { bookActionDrawerSignal } from "../drawer/BookActionsDrawer"
 import { getMetadataFromBook } from "../metadata"
 import { useBook, useIsBookProtected } from "../states"
@@ -73,6 +74,32 @@ const StyledListItemButton = styled(ListItemButton, {
     paddingBottom: theme.spacing(1),
   }),
 }))
+
+const DescriptionExcerptBox = styled(Box)(function styleDescriptionExcerptBox({
+  theme,
+}) {
+  return {
+    // The excerpt's container queries measure `lh` in this box's font.
+    ...theme.typography.caption,
+    flex: "1 1 0",
+    minHeight: 0,
+    marginTop: theme.spacing(1),
+    containerType: "size",
+  }
+})
+
+const DescriptionExcerptTypography = styled(Typography)({
+  display: "none",
+  overflow: "hidden",
+  WebkitBoxOrient: "vertical",
+  "@container (min-height: 1lh)": {
+    display: "-webkit-box",
+    WebkitLineClamp: 1,
+  },
+  "@container (min-height: 2lh)": {
+    WebkitLineClamp: 2,
+  },
+})
 
 const BookMetadataStatusRoot = styled(Box)(({ theme }) => ({
   display: "flex",
@@ -201,6 +228,10 @@ export const BookListItemHorizontal = memo(function BookListItemHorizontal({
   const onDefaultItemClick = useDefaultListItemClickHandler()
   const metadata = getMetadataFromBook(book)
   const isCompact = variant === "compact"
+  const descriptionExcerpt =
+    !isCompact && metadata.description
+      ? getBookDescriptionExcerpt(metadata.description)
+      : ""
   const isCheckboxPersistentlyVisible = selectionMode || selected
 
   const handleItemClick = useCallback(() => {
@@ -303,7 +334,7 @@ export const BookListItemHorizontal = memo(function BookListItemHorizontal({
             flex: 1,
             minHeight: 0,
             overflow: "hidden",
-            gap: 0.5,
+            gap: isCompact ? 0.5 : 0,
           }}
         >
           <Typography
@@ -319,6 +350,16 @@ export const BookListItemHorizontal = memo(function BookListItemHorizontal({
             <Typography noWrap color="textSecondary" variant="body2">
               {(metadata?.authors ?? [])[0] || "Unknown"}
             </Typography>
+          )}
+          {descriptionExcerpt && (
+            <DescriptionExcerptBox>
+              <DescriptionExcerptTypography
+                color="textSecondary"
+                variant="caption"
+              >
+                {descriptionExcerpt}
+              </DescriptionExcerptTypography>
+            </DescriptionExcerptBox>
           )}
           <BookMetadataStatus
             bookId={bookId}
