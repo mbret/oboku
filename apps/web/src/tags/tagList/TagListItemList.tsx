@@ -40,9 +40,7 @@ export const TagListItemList = memo(function TagListItemList({
       </ListItemIcon>
       <ListItemText
         primary={tag?.name}
-        secondary={
-          isHidden ? "? book(s)" : formatBookCount(heldBookIds?.length)
-        }
+        secondary={isHidden ? "? books" : formatBookCount(heldBookIds?.length)}
       />
       {tag?.isProtected && <LockRounded color="primary" />}
       {tag?.isBlurEnabled && <BlurOnRounded color="primary" />}
