@@ -7,13 +7,14 @@ import { describe, expect, it, vi } from "vitest"
 import { SyncReport } from "../SyncReport.js"
 import { repairShelfBooks } from "./repairShelfBooks.js"
 
-const bookListingShelf = (_id: string): BookDocType => ({
+const bookListingShelf = (_id: string, title = _id): BookDocType => ({
   ...createBookDefaults(),
   _id,
   _rev: "1-a",
   rxdbMeta: { lwt: 0 },
   rx_model: "book",
   collections: ["shelf"],
+  metadata: [{ type: "link", title }],
 })
 
 const shelfWith = (books: string[]): ShelfDocType => ({
@@ -42,6 +43,20 @@ const createSyncContext = ({
       find: async function findBooksListingShelf() {
         return { docs: booksListingShelf, bookmark: "last-page" }
       },
+      fetch: async function readBooksById({ keys }: { keys: string[] }) {
+        return {
+          offset: 0,
+          total_rows: keys.length,
+          rows: booksListingShelf
+            .filter((book) => keys.includes(book._id))
+            .map((book) => ({
+              id: book._id,
+              key: book._id,
+              value: { rev: book._rev },
+              doc: book,
+            })),
+        }
+      },
       get: async function readShelf() {
         if (!shelf) {
           throw Object.assign(new Error("missing"), { statusCode: 404 })
@@ -65,7 +80,6 @@ describe("repairShelfBooks", () => {
         bookListingShelf("book-not-listed"),
       ],
     })
-    const addBooksToShelf = vi.spyOn(ctx.syncReport, "addBooksToShelf")
 
     const repairedShelf = await repairShelfBooks({
       ctx,
@@ -82,9 +96,31 @@ describe("repairShelfBooks", () => {
       "book-deleted",
       "book-not-listed",
     ])
-    expect(addBooksToShelf).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ books: [{ _id: "book-not-listed" }] }),
-    )
+  })
+
+  it("reports each added book by its title, also a book that the sync did not read", async () => {
+    const ctx = createSyncContext({
+      shelf: shelfWith(["book-live"]),
+      booksListingShelf: [
+        bookListingShelf("book-live", "Dune.epub"),
+        bookListingShelf("book-added-by-hand", "Hyperion.epub"),
+      ],
+    })
+
+    await repairShelfBooks({ ctx, shelfId: "shelf" })
+
+    expect(ctx.syncReport.prepare().report).toEqual([
+      expect.objectContaining({
+        id: "shelf",
+        linkedTo: [
+          {
+            id: "book-added-by-hand",
+            label: "Hyperion.epub",
+            rx_model: "book",
+          },
+        ],
+      }),
+    ])
   })
 
   it("writes nothing when the shelf lists every book that lists it", async () => {
