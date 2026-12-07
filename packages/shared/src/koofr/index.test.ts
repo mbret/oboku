@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { listKoofrFilesRecursively } from "./index"
+import { KoofrApiError, listKoofrFilesRecursively } from "./index"
 
 const credentials = { username: "reader@example.com", password: "secret" }
 const folder = { mountId: "4c1b5a3e-0000-4000-8000-000000000001", path: "/" }
@@ -134,6 +134,21 @@ describe("listKoofrFilesRecursively", () => {
     await expect(listAll()).rejects.toThrow("Access denied")
     await vi.waitFor(() => expect(onCancel).toHaveBeenCalledOnce())
   })
+
+  it.each([
+    { answer: "no body", response: new Response(null, { status: 204 }) },
+    { answer: "an empty body", response: new Response("") },
+  ])(
+    "fails with the answer's status on an answer with $answer, which lacks the folder's own line",
+    async ({ response }) => {
+      vi.mocked(globalThis.fetch).mockResolvedValueOnce(response)
+
+      const error = await listAll().catch((error: unknown) => error)
+
+      expect(error).toBeInstanceOf(KoofrApiError)
+      expect(error).toHaveProperty("status", response.status)
+    },
+  )
 
   it("fails with the error of an answer that breaks off after some lines", async () => {
     const connectionLost = new TypeError("terminated")

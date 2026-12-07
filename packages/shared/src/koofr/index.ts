@@ -215,6 +215,9 @@ async function* readTextLines(body: ReadableStream<Uint8Array<ArrayBuffer>>) {
  * Each path starts at the place's root.
  *
  * @throws with Koofr's message as soon as Koofr cannot list part of `folder`.
+ * @throws `KoofrApiError` with the answer's status when the answer has no line
+ * for `folder` itself, as an answer with no body does. Koofr always sends that
+ * line first, so an answer without it does not show that `folder` is empty.
  */
 export async function* listKoofrFilesRecursively(
   credentials: KoofrCredentials,
@@ -224,10 +227,10 @@ export async function* listKoofrFilesRecursively(
     credentials,
     toMountFilesUrl("content/api", "listrecursive", folder),
   )
+  const lines = response.body ? readTextLines(response.body) : []
+  let hasListedFolderLine = false
 
-  if (!response.body) return
-
-  for await (const line of readTextLines(response.body)) {
+  for await (const line of lines) {
     if (line === "") continue
 
     const listLine = koofrRecursiveListLineSchema.parse(JSON.parse(line))
@@ -236,11 +239,19 @@ export async function* listKoofrFilesRecursively(
 
     const isListedFolder = listLine.path === "/"
 
-    if (isListedFolder) continue
+    if (isListedFolder) {
+      hasListedFolderLine = true
+
+      continue
+    }
 
     yield {
       path: joinKoofrPath(folder.path, listLine.path.slice(1)),
       file: listLine.file,
     }
+  }
+
+  if (!hasListedFolderLine) {
+    throw new KoofrApiError(response.status, response.statusText)
   }
 }
