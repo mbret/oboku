@@ -13,7 +13,7 @@ import type {
   SynchronizeAbleLibrarySync,
   SynchronizeAbleItem,
 } from "../../plugins/types.js"
-import { getOrCreateTagFromName } from "../../couch/dbHelpers.js"
+import { fetchByIds, getOrCreateTagFromName } from "../../couch/dbHelpers.js"
 import { Logger } from "@nestjs/common"
 import { from, lastValueFrom, mergeMap, toArray } from "rxjs"
 import { CoversService } from "../../covers/covers.service.js"
@@ -52,7 +52,10 @@ export const synchronizeFromLibrarySync = async (
     },
   )
 
-  await syncTags({ ctx, roles })
+  await waitForAll([
+    syncTags({ ctx, roles }),
+    nameItemTagsInReport({ ctx, roles }),
+  ])
   const movedLinkIds = await relocateMovedBooks({
     ctx,
     items: synchronizeAble.items,
@@ -186,6 +189,25 @@ const syncTags = async ({
       }
     }),
   )
+}
+
+const nameItemTagsInReport = async ({
+  ctx,
+  roles,
+}: {
+  ctx: Context
+  roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>
+}) => {
+  const itemTagIds = new Set(
+    Array.from(roles)
+      .filter(([, role]) => role !== "ignored")
+      .flatMap(([item]) => item.tags ?? []),
+  )
+  const itemTags = await fetchByIds(ctx.db, "tag", [...itemTagIds])
+
+  for (const { _id, name } of itemTags) {
+    if (name) ctx.syncReport.upsertReference(_id, name)
+  }
 }
 
 /**
