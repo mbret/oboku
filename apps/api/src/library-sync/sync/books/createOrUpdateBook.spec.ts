@@ -241,6 +241,24 @@ describe("createOrUpdateBook", () => {
     ).toBeLessThan(refreshBookMetadata.mock.invocationCallOrder[0] ?? 0)
   })
 
+  it("reports the book file it creates by the name of its file", async () => {
+    mocks.fetchByIds.mockReset()
+    mocks.createBook
+      .mockReset()
+      .mockResolvedValue({ id: "book-new", book: createBookDefaults() })
+    mocks.insert.mockReset().mockResolvedValue({ id: "link-new" })
+    mocks.addLinkToBookIfNotExist.mockReset().mockResolvedValue(null)
+
+    const { ctx } = await syncDune({ candidates: candidatesOf() })
+
+    expect(ctx.syncReport.prepare().report).toContainEqual({
+      id: "link-new",
+      rx_model: "link",
+      label: dune.name,
+      added: true,
+    })
+  })
+
   it("gives a book file whose book is missing to the book it creates", async () => {
     const newBookId = "book-new"
     mocks.fetchByIds.mockReset().mockResolvedValue([])
