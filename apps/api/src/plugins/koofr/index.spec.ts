@@ -1,13 +1,16 @@
 import { buffer } from "node:stream/consumers"
-import type {
-  KoofrConnectorDocType,
-  LibrarySyncDocTypeFor,
-  LinkDocTypeForSource,
+import {
+  KoofrApiError,
+  type KoofrConnectorDocType,
+  type LibrarySyncDocTypeFor,
+  type LinkDocTypeForSource,
+  ObokuErrorCode,
 } from "@oboku/shared"
 import type createNano from "nano"
 import type { Mock } from "vitest"
 import { isSignInRefused, toAnsweredStatus } from "../../http/answeredStatus.js"
 import { SyncReport } from "../../library-sync/sync/SyncReport.js"
+import { toSourceErrorCode } from "../toSourceErrorCode.js"
 import { sourcePlugin as koofrSourcePlugin } from "./index.js"
 
 const MOUNT_ID = "4c1b5a3e-0000-4000-8000-000000000001"
@@ -272,6 +275,30 @@ describe("Koofr source plugin", () => {
         },
       ],
     })
+  })
+
+  it("fails a sync whose listing Koofr answers with no content, as an unknown source error", async () => {
+    serveKoofr(fetchMock, {
+      places: () => Response.json({ places }),
+      [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
+      [`info ${DRIVE_MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
+      [`listrecursive ${MOUNT_ID} /`]: () =>
+        new Response(null, { status: 204 }),
+      [`listrecursive ${DRIVE_MOUNT_ID} /`]: () =>
+        new Response(
+          toNdjson([{ type: "file", path: "/", file: toFile("", "dir") }]),
+        ),
+    })
+
+    const error = await syncLibrary({
+      connectorId: "connector",
+      everything: true,
+    }).catch((error: unknown) => error)
+
+    expect(error).toBeInstanceOf(KoofrApiError)
+    expect(toSourceErrorCode("koofr", error)).toBe(
+      ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+    )
   })
 
   it("syncs each pick under the folders that lead to it, and everything under a picked folder", async () => {
