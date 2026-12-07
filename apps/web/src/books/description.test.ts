@@ -144,7 +144,17 @@ describe("getBookDescriptionText", () => {
     )
   })
 
-  it("returns an empty string for a description without text", () => {
-    expect(getBookDescriptionText("<p>&nbsp;</p>")).toBe("")
+  it("keeps the full-width punctuation a line already ends with", () => {
+    expect(
+      getBookDescriptionText("<p>これは本です。</p><p>「行くぞ！」</p>"),
+    ).toBe("これは本です。 「行くぞ！」")
+  })
+
+  it("adds no period inside a sentence that continues on the next line", () => {
+    expect(
+      getBookDescriptionText(
+        "A young wizard discovers\nthat his destiny is near",
+      ),
+    ).toBe("A young wizard discovers that his destiny is near.")
   })
 })

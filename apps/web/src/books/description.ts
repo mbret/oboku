@@ -133,7 +133,10 @@ const BREAKS_LINE = {
   em: false,
 } satisfies Record<DescriptionTag, boolean>
 
-const LINE_END_PUNCTUATION = /[.!?…:;,—–]\s?["'”’»)\]]*$/
+const LINE_END_PUNCTUATION =
+  /[.!?…:;,。！？；：、\p{Pd}]\s?[\p{Pe}\p{Pf}\p{Pi}"']*$/u
+
+const STARTS_IN_LOWERCASE = /^\p{Ll}/u
 
 const toTextWithLineSeparators = (node: DescriptionNode): string => {
   if (typeof node === "string") return node
@@ -145,13 +148,19 @@ const toTextWithLineSeparators = (node: DescriptionNode): string => {
     : text
 }
 
-const toSentence = (line: string) =>
-  LINE_END_PUNCTUATION.test(line) ? line : `${line}.`
+const toSentence = (line: string, index: number, lines: string[]) => {
+  const nextLine = lines[index + 1] ?? ""
+  const continuesOnNextLine = STARTS_IN_LOWERCASE.test(nextLine)
+  const endsWithPunctuation = LINE_END_PUNCTUATION.test(line)
+
+  return continuesOnNextLine || endsWithPunctuation ? line : `${line}.`
+}
 
 /**
- * The description as plain text on one line. Each
- * paragraph or line ends with punctuation, so a heading such as `From
- * Publishers Weekly` does not run into the next sentence.
+ * The description as plain text on one line. A paragraph or line that
+ * ends without punctuation gets a period, so a heading such as `From
+ * Publishers Weekly` does not run into the next sentence. A line that the
+ * next line continues in lowercase gets none.
  *
  * Returns an empty string when the description has no readable text.
  */
