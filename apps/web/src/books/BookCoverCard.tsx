@@ -13,6 +13,7 @@ import {
 import {
   CheckOutlined,
   CloudDownloadRounded,
+  DownloadingRounded,
   ErrorRounded,
   LoopRounded,
   NoEncryptionOutlined,
@@ -66,6 +67,10 @@ export const BookCoverCard = memo(function BookCoverCard({
   const { data: link } = useLink({ id: item?.links?.[0] })
   const linkPlugin = link?.type ? pluginsByType[link?.type] : undefined
   const bookDownloadState = useBookDownloadState(bookId)
+  const isNotDownloaded =
+    bookDownloadState?.downloadState === DownloadState.None
+  const isDownloading =
+    bookDownloadState?.downloadState === DownloadState.Downloading
   const { data: isBookProtected } = useIsBookProtected(item)
   const theme = useTheme()
   const hasBottomBar =
@@ -171,33 +176,23 @@ export const BookCoverCard = memo(function BookCoverCard({
             />
           )}
 
-        {withDownloadStatus &&
-          bookDownloadState?.downloadState === DownloadState.None && (
-            <ButtonAsIcon
-              variant="contained"
-              style={{
-                position: "absolute",
-                left: "50%",
-                top: "50%",
-                transform: "translate(-50%, -50%)",
-              }}
-            >
+        {withDownloadStatus && (isNotDownloaded || isDownloading) && (
+          <ButtonAsIcon
+            variant="contained"
+            style={{
+              position: "absolute",
+              left: "50%",
+              top: "50%",
+              transform: "translate(-50%, -50%)",
+            }}
+          >
+            {isDownloading ? (
+              <DownloadingRounded fontSize={size} />
+            ) : (
               <CloudDownloadRounded fontSize={size} />
-            </ButtonAsIcon>
-          )}
-        {withDownloadStatus &&
-          bookDownloadState?.downloadState === DownloadState.Downloading && (
-            <Box
-              sx={{
-                transform: "translate(-50%, -50%)",
-                position: "absolute",
-                left: "50%",
-                top: "50%",
-              }}
-            >
-              <Chip color="primary" size="small" label="downloading..." />
-            </Box>
-          )}
+            )}
+          </ButtonAsIcon>
+        )}
       </Box>
       {hasBottomBar && (
         <Box

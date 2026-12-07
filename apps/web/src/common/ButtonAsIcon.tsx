@@ -2,7 +2,7 @@ import { Button, styled, type ButtonProps } from "@mui/material"
 
 const StyledButton = styled(Button)(() => ({
   borderRadius: "50%",
-  padding: 8,
+  padding: 4,
   minWidth: 0,
 }))
 
