@@ -49,12 +49,14 @@ const createSyncContext = ({
           total_rows: keys.length,
           rows: booksListingShelf
             .filter((book) => keys.includes(book._id))
-            .map((book) => ({
-              id: book._id,
-              key: book._id,
-              value: { rev: book._rev },
-              doc: book,
-            })),
+            .map(function toFetchedRow(book) {
+              return {
+                id: book._id,
+                key: book._id,
+                value: { rev: book._rev },
+                doc: book,
+              }
+            }),
         }
       },
       get: async function readShelf() {

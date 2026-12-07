@@ -242,7 +242,6 @@ describe("createOrUpdateBook", () => {
   })
 
   it("reports the book file it creates by the name of its file", async () => {
-    mocks.fetchByIds.mockReset()
     mocks.createBook
       .mockReset()
       .mockResolvedValue({ id: "book-new", book: createBookDefaults() })
