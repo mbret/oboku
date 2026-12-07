@@ -121,39 +121,41 @@ export const parseBookDescription = (
 
 const LINE_SEPARATOR = "\u2028"
 
-const BLOCK_TAGS = new Set<DescriptionTag>([
-  "p",
-  "div",
-  "blockquote",
-  "ul",
-  "ol",
-  "li",
-])
+const BREAKS_LINE = {
+  p: true,
+  div: true,
+  blockquote: true,
+  ul: true,
+  ol: true,
+  li: true,
+  br: true,
+  strong: false,
+  em: false,
+} satisfies Record<DescriptionTag, boolean>
 
-const SENTENCE_END = /[.!?…:;]["'”’)\]]*$/
+const LINE_END_PUNCTUATION = /[.!?…:;,—–]\s?["'”’»)\]]*$/
 
 const toTextWithLineSeparators = (node: DescriptionNode): string => {
   if (typeof node === "string") return node
-  if (node.tag === "br") return LINE_SEPARATOR
 
   const text = node.children.map(toTextWithLineSeparators).join("")
 
-  return BLOCK_TAGS.has(node.tag)
+  return BREAKS_LINE[node.tag]
     ? `${LINE_SEPARATOR}${text}${LINE_SEPARATOR}`
     : text
 }
 
 const toSentence = (line: string) =>
-  SENTENCE_END.test(line) ? line : `${line}.`
+  LINE_END_PUNCTUATION.test(line) ? line : `${line}.`
 
 /**
- * The whole description, not truncated, as plain text on one line. Each
+ * The description as plain text on one line. Each
  * paragraph or line ends with punctuation, so a heading such as `From
  * Publishers Weekly` does not run into the next sentence.
  *
  * Returns an empty string when the description has no readable text.
  */
-export const getBookDescriptionExcerpt = (description: string) =>
+export const getBookDescriptionText = (description: string) =>
   parseBookDescription(description)
     .map(toTextWithLineSeparators)
     .join("")

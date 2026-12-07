@@ -35,11 +35,13 @@ import { useLink } from "../../links/states"
 import { pluginsByType } from "../../integrations/plugins/configure"
 import { useSelectableItemInteractions } from "../../common/selection"
 import { BookCoverCard } from "../BookCoverCard"
-import { getBookDescriptionExcerpt } from "../description"
 import { bookActionDrawerSignal } from "../drawer/BookActionsDrawer"
 import { getMetadataFromBook } from "../metadata"
 import { useBook, useIsBookProtected } from "../states"
+import { BookDescriptionExcerpt } from "./BookDescriptionExcerpt"
 import { useDefaultListItemClickHandler } from "./useDefaultListItemClickHandler"
+
+type BookListItemHorizontalVariant = "default" | "compact"
 
 const StyledListItem = styled(ListItem, {
   shouldForwardProp: (prop) =>
@@ -75,48 +77,6 @@ const StyledListItemButton = styled(ListItemButton, {
   }),
 }))
 
-const SelectionCheckbox = styled(Checkbox)(function styleSelectionCheckbox({
-  theme,
-}) {
-  return {
-    // MUI's Checkbox has no hover background when `disableRipple` is set.
-    "@media (hover: hover)": {
-      "&:hover": {
-        backgroundColor: theme.alpha(
-          theme.palette.primary.main,
-          theme.palette.action.hoverOpacity,
-        ),
-      },
-    },
-  }
-})
-
-const DescriptionExcerptBox = styled(Box)(function styleDescriptionExcerptBox({
-  theme,
-}) {
-  return {
-    // The excerpt's container queries measure `lh` in this box's font.
-    ...theme.typography.caption,
-    flex: "1 1 0",
-    minHeight: 0,
-    marginTop: theme.spacing(1),
-    containerType: "size",
-  }
-})
-
-const DescriptionExcerptTypography = styled(Typography)({
-  display: "none",
-  overflow: "hidden",
-  WebkitBoxOrient: "vertical",
-  "@container (min-height: 1lh)": {
-    display: "-webkit-box",
-    WebkitLineClamp: 1,
-  },
-  "@container (min-height: 2lh)": {
-    WebkitLineClamp: 2,
-  },
-})
-
 const ReadingProgressTypography = styled(Typography)({
   // A taller line box puts the digits above the icon's center line.
   lineHeight: 1,
@@ -136,7 +96,7 @@ function BookMetadataStatus({
   ...rest
 }: {
   bookId: string
-  variant: "default" | "compact"
+  variant: BookListItemHorizontalVariant
 } & BoxProps) {
   const { data: book } = useBook({
     id: bookId,
@@ -241,7 +201,7 @@ export const BookListItemHorizontal = memo(function BookListItemHorizontal({
   ...rest
 }: {
   bookId: string
-  variant?: "default" | "compact"
+  variant?: BookListItemHorizontalVariant
   onItemClick?: (id: string) => void
   withDrawerActions?: boolean
   withDownloadStatus?: boolean
@@ -257,10 +217,6 @@ export const BookListItemHorizontal = memo(function BookListItemHorizontal({
   const onDefaultItemClick = useDefaultListItemClickHandler()
   const metadata = getMetadataFromBook(book)
   const isCompact = variant === "compact"
-  const descriptionExcerpt =
-    !isCompact && metadata.description
-      ? getBookDescriptionExcerpt(metadata.description)
-      : ""
   const isCheckboxPersistentlyVisible = selectionMode || selected
 
   const handleItemClick = useCallback(() => {
@@ -323,10 +279,11 @@ export const BookListItemHorizontal = memo(function BookListItemHorizontal({
               minWidth: "auto",
             }}
           >
-            <SelectionCheckbox
+            <Checkbox
               checked={selected}
               color="primary"
-              disableRipple
+              disableFocusRipple
+              disableTouchRipple
               edge="start"
               tabIndex={-1}
               {...controlProps}
@@ -380,15 +337,11 @@ export const BookListItemHorizontal = memo(function BookListItemHorizontal({
               {(metadata?.authors ?? [])[0] || "Unknown"}
             </Typography>
           )}
-          {descriptionExcerpt && (
-            <DescriptionExcerptBox>
-              <DescriptionExcerptTypography
-                color="textSecondary"
-                variant="caption"
-              >
-                {descriptionExcerpt}
-              </DescriptionExcerptTypography>
-            </DescriptionExcerptBox>
+          {!isCompact && metadata.description && (
+            <BookDescriptionExcerpt
+              description={metadata.description}
+              sx={{ mt: 1 }}
+            />
           )}
           <BookMetadataStatus
             bookId={bookId}

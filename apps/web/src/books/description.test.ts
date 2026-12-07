@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { getBookDescriptionExcerpt, parseBookDescription } from "./description"
+import { getBookDescriptionText, parseBookDescription } from "./description"
 
 describe("parseBookDescription", () => {
   it("keeps the paragraphs, line breaks and emphasis of Calibre comments, without attributes", () => {
@@ -101,34 +101,50 @@ describe("parseBookDescription", () => {
   )
 })
 
-describe("getBookDescriptionExcerpt", () => {
+describe("getBookDescriptionText", () => {
   it("ends each paragraph and line of Calibre comments with punctuation", () => {
     expect(
-      getBookDescriptionExcerpt(
+      getBookDescriptionText(
         '<div><p><span style="font-weight: bold">From Publishers Weekly</span></p><p>Opening with a wedding.<br><em>- Beth Ann Mills</em></p></div>',
       ),
     ).toBe("From Publishers Weekly. Opening with a wedding. - Beth Ann Mills.")
   })
 
   it("joins inline elements and collapses the whitespace of the HTML source", () => {
-    expect(getBookDescriptionExcerpt("<p>A <b>bold</b>\n    move</p>")).toBe(
+    expect(getBookDescriptionText("<p>A <b>bold</b>\n    move</p>")).toBe(
       "A bold move.",
     )
   })
 
+  it("ends each heading and list item with punctuation", () => {
+    expect(
+      getBookDescriptionText(
+        "<h3>From Library Journal</h3><ul><li>One</li><li>Two</li></ul>",
+      ),
+    ).toBe("From Library Journal. One. Two.")
+  })
+
+  it("adds no period after a line that ends with a comma or a dash", () => {
+    expect(
+      getBookDescriptionText(
+        "Roses are red,<br>violets are blue —<br>and so on",
+      ),
+    ).toBe("Roses are red, violets are blue — and so on.")
+  })
+
   it("keeps the punctuation a line already ends with", () => {
     expect(
-      getBookDescriptionExcerpt('<p>He said "go."</p><p>(The end!)</p>'),
+      getBookDescriptionText('<p>He said "go."</p><p>(The end!)</p>'),
     ).toBe('He said "go." (The end!)')
   })
 
   it("reads the lines of a plain text description as sentences", () => {
-    expect(getBookDescriptionExcerpt("Book One\n\nIt was dark.")).toBe(
+    expect(getBookDescriptionText("Book One\n\nIt was dark.")).toBe(
       "Book One. It was dark.",
     )
   })
 
   it("returns an empty string for a description without text", () => {
-    expect(getBookDescriptionExcerpt("<p>&nbsp;</p>")).toBe("")
+    expect(getBookDescriptionText("<p>&nbsp;</p>")).toBe("")
   })
 })

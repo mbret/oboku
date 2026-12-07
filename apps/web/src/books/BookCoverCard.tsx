@@ -26,7 +26,7 @@ import {
   ReadingStateState,
 } from "@oboku/shared"
 import { useLink } from "../links/states"
-import { DownloadState, useBookDownloadState } from "../download/states"
+import { useBookDownloadState } from "../download/states"
 import { ButtonAsIcon } from "../common/ButtonAsIcon"
 import { pluginsByType } from "../integrations/plugins/configure"
 
@@ -67,10 +67,6 @@ export const BookCoverCard = memo(function BookCoverCard({
   const { data: link } = useLink({ id: item?.links?.[0] })
   const linkPlugin = link?.type ? pluginsByType[link?.type] : undefined
   const bookDownloadState = useBookDownloadState(bookId)
-  const isNotDownloaded =
-    bookDownloadState?.downloadState === DownloadState.None
-  const isDownloading =
-    bookDownloadState?.downloadState === DownloadState.Downloading
   const { data: isBookProtected } = useIsBookProtected(item)
   const theme = useTheme()
   const hasBottomBar =
@@ -95,14 +91,13 @@ export const BookCoverCard = memo(function BookCoverCard({
       {...rest}
     >
       {item && <Cover bookId={item?._id} decorative />}
-      {bookDownloadState?.downloadState !== DownloadState.Downloaded && (
+      {!bookDownloadState?.isDownloaded && (
         <Box
           style={{
             opacity: 0.5,
-            height:
-              bookDownloadState?.downloadState === DownloadState.Downloading
-                ? `${100 - (bookDownloadState?.downloadProgress || 0)}%`
-                : `100%`,
+            height: bookDownloadState?.isDownloading
+              ? `${100 - (bookDownloadState?.downloadProgress || 0)}%`
+              : `100%`,
           }}
           sx={{
             bgcolor: "white",
@@ -176,23 +171,27 @@ export const BookCoverCard = memo(function BookCoverCard({
             />
           )}
 
-        {withDownloadStatus && (isNotDownloaded || isDownloading) && (
-          <ButtonAsIcon
-            variant="contained"
-            style={{
-              position: "absolute",
-              left: "50%",
-              top: "50%",
-              transform: "translate(-50%, -50%)",
-            }}
-          >
-            {isDownloading ? (
-              <DownloadingRounded fontSize={size} />
-            ) : (
-              <CloudDownloadRounded fontSize={size} />
-            )}
-          </ButtonAsIcon>
-        )}
+        {withDownloadStatus &&
+          bookDownloadState &&
+          !bookDownloadState.isDownloaded && (
+            <ButtonAsIcon
+              aria-hidden
+              tabIndex={-1}
+              variant="contained"
+              style={{
+                position: "absolute",
+                left: "50%",
+                top: "50%",
+                transform: "translate(-50%, -50%)",
+              }}
+            >
+              {bookDownloadState.isDownloading ? (
+                <DownloadingRounded fontSize={size} />
+              ) : (
+                <CloudDownloadRounded fontSize={size} />
+              )}
+            </ButtonAsIcon>
+          )}
       </Box>
       {hasBottomBar && (
         <Box
