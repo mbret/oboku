@@ -8,7 +8,7 @@ Directives are extra information you put on the contents of your library syncs t
 
 Let's say you have a `solo leveling Vol.1.cbz` book on your drive. By default oboku will assume it's a manga (.cbz) and will open it as horizontal scrolling with a reading direction from right to left. This is because there are some default behavior oboku try to assume based on the extension of your book. Now, because this one happens to be a webtoon you want oboku to display it automatically vertically with a scrolling reading mode. To solve this you can use a directive directly on your file such as: `solo leveling Vol.1 [oboku~webtoon].cbz.`
 
-Directives can be placed on files but also folders (collections). Read the details of each directives to see what they do.
+Directives can be placed on files but also folders. Read the details of each directives to see what they do.
 
 Directives are very similar to plex naming convention as an example [https://support.plex.tv/articles/naming-and-organizing-your-tv-show-files/](https://support.plex.tv/articles/naming-and-organizing-your-tv-show-files/).&#x20;
 
@@ -81,7 +81,7 @@ Tells oboku to not fetch any metadata from external metadata providers. It only 
 ## `metadata-source-{source}-only`
 
 :::note
-Collections only
+Shelves only
 :::
 
 ```
@@ -93,7 +93,7 @@ Tells oboku to not fetch any metadata from providers other than the given one. C
 ## `metadata-title~{value}` { #metadata-title-value }
 
 :::note
-Collections only
+Shelves only
 :::
 
 ```
@@ -102,19 +102,21 @@ my series [oboku~metadata-title~More specific title].epub
 
 Tells oboku to use this title instead of the folder name when looking for metadata. Sometimes it's easier to match some series metadata by using different title. Something you don't necessarily want as folder name but just very specific for metadata (eg: japanese title for manga).
 
-## `no_collection`
+## `not-shelf`
 
 ```
-my folder [oboku~no_collection]/
+my folder [oboku~not-shelf]/
 ```
 
-**Only usable on folders**. Use this directive if you want to prevent the folder to be treated as collection. This is useful if you use a library sync that contains a lot of sub folders and you don't necessarily want to have a collection for each folder (default behavior).
+**Only usable on folders**. Use this directive if you want to prevent the folder to be treated as a shelf. This is useful if you use a library sync that contains a lot of sub folders and you don't necessarily want to have a shelf for each folder (default behavior).
 
-When using `no_collection` on a folder, oboku will then use the default behavior for all children which means every folder directly under this folder will be treated as collection, unless a folder above it is a collection. Use this directive again if you need to ignore deeper folder. The books directly inside the folder join only the collections above it, if any.
+When using `not-shelf` on a folder, oboku will then use the default behavior for all children which means every folder directly under this folder will be treated as a shelf, unless a folder above it is a shelf. Use this directive again if you need to ignore deeper folder. The books directly inside the folder join only the shelves above it, if any.
 
-A book joins only the folders above it that are collections. A folder that became a collection in an earlier sync keeps its books once you mark it `no_collection`, but gets no new ones. The collection [becomes your own](/guides/collections#collections-that-leave-a-library-sync).
+A book joins only the folders above it that are shelves. A folder that became a shelf in an earlier sync keeps its books once you mark it `not-shelf`, but gets no new ones. The shelf [becomes your own](/guides/shelves#shelves-that-leave-a-library-sync).
 
-You can also mark a folder as **Not a collection** in the tree view of a [Koofr](/sources/koofr#sync-behavior) library sync, without renaming it. The tree view shows a lock on the folders whose name holds the directive.
+You can also mark a folder as **Not a shelf** in the tree view of a [Koofr](/sources/koofr#sync-behavior) library sync, without renaming it. The tree view shows a lock on the folders whose name holds the directive.
+
+oboku also reads `no_collection`, the former name of this directive, so the folders marked with it keep working. Older versions of oboku read only `no_collection`: use that name with a self-hosted server that you have not updated.
 
 ## `ignore`
 
@@ -123,7 +125,7 @@ my book [oboku~ignore].epub
 my folder [oboku~ignore]/
 ```
 
-Will ignore the item or folder and its sub folders/items. A collection that the folder became in an earlier sync [becomes your own](/guides/collections#collections-that-leave-a-library-sync).
+Will ignore the item or folder and its sub folders/items. A shelf that the folder became in an earlier sync [becomes your own](/guides/shelves#shelves-that-leave-a-library-sync).
 
 ## `direction`
 

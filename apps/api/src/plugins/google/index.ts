@@ -19,7 +19,7 @@ export const sourcePlugin: SourcePlugin<"DRIVE"> = {
       type: DRIVE_TYPE,
       data: { fileId: item.linkData.fileId },
     }),
-  toCollectionIdentity: (item) =>
+  toShelfIdentity: (item) =>
     toSourceIdentity({
       type: DRIVE_TYPE,
       data: { fileId: item.linkData.fileId },

@@ -1,4 +1,4 @@
-import type { CollectionMetadata } from "@oboku/shared"
+import type { ShelfMetadata } from "@oboku/shared"
 import { Logger } from "@nestjs/common"
 import { URL } from "node:url"
 import axios from "axios"
@@ -52,7 +52,7 @@ type Result = {
 export const getSeriesMetadata = async (metadata: {
   title: string
   year?: string
-}): Promise<CollectionMetadata | undefined> => {
+}): Promise<ShelfMetadata | undefined> => {
   try {
     const url = new URL(`https://api.mangaupdates.com/v1/series/search`)
 
@@ -77,7 +77,7 @@ export const getSeriesMetadata = async (metadata: {
       description: result?.record?.description,
       rating: result?.record?.bayesian_rating,
       startYear: result?.record?.year ? Number(result.record.year) : undefined,
-    } satisfies CollectionMetadata
+    } satisfies ShelfMetadata
   } catch (e) {
     Logger.error(e)
 

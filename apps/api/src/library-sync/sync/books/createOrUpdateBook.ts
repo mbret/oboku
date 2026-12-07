@@ -1,7 +1,7 @@
 import { type BookDocType, directives, getBookCoverKey } from "@oboku/shared"
 import type { SynchronizeAbleItem } from "../../../plugins/types.js"
 import { addTagIdsToBook, updateTagsForBook } from "./updateTagsForBook.js"
-import { synchronizeBookWithParentCollections } from "./synchronizeBookWithParentCollections.js"
+import { synchronizeBookWithParentShelves } from "./synchronizeBookWithParentShelves.js"
 import {
   addLinkToBookIfNotExist,
   atomicUpdate,
@@ -20,7 +20,7 @@ import type { StoredLink, SyncCandidates } from "../candidates.js"
 export const createOrUpdateBook = async ({
   ctx,
   parents,
-  collectionParents,
+  shelfParents,
   item,
   coversService,
   movedLinkIds,
@@ -29,8 +29,8 @@ export const createOrUpdateBook = async ({
 }: {
   ctx: Context
   parents: SynchronizeAbleItem[]
-  /** The folders above the book that are collections, which it joins. */
-  collectionParents: SynchronizeAbleItem[]
+  /** The folders above the book that are shelves, which it joins. */
+  shelfParents: SynchronizeAbleItem[]
   item: SynchronizeAbleItem
   coversService: CoversService
   /**
@@ -189,12 +189,10 @@ export const createOrUpdateBook = async ({
         bookLists,
       })
 
-      await synchronizeBookWithParentCollections(
-        newBook,
-        collectionParents,
-        ctx,
-        { bookLists, candidates },
-      )
+      await synchronizeBookWithParentShelves(newBook, shelfParents, ctx, {
+        bookLists,
+        candidates,
+      })
 
       /**
        * Because it's a new book, we start a metadata refresh. When we matched an
@@ -214,12 +212,10 @@ export const createOrUpdateBook = async ({
        * We already have a link that exist for this library sync with this book.
        * We will try to retrieve the book and update it if needed.
        */
-      await synchronizeBookWithParentCollections(
-        existingBook,
-        collectionParents,
-        ctx,
-        { bookLists, candidates },
-      )
+      await synchronizeBookWithParentShelves(existingBook, shelfParents, ctx, {
+        bookLists,
+        candidates,
+      })
 
       await updateTagsForBook(
         existingBook,

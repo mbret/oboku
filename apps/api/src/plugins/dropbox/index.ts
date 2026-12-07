@@ -24,7 +24,7 @@ export const sourcePlugin: SourcePlugin<"dropbox"> = {
       type: DROPBOX_TYPE,
       data: { fileId: item.linkData.fileId },
     }),
-  toCollectionIdentity: (item) =>
+  toShelfIdentity: (item) =>
     toSourceIdentity({
       type: DROPBOX_TYPE,
       data: { fileId: item.linkData.fileId },

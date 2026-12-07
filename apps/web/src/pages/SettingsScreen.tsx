@@ -55,8 +55,8 @@ export const SettingsScreen = memo(function SettingsScreen() {
             />
           </ListItem>
           <ListItemSwitch
-            primary={t`Automatically hide directives from collection name`}
-            secondary={t`Will display a collection named "My collection [oboku~foo]" as "My collection"`}
+            primary={t`Automatically hide directives from shelf names`}
+            secondary={t`Will display a shelf named "My shelf [oboku~foo]" as "My shelf"`}
             onClick={() => {
               localSettingsSignal.update((old) => ({
                 ...old,
@@ -69,7 +69,7 @@ export const SettingsScreen = memo(function SettingsScreen() {
         </PageSection>
         <PageSection title={t`Privacy & sensitive content`}>
           <ListItemSelect
-            primary={t`Show collections containing protected content`}
+            primary={t`Show shelves containing protected content`}
             value={localSettings.showCollectionWithProtectedContent}
             choices={showCollectionWithProtectedContentChoices}
             onChange={(value) => {

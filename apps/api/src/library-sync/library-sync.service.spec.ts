@@ -239,7 +239,7 @@ describe("LibrarySyncService", () => {
     await readerSync
   })
 
-  it("removes the library sync from no collection when its source is listed in part", async () => {
+  it("removes the library sync from no shelf when its source is listed in part", async () => {
     readSource.mockResolvedValue({ items: [], isPartial: true })
     const service = await createService()
 

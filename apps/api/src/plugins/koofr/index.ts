@@ -124,7 +124,7 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
         filePath: item.linkData.filePath,
       },
     }),
-  toCollectionIdentity: (item, ctx) =>
+  toShelfIdentity: (item, ctx) =>
     toConnectorIdentity(ctx, {
       type: PLUGIN_KOOFR_TYPE,
       data: {

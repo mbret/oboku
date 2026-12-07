@@ -17,7 +17,7 @@ export type KoofrLibrarySyncDirectives = KoofrLocation & {
 /**
  * Koofr library sync config: a connector, and either `everything`, which
  * covers every place of the account, or the folders and files picked in
- * `items`. `directives` can set `ignore` or `no_collection` on its items,
+ * `items`. `directives` can set `ignore` or `not-shelf` on its items,
  * besides the directives in their names.
  */
 export type KoofrLibrarySyncDocType = Omit<

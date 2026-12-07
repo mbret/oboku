@@ -81,7 +81,7 @@ describe("Koofr browsing", () => {
     const stored = (path: string) => ({
       mountId: MOUNT_ID,
       path,
-      directives: ["no_collection"],
+      directives: ["not-shelf"],
     })
 
     expect(isKoofrDirectiveInEffect(stored("/Books/Sci-Fi"))).toBe(true)

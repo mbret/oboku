@@ -1,0 +1,14 @@
+import type { SourceType, SourceApiCredentials } from "@oboku/shared"
+import { IsBoolean, IsObject, IsOptional, IsString } from "class-validator"
+
+export class RefreshShelfMetadataDto {
+  @IsString()
+  collectionId!: string
+
+  @IsBoolean()
+  @IsOptional()
+  soft?: boolean
+
+  @IsObject()
+  providerCredentials!: SourceApiCredentials<SourceType>
+}

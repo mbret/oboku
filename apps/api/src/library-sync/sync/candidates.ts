@@ -1,5 +1,5 @@
 import {
-  type CollectionDocType,
+  type ShelfDocType,
   type LinkDocType,
   type SourceType,
   waitForAll,
@@ -13,7 +13,7 @@ import { findLiveLinksOfLiveBooks } from "./findLiveLinksOfLiveBooks.js"
 
 const storedLinkFields = ["_id", "type", "book", "data"] as const
 
-const storedCollectionFields = [
+const storedShelfFields = [
   "_id",
   "linkType",
   "linkData",
@@ -33,18 +33,15 @@ type LinksOfSourceSelector<T extends SourceType = SourceType> =
 
 export type StoredLink = Pick<LinkDocType, (typeof storedLinkFields)[number]>
 
-export type StoredCollection = Pick<
-  CollectionDocType,
-  (typeof storedCollectionFields)[number]
->
+export type StoredShelf = Pick<ShelfDocType, (typeof storedShelfFields)[number]>
 
 export type LinkMatch = {
   link: StoredLink & { book: string }
   isUsingSameSourceCredentials: boolean
 }
 
-export type CollectionMatch = {
-  collection: StoredCollection
+export type ShelfMatch = {
+  shelf: StoredShelf
   isUsingSameSourceCredentials: boolean
 }
 
@@ -154,7 +151,7 @@ const createResourceIndex = <Resource extends { _id: string }>(
   }
 
   return {
-    /** Sorted by id, so `findLink` and `findCollections` pick the same resource on every run. */
+    /** Sorted by id, so `findLink` and `findShelves` pick the same resource on every run. */
     find: function findResources(identity: {
       type: string
       data: Record<string, unknown>
@@ -185,20 +182,20 @@ const createResourceIndex = <Resource extends { _id: string }>(
 }
 
 /**
- * Reads the book files and collections of the library sync's source once, so
+ * Reads the book files and shelves of the library sync's source once, so
  * each item of the sync finds its candidates in memory.
  *
  * - Call it after `relocateMovedBooks`, so a moved book file matches its new
  *   file.
  * - The run passes each book file that it creates or gives another book to
- *   `setLink`, and each collection that it syncs to `setCollection`. A later
+ *   `setLink`, and each shelf that it syncs to `setShelf`. A later
  *   item then finds the change.
  * - A device's write during the run is not in the index. `findLink` and
- *   `findCollections` check CouchDB. They skip a deleted collection, a
+ *   `findShelves` check CouchDB. They skip a deleted shelf, a
  *   deleted book file and a book file of a deleted book.
  * - A book file keeps the `data` read here: `updateLinkData` checks the
  *   stored copy before it writes.
- * - A collection's `books` lacks the joins that `bookLists` writes during the
+ * - A shelf's `books` lacks the joins that `bookLists` writes during the
  *   run. A book then joins again, and the write drops the duplicate.
  */
 export const readCandidates = async ({
@@ -209,7 +206,7 @@ export const readCandidates = async ({
   sourceType: SourceType
 }) => {
   const linksOfSource: LinksOfSourceSelector = { type: sourceType }
-  const [storedLinks, storedCollections]: [StoredLink[], StoredCollection[]] =
+  const [storedLinks, storedShelves]: [StoredLink[], StoredShelf[]] =
     await waitForAll([
       find(db, "link", {
         selector: linksOfSource,
@@ -217,7 +214,7 @@ export const readCandidates = async ({
       }),
       find(db, "obokucollection", {
         selector: { linkType: sourceType },
-        fields: [...storedCollectionFields],
+        fields: [...storedShelfFields],
       }),
     ])
   const linkIndex = createResourceIndex(
@@ -226,10 +223,10 @@ export const readCandidates = async ({
       return { type: link.type, data: link.data }
     },
   )
-  const collectionIndex = createResourceIndex(
-    storedCollections,
-    function toStoredCollectionIdentity(collection) {
-      return { type: collection.linkType, data: collection.linkData }
+  const shelfIndex = createResourceIndex(
+    storedShelves,
+    function toStoredShelfIdentity(shelf) {
+      return { type: shelf.linkType, data: shelf.linkData }
     },
   )
 
@@ -253,35 +250,35 @@ export const readCandidates = async ({
       }
     },
     /**
-     * The live collection of each identity that has one, the first by id. It
+     * The live shelf of each identity that has one, the first by id. It
      * asks CouchDB once for all of them.
      */
-    findCollections: async function findCollections(
+    findShelves: async function findShelves(
       identities: ReadonlyArray<SyncItemIdentity | undefined>,
-    ): Promise<CollectionMatch[]> {
+    ): Promise<ShelfMatch[]> {
       const lookups = identities.flatMap(
-        function findCollectionsOfIdentity(identity) {
+        function findShelvesOfIdentity(identity) {
           return identity
-            ? [{ identity, collections: collectionIndex.find(identity) }]
+            ? [{ identity, shelves: shelfIndex.find(identity) }]
             : []
         },
       )
       const { liveIds } = await fetchDocumentStates(
         db,
-        lookups.flatMap(({ collections }) => collections.map(({ _id }) => _id)),
+        lookups.flatMap(({ shelves }) => shelves.map(({ _id }) => _id)),
       )
 
-      return lookups.flatMap(function toCollectionMatch({
+      return lookups.flatMap(function toShelfMatch({
         identity,
-        collections,
-      }): CollectionMatch[] {
-        const collection = collections.find(({ _id }) => liveIds.has(_id))
+        shelves,
+      }): ShelfMatch[] {
+        const shelf = shelves.find(({ _id }) => liveIds.has(_id))
 
-        if (!collection) return []
+        if (!shelf) return []
 
         return [
           {
-            collection,
+            shelf,
             isUsingSameSourceCredentials: identity.isUsingSameSourceCredentials,
           },
         ]
@@ -290,8 +287,8 @@ export const readCandidates = async ({
     setLink: function setLink(link: StoredLink) {
       linkIndex.set(link)
     },
-    setCollection: function setCollection(collection: StoredCollection) {
-      collectionIndex.set(collection)
+    setShelf: function setShelf(shelf: StoredShelf) {
+      shelfIndex.set(shelf)
     },
   }
 }

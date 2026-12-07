@@ -9,7 +9,7 @@ export const sourcePlugin: SourcePlugin<"file"> = {
       type: PLUGIN_FILE_TYPE,
       data: { filename: item.linkData.filename },
     }),
-  toCollectionIdentity: (item) =>
+  toShelfIdentity: (item) =>
     toSourceIdentity({
       type: PLUGIN_FILE_TYPE,
       data: { filename: item.linkData.filename },

@@ -7,7 +7,7 @@ import {
   emailToUserDbName,
 } from "../couch/couch.service.js"
 import { deleteCouchUser, find } from "../couch/dbHelpers.js"
-import { getBookCoverKey, getCollectionCoverKey } from "@oboku/shared"
+import { getBookCoverKey, getShelfCoverKey } from "@oboku/shared"
 import { CoversService } from "../covers/covers.service.js"
 import { NotificationPostgresService } from "../features/postgres/notification-postgres.service.js"
 import { SyncReportPostgresService } from "../features/postgres/SyncReportPostgresService.js"
@@ -79,14 +79,14 @@ export class UsersService {
     try {
       const userDb = adminNano.use(emailToUserDbName(email))
 
-      const [books, collections] = await Promise.all([
+      const [books, shelves] = await Promise.all([
         find(userDb, "book", { fields: ["_id"] }),
         find(userDb, "obokucollection", { fields: ["_id"] }),
       ])
 
       coverKeys = [
         ...books.map((d) => getBookCoverKey(userNameHex, d._id)),
-        ...collections.map((d) => getCollectionCoverKey(userNameHex, d._id)),
+        ...shelves.map((d) => getShelfCoverKey(userNameHex, d._id)),
       ]
     } catch (error) {
       this.logger.warn(

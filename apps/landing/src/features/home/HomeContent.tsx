@@ -53,7 +53,7 @@ export function HomeContent() {
             <PhoneScreenshots
               primary={{
                 src: libraryScreenshot,
-                alt: "oboku library view showing a collection of books on mobile",
+                alt: "oboku library view showing books on mobile",
               }}
               secondary={{
                 src: epubReaderScreenshot,

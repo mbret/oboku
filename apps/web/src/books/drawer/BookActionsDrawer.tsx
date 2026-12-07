@@ -247,7 +247,7 @@ export const BookActionsDrawer = memo(function BookActionsDrawer() {
                   handleClose(() => {
                     if (bookId) {
                       navigate(
-                        generatePath(ROUTES.BOOK_COLLECTIONS, { id: bookId }),
+                        generatePath(ROUTES.BOOK_SHELVES, { id: bookId }),
                       )
                     }
                   })
@@ -256,7 +256,7 @@ export const BookActionsDrawer = memo(function BookActionsDrawer() {
                 <ListItemIcon>
                   <CollectionsRounded />
                 </ListItemIcon>
-                <ListItemText primary="Manage collections" />
+                <ListItemText primary="Manage shelves" />
               </ListItemButton>
             )}
             {!actions && (

@@ -6,6 +6,6 @@ Whenever server sync is enabled on an oboku instance you will be able to synchro
 
 ## Sync behavior
 
-When you sync you have no selection options so all of the configured sources will be synchronized. oboku will not consider the source folder as a collection itself and only start iterate on the sub items.
+When you sync you have no selection options so all of the configured sources will be synchronized. oboku will not consider the source folder as a shelf itself and only start iterate on the sub items.
 
 This way you are free to rename or move your path wherever you want without affecting users library.&#x20;

@@ -2,7 +2,7 @@ import type { UpdateQuery } from "rxdb"
 import type { useDatabase } from "./index"
 import type {
   BookDocType,
-  CollectionDocType,
+  ShelfDocType,
   LinkDocType,
   TagsDocType,
 } from "@oboku/shared"
@@ -89,8 +89,7 @@ export const applyHooks = (db: Database) => {
       }),
     )
 
-    // detach all collections to this book
-    const collectionsContainingBook = await db.obokucollection
+    const shelvesContainingBook = await db.obokucollection
       .find({
         selector: {
           books: {
@@ -101,12 +100,12 @@ export const applyHooks = (db: Database) => {
       .exec()
 
     await Promise.all(
-      collectionsContainingBook.map(async (rxDocument) =>
+      shelvesContainingBook.map(async (rxDocument) =>
         rxDocument.incrementalUpdate({
           $pullAll: {
             books: [data._id],
           },
-        } satisfies UpdateQuery<CollectionDocType>),
+        } satisfies UpdateQuery<ShelfDocType>),
       ),
     )
 
@@ -185,8 +184,7 @@ export const applyHooks = (db: Database) => {
   }, false)
 
   db.obokucollection.postRemove(async (data) => {
-    // remove any book that were attached to this collection
-    const booksWithCollectionAttached = await db.book
+    const booksWithShelfAttached = await db.book
       .find({
         selector: {
           collections: {
@@ -196,7 +194,7 @@ export const applyHooks = (db: Database) => {
       })
       .exec()
     await Promise.all(
-      booksWithCollectionAttached.map(async (book) =>
+      booksWithShelfAttached.map(async (book) =>
         book.incrementalUpdate({
           $pullAll: {
             collections: [data._id],

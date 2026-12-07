@@ -1,6 +1,6 @@
 import { Stack, Typography } from "@mui/material"
 import { memo } from "react"
-import { formatReportDuration, getRxModelLabelFromValue } from "./helpers"
+import { formatReportDuration, formatRxModelCount } from "./helpers"
 import type { SyncReport } from "./useSyncReports"
 
 export const ReportSummary = memo(function ReportSummary({
@@ -23,27 +23,23 @@ export const ReportSummary = memo(function ReportSummary({
             <Stack key={rxModel}>
               {!!entry[rxModel].added && (
                 <Typography variant="body2">
-                  {entry[rxModel].added} {getRxModelLabelFromValue(rxModel)}(s)
-                  created
+                  {formatRxModelCount(rxModel, entry[rxModel].added)} created
                 </Typography>
               )}
               {!!entry[rxModel].deleted && (
                 <Typography variant="body2">
-                  {entry[rxModel].deleted} {getRxModelLabelFromValue(rxModel)}
-                  (s) deleted
+                  {formatRxModelCount(rxModel, entry[rxModel].deleted)} deleted
                 </Typography>
               )}
               {!!entry[rxModel].updated && (
                 <Typography variant="body2">
-                  {entry[rxModel].updated} {getRxModelLabelFromValue(rxModel)}
-                  (s) updated
+                  {formatRxModelCount(rxModel, entry[rxModel].updated)} updated
                 </Typography>
               )}
               {!!entry[rxModel].fetchedMetadata && (
                 <Typography variant="body2">
-                  {entry[rxModel].fetchedMetadata}{" "}
-                  {getRxModelLabelFromValue(rxModel)}
-                  (s) with metadata fetched
+                  {formatRxModelCount(rxModel, entry[rxModel].fetchedMetadata)}{" "}
+                  with metadata fetched
                 </Typography>
               )}
             </Stack>

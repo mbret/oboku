@@ -34,7 +34,7 @@ export type BookSelectionViewProps = {
   persistedBookIds: readonly string[] | undefined
   /**
    * Stable id of the parent entity owning the books (e.g. `tagId`,
-   * `collectionId`). Required so navigating between same-route ids
+   * `shelfId`). Required so navigating between same-route ids
    * (`/tag/A/books` → `/tag/B/books`) reseeds from the new entity's
    * `persistedBookIds` instead of carrying the previous entity's
    * pending edits over.
@@ -46,7 +46,7 @@ export type BookSelectionViewProps = {
 
 /**
  * Shared body for associating a set of books with a parent entity
- * (e.g. a tag or a collection). The parent-specific data fetching and
+ * (e.g. a tag or a shelf). The parent-specific data fetching and
  * save mutation live in the caller; this component owns the books data
  * source, the searchable text projection, and the empty-state rendering
  * around the {@link EntitySelectionView} body.

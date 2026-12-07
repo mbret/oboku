@@ -119,7 +119,7 @@ const FILES_BY_PATH: Record<string, unknown[]> = {
   ],
   "/Books": [
     toFile("Sci-Fi", "dir"),
-    toFile("Manga [oboku~no_collection]", "dir"),
+    toFile("Manga [oboku~not-shelf]", "dir"),
     toFile("Emma.pdf", "file", "application/pdf"),
   ],
   "/Books/Sci-Fi": [toFile("Dune.epub", "file", "application/epub+zip")],
@@ -340,7 +340,7 @@ describe("LibrarySyncForm (Koofr)", () => {
 
     if (!placeItem) throw new Error("Koofr is not in the tree view")
 
-    expect(within(placeItem).getAllByText("Collection")).toHaveLength(1)
+    expect(within(placeItem).getAllByText("Shelf")).toHaveLength(1)
     expect(within(placeItem).getByText("Books")).toBeTruthy()
     expect(within(placeItem).getByText("Sci-Fi")).toBeTruthy()
     expect(await screen.findByText("You picked 1 location(s)")).toBeTruthy()
@@ -487,22 +487,22 @@ describe("LibrarySyncForm (Koofr)", () => {
 
   const ownChipsOf = (treeItem: HTMLElement) =>
     within(treeItem)
-      .queryAllByText(/^(Collection|Not a collection|Ignored)$/)
+      .queryAllByText(/^(Shelf|Not a shelf|Ignored)$/)
       .filter((chip) => chip.closest('[role="treeitem"]') === treeItem)
       .map((chip) => chip.textContent)
 
-  const toggleNotACollection = async (folderName: string) => {
+  const toggleNotAShelf = async (folderName: string) => {
     fireEvent.click(
       screen.getByRole("button", { name: `Directives of ${folderName}` }),
     )
     fireEvent.click(
       await screen.findByRole("menuitemcheckbox", {
-        name: /^Not a collection/,
+        name: /^Not a shelf/,
       }),
     )
   }
 
-  it("marks a folder as not a collection, so that the folders inside it become collections", async () => {
+  it("marks a folder as not a shelf, so that the folders inside it become shelves", async () => {
     const { onSubmit } = renderForm([
       { mountId: MOUNT_ID, path: "/Books", type: "folder" },
     ])
@@ -510,14 +510,14 @@ describe("LibrarySyncForm (Koofr)", () => {
     await connectWithKoofr()
     const placeItem = await findTreeViewItem(/^Koofr/)
 
-    expect(ownChipsOf(placeItem)).toEqual(["Collection"])
+    expect(ownChipsOf(placeItem)).toEqual(["Shelf"])
 
-    await toggleNotACollection("Koofr")
+    await toggleNotAShelf("Koofr")
 
-    await waitFor(function expectPlaceNotACollection() {
-      expect(ownChipsOf(placeItem)).toEqual(["Not a collection"])
+    await waitFor(function expectPlaceNotAShelf() {
+      expect(ownChipsOf(placeItem)).toEqual(["Not a shelf"])
     })
-    expect(ownChipsOf(await findTreeViewItem(/^Books/))).toEqual(["Collection"])
+    expect(ownChipsOf(await findTreeViewItem(/^Books/))).toEqual(["Shelf"])
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
@@ -526,7 +526,7 @@ describe("LibrarySyncForm (Koofr)", () => {
         expect.objectContaining({
           data_v2: expect.objectContaining({
             directives: [
-              { mountId: MOUNT_ID, path: "/", directives: ["no_collection"] },
+              { mountId: MOUNT_ID, path: "/", directives: ["not-shelf"] },
             ],
           }),
         }),
@@ -534,7 +534,7 @@ describe("LibrarySyncForm (Koofr)", () => {
     })
   })
 
-  it("locks Not a collection on a folder whose name holds the no_collection directive", async () => {
+  it("locks Not a shelf on a folder whose name holds the not-shelf directive", async () => {
     renderForm([{ mountId: MOUNT_ID, path: "/Books", type: "folder" }])
 
     await connectWithKoofr()
@@ -542,31 +542,31 @@ describe("LibrarySyncForm (Koofr)", () => {
     const mangaItem = await findTreeViewItem(/^Manga/)
 
     expect(within(mangaItem).getByTestId("LockRoundedIcon")).toBeTruthy()
-    expect(ownChipsOf(mangaItem)).toEqual(["Not a collection"])
+    expect(ownChipsOf(mangaItem)).toEqual(["Not a shelf"])
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Directives of Manga [oboku~no_collection]",
+        name: "Directives of Manga [oboku~not-shelf]",
       }),
     )
 
     expect(
       (
         await screen.findByRole("menuitemcheckbox", {
-          name: /^Not a collection/,
+          name: /^Not a shelf/,
         })
       ).getAttribute("aria-disabled"),
     ).toBe("true")
   })
 
-  it("unsets a stored Not a collection", async () => {
+  it("unsets a Not a shelf stored under its former name, no_collection", async () => {
     const { onSubmit } = renderForm(
       [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
       [{ mountId: MOUNT_ID, path: "/Books", directives: ["no_collection"] }],
     )
 
     await connectWithKoofr()
-    await toggleNotACollection("Books")
+    await toggleNotAShelf("Books")
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
     await waitFor(function expectSubmitted() {
@@ -582,7 +582,7 @@ describe("LibrarySyncForm (Koofr)", () => {
     const outsideDirective: KoofrLibrarySyncDirectives = {
       mountId: MOUNT_ID,
       path: "/Comics",
-      directives: ["no_collection"],
+      directives: ["not-shelf"],
     }
     const { onSubmit } = renderForm(
       [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
@@ -590,7 +590,7 @@ describe("LibrarySyncForm (Koofr)", () => {
     )
 
     await connectWithKoofr()
-    await toggleNotACollection("Books")
+    await toggleNotAShelf("Books")
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
     await waitFor(function expectSubmitted() {
@@ -599,7 +599,7 @@ describe("LibrarySyncForm (Koofr)", () => {
     expect(onSubmit.mock.lastCall?.[0]?.data_v2?.directives).toEqual(
       expect.arrayContaining([
         outsideDirective,
-        { mountId: MOUNT_ID, path: "/Books", directives: ["no_collection"] },
+        { mountId: MOUNT_ID, path: "/Books", directives: ["not-shelf"] },
       ]),
     )
   })
@@ -608,7 +608,7 @@ describe("LibrarySyncForm (Koofr)", () => {
     const placeDirective: KoofrLibrarySyncDirectives = {
       mountId: MOUNT_ID,
       path: "/",
-      directives: ["no_collection"],
+      directives: ["not-shelf"],
     }
     const { onSubmit } = renderForm(
       [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
@@ -617,7 +617,7 @@ describe("LibrarySyncForm (Koofr)", () => {
         {
           mountId: MOUNT_ID,
           path: "/Books/sci-fi",
-          directives: ["no_collection"],
+          directives: ["not-shelf"],
         },
       ],
     )
@@ -626,10 +626,10 @@ describe("LibrarySyncForm (Koofr)", () => {
     fireEvent.click(within(await findTreeViewItem(/^Books/)).getByText("Books"))
 
     expect(ownChipsOf(await findTreeViewItem(/^Sci-Fi/))).toEqual([
-      "Not a collection",
+      "Not a shelf",
     ])
 
-    await toggleNotACollection("Sci-Fi")
+    await toggleNotAShelf("Sci-Fi")
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
     await waitFor(function expectSubmitted() {
@@ -647,10 +647,10 @@ describe("LibrarySyncForm (Koofr)", () => {
     await connectWithKoofr()
     const booksItem = await findTreeViewItem(/^Books/)
 
-    await toggleNotACollection("Books")
+    await toggleNotAShelf("Books")
 
-    await waitFor(function expectNotACollection() {
-      expect(ownChipsOf(booksItem)).toEqual(["Not a collection"])
+    await waitFor(function expectNotAShelf() {
+      expect(ownChipsOf(booksItem)).toEqual(["Not a shelf"])
     })
     expect(booksItem.getAttribute("aria-expanded")).toBe("false")
   })
@@ -663,11 +663,11 @@ describe("LibrarySyncForm (Koofr)", () => {
     fireEvent.click(within(booksItem).getByText("Books"))
     await findTreeViewItem(/^Sci-Fi/)
 
-    await toggleNotACollection("Sci-Fi")
+    await toggleNotAShelf("Sci-Fi")
 
-    await waitFor(async function expectSciFiNotACollection() {
+    await waitFor(async function expectSciFiNotAShelf() {
       expect(ownChipsOf(await findTreeViewItem(/^Sci-Fi/))).toEqual([
-        "Not a collection",
+        "Not a shelf",
       ])
     })
     expect(booksItem.getAttribute("aria-expanded")).toBe("true")
@@ -682,7 +682,7 @@ describe("LibrarySyncForm (Koofr)", () => {
 
     expect(
       await screen.findByRole("menuitemcheckbox", {
-        name: /^Not a collection/,
+        name: /^Not a shelf/,
       }),
     ).toBeTruthy()
   })

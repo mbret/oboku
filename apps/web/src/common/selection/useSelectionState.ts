@@ -52,7 +52,7 @@ export type UseSelectionStateOptions<ItemId extends string> = {
    *
    * Set to `false` for **persisted-baseline** Save-button screens
    * (e.g. `BookSelectionView`, `BookTagsScreen`,
-   * `BookCollectionsScreen`). In that mode the user's in-progress
+   * `BookShelvesScreen`). In that mode the user's in-progress
    * selection is the live diff against `initialSelectedIds` and must
    * survive visible-items churn — e.g. items briefly returning `[]`
    * from the cache on remount must not wipe a just-seeded selection.

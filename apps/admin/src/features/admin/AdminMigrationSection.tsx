@@ -1,12 +1,12 @@
 import { Stack } from "@mantine/core"
 import {
-  adminMigrateCollectionCoverKeys,
+  adminMigrateShelfCoverKeys,
   adminMigrateConnectorUrlSchemes,
   adminMigrateResourceIdToLinkData,
   adminMigrateWebdavConnectors,
   adminMigrateWebdavResourceIds,
   adminResetRefreshTokenCreatedAt,
-  type CollectionCoverKeysMigrationResponseDto,
+  type ShelfCoverKeysMigrationResponseDto,
   type ConnectorUrlSchemesMigrationResponseDto,
   type RefreshTokenCreatedAtResetResponseDto,
   type ResourceIdMigrationResponseDto,
@@ -31,10 +31,10 @@ const describeConnectorUrlSchemesMigration = (
   `${result.usersMigrated} user(s) migrated, ${result.connectorsUpdated} connector URL(s) updated`
 
 const describeResourceIdMigration = (result: ResourceIdMigrationResponseDto) =>
-  `${result.usersMigrated} user(s) migrated, ${result.linksUpdated} link(s) updated, ${result.collectionsUpdated} collection(s) updated`
+  `${result.usersMigrated} user(s) migrated, ${result.linksUpdated} link(s) updated, ${result.collectionsUpdated} shelf/shelves updated`
 
-const describeCollectionCoverKeysMigration = (
-  result: CollectionCoverKeysMigrationResponseDto,
+const describeShelfCoverKeysMigration = (
+  result: ShelfCoverKeysMigrationResponseDto,
 ) =>
   `storage=${result.storageStrategy}, ${result.ranOnUsers} user(s) scanned, ${result.renamed} renamed, ${result.skippedDestinationExists} already in place, ${result.skippedSourceMissing} not found`
 
@@ -66,11 +66,11 @@ export const AdminMigrationSection = () => (
       describeResult={describeResourceIdMigration}
     />
     <MigrationPanel
-      title="Collection cover keys migration"
-      label="migrate collection cover keys"
+      title="Shelf cover keys migration"
+      label="migrate shelf cover keys"
       confirmMessage={DANGEROUS_ACTION_CONFIRMATION_MESSAGE}
-      run={adminMigrateCollectionCoverKeys}
-      describeResult={describeCollectionCoverKeysMigration}
+      run={adminMigrateShelfCoverKeys}
+      describeResult={describeShelfCoverKeysMigration}
     />
     <MigrationPanel
       title="Connector URL scheme migration"

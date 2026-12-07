@@ -19,7 +19,7 @@ import type { Context } from "./types.js"
 const logger = new Logger("sync/bookLists")
 
 /**
- * Until the write, a locked library still shows a collection that a protected
+ * Until the write, a locked library still shows a shelf that a protected
  * book joined, so the wait stays short.
  */
 const BOOK_LIST_WRITE_INTERVAL_MS = 5_000
@@ -62,7 +62,7 @@ const addJoinedBooksToList = async (
   if (!list || !isAnyBookAdded) return
 
   if (list.rx_model === "obokucollection") {
-    ctx.syncReport.addBooksToCollection({ collection: list, books: addedBooks })
+    ctx.syncReport.addBooksToShelf({ shelf: list, books: addedBooks })
 
     return
   }
@@ -73,8 +73,8 @@ const addJoinedBooksToList = async (
 }
 
 /**
- * Adds the books of a sync to the `books` of their collections and tags. Every
- * book of a sync can join the same collection or tag, so the books that join
+ * Adds the books of a sync to the `books` of their shelves and tags. Every
+ * book of a sync can join the same shelf or tag, so the books that join
  * a list within {@link BOOK_LIST_WRITE_INTERVAL_MS} go into one write, and a
  * list has one write at a time.
  *

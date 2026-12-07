@@ -150,49 +150,48 @@ const reportItemEvents: ReportItemEvent[] = [
     },
   },
   {
-    hasOccurred: function wasCollectionLinkedToBooks(item) {
+    hasOccurred: function wasShelfLinkedToBooks(item) {
       return (
         item.rx_model === "obokucollection" &&
         getLinkedTo(item, "book").length > 0
       )
     },
-    renderText: function renderCollectionLinkedToBooks(item, label) {
+    renderText: function renderShelfLinkedToBooks(item, label) {
       return (
         <>
-          Collection {label} associated with books{" "}
-          {formatLinkedLabels(item, "book")}
+          Shelf {label} associated with books {formatLinkedLabels(item, "book")}
         </>
       )
     },
   },
   {
-    hasOccurred: function wasBookLinkedToCollections(item) {
+    hasOccurred: function wasBookLinkedToShelves(item) {
       return (
         item.rx_model === "book" &&
         getLinkedTo(item, "obokucollection").length > 0
       )
     },
-    renderText: function renderBookLinkedToCollections(item, label) {
+    renderText: function renderBookLinkedToShelves(item, label) {
       return (
         <>
-          Book {label} associated with collections{" "}
+          Book {label} associated with shelves{" "}
           {formatLinkedLabels(item, "obokucollection")}
         </>
       )
     },
   },
   {
-    hasOccurred: function isCollectionOnOtherAccount(item) {
+    hasOccurred: function isShelfOnOtherAccount(item) {
       return (
         item.rx_model === "obokucollection" &&
         !!item.hasDifferentProviderCredentials
       )
     },
-    renderText: function renderCollectionOnOtherAccount(_item, label) {
+    renderText: function renderShelfOnOtherAccount(_item, label) {
       return (
         <>
-          Collection {label} has its folder on a different connector or account
-          than this sync. Metadata refresh skipped.
+          Shelf {label} has its folder on a different connector or account than
+          this sync. Metadata refresh skipped.
         </>
       )
     },
@@ -298,9 +297,9 @@ function ReportHeaderRow({
         )}
         {entry.report.has_different_provider_credentials && (
           <Alert severity="info">
-            Some books or collections were synced but could not have their
-            metadata refreshed because their files use a different connector or
-            account than this sync.
+            Some books or shelves were synced but could not have their metadata
+            refreshed because their files use a different connector or account
+            than this sync.
           </Alert>
         )}
         <ReportSummary entry={entry} />

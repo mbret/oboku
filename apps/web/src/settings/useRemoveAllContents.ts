@@ -33,11 +33,11 @@ export const useRemoveAllContents = () => {
             from(db.datasource.count().exec()),
           ]),
         ),
-        mergeMap(([database, bookCount, collectionCount, tagCount]) => {
+        mergeMap(([database, bookCount, shelfCount, tagCount]) => {
           const confirmed$ = fromCreateDialog({
             title: "Account reset",
             message: `This action will remove all of your content (except library syncs). Here is a breakdown of everything that will be removed:\n 
-            ${bookCount} books, ${collectionCount} collections, ${tagCount} tags. \n\nThis operation can take a long time and you NEED to be connected to internet`,
+            ${bookCount} books, ${shelfCount} shelves, ${tagCount} tags. \n\nThis operation can take a long time and you NEED to be connected to internet`,
             dismissible: true,
             cancellable: true,
           })
@@ -53,7 +53,7 @@ export const useRemoveAllContents = () => {
                   return from(database.book.find().incrementalRemove())
                 }),
                 mergeMap(() => {
-                  Logger.info("Removing collections")
+                  Logger.info("Removing shelves")
 
                   return from(
                     database.obokucollection.find().incrementalRemove(),

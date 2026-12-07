@@ -8,12 +8,12 @@ type StoredDocument = { _id: string; _rev: string; rx_model: string }
 
 const createUserDb = ({
   links = [],
-  collections = [],
+  shelves = [],
   deletedIds = [],
   missingIds = [],
 }: {
   links?: StoredDocument[]
-  collections?: StoredDocument[]
+  shelves?: StoredDocument[]
   deletedIds?: string[]
   missingIds?: string[]
 }) => ({
@@ -22,7 +22,7 @@ const createUserDb = ({
   }: {
     selector: { rx_model: string }
   }) {
-    const docs = selector.rx_model === "link" ? links : collections
+    const docs = selector.rx_model === "link" ? links : shelves
 
     return { docs: structuredClone(docs) }
   }),
@@ -51,7 +51,7 @@ const linkOf = (_id: string, type: SourceType, data: object) => ({
   book: `book-of-${_id}`,
 })
 
-const collectionOf = (_id: string, linkType: SourceType, linkData: object) => ({
+const shelfOf = (_id: string, linkType: SourceType, linkData: object) => ({
   _id,
   _rev: "1-a",
   rx_model: "obokucollection",
@@ -74,13 +74,13 @@ const findLinkId = async (
   identity: SyncItemIdentity | undefined,
 ) => (await candidates.findLink(identity))?.link._id
 
-const findCollectionId = async (
+const findShelfId = async (
   candidates: SyncCandidates,
   identity: SyncItemIdentity | undefined,
 ) => {
-  const [match] = await candidates.findCollections([identity])
+  const [match] = await candidates.findShelves([identity])
 
-  return match?.collection._id
+  return match?.shelf._id
 }
 
 describe("readCandidates", () => {
@@ -283,42 +283,42 @@ describe("readCandidates", () => {
     )
   })
 
-  it("finds a collection by its link type and link data", async () => {
+  it("finds a shelf by its link type and link data", async () => {
     const series = { connectorId: "connector", filePath: "/series" }
     const candidates = await readCandidates({
       db: createUserDb({
-        collections: [
-          collectionOf("collection-of-server", "server", series),
-          collectionOf("collection-series", "webdav", series),
+        shelves: [
+          shelfOf("shelf-of-server", "server", series),
+          shelfOf("shelf-series", "webdav", series),
         ],
       }),
       sourceType: "webdav",
     })
 
-    await expect(
-      findCollectionId(candidates, webdavIdentity(series)),
-    ).resolves.toBe("collection-series")
+    await expect(findShelfId(candidates, webdavIdentity(series))).resolves.toBe(
+      "shelf-series",
+    )
   })
 
-  it("finds the live collection of each identity that has one, with one request", async () => {
+  it("finds the live shelf of each identity that has one, with one request", async () => {
     const series = { connectorId: "connector", filePath: "/series" }
     const saga = { connectorId: "connector", filePath: "/saga" }
     const poems = { connectorId: "connector", filePath: "/poems" }
     const notes = { connectorId: "connector", filePath: "/notes" }
     const db = createUserDb({
-      collections: [
-        collectionOf("collection-notes", "webdav", notes),
-        collectionOf("collection-poems", "webdav", poems),
-        collectionOf("collection-saga", "webdav", saga),
-        collectionOf("collection-series-a", "webdav", series),
-        collectionOf("collection-series-b", "webdav", series),
+      shelves: [
+        shelfOf("shelf-notes", "webdav", notes),
+        shelfOf("shelf-poems", "webdav", poems),
+        shelfOf("shelf-saga", "webdav", saga),
+        shelfOf("shelf-series-a", "webdav", series),
+        shelfOf("shelf-series-b", "webdav", series),
       ],
-      deletedIds: ["collection-series-a", "collection-poems"],
-      missingIds: ["collection-notes"],
+      deletedIds: ["shelf-series-a", "shelf-poems"],
+      missingIds: ["shelf-notes"],
     })
     const candidates = await readCandidates({ db, sourceType: "webdav" })
 
-    const matches = await candidates.findCollections([
+    const matches = await candidates.findShelves([
       webdavIdentity(series, false),
       webdavIdentity(poems),
       undefined,
@@ -328,11 +328,11 @@ describe("readCandidates", () => {
 
     expect(matches).toEqual([
       {
-        collection: expect.objectContaining({ _id: "collection-series-b" }),
+        shelf: expect.objectContaining({ _id: "shelf-series-b" }),
         isUsingSameSourceCredentials: false,
       },
       {
-        collection: expect.objectContaining({ _id: "collection-saga" }),
+        shelf: expect.objectContaining({ _id: "shelf-saga" }),
         isUsingSameSourceCredentials: true,
       },
     ])
@@ -348,7 +348,7 @@ describe("readCandidates", () => {
     })
 
     await expect(candidates.findLink(undefined)).resolves.toBeUndefined()
-    await expect(candidates.findCollections([undefined])).resolves.toEqual([])
+    await expect(candidates.findShelves([undefined])).resolves.toEqual([])
   })
 })
 
@@ -508,9 +508,9 @@ const readCandidatesOfSource = async (
         linkOf("link-same", type, stored),
         linkOf("link-other", type, storedOfOtherItem),
       ],
-      collections: [
-        collectionOf("collection-same", type, stored),
-        collectionOf("collection-other", type, storedOfOtherItem),
+      shelves: [
+        shelfOf("shelf-same", type, stored),
+        shelfOf("shelf-other", type, storedOfOtherItem),
       ],
     }),
     sourceType: type,
@@ -536,16 +536,13 @@ const findLinkOfSource = async (
   )
 }
 
-const findCollectionIdOfSource = async (sourceCase: SourceCase<SourceType>) => {
+const findShelfIdOfSource = async (sourceCase: SourceCase<SourceType>) => {
   const { plugin, candidates, ctx } = await readCandidatesOfSource(sourceCase)
   const folder = { ...itemNamedDune, type: "folder" as const }
 
-  return findCollectionId(
+  return findShelfId(
     candidates,
-    plugin.toCollectionIdentity(
-      { ...folder, linkData: sourceCase.reported },
-      ctx,
-    ),
+    plugin.toShelfIdentity({ ...folder, linkData: sourceCase.reported }, ctx),
   )
 }
 
@@ -563,17 +560,15 @@ describe("the identity of each source", () => {
   )
 
   it.each(fileCases.filter(({ type }) => type !== "opds"))(
-    "finds the collection of the same $type folder and not the other",
+    "finds the shelf of the same $type folder and not the other",
     async (folderCase) => {
-      await expect(findCollectionIdOfSource(folderCase)).resolves.toBe(
-        "collection-same",
-      )
+      await expect(findShelfIdOfSource(folderCase)).resolves.toBe("shelf-same")
     },
   )
 
-  it("finds the collection of the same OPDS feed and not the other", async () => {
-    await expect(findCollectionIdOfSource(folderOfOpdsCase)).resolves.toBe(
-      "collection-same",
+  it("finds the shelf of the same OPDS feed and not the other", async () => {
+    await expect(findShelfIdOfSource(folderOfOpdsCase)).resolves.toBe(
+      "shelf-same",
     )
   })
 
@@ -601,6 +596,6 @@ describe("the identity of each source", () => {
     })
 
     await expect(findLinkOfSource(webdavCase)).resolves.toBeUndefined()
-    await expect(findCollectionIdOfSource(webdavCase)).resolves.toBeUndefined()
+    await expect(findShelfIdOfSource(webdavCase)).resolves.toBeUndefined()
   })
 })

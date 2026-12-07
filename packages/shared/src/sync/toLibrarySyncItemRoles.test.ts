@@ -32,29 +32,43 @@ const folder = (
 const file = (name: string): Node => ({ name, type: "file" })
 
 describe("toLibrarySyncItemRoles", () => {
-  it("makes the top-level folders collections, the folders inside them plain folders and the files books", () => {
+  it("makes the top-level folders shelves, the folders inside them plain folders and the files books", () => {
     expect(
       toRolesByName([
         folder("Dune", [folder("Volume 1", [file("Dune 1.epub")])]),
         file("Emma.epub"),
       ]),
     ).toEqual({
-      Dune: "collection",
+      Dune: "shelf",
       "Volume 1": "folder",
       "Dune 1.epub": "book",
       "Emma.epub": "book",
     })
   })
 
-  it("makes the folders inside a top-level folder named with no_collection collections", () => {
+  it("makes shelves of the folders inside a top-level folder with the not-shelf directive", () => {
     expect(
       toRolesByName([
-        folder("Books [oboku~no_collection]", [folder("Dune"), folder("Emma")]),
+        folder("Books [oboku~not-shelf]", [folder("Dune"), folder("Emma")]),
+      ]),
+    ).toEqual({
+      "Books [oboku~not-shelf]": "folder",
+      Dune: "shelf",
+      Emma: "shelf",
+    })
+  })
+
+  it("reads the legacy no_collection directive as not-shelf", () => {
+    expect(
+      toRolesByName([
+        folder("Books [oboku~no_collection]", [folder("Dune")]),
+        folder("Koofr", [folder("Emma")], { directives: ["no_collection"] }),
       ]),
     ).toEqual({
       "Books [oboku~no_collection]": "folder",
-      Dune: "collection",
-      Emma: "collection",
+      Dune: "shelf",
+      Koofr: "folder",
+      Emma: "shelf",
     })
   })
 
@@ -67,7 +81,7 @@ describe("toLibrarySyncItemRoles", () => {
         ]),
       ]),
     ).toEqual({
-      Books: "collection",
+      Books: "shelf",
       "Drafts [oboku~ignore]": "ignored",
       "Old [oboku~ignore].epub": "ignored",
     })
@@ -80,17 +94,17 @@ describe("toLibrarySyncItemRoles", () => {
           "Koofr",
           [
             folder("My Books", [folder("Dune"), folder("Emma")], {
-              directives: ["no_collection"],
+              directives: ["not-shelf"],
             }),
           ],
-          { directives: ["no_collection"] },
+          { directives: ["not-shelf"] },
         ),
       ]),
     ).toEqual({
       Koofr: "folder",
       "My Books": "folder",
-      Dune: "collection",
-      Emma: "collection",
+      Dune: "shelf",
+      Emma: "shelf",
     })
   })
 })

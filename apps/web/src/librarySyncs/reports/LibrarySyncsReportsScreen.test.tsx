@@ -113,7 +113,7 @@ describe("LibrarySyncsReportsScreen", () => {
     assert(firstReportButton && secondReportButton)
     expect(firstReportButton.getAttribute("aria-expanded")).toBe("false")
     expect(secondReportButton.getAttribute("aria-expanded")).toBe("false")
-    expect(screen.getAllByText("1 book(s) created")).toHaveLength(2)
+    expect(screen.getAllByText("1 book created")).toHaveLength(2)
     expect(screen.queryByText("Dune")).toBeNull()
     expect(screen.queryByText("Emma")).toBeNull()
 
@@ -125,7 +125,7 @@ describe("LibrarySyncsReportsScreen", () => {
         .getByRole("button", { name: "Hide details" })
         .getAttribute("aria-expanded"),
     ).toBe("true")
-    expect(screen.getAllByText("1 book(s) created")).toHaveLength(2)
+    expect(screen.getAllByText("1 book created")).toHaveLength(2)
     expect(screen.queryByText("Dune")).toBeNull()
 
     fireEvent.click(screen.getByRole("button", { name: "Hide details" }))
@@ -136,6 +136,21 @@ describe("LibrarySyncsReportsScreen", () => {
       ).toHaveLength(2)
     })
     expect(screen.queryByText("Emma")).toBeNull()
+  })
+
+  it("counts each kind of item with its plural", async () => {
+    renderScreen(
+      createLoadedQuery([
+        {
+          ...createSyncReport(1, [], { ...noCounts, added: 3 }),
+          obokucollection: { ...noCounts, added: 2, updated: 1 },
+        },
+      ]),
+    )
+
+    expect(await screen.findByText("3 books created")).toBeTruthy()
+    expect(screen.getByText("2 shelves created")).toBeTruthy()
+    expect(screen.getByText("1 shelf updated")).toBeTruthy()
   })
 
   it("offers no details for a report without lines", async () => {

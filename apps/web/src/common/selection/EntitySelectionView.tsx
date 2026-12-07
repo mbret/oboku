@@ -71,7 +71,7 @@ export type EntitySelectionViewProps<T extends ListFilterItem> = {
 } & UseFilteredSelectionOptions<T>
 
 /**
- * Shared body for "manage X on a book" screens (tags, collections,
+ * Shared body for "manage X on a book" screens (tags, shelves,
  * ...): fuzzy search field, select/unselect-filtered toolbar, a slot
  * for the entity-specific list, and a Save button that commits the
  * diff against `persistedIds`.
@@ -83,7 +83,7 @@ export type EntitySelectionViewProps<T extends ListFilterItem> = {
  * without duplicating chrome on each branch.
  *
  * Each call site keeps full ownership of:
- * - the data hook (`useTags`, `useCollections`, ...)
+ * - the data hook (`useTags`, `useShelves`, ...)
  * - the mutation(s) backing `onSave`
  * - the `Selectable*List` component (with its specific prop shape)
  *

@@ -1,6 +1,6 @@
 import type {
   BookDocType,
-  CollectionDocType,
+  ShelfDocType,
   ObokuErrorCode,
   TagsDocType,
 } from "@oboku/shared"
@@ -96,7 +96,7 @@ export class SyncReport {
       ?.title?.toString()
   }
 
-  protected getCollectionLabel(item: Partial<CollectionDocType>) {
+  protected getShelfLabel(item: Partial<ShelfDocType>) {
     const title = item.metadata?.find(({ type }) => type === "link")?.title
 
     return typeof title === "string" ? title : title?.en
@@ -114,12 +114,12 @@ export class SyncReport {
     return { id: tag._id, label: tag.name || undefined, rx_model: "tag" }
   }
 
-  protected toCollectionRelation(
-    collection: Partial<CollectionDocType> & { _id: string },
+  protected toShelfRelation(
+    shelf: Partial<ShelfDocType> & { _id: string },
   ): SyncReportRelationDto {
     return {
-      id: collection._id,
-      label: this.getCollectionLabel(collection),
+      id: shelf._id,
+      label: this.getShelfLabel(shelf),
       rx_model: "obokucollection",
     }
   }
@@ -230,48 +230,48 @@ export class SyncReport {
     this.addEntryIfAbsent({ id, rx_model: "tag", deleted: true })
   }
 
-  addCollection(item: Partial<CollectionDocType> & { _id: string }) {
+  addShelf(item: Partial<ShelfDocType> & { _id: string }) {
     this.addItem("obokucollection", {
       id: item._id,
-      label: this.getCollectionLabel(item),
+      label: this.getShelfLabel(item),
     })
   }
 
-  updateCollection(id: string) {
+  updateShelf(id: string) {
     this.addEntryIfAbsent({ id, rx_model: "obokucollection", updated: true })
   }
 
-  addCollectionsToBook({
-    collections,
+  addShelvesToBook({
+    shelves,
     book,
   }: {
     book: Partial<BookDocType> & { _id: string }
-    collections: (Partial<CollectionDocType> & { _id: string })[]
+    shelves: (Partial<ShelfDocType> & { _id: string })[]
   }) {
     const item = this.getOrCreateEntry("book", {
       id: book._id,
       label: this.getBookLabel(book),
     })
-    const hasLinkedNewCollection = this.linkRelations(
+    const hasLinkedNewShelf = this.linkRelations(
       item,
-      collections.map((collection) => this.toCollectionRelation(collection)),
+      shelves.map((shelf) => this.toShelfRelation(shelf)),
     )
 
-    if (hasLinkedNewCollection) {
+    if (hasLinkedNewShelf) {
       this.updateBook(book._id)
     }
   }
 
-  addBooksToCollection({
-    collection,
+  addBooksToShelf({
+    shelf,
     books,
   }: {
     books: (Partial<BookDocType> & { _id: string })[]
-    collection: Partial<CollectionDocType> & { _id: string }
+    shelf: Partial<ShelfDocType> & { _id: string }
   }) {
     const item = this.getOrCreateEntry("obokucollection", {
-      id: collection._id,
-      label: this.getCollectionLabel(collection),
+      id: shelf._id,
+      label: this.getShelfLabel(shelf),
     })
     const hasLinkedNewBook = this.linkRelations(
       item,
@@ -279,7 +279,7 @@ export class SyncReport {
     )
 
     if (hasLinkedNewBook) {
-      this.updateCollection(collection._id)
+      this.updateShelf(shelf._id)
     }
   }
 
@@ -297,11 +297,11 @@ export class SyncReport {
     item.hasDifferentProviderCredentials = true
   }
 
-  /** Record that at least one collection was synced but could not be refreshed (link uses different connector/credentials). */
-  collectionHasDifferentLink(collectionId: string) {
+  /** Record that at least one shelf was synced but could not be refreshed (link uses different connector/credentials). */
+  shelfHasDifferentLink(shelfId: string) {
     this.hasDifferentProviderCredentials = true
     const item = this.getOrCreateEntry("obokucollection", {
-      id: collectionId,
+      id: shelfId,
     })
 
     item.hasDifferentProviderCredentials = true

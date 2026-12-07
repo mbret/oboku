@@ -45,7 +45,7 @@ const DEFAULT_FUSE_OPTIONS: Omit<IFuseOptions<unknown>, "keys" | "getFn"> = {
    *   "Harry Potter and the Philosopher's Stone")
    * - common tokens are down-weighted so rare-but-relevant matches
    *   surface first
-   * - single-word fields (tag names, short collection titles) just
+   * - single-word fields (tag names, short shelf titles) just
    *   index as one token, so this is a no-op for them
    *
    * @see https://www.fusejs.io/token-search.html
