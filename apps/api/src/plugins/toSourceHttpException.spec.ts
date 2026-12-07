@@ -5,6 +5,7 @@ import {
   ObokuSharedError,
   type SourceType,
 } from "@oboku/shared"
+import { DropboxResponseError } from "dropbox"
 import { describe, expect, it } from "vitest"
 import { NonPublicAddressError } from "../http/publicAddress.js"
 import { throwSourceHttpException } from "./toSourceHttpException.js"
@@ -64,6 +65,34 @@ const SOURCE_FAILURES: ReadonlyArray<
     },
     503,
     ObokuErrorCode.ERROR_DATASOURCE_RATE_LIMIT_EXCEEDED,
+  ],
+  [
+    "a path Dropbox does not find with 404",
+    "dropbox",
+    new DropboxResponseError(
+      409,
+      {},
+      {
+        error_summary: "path/not_found/..",
+        error: { ".tag": "path", path: { ".tag": "not_found" } },
+      },
+    ),
+    404,
+    ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
+  ],
+  [
+    "any other conflict of Dropbox with 502",
+    "dropbox",
+    new DropboxResponseError(
+      409,
+      {},
+      {
+        error_summary: "path/not_folder/..",
+        error: { ".tag": "path", path: { ".tag": "not_folder" } },
+      },
+    ),
+    502,
+    ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
   ],
   [
     "a rate limit of Dropbox with 503",

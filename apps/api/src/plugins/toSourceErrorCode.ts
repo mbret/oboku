@@ -10,6 +10,7 @@ import {
   toDriveRefusal,
   toGoogleApiFailure,
 } from "../http/googleApiFailure.js"
+import { isRecord } from "../http/isRecord.js"
 import { isNonPublicAddressError } from "../http/publicAddress.js"
 import {
   ConnectorNotConfiguredError,
@@ -95,6 +96,27 @@ const toAccountSourceErrorCode = (error: unknown): ObokuErrorCode => {
 }
 
 /**
+ * Dropbox answers a path it does not find with 409 and names the error in the
+ * body's `error_summary`. The Dropbox SDK puts the parsed body on the error's
+ * `error`, although its typings give it the type of the body's own `error`.
+ */
+const isDropboxPathNotFound = (error: unknown) => {
+  const body = isRecord(error) ? error.error : undefined
+  const errorSummary = isRecord(body) ? body.error_summary : undefined
+
+  return (
+    toAnsweredStatus(error) === 409 &&
+    typeof errorSummary === "string" &&
+    errorSummary.startsWith("path/not_found")
+  )
+}
+
+const toDropboxErrorCode = (error: unknown): ObokuErrorCode =>
+  isDropboxPathNotFound(error)
+    ? ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND
+    : toAccountSourceErrorCode(error)
+
+/**
  * Why a request to a source of type `sourceType` failed. `error` must come
  * from a request to the source: for a source that goes through a connector
  * with an address the user entered, an error this does not know means that its
@@ -117,8 +139,9 @@ export const toSourceErrorCode = (
       return toKoofrErrorCode(error)
     case "URI":
       return toWebAddressErrorCode(error)
-    case "DRIVE":
     case "dropbox":
+      return toDropboxErrorCode(error)
+    case "DRIVE":
     case "one-drive":
     case "file":
       return toAccountSourceErrorCode(error)
