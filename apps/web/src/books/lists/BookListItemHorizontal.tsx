@@ -79,7 +79,7 @@ const SelectionCheckbox = styled(Checkbox)(function styleSelectionCheckbox({
   theme,
 }) {
   return {
-    // MUI drops a checkbox's hover background along with its ripple.
+    // MUI's Checkbox has no hover background when `disableRipple` is set.
     "@media (hover: hover)": {
       "&:hover": {
         backgroundColor: theme.alpha(

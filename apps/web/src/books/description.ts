@@ -119,7 +119,7 @@ export const parseBookDescription = (
   return nodes.some(hasReadableText) ? nodes : []
 }
 
-const LINE_SEPARATOR = " "
+const LINE_SEPARATOR = "\u2028"
 
 const BLOCK_TAGS = new Set<DescriptionTag>([
   "p",
@@ -147,7 +147,7 @@ const toSentence = (line: string) =>
   SENTENCE_END.test(line) ? line : `${line}.`
 
 /**
- * The description as one run of plain text, for a short preview. Each
+ * The whole description, not truncated, as plain text on one line. Each
  * paragraph or line ends with punctuation, so a heading such as `From
  * Publishers Weekly` does not run into the next sentence.
  *
