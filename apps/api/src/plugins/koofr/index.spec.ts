@@ -651,6 +651,9 @@ describe("Koofr source plugin", () => {
         items: [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
       }),
     ).rejects.toBe(timeout)
+    expect(
+      fetchMock.mock.calls.map(([, init]) => init?.signal?.aborted),
+    ).toEqual([true, true, true, true])
   })
 
   it("gives each item the directives that the library sync stores for it, whatever the case of its path", async () => {
