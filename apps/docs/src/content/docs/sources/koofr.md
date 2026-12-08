@@ -42,6 +42,8 @@ A Koofr library sync covers either **Everything** or the folders and files that 
 - To remove picks, tick them in the tree below the picker, then select the delete button. A pick that you deleted in Koofr stays in the tree, so you can remove it too.
 - While **Everything** is checked, the sync ignores your picks but keeps them. Uncheck it to sync only your picks again.
 
+To keep a sync from running forever, oboku stops listing your Koofr files after 10 minutes. The sync then fails and does not change your library.
+
 Below the picker, the form shows a tree of what the sync covers, as your library will hold it:
 
 - To see the tree, select **Connect** in its frame. A pick connects too. While oboku remembers your app password, the form connects on its own.
@@ -49,8 +51,6 @@ Below the picker, the form shows a tree of what the sync covers, as your library
 - A folder at the top of the tree becomes a shelf, and the books of the folders inside it join it. Since each pick stays under its place, the place is the shelf: if you pick `Books/Sci-Fi`, `Koofr` becomes the shelf and `Sci-Fi` is a folder inside it. With Everything, each place is a shelf too.
 - To make the folders inside a folder the shelves, mark that folder and each folder above it, such as its place, as **Not a shelf**: select the directives button next to its name, then **Not a shelf**. For example, mark `Koofr` and `Books` to get one shelf per folder in `Books`. See the [`not-shelf` directive](/guides/directives#not-shelf).
 - The [directives](/guides/directives) in the names of your folders and files apply too. The tree shows the folders that become shelves, those that are not, and the items that are ignored. A lock marks what a name sets, which the tree view cannot change.
-
-To keep a sync from running forever, oboku stops listing your Koofr files after 10 minutes. The sync then fails and does not change your library.
 
 ## Book identity
 
