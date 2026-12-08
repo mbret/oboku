@@ -139,7 +139,8 @@ const toSyncItems = async ({
 
 /**
  * The sync items of a picked tree. A picked folder holds everything under
- * it. A pick that Koofr no longer finds is left out.
+ * it. A pick that Koofr no longer finds is left out. The first listing that
+ * fails aborts the others.
  */
 export const listKoofrPickedTree = async ({
   credentials,
@@ -152,25 +153,34 @@ export const listKoofrPickedTree = async ({
   tree: ReadonlyArray<KoofrPickedTreeNode>
   signal: AbortSignal
 }) => {
-  const placeItems = await Promise.all(
-    tree.map(async function toPlaceSyncItems(node) {
-      const file = await getKoofrFileInfo(credentials, node.location, {
-        signal,
-      }).catch(undefinedWhenNotFound)
+  const listingFailure = new AbortController()
+  const listingSignal = AbortSignal.any([signal, listingFailure.signal])
 
-      if (!file) return []
+  try {
+    const placeItems = await Promise.all(
+      tree.map(async function toPlaceSyncItems(node) {
+        const file = await getKoofrFileInfo(credentials, node.location, {
+          signal: listingSignal,
+        }).catch(undefinedWhenNotFound)
 
-      return toSyncItems({
-        credentials,
-        connectorId,
-        signal,
-        node,
-        file,
-        location: node.location,
-        name: node.name,
-      })
-    }),
-  )
+        if (!file) return []
 
-  return placeItems.flat()
+        return toSyncItems({
+          credentials,
+          connectorId,
+          signal: listingSignal,
+          node,
+          file,
+          location: node.location,
+          name: node.name,
+        })
+      }),
+    )
+
+    return placeItems.flat()
+  } catch (error) {
+    listingFailure.abort(error)
+
+    throw error
+  }
 }
