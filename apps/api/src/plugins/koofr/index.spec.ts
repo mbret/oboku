@@ -90,9 +90,8 @@ const places = [
 ]
 
 /**
- * Koofr's answer to a listing that sends the line of the listed folder, then
- * nothing more. Once `signal` aborts, its body errors with the signal's
- * reason, as the body of a fetch answer does.
+ * Once `signal` aborts, the body errors with the signal's reason, as the body
+ * of a fetch answer does.
  */
 const toStalledListing = (signal: AbortSignal | undefined) =>
   new Response(
