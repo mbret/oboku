@@ -598,7 +598,7 @@ describe("Koofr source plugin", () => {
   })
 
   it("stops the other listings of a sync once one of them fails", async () => {
-    const koofrListingBreak = new AbortController()
+    const primaryPlaceListingBreak = new AbortController()
     const brokenOff = new Error("Koofr's answer broke off")
     const onDriveListingAborted = vi.fn()
 
@@ -607,15 +607,14 @@ describe("Koofr source plugin", () => {
       [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
       [`info ${DRIVE_MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
       [`listrecursive ${MOUNT_ID} /`]: () =>
-        toStalledListing(koofrListingBreak.signal),
-      [`listrecursive ${DRIVE_MOUNT_ID} /`]: function breakKoofrListingOff(
-        signal,
-      ) {
-        signal?.addEventListener("abort", onDriveListingAborted)
-        koofrListingBreak.abort(brokenOff)
+        toStalledListing(primaryPlaceListingBreak.signal),
+      [`listrecursive ${DRIVE_MOUNT_ID} /`]:
+        function breakPrimaryPlaceListingOff(signal) {
+          signal?.addEventListener("abort", onDriveListingAborted)
+          primaryPlaceListingBreak.abort(brokenOff)
 
-        return toStalledListing(signal)
-      },
+          return toStalledListing(signal)
+        },
     })
 
     await expect(
