@@ -119,8 +119,6 @@ export const parseBookDescription = (
   return nodes.some(hasReadableText) ? nodes : []
 }
 
-const LINE_SEPARATOR = "\u2028"
-
 const BREAKS_LINE = {
   p: true,
   div: true,
@@ -133,43 +131,23 @@ const BREAKS_LINE = {
   em: false,
 } satisfies Record<DescriptionTag, boolean>
 
-const LINE_END_PUNCTUATION =
-  /[.!?…:;,。！？；：、\p{Pd}]\s?[\p{Pe}\p{Pf}\p{Pi}"']*$/u
-
-const STARTS_IN_LOWERCASE = /^\p{Ll}/u
-
-const toTextWithLineSeparators = (node: DescriptionNode): string => {
+const toPlainText = (node: DescriptionNode): string => {
   if (typeof node === "string") return node
 
-  const text = node.children.map(toTextWithLineSeparators).join("")
+  const text = node.children.map(toPlainText).join("")
 
-  return BREAKS_LINE[node.tag]
-    ? `${LINE_SEPARATOR}${text}${LINE_SEPARATOR}`
-    : text
-}
-
-const toSentence = (line: string, index: number, lines: string[]) => {
-  const nextLine = lines[index + 1] ?? ""
-  const continuesOnNextLine = STARTS_IN_LOWERCASE.test(nextLine)
-  const endsWithPunctuation = LINE_END_PUNCTUATION.test(line)
-
-  return continuesOnNextLine || endsWithPunctuation ? line : `${line}.`
+  return BREAKS_LINE[node.tag] ? ` ${text} ` : text
 }
 
 /**
- * The description as plain text on one line. A paragraph or line that
- * ends without punctuation gets a period, so a heading such as `From
- * Publishers Weekly` does not run into the next sentence. A line that the
- * next line continues in lowercase gets none.
+ * The description as plain text on one line, with a space between its
+ * paragraphs, list items and lines.
  *
  * Returns an empty string when the description has no readable text.
  */
 export const getBookDescriptionText = (description: string) =>
   parseBookDescription(description)
-    .map(toTextWithLineSeparators)
+    .map(toPlainText)
     .join("")
-    .split(LINE_SEPARATOR)
-    .map((line) => line.replace(/\s+/g, " ").trim())
-    .filter((line) => line !== "")
-    .map(toSentence)
-    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim()
