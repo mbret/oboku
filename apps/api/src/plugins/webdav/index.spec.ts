@@ -1,14 +1,20 @@
 import { createHash } from "node:crypto"
 import { once } from "node:events"
-import { createServer, type IncomingMessage } from "node:http"
+import {
+  createServer,
+  type IncomingMessage,
+  type RequestListener,
+  type ServerResponse,
+} from "node:http"
 import type { AddressInfo } from "node:net"
 import { Readable } from "node:stream"
 import { finished } from "node:stream/promises"
 import { buffer } from "node:stream/consumers"
-import type {
-  LibrarySyncDocTypeFor,
-  LinkDocTypeForSource,
-  WebdavConnectorDocType,
+import {
+  type LibrarySyncDocTypeFor,
+  type LinkDocTypeForSource,
+  ObokuErrorCode,
+  type WebdavConnectorDocType,
 } from "@oboku/shared"
 import type createNano from "nano"
 import { isNonPublicAddressError } from "../../http/publicAddress.js"
@@ -16,7 +22,11 @@ import { setPrivateNetworkAllowedHosts } from "../../http/userAddressAgents.js"
 import { SyncReport } from "../../library-sync/sync/SyncReport.js"
 import { buildMultiStatusXml } from "../../webdav/webdav.xml.js"
 import { isSignInRefused } from "../../http/answeredStatus.js"
-import { sourcePlugin as webdavSourcePlugin } from "./index.js"
+import { toSourceErrorCode } from "../toSourceErrorCode.js"
+import {
+  listWebdavDirectory,
+  sourcePlugin as webdavSourcePlugin,
+} from "./index.js"
 
 const username = "reader"
 const password = "webdav-password-1234"
@@ -182,6 +192,35 @@ async function startEndlessBookServer() {
 
   return { host: `127.0.0.1:${address.port}`, bookRequested }
 }
+
+async function startServer(answer: RequestListener) {
+  const server = createServer(answer).listen(0, "127.0.0.1")
+
+  onTestFinished(async function closeServer() {
+    server.closeAllConnections()
+    server.close()
+    await once(server, "close")
+  })
+
+  await once(server, "listening")
+
+  const address = server.address()
+
+  if (!isPortAddress(address)) throw new Error("Not listening on a port")
+
+  return `127.0.0.1:${address.port}`
+}
+
+function redirectToItself(request: IncomingMessage, response: ServerResponse) {
+  response.writeHead(302, { location: request.url })
+  response.end()
+}
+
+function neverAnswer() {}
+
+const readsAsServerUnreachable = (error: unknown) =>
+  toSourceErrorCode("webdav", error) ===
+  ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE
 
 const createUserDbWithConnector = (url: string) => {
   const connector: WebdavConnectorDocType = {
@@ -391,5 +430,29 @@ describe("WebDAV source plugin", () => {
     const host = await startBooksServer(basicAuth)
 
     await expect(syncBooksFrom(host)).rejects.toSatisfy(isNonPublicAddressError)
+  })
+
+  it("fails a sync as server unreachable when the server redirects with no end", async () => {
+    const host = await startServer(redirectToItself)
+    setPrivateNetworkAllowedHosts([host])
+
+    await expect(syncBooksFrom(host)).rejects.toSatisfy(
+      readsAsServerUnreachable,
+    )
+  })
+
+  it("fails a listing as server unreachable once its deadline passes", async () => {
+    const host = await startServer(neverAnswer)
+    setPrivateNetworkAllowedHosts([host])
+
+    await expect(
+      listWebdavDirectory({
+        url: `http://${host}`,
+        username,
+        password,
+        path: "/",
+        signal: AbortSignal.timeout(50),
+      }),
+    ).rejects.toSatisfy(readsAsServerUnreachable)
   })
 })

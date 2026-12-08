@@ -10,8 +10,10 @@ import {
 import type { AddressInfo } from "node:net"
 import { text } from "node:stream/consumers"
 import { inspect } from "node:util"
+import { ObokuErrorCode } from "@oboku/shared"
 import { isNonPublicAddressError } from "../../http/publicAddress.js"
 import { setPrivateNetworkRequestsAllowed } from "../../http/userAddressAgents.js"
+import { toSourceErrorCode } from "../toSourceErrorCode.js"
 import { downloadSynologyDriveStream, signInSynologyDrive } from "./client.js"
 
 const password = "dsm-password-1234"
@@ -35,6 +37,19 @@ function redirectToInvalidUrl(
   response.writeHead(302, { location: "http://invalid host/" })
   response.end()
 }
+
+function answerJson(status: number, payload: unknown): RequestListener {
+  return function answerWithJson(_request, response) {
+    response.writeHead(status, { "content-type": "application/json" })
+    response.end(JSON.stringify(payload))
+  }
+}
+
+const REFUSED_SIGN_IN = { success: false, error: { code: 400 } }
+
+const readsAsServerUnreachable = (error: unknown) =>
+  toSourceErrorCode("synology-drive", error) ===
+  ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE
 
 const isPortAddress = (
   address: string | AddressInfo | null,
@@ -131,6 +146,25 @@ describe("with a NAS on a private network", () => {
         expect(error).toHaveProperty("code", code)
       },
     )
+
+    it.each([
+      { answer: "404 at every API address", handler: answerJson(404, {}) },
+      { answer: "an error status", handler: answerJson(500, {}) },
+      {
+        answer: "a refused sign-in",
+        handler: answerJson(200, REFUSED_SIGN_IN),
+      },
+      { answer: "a payload it does not know", handler: answerJson(200, []) },
+    ])(
+      "fails as server unreachable when the NAS answers $answer",
+      async ({ handler }) => {
+        const baseUrl = await serve(handler)
+
+        await expect(
+          signInSynologyDrive({ baseUrl, username: "alice", password }),
+        ).rejects.toSatisfy(readsAsServerUnreachable)
+      },
+    )
   })
 
   describe("downloadSynologyDriveStream", () => {
@@ -159,6 +193,26 @@ describe("with a NAS on a private network", () => {
 
         expect(printInFull(error)).not.toContain(sid)
         expect(error).toHaveProperty("code", code)
+      },
+    )
+
+    it.each([
+      { answer: "404 at every address", handler: answerJson(404, {}) },
+      {
+        answer: "a download error",
+        handler: answerJson(200, { success: false, error: { code: 408 } }),
+      },
+    ])(
+      "fails as server unreachable when the NAS answers $answer",
+      async ({ handler }) => {
+        const baseUrl = await serve(handler)
+
+        await expect(
+          readDownloadedFile({
+            auth: { baseUrl, username: "alice", password },
+            sid,
+          }),
+        ).rejects.toSatisfy(readsAsServerUnreachable)
       },
     )
   })

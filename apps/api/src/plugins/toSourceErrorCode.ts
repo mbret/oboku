@@ -5,19 +5,49 @@ import {
   ObokuSharedError,
   type SourceType,
 } from "@oboku/shared"
-import { isSignInRefused, toAnsweredStatus } from "../http/answeredStatus.js"
+import {
+  isSignInRefused,
+  toAnsweredStatus,
+  UnusableAnswerError,
+} from "../http/answeredStatus.js"
 import {
   isDriveRateLimitReason,
   toDriveRefusal,
   toGoogleApiFailure,
 } from "../http/googleApiFailure.js"
+import { isRecord } from "../http/isRecord.js"
 import { isNonPublicAddressError } from "../http/publicAddress.js"
 import {
   ConnectorNotConfiguredError,
   ConnectorNotFoundError,
 } from "./connectorHelpers.js"
+import { SourceStalledError } from "./failOnceSourceStalls.js"
 import { FileSizeUnstatedError } from "./sourceFile.js"
 import type { SourcePlugin } from "./types.js"
+
+const UNANSWERED_REQUEST_ERROR_NAMES = [
+  "AbortError",
+  "TimeoutError",
+  "FetchError",
+]
+
+/**
+ * Whether a request got no answer, or an answer that stopped. Node names a
+ * failed connection, DNS lookup or TLS handshake with a string `code`, which
+ * axios, node-fetch and `toRequestFailure` keep. A deadline or a cancel ends a
+ * request with an `AbortError` or a `TimeoutError`, and node-fetch, under the
+ * webdav library, names its other failures `FetchError`.
+ *
+ * A Node programmer error, such as `ERR_INVALID_ARG_TYPE`, also carries a
+ * string `code`, and so do `ObokuSharedError` and `NonPublicAddressError`,
+ * which `toSourceErrorCode` reads first.
+ */
+const isUnansweredRequest = (error: unknown) =>
+  error instanceof SourceStalledError ||
+  (isRecord(error) &&
+    (typeof error.code === "string" ||
+      (typeof error.name === "string" &&
+        UNANSWERED_REQUEST_ERROR_NAMES.includes(error.name))))
 
 const toConnectorErrorCode = (error: unknown): ObokuErrorCode => {
   if (error instanceof ConnectorNotConfiguredError) {
@@ -44,7 +74,14 @@ const toConnectorErrorCode = (error: unknown): ObokuErrorCode => {
     return ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED
   }
 
-  return ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE
+  const isServerFailure =
+    isUnansweredRequest(error) ||
+    toAnsweredStatus(error) !== null ||
+    error instanceof UnusableAnswerError
+
+  return isServerFailure
+    ? ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE
+    : ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN
 }
 
 /** Koofr has one address, so a failure that Koofr does not explain is a failure of Koofr, not of an address the user entered. */
@@ -101,10 +138,11 @@ const toDropboxErrorCode = (error: unknown): ObokuErrorCode =>
     : toAccountSourceErrorCode(error)
 
 /**
- * Why a request to a source of type `sourceType` failed. `error` must come
- * from a request to the source: for a source that goes through a connector
- * with an address the user entered, an error this does not know means that its
- * server could not be reached.
+ * Why a request to a source of type `sourceType` failed. For a source that
+ * goes through a connector with an address the user entered, the server is at
+ * fault only when the request got no answer, an error status, or an answer
+ * that it cannot use (`UnusableAnswerError`). Any other error, such as a
+ * CouchDB read or a bug, is an unknown failure.
  * An `ObokuSharedError` keeps its code.
  */
 export const toSourceErrorCode = (

@@ -7,7 +7,9 @@ import {
 } from "@oboku/shared"
 import { DropboxResponseError } from "dropbox"
 import { describe, expect, it } from "vitest"
+import { UnusableAnswerError } from "../http/answeredStatus.js"
 import { NonPublicAddressError } from "../http/publicAddress.js"
+import { SourceStalledError } from "./failOnceSourceStalls.js"
 import { throwSourceHttpException } from "./toSourceHttpException.js"
 
 const toAnswer = (sourceType: SourceType, error: unknown) => {
@@ -149,6 +151,64 @@ const SOURCE_FAILURES: ReadonlyArray<
     Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" }),
     502,
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+  ],
+  [
+    "a connector's server whose certificate it does not trust with 502",
+    "webdav",
+    Object.assign(new Error("self-signed certificate"), {
+      code: "DEPTH_ZERO_SELF_SIGNED_CERT",
+    }),
+    502,
+    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+  ],
+  [
+    "a connector's server that does not answer before the deadline with 502",
+    "server",
+    new DOMException("The operation timed out.", "TimeoutError"),
+    502,
+    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+  ],
+  [
+    "a connector's server that stops sending with 502",
+    "opds",
+    new SourceStalledError(30_000),
+    502,
+    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+  ],
+  [
+    "a connector's server that answers with an error with 502",
+    "synology-drive",
+    Object.assign(new Error("Synology Drive request failed with status 500"), {
+      status: 500,
+    }),
+    502,
+    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+  ],
+  [
+    "a connector's server that answers what the request cannot use with 502",
+    "opds",
+    new UnusableAnswerError(
+      "https://catalog.example.com did not answer with an OPDS feed",
+    ),
+    502,
+    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+  ],
+  [
+    "a failed CouchDB read during a connector's request with 502",
+    "webdav",
+    Object.assign(new Error("couch returned 500"), {
+      scope: "couch",
+      statusCode: 500,
+    }),
+    502,
+    ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+  ],
+  [
+    "a bug in a connector's source plugin with 502",
+    "URI",
+    new TypeError("Cannot read properties of undefined (reading 'url')"),
+    502,
+    ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
   ],
 ]
 

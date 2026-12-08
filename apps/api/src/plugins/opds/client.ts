@@ -3,6 +3,7 @@ import {
   isOpdsConnectorOrigin,
   type SettingsResolvedConnectorData,
 } from "@oboku/shared"
+import { UnusableAnswerError } from "../../http/answeredStatus.js"
 import {
   createAnsweredStatusError,
   isSuccessStatus,
@@ -61,13 +62,15 @@ export async function getFromCatalog(
     if (!isRedirect) throw createAnsweredStatusError(request, answer.status)
 
     if (!URL.canParse(location, url)) {
-      throw new Error(`${request} was redirected to an invalid address`)
+      throw new UnusableAnswerError(
+        `${request} was redirected to an invalid address`,
+      )
     }
 
     url = new URL(location, url)
   }
 
-  throw new Error(
+  throw new UnusableAnswerError(
     `OPDS request to ${requestedUrl.origin} was redirected more than ${MAX_REDIRECTS} times`,
   )
 }

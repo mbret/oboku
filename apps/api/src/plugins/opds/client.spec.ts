@@ -1,4 +1,5 @@
 import { text } from "node:stream/consumers"
+import { ObokuErrorCode } from "@oboku/shared"
 import { isNonPublicAddressError } from "../../http/publicAddress.js"
 import { getUserAddressRequestOptions } from "../../http/userAddressAgents.js"
 import {
@@ -9,7 +10,12 @@ import {
   forgetAllowedServers,
   startServer,
 } from "./catalog.fixture.js"
+import { toSourceErrorCode } from "../toSourceErrorCode.js"
 import { getFromCatalog } from "./client.js"
+
+const readsAsServerUnreachable = (error: unknown) =>
+  toSourceErrorCode("opds", error) ===
+  ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE
 
 vi.mock(
   "../../http/userAddressAgents.js",
@@ -181,14 +187,15 @@ describe("getFromCatalog", () => {
     })
     allowServers(catalog)
 
-    await expect(
-      readFromCatalog({
-        url: `${catalog.origin}/opds`,
-        connectorUrl: catalog.origin,
-      }),
-    ).rejects.toThrow(
+    const reading = readFromCatalog({
+      url: `${catalog.origin}/opds`,
+      connectorUrl: catalog.origin,
+    })
+
+    await expect(reading).rejects.toThrow(
       `OPDS request to ${catalog.origin} was redirected more than 5 times`,
     )
+    await expect(reading).rejects.toSatisfy(readsAsServerUnreachable)
     expect(catalog.onRequest).toHaveBeenCalledTimes(6)
   })
 
@@ -217,12 +224,13 @@ describe("getFromCatalog", () => {
     })
     allowServers(catalog)
 
-    await expect(
-      readFromCatalog({
-        url: `${catalog.origin}/opds`,
-        connectorUrl: catalog.origin,
-      }),
-    ).rejects.toThrow("ftp: is not http(s)")
+    const reading = readFromCatalog({
+      url: `${catalog.origin}/opds`,
+      connectorUrl: catalog.origin,
+    })
+
+    await expect(reading).rejects.toThrow("ftp: is not http(s)")
+    await expect(reading).rejects.toSatisfy(readsAsServerUnreachable)
   })
 
   it("refuses a catalog on a private network the instance does not allow", async () => {
