@@ -27,7 +27,6 @@ import {
 } from "@oboku/shared"
 import { useLink } from "../links/states"
 import { useBookDownloadState } from "../download/states"
-import { ButtonAsIcon } from "../common/ButtonAsIcon"
 import { pluginsByType } from "../integrations/plugins/configure"
 
 const CoverIconBadgeRoot = styled(Box)(({ theme }) => ({
@@ -37,6 +36,22 @@ const CoverIconBadgeRoot = styled(Box)(({ theme }) => ({
   backgroundColor: theme.alpha(theme.palette.common.white, 0.7),
   border: `1px solid ${theme.alpha(theme.palette.primary.main, 0.7)}`,
 }))
+
+const DownloadStatusBox = styled(Box)(function styleDownloadStatusBox({
+  theme,
+}) {
+  return {
+    position: "absolute",
+    top: "50%",
+    left: "50%",
+    transform: "translate(-50%, -50%)",
+    display: "flex",
+    padding: theme.spacing(0.5),
+    borderRadius: "50%",
+    backgroundColor: theme.palette.primary.main,
+    color: theme.palette.primary.contrastText,
+  }
+})
 
 export const CoverIconBadge = memo(function CoverIconBadge({
   children,
@@ -174,23 +189,13 @@ export const BookCoverCard = memo(function BookCoverCard({
         {withDownloadStatus &&
           bookDownloadState &&
           !bookDownloadState.isDownloaded && (
-            <ButtonAsIcon
-              aria-hidden
-              tabIndex={-1}
-              variant="contained"
-              style={{
-                position: "absolute",
-                left: "50%",
-                top: "50%",
-                transform: "translate(-50%, -50%)",
-              }}
-            >
+            <DownloadStatusBox>
               {bookDownloadState.isDownloading ? (
                 <DownloadingRounded fontSize={size} />
               ) : (
                 <CloudDownloadRounded fontSize={size} />
               )}
-            </ButtonAsIcon>
+            </DownloadStatusBox>
           )}
       </Box>
       {hasBottomBar && (
