@@ -2,6 +2,9 @@ import { useTheme } from "@mui/material"
 import type { ListActionViewMode } from "../../common/lists/ListActionsToolbar"
 import { useWindowSize } from "react-use"
 
+const LIST_ROW_CONTENT_HEIGHT = 128
+const COMPACT_ROW_CONTENT_HEIGHT = 52
+
 export const useListItemHeight = ({
   viewMode,
   density,
@@ -13,25 +16,15 @@ export const useListItemHeight = ({
   const windowSize = useWindowSize()
   const densityMultiplier = density === "dense" ? 0.8 : 1
 
-  const listItemMargin =
-    (windowSize.width > theme.breakpoints.values.sm ? 15 : 10) *
-    densityMultiplier
-
-  const compactItemMargin =
+  const rowMargin =
     (windowSize.width > theme.breakpoints.values.sm ? 15 : 10) *
     densityMultiplier
 
   const listItemHeight =
-    ((windowSize.width > theme.breakpoints.values.sm ? 200 : 150) *
-      theme.custom.coverAverageRatio +
-      listItemMargin) *
-    densityMultiplier
+    (LIST_ROW_CONTENT_HEIGHT + rowMargin) * densityMultiplier
 
   const compactItemHeight =
-    ((windowSize.width > theme.breakpoints.values.sm ? 80 : 80) *
-      theme.custom.coverAverageRatio +
-      compactItemMargin) *
-    densityMultiplier
+    (COMPACT_ROW_CONTENT_HEIGHT + rowMargin) * densityMultiplier
 
   const itemHeight =
     viewMode === "grid" || viewMode === "horizontal"
@@ -40,12 +33,5 @@ export const useListItemHeight = ({
         ? listItemHeight
         : compactItemHeight
 
-  const itemMargin =
-    viewMode === "grid" || viewMode === "horizontal"
-      ? 0
-      : viewMode === "list"
-        ? listItemMargin
-        : compactItemMargin
-
-  return { itemHeight, itemMargin }
+  return { itemHeight }
 }

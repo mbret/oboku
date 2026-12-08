@@ -118,3 +118,36 @@ export const parseBookDescription = (
 
   return nodes.some(hasReadableText) ? nodes : []
 }
+
+const BREAKS_LINE = {
+  p: true,
+  div: true,
+  blockquote: true,
+  ul: true,
+  ol: true,
+  li: true,
+  br: true,
+  strong: false,
+  em: false,
+} satisfies Record<DescriptionTag, boolean>
+
+const toPlainText = (node: DescriptionNode): string => {
+  if (typeof node === "string") return node
+
+  const text = node.children.map(toPlainText).join("")
+
+  return BREAKS_LINE[node.tag] ? ` ${text} ` : text
+}
+
+/**
+ * The description as plain text on one line, with a space between its
+ * paragraphs, list items and lines.
+ *
+ * Returns an empty string when the description has no readable text.
+ */
+export const getBookDescriptionText = (description: string) =>
+  parseBookDescription(description)
+    .map(toPlainText)
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim()

@@ -13,6 +13,7 @@ import {
 import {
   CheckOutlined,
   CloudDownloadRounded,
+  DownloadingRounded,
   ErrorRounded,
   LoopRounded,
   NoEncryptionOutlined,
@@ -25,8 +26,7 @@ import {
   ReadingStateState,
 } from "@oboku/shared"
 import { useLink } from "../links/states"
-import { DownloadState, useBookDownloadState } from "../download/states"
-import { ButtonAsIcon } from "../common/ButtonAsIcon"
+import { useBookDownloadState } from "../download/states"
 import { pluginsByType } from "../integrations/plugins/configure"
 
 const CoverIconBadgeRoot = styled(Box)(({ theme }) => ({
@@ -36,6 +36,22 @@ const CoverIconBadgeRoot = styled(Box)(({ theme }) => ({
   backgroundColor: theme.alpha(theme.palette.common.white, 0.7),
   border: `1px solid ${theme.alpha(theme.palette.primary.main, 0.7)}`,
 }))
+
+const DownloadStatusBox = styled(Box)(function styleDownloadStatusBox({
+  theme,
+}) {
+  return {
+    position: "absolute",
+    top: "50%",
+    left: "50%",
+    transform: "translate(-50%, -50%)",
+    display: "flex",
+    padding: theme.spacing(0.5),
+    borderRadius: "50%",
+    backgroundColor: theme.palette.primary.main,
+    color: theme.palette.primary.contrastText,
+  }
+})
 
 export const CoverIconBadge = memo(function CoverIconBadge({
   children,
@@ -90,14 +106,13 @@ export const BookCoverCard = memo(function BookCoverCard({
       {...rest}
     >
       {item && <Cover bookId={item?._id} decorative />}
-      {bookDownloadState?.downloadState !== DownloadState.Downloaded && (
+      {!bookDownloadState?.isDownloaded && (
         <Box
           style={{
             opacity: 0.5,
-            height:
-              bookDownloadState?.downloadState === DownloadState.Downloading
-                ? `${100 - (bookDownloadState?.downloadProgress || 0)}%`
-                : `100%`,
+            height: bookDownloadState?.isDownloading
+              ? `${100 - (bookDownloadState?.downloadProgress || 0)}%`
+              : `100%`,
           }}
           sx={{
             bgcolor: "white",
@@ -172,31 +187,15 @@ export const BookCoverCard = memo(function BookCoverCard({
           )}
 
         {withDownloadStatus &&
-          bookDownloadState?.downloadState === DownloadState.None && (
-            <ButtonAsIcon
-              variant="contained"
-              style={{
-                position: "absolute",
-                left: "50%",
-                top: "50%",
-                transform: "translate(-50%, -50%)",
-              }}
-            >
-              <CloudDownloadRounded fontSize={size} />
-            </ButtonAsIcon>
-          )}
-        {withDownloadStatus &&
-          bookDownloadState?.downloadState === DownloadState.Downloading && (
-            <Box
-              sx={{
-                transform: "translate(-50%, -50%)",
-                position: "absolute",
-                left: "50%",
-                top: "50%",
-              }}
-            >
-              <Chip color="primary" size="small" label="downloading..." />
-            </Box>
+          bookDownloadState &&
+          !bookDownloadState.isDownloaded && (
+            <DownloadStatusBox>
+              {bookDownloadState.isDownloading ? (
+                <DownloadingRounded fontSize={size} />
+              ) : (
+                <CloudDownloadRounded fontSize={size} />
+              )}
+            </DownloadStatusBox>
           )}
       </Box>
       {hasBottomBar && (

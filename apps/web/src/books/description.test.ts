@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { parseBookDescription } from "./description"
+import { getBookDescriptionText, parseBookDescription } from "./description"
 
 describe("parseBookDescription", () => {
   it("keeps the paragraphs, line breaks and emphasis of Calibre comments, without attributes", () => {
@@ -99,4 +99,34 @@ describe("parseBookDescription", () => {
       expect(parseBookDescription(emptyDescription)).toEqual([])
     },
   )
+})
+
+describe("getBookDescriptionText", () => {
+  it("separates the paragraphs and lines of Calibre comments with a space", () => {
+    expect(
+      getBookDescriptionText(
+        '<div><p><span style="font-weight: bold">From Publishers Weekly</span></p><p>Opening with a wedding.<br><em>- Beth Ann Mills</em></p></div>',
+      ),
+    ).toBe("From Publishers Weekly Opening with a wedding. - Beth Ann Mills")
+  })
+
+  it("joins inline elements and collapses the whitespace of the HTML source", () => {
+    expect(getBookDescriptionText("<p>A <b>bold</b>\n    move</p>")).toBe(
+      "A bold move",
+    )
+  })
+
+  it("separates headings and list items with a space", () => {
+    expect(
+      getBookDescriptionText(
+        "<h3>From Library Journal</h3><ul><li>One</li><li>Two</li></ul>",
+      ),
+    ).toBe("From Library Journal One Two")
+  })
+
+  it("joins the lines of a plain text description with a space", () => {
+    expect(getBookDescriptionText("Book One\n\nIt was dark.")).toBe(
+      "Book One It was dark.",
+    )
+  })
 })
