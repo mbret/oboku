@@ -80,7 +80,7 @@ const synchronizeAndReport = async (item: SynchronizeAbleItem) => {
 }
 
 describe("synchronizeFromLibrarySync tags", () => {
-  beforeEach(() => {
+  beforeEach(function tagEachSyncedBookClassic() {
     mocks.createOrUpdateBook.mockImplementation(async function tagBookClassic({
       ctx,
     }: Parameters<typeof createOrUpdateBook>[0]) {
