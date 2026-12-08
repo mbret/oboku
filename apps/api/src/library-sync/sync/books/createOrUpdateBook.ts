@@ -151,7 +151,7 @@ export const createOrUpdateBook = async ({
           },
         })
 
-        syncReport.addLink(newlyCreatedLink.id)
+        syncReport.addLink(newlyCreatedLink.id, item.name)
 
         return {
           _id: newlyCreatedLink.id,

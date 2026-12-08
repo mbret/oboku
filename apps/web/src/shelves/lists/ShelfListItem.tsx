@@ -18,7 +18,7 @@ import { useConfig } from "../../config/useConfig"
 import { generatePath, useNavigate } from "react-router"
 import { ROUTES } from "../../navigation/routes"
 import { selectHeldIds, useBookIds } from "../../books/states"
-import { formatBookCount } from "../../books/formatBookCount"
+import { BookCount } from "../../books/BookCount"
 
 const ListItemButton = styled(MuiListItemButton)(({ theme }) => ({
   padding: theme.spacing(2),
@@ -92,7 +92,7 @@ export const ShelfListItem = memo(function ShelfListItem({
         >
           <ListItemText
             primary={title ?? `\u00a0`}
-            secondary={formatBookCount(heldBookIds?.length)}
+            secondary={<BookCount count={heldBookIds?.length} />}
             slotProps={{
               primary: {
                 sx: {

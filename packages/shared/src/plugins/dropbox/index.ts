@@ -25,3 +25,26 @@ export type DropboxApiCredentials = z.infer<typeof dropboxApiCredentialsSchema>
 export type DropboxLinkData = {
   fileId: string
 }
+
+/**
+ * Whether a Dropbox request failed because its path does not exist. Dropbox
+ * answers it with 409 and names the error in the body's `error_summary`. The
+ * Dropbox SDK puts the parsed body on the error's `error`, although its
+ * typings give it the type of the body's own `error`.
+ */
+export const isDropboxPathNotFound = (error: unknown) => {
+  if (typeof error !== "object" || error === null) return false
+
+  const body = "error" in error ? error.error : undefined
+  const errorSummary =
+    typeof body === "object" && body !== null && "error_summary" in body
+      ? body.error_summary
+      : undefined
+
+  return (
+    "status" in error &&
+    error.status === 409 &&
+    typeof errorSummary === "string" &&
+    errorSummary.startsWith("path/not_found")
+  )
+}

@@ -165,8 +165,8 @@ export class SyncReport {
     }
   }
 
-  addLink(id: string) {
-    this.addItem("link", { id })
+  addLink(id: string, label: string) {
+    this.addItem("link", { id, label })
   }
 
   updateLink(id: string) {

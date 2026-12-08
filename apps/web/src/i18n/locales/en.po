@@ -7,6 +7,14 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/tags/tagList/TagListItemList.tsx
+msgid "? books"
+msgstr "? books"
+
+#: src/books/BookCount.tsx
+msgid "{count, plural, one {# book} other {# books}}"
+msgstr "{count, plural, one {# book} other {# books}}"
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "{maxSendsPerDay} books a day"
 msgstr "{maxSendsPerDay} books a day"

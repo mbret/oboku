@@ -10,9 +10,10 @@ Write the English text in the component, inside a Lingui macro:
 
 - Use `t` from `useLingui()` for a string, such as a prop: ``primary={t`Keep screen on`}``.
 - Use `<Trans>` for text in JSX: `<Trans>Reading</Trans>`.
+- Use `<Plural>` for a count: `<Plural value={count} one="# book" other="# books" />`, as in `BookCount`. Each catalog gives the forms of its language, and the language's rules choose the form: French says "0 livre", English says "0 books".
 - Use `msg` for a label in a table outside a component, as in `themeOptions.ts`. `ListItemSelect` translates the labels of its choices. In other components, translate the label where it renders, with `i18n._(label)` from `useLingui()`.
 
-Import `useLingui` and `Trans` from `@lingui/react/macro`, and `msg` from `@lingui/core/macro`. The Lingui Vite plugin turns the macros into runtime calls before React Compiler runs.
+Import `useLingui`, `Trans` and `Plural` from `@lingui/react/macro`, and `msg` from `@lingui/core/macro`. The Lingui Vite plugin turns the macros into runtime calls before React Compiler runs.
 
 During render, translate through `useLingui()`. Do not use the `i18n` object that `@lingui/core` exports. React Compiler reuses a computed value until one of its inputs changes. When the language changes, `useLingui()` returns new `t` and `i18n` values, but the exported `i18n` stays the same object. Text from it stays in the language of the first render.
 

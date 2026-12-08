@@ -8,7 +8,7 @@ import ShelfBgSvg from "../../../assets/series-bg.svg"
 import { StatusChip } from "../../../shelves/series/StatusChip"
 import { useShelfComputedMetadata } from "../../../shelves/useShelfComputedMetadata"
 import { selectHeldIds, useBookIds } from "../../../books/states"
-import { formatBookCount } from "../../../books/formatBookCount"
+import { BookCount } from "../../../books/BookCount"
 
 export const Header = memo(function Header({ id }: { id: string | undefined }) {
   const theme = useTheme()
@@ -115,7 +115,7 @@ export const Header = memo(function Header({ id }: { id: string | undefined }) {
             }}
             gutterBottom
           >
-            {formatBookCount(heldBookIds?.length)}
+            <BookCount count={heldBookIds?.length} />
           </Typography>
           {shelf?.type === "series" && (
             <Stack

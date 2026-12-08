@@ -1,7 +1,7 @@
 import { Logger } from "@nestjs/common"
 import type nano from "nano"
 import type { Context } from "../types.js"
-import { addBooksToList, find } from "../../../couch/dbHelpers.js"
+import { addBooksToList, fetchByIds, find } from "../../../couch/dbHelpers.js"
 
 const logger = new Logger("sync/repairShelfBooks")
 
@@ -20,7 +20,7 @@ export const repairShelfBooks = async ({
   shelfId,
 }: {
   ctx: Pick<Context, "syncReport"> & {
-    db: Pick<nano.DocumentScope<unknown>, "find" | "get" | "insert">
+    db: Pick<nano.DocumentScope<unknown>, "fetch" | "find" | "get" | "insert">
   }
   shelfId: string
 }) => {
@@ -41,10 +41,9 @@ export const repairShelfBooks = async ({
   if (isAnyBookAdded) {
     logger.log(`${shelfId} has ${addedBookIds.join(",")} missed books`)
 
-    ctx.syncReport.addBooksToShelf({
-      shelf,
-      books: addedBookIds.map((_id) => ({ _id })),
-    })
+    const addedBooks = await fetchByIds(ctx.db, "book", addedBookIds)
+
+    ctx.syncReport.addBooksToShelf({ shelf, books: addedBooks })
   }
 
   return { ...shelf, books: [...shelf.books, ...addedBookIds] }

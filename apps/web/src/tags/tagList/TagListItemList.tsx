@@ -5,10 +5,11 @@ import {
   LocalOfferRounded,
   LockRounded,
 } from "@mui/icons-material"
+import { Trans } from "@lingui/react/macro"
 import { useSignalValue } from "reactjrx"
 import { useTag } from "../helpers"
 import { selectHeldIds, useBookIds } from "../../books/states"
-import { formatBookCount } from "../../books/formatBookCount"
+import { BookCount } from "../../books/BookCount"
 import {
   libraryStateSignal,
   selectIsLibraryUnlocked,
@@ -41,7 +42,11 @@ export const TagListItemList = memo(function TagListItemList({
       <ListItemText
         primary={tag?.name}
         secondary={
-          isHidden ? "? book(s)" : formatBookCount(heldBookIds?.length)
+          isHidden ? (
+            <Trans>? books</Trans>
+          ) : (
+            <BookCount count={heldBookIds?.length} />
+          )
         }
       />
       {tag?.isProtected && <LockRounded color="primary" />}

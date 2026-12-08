@@ -1,6 +1,12 @@
+import {
+  isDropboxPathNotFound,
+  ObokuErrorCode,
+  ObokuSharedError,
+} from "@oboku/shared"
 import { memo } from "react"
 import { Dropbox } from "dropbox"
 import {
+  catchError,
   defer,
   from,
   map,
@@ -40,6 +46,17 @@ export const DownloadBook = memo(function DownloadBook({
           return from(
             dropbox.filesDownload({
               path: link.data.fileId,
+            }),
+          ).pipe(
+            catchError(function rethrowMissingPathAsNotFound(error) {
+              if (isDropboxPathNotFound(error)) {
+                throw new ObokuSharedError(
+                  ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
+                  error,
+                )
+              }
+
+              throw error
             }),
           )
         }),

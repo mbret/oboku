@@ -1,5 +1,6 @@
 import {
   assertNever,
+  isDropboxPathNotFound,
   ObokuErrorCode,
   ObokuSharedError,
   type SourceType,
@@ -94,6 +95,11 @@ const toAccountSourceErrorCode = (error: unknown): ObokuErrorCode => {
     : ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN
 }
 
+const toDropboxErrorCode = (error: unknown): ObokuErrorCode =>
+  isDropboxPathNotFound(error)
+    ? ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND
+    : toAccountSourceErrorCode(error)
+
 /**
  * Why a request to a source of type `sourceType` failed. `error` must come
  * from a request to the source: for a source that goes through a connector
@@ -117,8 +123,9 @@ export const toSourceErrorCode = (
       return toKoofrErrorCode(error)
     case "URI":
       return toWebAddressErrorCode(error)
-    case "DRIVE":
     case "dropbox":
+      return toDropboxErrorCode(error)
+    case "DRIVE":
     case "one-drive":
     case "file":
       return toAccountSourceErrorCode(error)
