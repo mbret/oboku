@@ -1,5 +1,5 @@
 import type { TagsDocType } from "@oboku/shared"
-import { describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { CoversService } from "../../covers/covers.service.js"
 import { findNoMovedLinks } from "../../plugins/helpers.js"
 import type { SynchronizeAbleItem } from "../../plugins/types.js"
@@ -29,17 +29,17 @@ const classic: TagsDocType = {
   createdAt: "2026-11-01T10:00:00.000Z",
 }
 
-const dune: SynchronizeAbleItem = {
-  type: "file",
-  name: "Dune.epub",
-  modifiedAt: "2026-11-01T10:00:00.000Z",
-  linkData: { fileId: "dune" },
-  tags: [classic._id],
-}
-
 const createUserDb = (tags: TagsDocType[]) => ({
-  find: async function findNoDocument() {
-    return { docs: [], bookmark: "last-page" }
+  find: async function findTagsByName({
+    selector,
+  }: {
+    selector: { rx_model?: string; name?: unknown }
+  }) {
+    const docs = tags.filter(function isSelectedTag(tag) {
+      return selector.rx_model === "tag" && tag.name === selector.name
+    })
+
+    return { docs, bookmark: "last-page" }
   },
   fetch: async function readTagsById({ keys }: { keys: string[] }) {
     return {
@@ -59,34 +59,64 @@ const createUserDb = (tags: TagsDocType[]) => ({
   },
 })
 
+const synchronizeAndReport = async (item: SynchronizeAbleItem) => {
+  const syncReport = new SyncReport("library-sync", "reader@example.com")
+
+  await synchronizeFromLibrarySync(
+    { items: [item] },
+    // The book step is mocked, so the sync reads no cover and nothing else
+    // from its context.
+    {
+      dataSourceId: "library-sync",
+      db: createUserDb([classic]),
+      plugin: { findMovedLinks: findNoMovedLinks },
+      syncReport,
+    } as unknown as Context,
+    {} as unknown as CoversService,
+    { maxConcurrentItems: 10 },
+  )
+
+  return syncReport.prepare().report
+}
+
 describe("synchronizeFromLibrarySync tags", () => {
-  it("names the tags that a book gets from its library sync in the report", async () => {
-    mocks.createOrUpdateBook.mockImplementation(async function tagBook({
+  beforeEach(() => {
+    mocks.createOrUpdateBook.mockImplementation(async function tagBookClassic({
       ctx,
-      item,
     }: Parameters<typeof createOrUpdateBook>[0]) {
       ctx.syncReport.addOrUpdateTagsToBook({
         book: { _id: "book-dune" },
-        tags: (item.tags ?? []).map((_id) => ({ _id })),
+        tags: [{ _id: classic._id }],
       })
     })
-    const syncReport = new SyncReport("library-sync", "reader@example.com")
+  })
 
-    await synchronizeFromLibrarySync(
-      { items: [dune] },
-      // The book step is mocked, so the sync reads no cover and nothing else
-      // from its context.
-      {
-        dataSourceId: "library-sync",
-        db: createUserDb([classic]),
-        plugin: { findMovedLinks: findNoMovedLinks },
-        syncReport,
-      } as unknown as Context,
-      {} as unknown as CoversService,
-      { maxConcurrentItems: 10 },
+  it("names the tags that a book gets from its library sync in the report", async () => {
+    const report = await synchronizeAndReport({
+      type: "file",
+      name: "Dune.epub",
+      modifiedAt: "2026-11-01T10:00:00.000Z",
+      linkData: { fileId: "dune" },
+      tags: [classic._id],
+    })
+
+    expect(report).toContainEqual(
+      expect.objectContaining({
+        id: "book-dune",
+        linkedTo: [{ id: classic._id, label: "classic", rx_model: "tag" }],
+      }),
     )
+  })
 
-    expect(syncReport.prepare().report).toContainEqual(
+  it("names a tag that exists already and that a book gets from a directive in its name", async () => {
+    const report = await synchronizeAndReport({
+      type: "file",
+      name: "Dune [oboku~tags~classic].epub",
+      modifiedAt: "2026-11-01T10:00:00.000Z",
+      linkData: { fileId: "dune" },
+    })
+
+    expect(report).toContainEqual(
       expect.objectContaining({
         id: "book-dune",
         linkedTo: [{ id: classic._id, label: "classic", rx_model: "tag" }],

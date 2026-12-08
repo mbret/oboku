@@ -182,6 +182,8 @@ const syncTags = async ({
     Array.from(tagNames, async function getOrCreateTag(tag) {
       const { created, id } = await getOrCreateTagFromName(ctx.db, tag)
 
+      ctx.syncReport.upsertReference(id, tag)
+
       if (created) {
         logger.log(`syncTags ${tag} created with id ${id}`)
 
