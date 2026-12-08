@@ -25,6 +25,8 @@ import { findMovedKoofrLinks } from "./findMovedKoofrLinks.js"
 import { listKoofrPickedTree } from "./listKoofrPickedTree.js"
 import { withKoofrDirectives } from "./withKoofrDirectives.js"
 
+const KOOFR_LISTING_DEADLINE_MS = 10 * 60_000
+
 const resolveConnection = async ({
   connectorId,
   providerCredentials,
@@ -194,12 +196,13 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
       providerCredentials,
       db,
     })
-    const places = await listKoofrPlaces(credentials)
-
+    const signal = AbortSignal.timeout(KOOFR_LISTING_DEADLINE_MS)
+    const places = await listKoofrPlaces(credentials, { signal })
     const syncItems = await listKoofrPickedTree({
       credentials,
       connectorId: connector.id,
       tree: toKoofrPickedTree(places, { everything, items }),
+      signal,
     })
 
     return { items: withKoofrDirectives(syncItems, directives) }

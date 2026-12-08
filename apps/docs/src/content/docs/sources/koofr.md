@@ -42,6 +42,8 @@ A Koofr library sync covers either **Everything** or the folders and files that 
 - To remove picks, tick them in the tree below the picker, then select the delete button. A pick that you deleted in Koofr stays in the tree, so you can remove it too.
 - While **Everything** is checked, the sync ignores your picks but keeps them. Uncheck it to sync only your picks again.
 
+To keep a sync from running forever, oboku stops listing your Koofr files after 10 minutes. The sync then fails and does not change your library.
+
 Below the picker, the form shows a tree of what the sync covers, as your library will hold it:
 
 - To see the tree, select **Connect** in its frame. A pick connects too. While oboku remembers your app password, the form connects on its own.

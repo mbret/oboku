@@ -14,10 +14,12 @@ const toParentPath = (path: string) =>
 const listKoofrFoldersAndSupportedFiles = async (
   credentials: KoofrCredentials,
   directory: KoofrLocation,
+  signal: AbortSignal,
 ) => {
   const entries = []
+  const listing = listKoofrFilesRecursively(credentials, directory, { signal })
 
-  for await (const entry of listKoofrFilesRecursively(credentials, directory)) {
+  for await (const entry of listing) {
     if (isKoofrFolderOrSupportedFile(entry.file)) entries.push(entry)
   }
 
@@ -29,14 +31,17 @@ export const listKoofrTree = async ({
   credentials,
   connectorId,
   directory,
+  signal,
 }: {
   credentials: KoofrCredentials
   connectorId: string
   directory: KoofrLocation
+  signal: AbortSignal
 }) => {
   const entries = await listKoofrFoldersAndSupportedFiles(
     credentials,
     directory,
+    signal,
   )
   const entriesByParentPath = groupBy(entries, (entry) =>
     toParentPath(entry.path),
