@@ -13,7 +13,7 @@ import { inspect } from "node:util"
 import { ObokuErrorCode } from "@oboku/shared"
 import { isNonPublicAddressError } from "../../http/publicAddress.js"
 import { setPrivateNetworkRequestsAllowed } from "../../http/userAddressAgents.js"
-import { toSourceErrorCode } from "../toSourceErrorCode.js"
+import { readSourceErrorCode } from "../toSourceErrorCode.fixture.js"
 import { downloadSynologyDriveStream, signInSynologyDrive } from "./client.js"
 
 const password = "dsm-password-1234"
@@ -44,12 +44,6 @@ function answerJson(status: number, payload: unknown): RequestListener {
     response.end(JSON.stringify(payload))
   }
 }
-
-const REFUSED_SIGN_IN = { success: false, error: { code: 400 } }
-
-const readsAsServerUnreachable = (error: unknown) =>
-  toSourceErrorCode("synology-drive", error) ===
-  ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE
 
 const isPortAddress = (
   address: string | AddressInfo | null,
@@ -151,8 +145,8 @@ describe("with a NAS on a private network", () => {
       { answer: "404 at every API address", handler: answerJson(404, {}) },
       { answer: "an error status", handler: answerJson(500, {}) },
       {
-        answer: "a refused sign-in",
-        handler: answerJson(200, REFUSED_SIGN_IN),
+        answer: "an API error",
+        handler: answerJson(200, { success: false, error: { code: 101 } }),
       },
       { answer: "a payload it does not know", handler: answerJson(200, []) },
     ])(
@@ -161,10 +155,26 @@ describe("with a NAS on a private network", () => {
         const baseUrl = await serve(handler)
 
         await expect(
-          signInSynologyDrive({ baseUrl, username: "alice", password }),
-        ).rejects.toSatisfy(readsAsServerUnreachable)
+          readSourceErrorCode(
+            "synology-drive",
+            signInSynologyDrive({ baseUrl, username: "alice", password }),
+          ),
+        ).resolves.toBe(
+          ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+        )
       },
     )
+
+    it("fails as sign-in refused when the NAS answers 401", async () => {
+      const baseUrl = await serve(answerJson(401, {}))
+
+      await expect(
+        readSourceErrorCode(
+          "synology-drive",
+          signInSynologyDrive({ baseUrl, username: "alice", password }),
+        ),
+      ).resolves.toBe(ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED)
+    })
   })
 
   describe("downloadSynologyDriveStream", () => {
@@ -198,6 +208,7 @@ describe("with a NAS on a private network", () => {
 
     it.each([
       { answer: "404 at every address", handler: answerJson(404, {}) },
+      { answer: "an error status", handler: answerJson(500, {}) },
       {
         answer: "a download error",
         handler: answerJson(200, { success: false, error: { code: 408 } }),
@@ -208,11 +219,16 @@ describe("with a NAS on a private network", () => {
         const baseUrl = await serve(handler)
 
         await expect(
-          readDownloadedFile({
-            auth: { baseUrl, username: "alice", password },
-            sid,
-          }),
-        ).rejects.toSatisfy(readsAsServerUnreachable)
+          readSourceErrorCode(
+            "synology-drive",
+            readDownloadedFile({
+              auth: { baseUrl, username: "alice", password },
+              sid,
+            }),
+          ),
+        ).resolves.toBe(
+          ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+        )
       },
     )
   })

@@ -43,12 +43,6 @@ function withRequestFailures(failure: string, answer: Readable) {
   return answer.pipe(stream)
 }
 
-/** An error that holds the status a server answered with, as `toAnsweredStatus` reads it. */
-export const createAnsweredStatusError = (request: string, status: number) =>
-  Object.assign(new Error(`${request} failed with status ${status}`), {
-    status,
-  })
-
 /**
  * GETs `url` from a server a user entered, through the private-network guard,
  * and answers every status. `request` names the request in its errors, such

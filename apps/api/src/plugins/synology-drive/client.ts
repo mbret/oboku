@@ -24,10 +24,13 @@ import axios, { type AxiosError, AxiosResponse } from "axios"
 import type { Readable } from "node:stream"
 import { text as readText } from "node:stream/consumers"
 import type { SynchronizeAbleItem } from "../types.js"
-import { UnusableAnswerError } from "../../http/answeredStatus.js"
+import {
+  createAnsweredStatusError,
+  UnusableAnswerError,
+} from "../../http/answeredStatus.js"
 import { getUserAddressRequestOptions } from "../../http/userAddressAgents.js"
 import { toRequestFailure } from "../../http/requestFailure.js"
-import { createAnsweredStatusError } from "../../http/userAddressRequest.js"
+import { isSuccessStatus } from "../../http/userAddressRequest.js"
 
 type SynologyDriveRequestSession = SynologyDriveSession & {
   allowSelfSigned?: boolean
@@ -97,7 +100,6 @@ const isSupportedSynologyDriveItem = (item: SynologyDriveItem) => {
   })
 }
 
-/** What `parse` reads from a Synology Drive answer. `parse` throws for an API error and for a payload it does not know. */
 const readAnswer = <TPayload, TAnswer>(
   parse: (payload: TPayload) => TAnswer,
   payload: TPayload,
@@ -126,7 +128,6 @@ const requestJson = async <T>({
   parse: (payload: unknown) => T
 }) => {
   const urls = buildApiUrls(baseUrl, endpoint)
-  let lastStatus: number | undefined
   let lastError: Error | undefined
 
   for (const url of urls) {
@@ -160,9 +161,7 @@ const requestJson = async <T>({
       throw requestFailure
     }
 
-    lastStatus = response.status
-
-    if (response.status >= 200 && response.status < 300) {
+    if (isSuccessStatus(response.status)) {
       return readAnswer(parse, response.data)
     }
 
@@ -176,7 +175,7 @@ const requestJson = async <T>({
   }
 
   throw new UnusableAnswerError(
-    `Synology Drive request failed with status ${lastStatus ?? "unknown"}`,
+    "Synology Drive answered 404 at every API address",
   )
 }
 
@@ -289,7 +288,6 @@ export const downloadSynologyDriveStream = async ({
     session,
   })
 
-  let lastStatus: number | undefined
   let lastError: Error | undefined
 
   for (const url of urls) {
@@ -324,9 +322,7 @@ export const downloadSynologyDriveStream = async ({
       throw downloadFailure
     }
 
-    lastStatus = response.status
-
-    if (response.status < 200 || response.status >= 300) {
+    if (!isSuccessStatus(response.status)) {
       if (response.status === 404) {
         continue
       }
@@ -367,7 +363,7 @@ export const downloadSynologyDriveStream = async ({
   }
 
   throw new UnusableAnswerError(
-    `Synology Drive download failed with status ${lastStatus ?? "unknown"}`,
+    "Synology Drive answered 404 at every download address",
   )
 }
 

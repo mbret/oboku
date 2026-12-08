@@ -1,6 +1,6 @@
 import { isRecord } from "./isRecord.js"
 
-/** The server answered, but not with what the request asks for: not a feed, an API error, no API at any of its addresses. */
+/** The server answered, but with nothing the request can use, such as a page that is not a feed, an API error or too many redirects. */
 export class UnusableAnswerError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options)
@@ -8,7 +8,13 @@ export class UnusableAnswerError extends Error {
   }
 }
 
-/** The status a server answered with, which the errors of the WebDAV client and of `requestUserAddress`'s callers carry. */
+/** An error that holds the status a server answered with, as `toAnsweredStatus` reads it. */
+export const createAnsweredStatusError = (request: string, status: number) =>
+  Object.assign(new Error(`${request} failed with status ${status}`), {
+    status,
+  })
+
+/** The status a server answered with, which the WebDAV client's errors and `createAnsweredStatusError` carry. */
 export const toAnsweredStatus = (error: unknown) =>
   isRecord(error) && typeof error.status === "number" ? error.status : null
 

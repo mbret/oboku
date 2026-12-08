@@ -22,7 +22,7 @@ import { setPrivateNetworkAllowedHosts } from "../../http/userAddressAgents.js"
 import { SyncReport } from "../../library-sync/sync/SyncReport.js"
 import { buildMultiStatusXml } from "../../webdav/webdav.xml.js"
 import { isSignInRefused } from "../../http/answeredStatus.js"
-import { toSourceErrorCode } from "../toSourceErrorCode.js"
+import { readSourceErrorCode } from "../toSourceErrorCode.fixture.js"
 import {
   listWebdavDirectory,
   sourcePlugin as webdavSourcePlugin,
@@ -123,76 +123,6 @@ const isPortAddress = (
   address: string | AddressInfo | null,
 ): address is AddressInfo => typeof address === "object" && address !== null
 
-async function startBooksServer(
-  { challenge, isAuthorized }: ServerAuth,
-  listing = booksListing,
-) {
-  const server = createServer(
-    function answerAuthorizedPropfind(request, response) {
-      if (!isAuthorized(request)) {
-        response.writeHead(401, { "www-authenticate": challenge })
-        response.end(unauthorizedPage)
-
-        return
-      }
-
-      response.writeHead(207, {
-        "content-type": "application/xml; charset=utf-8",
-      })
-      response.end(listing)
-    },
-  ).listen(0, "127.0.0.1")
-
-  onTestFinished(async function closeBooksServer() {
-    server.close()
-    await once(server, "close")
-  })
-
-  await once(server, "listening")
-
-  const address = server.address()
-
-  if (!isPortAddress(address)) throw new Error("Not listening on a port")
-
-  return `127.0.0.1:${address.port}`
-}
-
-/** A server that sends a book with no end, until its client goes away. */
-async function startEndlessBookServer() {
-  const server = createServer(function streamUntilClosed(request, response) {
-    if (!isAuthorizedWithBasic(request)) {
-      response.writeHead(401, { "www-authenticate": basicAuth.challenge })
-      response.end()
-
-      return
-    }
-
-    response.writeHead(200, { "content-type": "application/epub+zip" })
-    const writing = setInterval(function writeChunk() {
-      response.write(Buffer.alloc(16 * 1024))
-    }, 5)
-
-    response.once("close", function stopWriting() {
-      clearInterval(writing)
-    })
-  }).listen(0, "127.0.0.1")
-  const bookRequested = once(server, "request")
-
-  onTestFinished(async function closeEndlessBookServer() {
-    server.closeAllConnections()
-    server.close()
-    await once(server, "close")
-  })
-
-  await once(server, "listening")
-
-  const address = server.address()
-
-  if (!isPortAddress(address)) throw new Error("Not listening on a port")
-
-  return { host: `127.0.0.1:${address.port}`, bookRequested }
-}
-
 async function startServer(answer: RequestListener) {
   const server = createServer(answer).listen(0, "127.0.0.1")
 
@@ -208,7 +138,55 @@ async function startServer(answer: RequestListener) {
 
   if (!isPortAddress(address)) throw new Error("Not listening on a port")
 
-  return `127.0.0.1:${address.port}`
+  return { server, host: `127.0.0.1:${address.port}` }
+}
+
+async function startBooksServer(
+  { challenge, isAuthorized }: ServerAuth,
+  listing = booksListing,
+) {
+  const { host } = await startServer(
+    function answerAuthorizedPropfind(request, response) {
+      if (!isAuthorized(request)) {
+        response.writeHead(401, { "www-authenticate": challenge })
+        response.end(unauthorizedPage)
+
+        return
+      }
+
+      response.writeHead(207, {
+        "content-type": "application/xml; charset=utf-8",
+      })
+      response.end(listing)
+    },
+  )
+
+  return host
+}
+
+/** A server that sends a book with no end, until its client goes away. */
+async function startEndlessBookServer() {
+  const { server, host } = await startServer(
+    function streamUntilClosed(request, response) {
+      if (!isAuthorizedWithBasic(request)) {
+        response.writeHead(401, { "www-authenticate": basicAuth.challenge })
+        response.end()
+
+        return
+      }
+
+      response.writeHead(200, { "content-type": "application/epub+zip" })
+      const writing = setInterval(function writeChunk() {
+        response.write(Buffer.alloc(16 * 1024))
+      }, 5)
+
+      response.once("close", function stopWriting() {
+        clearInterval(writing)
+      })
+    },
+  )
+
+  return { host, bookRequested: once(server, "request") }
 }
 
 function redirectToItself(request: IncomingMessage, response: ServerResponse) {
@@ -217,10 +195,6 @@ function redirectToItself(request: IncomingMessage, response: ServerResponse) {
 }
 
 function neverAnswer() {}
-
-const readsAsServerUnreachable = (error: unknown) =>
-  toSourceErrorCode("webdav", error) ===
-  ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE
 
 const createUserDbWithConnector = (url: string) => {
   const connector: WebdavConnectorDocType = {
@@ -433,26 +407,28 @@ describe("WebDAV source plugin", () => {
   })
 
   it("fails a sync as server unreachable when the server redirects with no end", async () => {
-    const host = await startServer(redirectToItself)
-    setPrivateNetworkAllowedHosts([host])
-
-    await expect(syncBooksFrom(host)).rejects.toSatisfy(
-      readsAsServerUnreachable,
-    )
-  })
-
-  it("fails a listing as server unreachable once its deadline passes", async () => {
-    const host = await startServer(neverAnswer)
+    const { host } = await startServer(redirectToItself)
     setPrivateNetworkAllowedHosts([host])
 
     await expect(
-      listWebdavDirectory({
-        url: `http://${host}`,
-        username,
-        password,
-        path: "/",
-        signal: AbortSignal.timeout(50),
-      }),
-    ).rejects.toSatisfy(readsAsServerUnreachable)
+      readSourceErrorCode("webdav", syncBooksFrom(host)),
+    ).resolves.toBe(ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE)
+  })
+
+  it("fails a listing as server unreachable once its deadline passes", async () => {
+    const { host } = await startServer(neverAnswer)
+    setPrivateNetworkAllowedHosts([host])
+
+    const listing = listWebdavDirectory({
+      url: `http://${host}`,
+      username,
+      password,
+      path: "/",
+      signal: AbortSignal.timeout(50),
+    })
+
+    await expect(readSourceErrorCode("webdav", listing)).resolves.toBe(
+      ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+    )
   })
 })

@@ -10,12 +10,8 @@ import {
   forgetAllowedServers,
   startServer,
 } from "./catalog.fixture.js"
-import { toSourceErrorCode } from "../toSourceErrorCode.js"
+import { readSourceErrorCode } from "../toSourceErrorCode.fixture.js"
 import { getFromCatalog } from "./client.js"
-
-const readsAsServerUnreachable = (error: unknown) =>
-  toSourceErrorCode("opds", error) ===
-  ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE
 
 vi.mock(
   "../../http/userAddressAgents.js",
@@ -195,7 +191,9 @@ describe("getFromCatalog", () => {
     await expect(reading).rejects.toThrow(
       `OPDS request to ${catalog.origin} was redirected more than 5 times`,
     )
-    await expect(reading).rejects.toSatisfy(readsAsServerUnreachable)
+    await expect(readSourceErrorCode("opds", reading)).resolves.toBe(
+      ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+    )
     expect(catalog.onRequest).toHaveBeenCalledTimes(6)
   })
 
@@ -230,7 +228,9 @@ describe("getFromCatalog", () => {
     })
 
     await expect(reading).rejects.toThrow("ftp: is not http(s)")
-    await expect(reading).rejects.toSatisfy(readsAsServerUnreachable)
+    await expect(readSourceErrorCode("opds", reading)).resolves.toBe(
+      ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+    )
   })
 
   it("refuses a catalog on a private network the instance does not allow", async () => {

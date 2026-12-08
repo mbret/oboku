@@ -3,9 +3,11 @@ import {
   isOpdsConnectorOrigin,
   type SettingsResolvedConnectorData,
 } from "@oboku/shared"
-import { UnusableAnswerError } from "../../http/answeredStatus.js"
 import {
   createAnsweredStatusError,
+  UnusableAnswerError,
+} from "../../http/answeredStatus.js"
+import {
   isSuccessStatus,
   requestUserAddress,
 } from "../../http/userAddressRequest.js"
@@ -26,9 +28,10 @@ const MAX_REDIRECTS = 5
  * certificate.
  *
  * @returns `url`, the address that answered after the redirects.
- * @throws the errors of `requestUserAddress`, and an error with the `status`
- * the catalog answered with when it answered neither a success nor a
- * redirect.
+ * @throws the errors of `requestUserAddress`, an error with the `status` the
+ * catalog answered with when it answered neither a success nor a redirect,
+ * and an `UnusableAnswerError` for a redirect to an invalid address or past
+ * `MAX_REDIRECTS`.
  */
 export async function getFromCatalog(
   connector: OpdsConnector,

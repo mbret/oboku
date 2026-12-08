@@ -142,7 +142,7 @@ const toDropboxErrorCode = (error: unknown): ObokuErrorCode =>
  * goes through a connector with an address the user entered, the server is at
  * fault only when the request got no answer, an error status, or an answer
  * that it cannot use (`UnusableAnswerError`). Any other error, such as a
- * CouchDB read or a bug, is an unknown failure.
+ * failed CouchDB read, is an unknown failure.
  * An `ObokuSharedError` keeps its code.
  */
 export const toSourceErrorCode = (

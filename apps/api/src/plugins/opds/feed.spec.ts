@@ -14,13 +14,9 @@ import {
   crawlCatalogTree,
 } from "./catalog.fixture.js"
 import { ObokuErrorCode } from "@oboku/shared"
-import { toSourceErrorCode } from "../toSourceErrorCode.js"
+import { readSourceErrorCode } from "../toSourceErrorCode.fixture.js"
 
 const UNKNOWN_MODIFIED_AT = "1970-01-01T00:00:00.000Z"
-
-const readsAsServerUnreachable = (error: unknown) =>
-  toSourceErrorCode("opds", error) ===
-  ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE
 
 describe("OPDS crawl", () => {
   afterEach(forgetAllowedServers)
@@ -764,7 +760,9 @@ describe("OPDS crawl", () => {
     })
 
     await expect(crawling).rejects.toThrow("did not answer with an OPDS feed")
-    await expect(crawling).rejects.toSatisfy(readsAsServerUnreachable)
+    await expect(readSourceErrorCode("opds", crawling)).resolves.toBe(
+      ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+    )
   })
 
   it("refuses an answer larger than a feed page", async () => {

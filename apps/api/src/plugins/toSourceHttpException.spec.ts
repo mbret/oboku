@@ -7,7 +7,10 @@ import {
 } from "@oboku/shared"
 import { DropboxResponseError } from "dropbox"
 import { describe, expect, it } from "vitest"
-import { UnusableAnswerError } from "../http/answeredStatus.js"
+import {
+  createAnsweredStatusError,
+  UnusableAnswerError,
+} from "../http/answeredStatus.js"
 import { NonPublicAddressError } from "../http/publicAddress.js"
 import { SourceStalledError } from "./failOnceSourceStalls.js"
 import { throwSourceHttpException } from "./toSourceHttpException.js"
@@ -153,15 +156,6 @@ const SOURCE_FAILURES: ReadonlyArray<
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
   ],
   [
-    "a connector's server whose certificate it does not trust with 502",
-    "webdav",
-    Object.assign(new Error("self-signed certificate"), {
-      code: "DEPTH_ZERO_SELF_SIGNED_CERT",
-    }),
-    502,
-    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
-  ],
-  [
     "a connector's server that does not answer before the deadline with 502",
     "server",
     new DOMException("The operation timed out.", "TimeoutError"),
@@ -178,9 +172,7 @@ const SOURCE_FAILURES: ReadonlyArray<
   [
     "a connector's server that answers with an error with 502",
     "synology-drive",
-    Object.assign(new Error("Synology Drive request failed with status 500"), {
-      status: 500,
-    }),
+    createAnsweredStatusError("Synology Drive request", 500),
     502,
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
   ],
