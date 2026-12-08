@@ -50,6 +50,8 @@ Below the picker, the form shows a tree of what the sync covers, as your library
 - To make the folders inside a folder the shelves, mark that folder and each folder above it, such as its place, as **Not a shelf**: select the directives button next to its name, then **Not a shelf**. For example, mark `Koofr` and `Books` to get one shelf per folder in `Books`. See the [`not-shelf` directive](/guides/directives#not-shelf).
 - The [directives](/guides/directives) in the names of your folders and files apply too. The tree shows the folders that become shelves, those that are not, and the items that are ignored. A lock marks what a name sets, which the tree view cannot change.
 
+To keep a sync from running forever, oboku stops listing your Koofr files after 10 minutes, and the sync fails.
+
 ## Book identity
 
 oboku identifies a Koofr book by its place and its path. It also keeps the MD5 of the book's file, which Koofr computes from the file's content.

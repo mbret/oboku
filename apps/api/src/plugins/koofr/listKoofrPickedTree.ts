@@ -36,6 +36,7 @@ const findKoofrFileByName = (files: ReadonlyArray<KoofrFile>, name: string) =>
 type ToSyncItemsParams = {
   credentials: KoofrCredentials
   connectorId: string
+  signal: AbortSignal
   node: KoofrPickedTreeNode
   file: KoofrFile
   /** Where Koofr has the node now, spelled as Koofr spells it. */
@@ -48,9 +49,9 @@ const toChildSyncItems = async ({
   location,
   ...params
 }: Omit<ToSyncItemsParams, "file" | "name">) => {
-  const files = await listKoofrFiles(params.credentials, location).catch(
-    undefinedWhenNotFound,
-  )
+  const files = await listKoofrFiles(params.credentials, location, {
+    signal: params.signal,
+  }).catch(undefinedWhenNotFound)
   const childItems = await Promise.all(
     node.children.map(function toPickedChildItems(child) {
       const file = files && findKoofrFileByName(files, child.name)
@@ -82,6 +83,7 @@ const toChildSyncItems = async ({
 const toSyncItems = async ({
   credentials,
   connectorId,
+  signal,
   node,
   file,
   location,
@@ -118,6 +120,7 @@ const toSyncItems = async ({
           credentials,
           connectorId,
           directory: location,
+          signal,
         }),
       },
     ]
@@ -126,6 +129,7 @@ const toSyncItems = async ({
   const items = await toChildSyncItems({
     credentials,
     connectorId,
+    signal,
     node,
     location,
   })
@@ -141,22 +145,25 @@ export const listKoofrPickedTree = async ({
   credentials,
   connectorId,
   tree,
+  signal,
 }: {
   credentials: KoofrCredentials
   connectorId: string
   tree: ReadonlyArray<KoofrPickedTreeNode>
+  signal: AbortSignal
 }) => {
   const placeItems = await Promise.all(
     tree.map(async function toPlaceSyncItems(node) {
-      const file = await getKoofrFileInfo(credentials, node.location).catch(
-        undefinedWhenNotFound,
-      )
+      const file = await getKoofrFileInfo(credentials, node.location, {
+        signal,
+      }).catch(undefinedWhenNotFound)
 
       if (!file) return []
 
       return toSyncItems({
         credentials,
         connectorId,
+        signal,
         node,
         file,
         location: node.location,

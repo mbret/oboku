@@ -90,15 +90,39 @@ const places = [
 ]
 
 /**
+ * Koofr's answer to a listing that sends the line of the listed folder, then
+ * nothing more. Once `signal` aborts, its body errors with the signal's
+ * reason, as the body of a fetch answer does.
+ */
+const toStalledListing = (signal: AbortSignal | undefined) =>
+  new Response(
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(
+          new TextEncoder().encode(
+            `${toNdjson([{ type: "file", path: "/", file: toFile("", "dir") }])}\n`,
+          ),
+        )
+
+        if (signal?.aborted) return controller.error(signal.reason)
+
+        signal?.addEventListener("abort", function errorBodyOnAbort() {
+          controller.error(signal.reason)
+        })
+      },
+    }),
+  )
+
+/**
  * Answers each Koofr request by its operation, place and path, such as
  * `info <mountId> /Books`, so that requests sent in parallel get their answer
  * whatever their order.
  */
 const serveKoofr = (
   fetchMock: Mock<typeof fetch>,
-  responses: Record<string, () => Response>,
+  responses: Record<string, (signal: AbortSignal | undefined) => Response>,
 ) =>
-  fetchMock.mockImplementation(async function answerKoofrRequest(input) {
+  fetchMock.mockImplementation(async function answerKoofrRequest(input, init) {
     const url = new URL(input instanceof Request ? input.url : input)
     const [, mountId, operation] =
       url.pathname.match(/mounts\/([^/]+)\/files\/(\w+)$/) ?? []
@@ -109,7 +133,7 @@ const serveKoofr = (
 
     if (!respond) throw new Error(`No Koofr answer for ${key}`)
 
-    return respond()
+    return respond(init?.signal ?? undefined)
   })
 
 const toLinkData = (mountId: string, filePath: string) => ({
@@ -572,6 +596,62 @@ describe("Koofr source plugin", () => {
         items: [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
       }),
     ).rejects.toThrow("Access denied")
+  })
+
+  it("stops the other listings of a sync once one of them fails", async () => {
+    const koofrListingBreak = new AbortController()
+    const brokenOff = new Error("Koofr's answer broke off")
+    const onDriveListingAborted = vi.fn()
+
+    serveKoofr(fetchMock, {
+      places: () => Response.json({ places }),
+      [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
+      [`info ${DRIVE_MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
+      [`listrecursive ${MOUNT_ID} /`]: () =>
+        toStalledListing(koofrListingBreak.signal),
+      [`listrecursive ${DRIVE_MOUNT_ID} /`]: function breakKoofrListingOff(
+        signal,
+      ) {
+        signal?.addEventListener("abort", onDriveListingAborted)
+        koofrListingBreak.abort(brokenOff)
+
+        return toStalledListing(signal)
+      },
+    })
+
+    await expect(
+      syncLibrary({ connectorId: "connector", everything: true }),
+    ).rejects.toBe(brokenOff)
+    expect(onDriveListingAborted).toHaveBeenCalledOnce()
+  })
+
+  it("fails a sync whose listing Koofr never finishes, once the listing deadline passes", async () => {
+    const deadline = new AbortController()
+    const timeout = new DOMException("The listing timed out", "TimeoutError")
+
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(deadline.signal)
+    serveKoofr(fetchMock, {
+      places: () => Response.json({ places }),
+      [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
+      [`list ${MOUNT_ID} /`]: () =>
+        Response.json({ files: [toFile("Books", "dir")] }),
+      [`listrecursive ${MOUNT_ID} /Books`]: function passDeadlineWhileStalled(
+        signal,
+      ) {
+        const stalledListing = toStalledListing(signal)
+
+        deadline.abort(timeout)
+
+        return stalledListing
+      },
+    })
+
+    await expect(
+      syncLibrary({
+        connectorId: "connector",
+        items: [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
+      }),
+    ).rejects.toBe(timeout)
   })
 
   it("gives each item the directives that the library sync stores for it, whatever the case of its path", async () => {
