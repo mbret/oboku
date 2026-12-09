@@ -1,10 +1,10 @@
-import { extractDirectives, toDirectivesOfName } from "../directives"
+import { extractDirectivesOfItem } from "../directives"
 import type { SynchronizeAbleItem } from "./types"
 
 /**
  * What an item of a library sync becomes in the library:
- * - `shelf`: a folder with no shelf above it, unless it has the
- *   `not-shelf` directive.
+ * - `shelf`: a folder with no shelf above it, or with the `shelf` directive,
+ *   unless it has the `not-shelf` directive.
  * - `folder`: any other folder. Its books join the shelf above it, if there
  *   is one.
  * - `book`: a file.
@@ -27,21 +27,22 @@ type LibrarySyncTreeItem<T> = {
 const toLibrarySyncItemRole = ({
   name,
   type,
-  directives = [],
+  directives,
   hasShelfAsParent,
 }: Omit<LibrarySyncTreeItem<unknown>, "children"> & {
   hasShelfAsParent: boolean
 }): LibrarySyncItemRole => {
-  const { isIgnored, isNotAShelf } = extractDirectives([
-    ...toDirectivesOfName(name),
-    ...directives,
-  ])
+  const {
+    isIgnored,
+    isNotAShelf,
+    isShelf: hasShelfDirective,
+  } = extractDirectivesOfItem({ name, directives })
 
   if (isIgnored) return "ignored"
 
   if (type === "file") return "book"
 
-  const isShelf = !hasShelfAsParent && !isNotAShelf
+  const isShelf = !isNotAShelf && (hasShelfDirective || !hasShelfAsParent)
 
   return isShelf ? "shelf" : "folder"
 }

@@ -13,6 +13,21 @@ You can also add books one at a time. A library sync is the easier way to keep a
 oboku cannot sync the books of stores such as Google Play Books, Rakuten Kobo or Kindle. These stores lock their books to their own apps.
 :::
 
+## Library syncs, connectors and books
+
+Three things work together, and each one keeps working without the library sync:
+
+- A **library sync** is a setup. It tells oboku which locations of a source to read, and with which options. It holds no book.
+- A [**connector**](/guides/connectors) is a saved login to a server, such as your Koofr account or your WebDAV server. A library sync of such a source reads the source through one connector.
+- A **book** is an entry of your library. Each book keeps its own reference to its file: the source, the place of the file there and, for a source with connectors, the connector to download it with.
+
+A sync creates books, and after that each book stands alone:
+
+- If you [remove a library sync](#manage-a-library-sync), its books and shelves stay, and you can still download and read them. Only the sync stops.
+- If you delete a connector, the books that download through it lose access to their file. See [Delete a connector](/guides/connectors#delete-a-connector).
+
+One library sync is enough for an account or a server. To change what it covers, edit its locations on its details page. If you remove a library sync and create it again with the same connector, the new one finds the books that are already in your library and adds no copy of them.
+
 ## Sources
 
 You can create a library sync from these sources:
@@ -98,8 +113,8 @@ A sync creates and updates books, shelves and tags. It never removes them:
 oboku gives each folder of a library sync one of these roles:
 
 - A folder with no shelf above it becomes a shelf.
-- A folder inside a shelf is not a shelf. Its books join the shelf above it.
-- A folder marked with the [`not-shelf`](/guides/directives#not-shelf) directive is not a shelf. The folders directly inside it can become shelves.
+- A folder inside a shelf is not a shelf by default. Its books join the shelf above it. The [`shelf`](/guides/directives#shelf) directive makes it a shelf too.
+- A folder marked with the [`not-shelf`](/guides/directives#not-shelf) directive is not a shelf. The folders directly under it are shelves by default.
 - A file or folder marked with the [`ignore`](/guides/directives#ignore) directive is left out, with everything inside it.
 
 The folders at the top of a library sync depend on its source:
@@ -140,7 +155,7 @@ To open the actions of a library sync, select the ⋮ button next to it on the *
 - **Go to details**: change the locations and the options of the library sync, then select **Save**. The changes apply at the next sync.
 - **Sync now**: start a sync.
 - **Mark as protected**: lock the library sync behind your app password. While your library is locked, the **Sync** screen hides the library sync. See [Privacy & Parental (Secure) control](/guides/privacy-and-parental-secure-control).
-- **Remove this sync**: remove the library sync. Its books and shelves stay in your library, and its shelves become your own.
+- **Remove this sync**: remove the library sync. Its books and shelves stay in your library, and its shelves become your own. You can still download and read the books, because each book keeps its own reference to its file. Keep the connector of the library sync: see [Delete a connector](/guides/connectors#delete-a-connector).
 
 ## Share a library
 

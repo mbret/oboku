@@ -12,7 +12,7 @@ import {
   type LazyTreeViewProps,
   type TreeNode,
 } from "../../../common/FileTreeView"
-import { FolderDirectivesButton } from "./FolderDirectivesButton"
+import { ItemDirectivesButton } from "./ItemDirectivesButton"
 import { TreeActionsSection } from "./TreeActionsSection"
 
 const RoleChip = styled(Chip)(function styleRoleChip({ theme }) {
@@ -61,7 +61,7 @@ export type LocationsTreeViewDirectives = {
  * with their children, such as the parents of a pick, start open. The others
  * load their children when opened.
  * - With `removal`, the user can tick the picks and remove them.
- * - With `directives`, the user can mark a folder "Not a shelf".
+ * - With `directives`, the user can set the directives of each item.
  */
 export function LocationsTreeView({
   roots,
@@ -99,13 +99,10 @@ export function LocationsTreeView({
     ),
   )
 
-  const toggleNotAShelfOf = (id: string) => {
+  const setDirectivesOf = (id: string, nextDirectives: string[]) => {
     if (!directives) return
 
     const storedEntry = findStoredEntry(id)
-    const nextDirectives = directiveParser.toggleNotShelfDirective(
-      storedEntry?.directives ?? [],
-    )
     const otherEntries = directives.entries.filter(
       (entry) => entry !== storedEntry,
     )
@@ -133,22 +130,22 @@ export function LocationsTreeView({
       }}
       renderItemEnd={function renderRoleAndDirectives(item) {
         const role = rolesById.get(item.id)
-        const nameDirectives = directiveParser.toDirectivesOfName(item.label)
-        const { isNotAShelf } = directiveParser.extractDirectives([
-          ...nameDirectives,
-          ...(findStoredEntry(item.id)?.directives ?? []),
-        ])
-        const { isNotAShelf: isNotAShelfInName, isIgnored: isIgnoredInName } =
-          directiveParser.extractDirectives(nameDirectives)
-        const isSyncedFolder =
-          item.type === "folder" && role !== undefined && role !== "ignored"
+        const storedDirectives = findStoredEntry(item.id)?.directives ?? []
+        const nameValues = directiveParser.extractDirectivesFromName(item.label)
+        const { isNotAShelf } = directiveParser.extractDirectivesOfItem({
+          name: item.label,
+          directives: storedDirectives,
+        })
+        const isSynced = role !== undefined
+        const isSyncedFolder = role === "shelf" || role === "folder"
         const roleChip =
           isSyncedFolder && isNotAShelf
             ? NOT_A_SHELF_CHIP
             : role && ROLE_CHIPS[role]
         const isLabelFromName =
-          (role === "ignored" && isIgnoredInName) ||
-          (isSyncedFolder && isNotAShelfInName)
+          (role === "ignored" && nameValues.isIgnored) ||
+          (isSyncedFolder && nameValues.isNotAShelf)
+        const canSetDirectives = isSynced && !nameValues.isIgnored
 
         return (
           <>
@@ -160,13 +157,13 @@ export function LocationsTreeView({
                 icon={isLabelFromName ? <LockRounded /> : undefined}
               />
             ) : null}
-            {directives && isSyncedFolder ? (
-              <FolderDirectivesButton
-                folderName={item.label}
-                isNotAShelf={isNotAShelf}
-                isNotAShelfInName={isNotAShelfInName}
-                onToggleNotAShelf={function toggleNotAShelf() {
-                  toggleNotAShelfOf(item.id)
+            {directives && canSetDirectives ? (
+              <ItemDirectivesButton
+                itemName={item.label}
+                itemType={item.type ?? "file"}
+                storedDirectives={storedDirectives}
+                onChange={function setDirectives(nextDirectives) {
+                  setDirectivesOf(item.id, nextDirectives)
                 }}
               />
             ) : null}

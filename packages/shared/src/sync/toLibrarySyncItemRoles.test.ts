@@ -107,4 +107,30 @@ describe("toLibrarySyncItemRoles", () => {
       Emma: "shelf",
     })
   })
+
+  it("makes a shelf of a folder with the shelf directive under another shelf", () => {
+    expect(
+      toRolesByName([
+        folder("Dune", [
+          folder("Volume 1 [oboku~shelf]", [folder("Extras")]),
+          folder("Volume 2", [], { directives: ["shelf"] }),
+          folder("Volume 3"),
+        ]),
+      ]),
+    ).toEqual({
+      Dune: "shelf",
+      "Volume 1 [oboku~shelf]": "shelf",
+      Extras: "folder",
+      "Volume 2": "shelf",
+      "Volume 3": "folder",
+    })
+  })
+
+  it("keeps a folder with both the shelf and the not-shelf directives from being a shelf", () => {
+    expect(
+      toRolesByName([
+        folder("Dune [oboku~shelf]", [], { directives: ["not-shelf"] }),
+      ]),
+    ).toEqual({ "Dune [oboku~shelf]": "folder" })
+  })
 })

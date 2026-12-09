@@ -167,11 +167,13 @@ export const listKoofrPlaces = async (
 export const listKoofrFiles = async (
   credentials: KoofrCredentials,
   folder: KoofrLocation,
+  options?: KoofrRequestOptions,
 ) => {
   const { files } = await fetchKoofrJson(
     credentials,
     toMountFilesUrl("api", "list", folder),
     koofrFilesSchema,
+    options,
   )
 
   return files
@@ -180,11 +182,13 @@ export const listKoofrFiles = async (
 export const getKoofrFileInfo = (
   credentials: KoofrCredentials,
   location: KoofrLocation,
+  options?: KoofrRequestOptions,
 ) =>
   fetchKoofrJson(
     credentials,
     toMountFilesUrl("api", "info", location),
     koofrFileSchema,
+    options,
   )
 
 async function* readTextLines(body: ReadableStream<Uint8Array<ArrayBuffer>>) {
@@ -222,10 +226,12 @@ async function* readTextLines(body: ReadableStream<Uint8Array<ArrayBuffer>>) {
 export async function* listKoofrFilesRecursively(
   credentials: KoofrCredentials,
   folder: KoofrLocation,
+  options?: KoofrRequestOptions,
 ) {
   const response = await fetchKoofr(
     credentials,
     toMountFilesUrl("content/api", "listrecursive", folder),
+    options,
   )
   const lines = response.body ? readTextLines(response.body) : []
   let hasListedFolderLine = false
