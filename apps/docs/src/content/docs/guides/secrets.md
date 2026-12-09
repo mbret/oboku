@@ -16,7 +16,7 @@ When you [connect a connector](/guides/connectors#connect-a-connector), oboku de
 
 - The server sends the password only to the connector's address, for its username.
 - If you edit the connector, or put a new password in its secret, the server stops using the password until you connect the connector again.
-- If you disconnect the connector, the server forgets the password. Deleting the connector or its password secret makes it forget the password too, once the deletion has synced and a reading app browses the books or shelves of one of your OPDS catalogs, or you open a WebDAV or Koofr connector in oboku: see [Disconnect](/guides/connectors#disconnect).
+- If you disconnect the connector, the server forgets the password. Deleting the connector or its password secret makes it forget the password too, once the deletion has synced and a reading app browses the books or shelves of one of your OPDS catalogs, or you open a WebDAV or Koofr connector in oboku: see [Delete a connector](/guides/connectors#delete-a-connector).
 - If the connector's server refuses the password when a reading app downloads a book, the server forgets it, and you connect the connector again. A server can refuse a correct password while its own sign-in service is down.
 - Changing or removing your master password does not disconnect the connector.
 

@@ -35,7 +35,7 @@ Your [OPDS servers](/guides/opds-servers) can serve the books of a Koofr connect
 
 ## Sync behavior
 
-A Koofr library sync covers either **Everything** or the folders and files that you pick.
+A Koofr library sync covers either **Everything** or the folders and files that you pick. One library sync is enough for a Koofr account: to change what it covers, edit it instead of creating another one.
 
 - **Everything** covers every place of your account. Each sync lists your places and their content again, so it also takes what you add later.
 - To pick folders and files, select **Pick folders and files**. oboku signs in with the connector first, then the picker shows your places and their folders. A folder that you pick comes with everything inside it.

@@ -10,7 +10,14 @@ Since books can come from various sources, the download process may differ for s
 
 Once your books are downloaded you can click again on the cover to read them.
 
-You can manage your downloaded books in the settings.
+### Find your downloaded books
+
+A downloaded book stays in your library, among your other books. It is a copy of the book's file on your device, not another book, and each device has its own downloads.
+
+- To list only the downloaded books, open the filters of **Library > Books**, then select **Only show downloaded**.
+- To see how much space they take and to remove them, open **Profile > Manage storage**. See [Storage](/guides/storage).
+
+Removing a download frees space on the device. The book stays in your library, and you can download it again from its source.
 
 :::note
 Some sources may or may not provide a way to track download progress. When this is the case you will not be able to see the current download progress until it is completely done.&#x20;
