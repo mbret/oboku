@@ -1,5 +1,24 @@
 import { describe, expect, it } from "vitest"
-import { extractDirectives, toDirectives } from "./directives"
+import {
+  extractDirectives,
+  extractDirectivesOfItem,
+  toDirectives,
+} from "./directives"
+
+describe("extractDirectivesOfItem", () => {
+  it("adds up the tags of the name and the stored ones, and lets the name win a directive with one value", () => {
+    expect(
+      extractDirectivesOfItem({
+        name: "Dune [oboku~isbn~111] [oboku~tags~classic].epub",
+        directives: ["isbn~222", "tags~good", "metadata-ignore-file"],
+      }),
+    ).toMatchObject({
+      isbn: "111",
+      tags: ["good", "classic"],
+      ignoreMetadataFile: true,
+    })
+  })
+})
 
 describe("toDirectives", () => {
   it("writes directives that extractDirectives reads back", () => {

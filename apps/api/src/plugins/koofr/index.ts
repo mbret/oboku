@@ -145,7 +145,7 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
     })
     const [file, { directives }] = await Promise.all([
       getKoofrFileInfo(credentials, toKoofrLinkLocation(link.data)),
-      findKoofrStoredDirectives({ db, linkData: link.data }),
+      findKoofrStoredDirectives({ db, credentials, linkData: link.data }),
     ])
 
     return {
@@ -168,7 +168,7 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
     })
     const [folder, storedDirectives] = await Promise.all([
       getKoofrFileInfoOrPlaceRoot(credentials, toKoofrLinkLocation(link.data)),
-      findKoofrStoredDirectives({ db, linkData: link.data }),
+      findKoofrStoredDirectives({ db, credentials, linkData: link.data }),
     ])
     const folderModifiedAt = toKoofrModifiedAt(folder)
 

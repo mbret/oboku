@@ -166,7 +166,8 @@ export type DirectiveValues = ReturnType<typeof extractDirectives>
 
 /**
  * What the directives of an item mean: those in its name and those that a
- * library sync stores for it.
+ * library sync stores for it. Tags add up. For a directive with one value,
+ * such as `isbn`, the name wins.
  */
 export const extractDirectivesOfItem = ({
   name,
@@ -174,7 +175,7 @@ export const extractDirectivesOfItem = ({
 }: {
   name: string
   directives?: ReadonlyArray<string> | undefined
-}) => extractDirectives([...toDirectivesOfName(name), ...directives])
+}) => extractDirectives([...directives, ...toDirectivesOfName(name)])
 
 /**
  * The directives that state `values`, as a library sync stores them.

@@ -252,10 +252,15 @@ describe("Koofr source plugin", () => {
     ).resolves.toEqual({ name: "Google Drive", directives: [], modifiedAt })
   })
 
-  it("gives a book's refresh the directives that every library sync of its connector stores for its file", async () => {
-    fetchMock.mockResolvedValueOnce(
-      Response.json(toFile("Dune.epub", "file", "application/epub+zip")),
-    )
+  it("gives a book's refresh the directives that every library sync of its connector stores for its file, and none of a file whose name differs by case only", async () => {
+    serveKoofr(fetchMock, {
+      [`info ${MOUNT_ID} /Books/Dune.epub`]: () =>
+        Response.json(toFile("Dune.epub", "file", "application/epub+zip")),
+      [`info ${MOUNT_ID} /books/dune.epub`]: () =>
+        Response.json(toFile("Dune.epub", "file", "application/epub+zip")),
+      [`info ${MOUNT_ID} /Books/DUNE.epub`]: () =>
+        Response.json(toFile("DUNE.epub", "file", "application/epub+zip")),
+    })
     const toLibrarySyncOf = (
       connectorId: string,
       path: string,
@@ -275,6 +280,7 @@ describe("Koofr source plugin", () => {
         toLibrarySyncOf("connector", "/Books/Dune.epub", ["isbn~1588989865"]),
         toLibrarySyncOf("connector", "/books/dune.epub", ["tags~classic"]),
         toLibrarySyncOf("connector", "/Books/Emma.epub", ["ignore"]),
+        toLibrarySyncOf("connector", "/Books/DUNE.epub", ["series"]),
         toLibrarySyncOf("other-connector", "/Books/Dune.epub", ["webtoon"]),
       ]),
     })
