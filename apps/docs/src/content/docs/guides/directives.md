@@ -21,9 +21,9 @@ Due to some current limitation, you may need to re-download a book for some dire
 In the tree view of a [Koofr](/sources/koofr#sync-behavior) library sync, the directives button next to a folder or a file sets its directives, so you do not rename it. The library sync stores them, and they apply together with the directives in the name:
 
 - On a folder: `shelf`, `not-shelf`, `ignore`, `tags`, `series`, `metadata-title`, `year` and `metadata-source-{source}-only`.
-- On a file: `ignore`, `tags`, `isbn`, `google-volume-id`, `metadata-ignore-file` and `metadata-ignore-sources`.
+- On a file: `ignore`. The other directives of a file work only in its name: in the app, set the tags, the ISBN and the metadata options on the book itself.
 
-The next sync applies them and refreshes the metadata of the books and shelves whose directives changed. A directive that the name already sets is locked in the tree view. `direction` and `webtoon` work only in a name.
+The next sync applies them and refreshes the metadata of the books and shelves whose directives changed. A directive that the name already sets is locked in the tree view: where both give a value, such as a title for metadata, the name wins. `direction` and `webtoon` work only in a name.
 
 ## Limitations
 

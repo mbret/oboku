@@ -235,24 +235,22 @@ export function ItemDirectivesDialog({
               setValue({ isIgnored })
             }}
           />
-          <TextField
-            label="Tags"
-            size="small"
-            value={tagsText}
-            helperText={[
-              isFolder
-                ? "Separated by commas. Every book under the folder gets them."
-                : "Separated by commas",
-              ...(hasTagsInName
-                ? [`The name adds: ${nameValues.tags.join(", ")}`]
-                : []),
-            ].join(" ")}
-            onChange={function setTags(event) {
-              setTagsText(event.target.value)
-            }}
-          />
           {isFolder ? (
             <>
+              <TextField
+                label="Tags"
+                size="small"
+                value={tagsText}
+                helperText={[
+                  "Separated by commas. Every book under the folder gets them.",
+                  ...(hasTagsInName
+                    ? [`The name adds: ${nameValues.tags.join(", ")}`]
+                    : []),
+                ].join(" ")}
+                onChange={function setTags(event) {
+                  setTagsText(event.target.value)
+                }}
+              />
               <SwitchField
                 label="Series"
                 helperText="The shelf is a series, and oboku looks for its metadata"
@@ -312,48 +310,7 @@ export function ItemDirectivesDialog({
                 ))}
               </TextField>
             </>
-          ) : (
-            <>
-              <TextDirectiveField
-                label="ISBN"
-                helperText="oboku looks the book up by this ISBN"
-                value={values.isbn}
-                nameValue={nameValues.isbn}
-                onChange={function setIsbn(isbn) {
-                  setValue({ isbn })
-                }}
-              />
-              <TextDirectiveField
-                label="Google Books volume id"
-                helperText="oboku looks the book up in Google Books by this id"
-                value={values.googleVolumeId}
-                nameValue={nameValues.googleVolumeId}
-                onChange={function setGoogleVolumeId(googleVolumeId) {
-                  setValue({ googleVolumeId })
-                }}
-              />
-              <SwitchField
-                label="Ignore the file's metadata"
-                helperText="oboku reads no metadata and no cover from the file"
-                isChecked={values.ignoreMetadataFile}
-                isSetInName={nameValues.ignoreMetadataFile}
-                onChange={function setIgnoreMetadataFile(ignoreMetadataFile) {
-                  setValue({ ignoreMetadataFile })
-                }}
-              />
-              <SwitchField
-                label="Ignore external metadata"
-                helperText="oboku asks no service such as Google Books"
-                isChecked={values.ignoreMetadataProviders}
-                isSetInName={nameValues.ignoreMetadataProviders}
-                onChange={function setIgnoreMetadataProviders(
-                  ignoreMetadataProviders,
-                ) {
-                  setValue({ ignoreMetadataProviders })
-                }}
-              />
-            </>
-          )}
+          ) : null}
         </FieldsStack>
       </DialogContent>
       <DialogActions>

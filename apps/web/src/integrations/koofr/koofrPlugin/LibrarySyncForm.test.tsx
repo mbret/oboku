@@ -720,49 +720,40 @@ describe("LibrarySyncForm (Koofr)", () => {
     ).toBeTruthy()
   })
 
-  it("stores the tags, the ignore and the metadata directives of a file", async () => {
+  it("ignores a file, which has no other directive to set", async () => {
     const { onSubmit } = renderForm([
       { mountId: MOUNT_ID, path: "/Books", type: "folder" },
     ])
 
     await connectWithKoofr()
     fireEvent.click(within(await findTreeViewItem(/^Books/)).getByText("Books"))
-    await findTreeViewItem(/^Emma\.pdf/)
+    const fileItem = await findTreeViewItem(/^Emma\.pdf/)
 
     const dialog = await openDirectivesOf("Emma.pdf")
 
-    fireEvent.change(within(dialog).getByRole("textbox", { name: "Tags" }), {
-      target: { value: "manga, good" },
-    })
-    fireEvent.change(within(dialog).getByRole("textbox", { name: "ISBN" }), {
-      target: { value: "1588989865" },
-    })
-    fireEvent.click(
-      within(dialog).getByRole("switch", { name: "Ignore external metadata" }),
-    )
+    expect(within(dialog).queryAllByRole("textbox")).toEqual([])
+    expect(within(dialog).queryAllByRole("combobox")).toEqual([])
+    expect(within(dialog).getAllByRole("switch")).toHaveLength(1)
+
+    fireEvent.click(within(dialog).getByRole("switch", { name: "Ignore" }))
     applyDirectives(dialog)
+
+    await waitFor(function expectIgnored() {
+      expect(ownChipsOf(fileItem)).toEqual(["Ignored"])
+    })
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
     await waitFor(function expectSubmitted() {
-      expect(onSubmit).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data_v2: expect.objectContaining({
-            directives: [
-              {
-                mountId: MOUNT_ID,
-                path: "/Books/Emma.pdf",
-                directives: [
-                  "tags~manga,good",
-                  "isbn~1588989865",
-                  "metadata-ignore-sources",
-                ],
-                ...storedAt,
-              },
-            ],
-          }),
-        }),
-      )
+      expect(onSubmit).toHaveBeenCalled()
     })
+    expect(onSubmit.mock.lastCall?.[0]?.data_v2?.directives).toEqual([
+      {
+        mountId: MOUNT_ID,
+        path: "/Books/Emma.pdf",
+        directives: ["ignore"],
+        ...storedAt,
+      },
+    ])
   })
 
   it("lets the user stop ignoring an item that the library sync ignores", async () => {
@@ -791,6 +782,33 @@ describe("LibrarySyncForm (Koofr)", () => {
     })
     expect(onSubmit.mock.lastCall?.[0]?.data_v2?.directives).toEqual([
       { mountId: MOUNT_ID, path: "/Books", directives: [], ...storedAt },
+    ])
+  })
+
+  it("stores the tags of a folder", async () => {
+    const { onSubmit } = renderForm([
+      { mountId: MOUNT_ID, path: "/Books", type: "folder" },
+    ])
+
+    await connectWithKoofr()
+    const dialog = await openDirectivesOf("Books")
+
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Tags" }), {
+      target: { value: "manga, good" },
+    })
+    applyDirectives(dialog)
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    await waitFor(function expectSubmitted() {
+      expect(onSubmit).toHaveBeenCalled()
+    })
+    expect(onSubmit.mock.lastCall?.[0]?.data_v2?.directives).toEqual([
+      {
+        mountId: MOUNT_ID,
+        path: "/Books",
+        directives: ["tags~manga,good"],
+        ...storedAt,
+      },
     ])
   })
 })
