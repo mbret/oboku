@@ -49,7 +49,8 @@ Below the picker, the form shows a tree of what the sync covers, as your library
 - To see the tree, select **Connect** in its frame. A pick connects too. While oboku remembers your app password, the form connects on its own.
 - Each pick stays under the folders that lead to it from its place. If you pick `Books/Sci-Fi`, the tree shows `Koofr`, then `Books`, then `Sci-Fi`.
 - A folder at the top of the tree becomes a shelf, and the books of the folders inside it join it. Since each pick stays under its place, the place is the shelf: if you pick `Books/Sci-Fi`, `Koofr` becomes the shelf and `Sci-Fi` is a folder inside it. With Everything, each place is a shelf too.
-- To make the folders inside a folder the shelves, mark that folder and each folder above it, such as its place, as **Not a shelf**: select the directives button next to its name, then **Not a shelf**. For example, mark `Koofr` and `Books` to get one shelf per folder in `Books`. See the [`not-shelf` directive](/guides/directives#not-shelf).
+- To make the folders inside a folder the shelves, mark that folder and each folder above it, such as its place, as **Not a shelf**: select the directives button next to its name, then set **Shelf** to **Not a shelf**. For example, mark `Koofr` and `Books` to get one shelf per folder in `Books`. See the [`not-shelf` directive](/guides/directives#not-shelf).
+- The directives button next to each folder and file sets its other [directives](/guides/directives#set-directives-without-renaming) too, such as **Ignore**, so you never rename a folder or a file for oboku.
 - The [directives](/guides/directives) in the names of your folders and files apply too. The tree shows the folders that become shelves, those that are not, and the items that are ignored. A lock marks what a name sets, which the tree view cannot change.
 
 ## Book identity
