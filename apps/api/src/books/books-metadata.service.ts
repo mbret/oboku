@@ -227,19 +227,25 @@ export class BooksMetadataService {
 
       // try to pre-fetch metadata before trying to download the file
       // in case some directive are needed to prevent downloading huge file.
-      const { canDownload = false, ...linkResourceMetadata } =
-        await this.pluginsService.getFileMetadata({
-          link: ctx.link,
-          providerCredentials: ctx.providerCredentials,
-          db: ctx.db,
-        })
+      const {
+        canDownload = false,
+        directives: storedDirectives,
+        ...linkResourceMetadata
+      } = await this.pluginsService.getFileMetadata({
+        link: ctx.link,
+        providerCredentials: ctx.providerCredentials,
+        db: ctx.db,
+      })
 
       const {
         isbn,
         ignoreMetadataFile,
         ignoreMetadataProviders,
         googleVolumeId: directiveGoogleVolumeId,
-      } = directives.extractDirectivesFromName(linkResourceMetadata.name ?? "")
+      } = directives.extractDirectivesOfItem({
+        name: linkResourceMetadata.name ?? "",
+        directives: storedDirectives,
+      })
 
       // Collapse the in-memory sentinel back to `undefined` for persistence.
       const persistedModifiedAt =

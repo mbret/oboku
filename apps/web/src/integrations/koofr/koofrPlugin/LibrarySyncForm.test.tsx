@@ -491,16 +491,30 @@ describe("LibrarySyncForm (Koofr)", () => {
       .filter((chip) => chip.closest('[role="treeitem"]') === treeItem)
       .map((chip) => chip.textContent)
 
-  const toggleNotAShelf = async (folderName: string) => {
+  const openDirectivesOf = async (itemName: string) => {
     fireEvent.click(
-      screen.getByRole("button", { name: `Directives of ${folderName}` }),
+      screen.getByRole("button", { name: `Directives of ${itemName}` }),
     )
-    fireEvent.click(
-      await screen.findByRole("menuitemcheckbox", {
-        name: /^Not a shelf/,
-      }),
-    )
+
+    return screen.findByRole("dialog", { name: `Directives of ${itemName}` })
   }
+
+  const applyDirectives = (dialog: HTMLElement) => {
+    fireEvent.click(within(dialog).getByRole("button", { name: "Apply" }))
+  }
+
+  const chooseShelf = async (
+    folderName: string,
+    choice: "Default" | "Shelf" | "Not a shelf",
+  ) => {
+    const dialog = await openDirectivesOf(folderName)
+
+    fireEvent.mouseDown(within(dialog).getByRole("combobox", { name: "Shelf" }))
+    fireEvent.click(await screen.findByRole("option", { name: choice }))
+    applyDirectives(dialog)
+  }
+
+  const storedAt = { modifiedAt: expect.any(String) }
 
   it("marks a folder as not a shelf, so that the folders inside it become shelves", async () => {
     const { onSubmit } = renderForm([
@@ -512,7 +526,7 @@ describe("LibrarySyncForm (Koofr)", () => {
 
     expect(ownChipsOf(placeItem)).toEqual(["Shelf"])
 
-    await toggleNotAShelf("Koofr")
+    await chooseShelf("Koofr", "Not a shelf")
 
     await waitFor(function expectPlaceNotAShelf() {
       expect(ownChipsOf(placeItem)).toEqual(["Not a shelf"])
@@ -526,7 +540,12 @@ describe("LibrarySyncForm (Koofr)", () => {
         expect.objectContaining({
           data_v2: expect.objectContaining({
             directives: [
-              { mountId: MOUNT_ID, path: "/", directives: ["not-shelf"] },
+              {
+                mountId: MOUNT_ID,
+                path: "/",
+                directives: ["not-shelf"],
+                ...storedAt,
+              },
             ],
           }),
         }),
@@ -544,19 +563,11 @@ describe("LibrarySyncForm (Koofr)", () => {
     expect(within(mangaItem).getByTestId("LockRoundedIcon")).toBeTruthy()
     expect(ownChipsOf(mangaItem)).toEqual(["Not a shelf"])
 
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "Directives of Manga [oboku~not-shelf]",
-      }),
-    )
+    const dialog = await openDirectivesOf("Manga [oboku~not-shelf]")
+    const shelfField = within(dialog).getByRole("combobox", { name: "Shelf" })
 
-    expect(
-      (
-        await screen.findByRole("menuitemcheckbox", {
-          name: /^Not a shelf/,
-        })
-      ).getAttribute("aria-disabled"),
-    ).toBe("true")
+    expect(shelfField.textContent).toBe("Not a shelf")
+    expect(shelfField.getAttribute("aria-disabled")).toBe("true")
   })
 
   it("unsets a Not a shelf stored under its former name, no_collection", async () => {
@@ -566,13 +577,22 @@ describe("LibrarySyncForm (Koofr)", () => {
     )
 
     await connectWithKoofr()
-    await toggleNotAShelf("Books")
+    await chooseShelf("Books", "Default")
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
     await waitFor(function expectSubmitted() {
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({
-          data_v2: expect.objectContaining({ directives: [] }),
+          data_v2: expect.objectContaining({
+            directives: [
+              {
+                mountId: MOUNT_ID,
+                path: "/Books",
+                directives: [],
+                ...storedAt,
+              },
+            ],
+          }),
         }),
       )
     })
@@ -590,7 +610,7 @@ describe("LibrarySyncForm (Koofr)", () => {
     )
 
     await connectWithKoofr()
-    await toggleNotAShelf("Books")
+    await chooseShelf("Books", "Not a shelf")
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
     await waitFor(function expectSubmitted() {
@@ -599,12 +619,17 @@ describe("LibrarySyncForm (Koofr)", () => {
     expect(onSubmit.mock.lastCall?.[0]?.data_v2?.directives).toEqual(
       expect.arrayContaining([
         outsideDirective,
-        { mountId: MOUNT_ID, path: "/Books", directives: ["not-shelf"] },
+        {
+          mountId: MOUNT_ID,
+          path: "/Books",
+          directives: ["not-shelf"],
+          ...storedAt,
+        },
       ]),
     )
   })
 
-  it("finds a stored directive after its folder was renamed by case only, and removes it", async () => {
+  it("finds a stored directive after its folder was renamed by case only, and replaces it", async () => {
     const placeDirective: KoofrLibrarySyncDirectives = {
       mountId: MOUNT_ID,
       path: "/",
@@ -629,13 +654,23 @@ describe("LibrarySyncForm (Koofr)", () => {
       "Not a shelf",
     ])
 
-    await toggleNotAShelf("Sci-Fi")
+    await chooseShelf("Sci-Fi", "Default")
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
     await waitFor(function expectSubmitted() {
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({
-          data_v2: expect.objectContaining({ directives: [placeDirective] }),
+          data_v2: expect.objectContaining({
+            directives: [
+              placeDirective,
+              {
+                mountId: MOUNT_ID,
+                path: "/Books/Sci-Fi",
+                directives: [],
+                ...storedAt,
+              },
+            ],
+          }),
         }),
       )
     })
@@ -647,7 +682,7 @@ describe("LibrarySyncForm (Koofr)", () => {
     await connectWithKoofr()
     const booksItem = await findTreeViewItem(/^Books/)
 
-    await toggleNotAShelf("Books")
+    await chooseShelf("Books", "Not a shelf")
 
     await waitFor(function expectNotAShelf() {
       expect(ownChipsOf(booksItem)).toEqual(["Not a shelf"])
@@ -663,7 +698,7 @@ describe("LibrarySyncForm (Koofr)", () => {
     fireEvent.click(within(booksItem).getByText("Books"))
     await findTreeViewItem(/^Sci-Fi/)
 
-    await toggleNotAShelf("Sci-Fi")
+    await chooseShelf("Sci-Fi", "Not a shelf")
 
     await waitFor(async function expectSciFiNotAShelf() {
       expect(ownChipsOf(await findTreeViewItem(/^Sci-Fi/))).toEqual([
@@ -681,9 +716,81 @@ describe("LibrarySyncForm (Koofr)", () => {
     await userEvent.keyboard("{Enter}")
 
     expect(
-      await screen.findByRole("menuitemcheckbox", {
-        name: /^Not a shelf/,
-      }),
+      await screen.findByRole("dialog", { name: "Directives of Books" }),
     ).toBeTruthy()
+  })
+
+  it("stores the tags, the ignore and the metadata directives of a file", async () => {
+    const { onSubmit } = renderForm([
+      { mountId: MOUNT_ID, path: "/Books", type: "folder" },
+    ])
+
+    await connectWithKoofr()
+    fireEvent.click(within(await findTreeViewItem(/^Books/)).getByText("Books"))
+    await findTreeViewItem(/^Emma\.pdf/)
+
+    const dialog = await openDirectivesOf("Emma.pdf")
+
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Tags" }), {
+      target: { value: "manga, good" },
+    })
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "ISBN" }), {
+      target: { value: "1588989865" },
+    })
+    fireEvent.click(
+      within(dialog).getByRole("switch", { name: "Ignore external metadata" }),
+    )
+    applyDirectives(dialog)
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    await waitFor(function expectSubmitted() {
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data_v2: expect.objectContaining({
+            directives: [
+              {
+                mountId: MOUNT_ID,
+                path: "/Books/Emma.pdf",
+                directives: [
+                  "tags~manga,good",
+                  "isbn~1588989865",
+                  "metadata-ignore-sources",
+                ],
+                ...storedAt,
+              },
+            ],
+          }),
+        }),
+      )
+    })
+  })
+
+  it("lets the user stop ignoring an item that the library sync ignores", async () => {
+    const { onSubmit } = renderForm(
+      [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
+      [{ mountId: MOUNT_ID, path: "/Books", directives: ["ignore"] }],
+    )
+
+    await connectWithKoofr()
+    const booksItem = await findTreeViewItem(/^Books/)
+
+    expect(ownChipsOf(booksItem)).toEqual(["Ignored"])
+
+    const dialog = await openDirectivesOf("Books")
+
+    fireEvent.click(within(dialog).getByRole("switch", { name: "Ignore" }))
+    applyDirectives(dialog)
+
+    await waitFor(function expectNoLongerIgnored() {
+      expect(ownChipsOf(booksItem)).toEqual([])
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    await waitFor(function expectSubmitted() {
+      expect(onSubmit).toHaveBeenCalled()
+    })
+    expect(onSubmit.mock.lastCall?.[0]?.data_v2?.directives).toEqual([
+      { mountId: MOUNT_ID, path: "/Books", directives: [], ...storedAt },
+    ])
   })
 })

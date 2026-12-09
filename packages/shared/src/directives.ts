@@ -12,22 +12,8 @@ const LEGACY_NOT_SHELF_DIRECTIVE = "no_collection"
 const isNotShelfDirective = (directive: string) =>
   directive === NOT_SHELF_DIRECTIVE || directive === LEGACY_NOT_SHELF_DIRECTIVE
 
-/**
- * The stored directives of an item, with `not-shelf` turned on or off.
- * Turning it off removes its former name too.
- */
-export const toggleNotShelfDirective = (
-  directives: ReadonlyArray<string>,
-): string[] => {
-  const otherDirectives = directives.filter(
-    (directive) => !isNotShelfDirective(directive),
-  )
-  const isStoredAsNotAShelf = otherDirectives.length < directives.length
-
-  return isStoredAsNotAShelf
-    ? otherDirectives
-    : [...otherDirectives, NOT_SHELF_DIRECTIVE]
-}
+/** The directive that makes a folder a shelf under another shelf: `[oboku~shelf]`. */
+const SHELF_DIRECTIVE = "shelf"
 
 /**
  * The directives in a name, without their `[oboku~` and `]`:
@@ -56,6 +42,7 @@ export const extractDirectivesFromName = (name: string) =>
 export const extractDirectives = (
   directives: ReadonlyArray<string>,
 ): {
+  isShelf: boolean
   isNotAShelf: boolean
   tags: string[]
   isIgnored: boolean
@@ -70,6 +57,7 @@ export const extractDirectives = (
   googleVolumeId?: string | undefined
   metadataProviderOnly?: string | undefined
 } => {
+  let isShelf = false
   let isNotAShelf = false
   let tags: string[] = []
   let isIgnored = false
@@ -87,6 +75,10 @@ export const extractDirectives = (
   directives.forEach((directive) => {
     if (isNotShelfDirective(directive)) {
       isNotAShelf = true
+    }
+
+    if (directive === SHELF_DIRECTIVE) {
+      isShelf = true
     }
 
     if (directive === "webtoon") {
@@ -154,6 +146,7 @@ export const extractDirectives = (
 
   return {
     series,
+    isShelf,
     isNotAShelf,
     tags,
     isIgnored,
@@ -167,6 +160,49 @@ export const extractDirectives = (
     googleVolumeId,
     metadataProviderOnly,
   }
+}
+
+export type DirectiveValues = ReturnType<typeof extractDirectives>
+
+/**
+ * What the directives of an item mean: those in its name and those that a
+ * library sync stores for it.
+ */
+export const extractDirectivesOfItem = ({
+  name,
+  directives = [],
+}: {
+  name: string
+  directives?: ReadonlyArray<string> | undefined
+}) => extractDirectives([...toDirectivesOfName(name), ...directives])
+
+/**
+ * The directives that state `values`, as a library sync stores them.
+ * `extractDirectives` reads the same values back.
+ */
+export const toDirectives = (values: Partial<DirectiveValues>): string[] => {
+  const tags = values.tags ?? []
+
+  return [
+    ...(values.isShelf ? [SHELF_DIRECTIVE] : []),
+    ...(values.isNotAShelf ? [NOT_SHELF_DIRECTIVE] : []),
+    ...(values.isIgnored ? ["ignore"] : []),
+    ...(tags.length > 0 ? [`tags~${tags.join(",")}`] : []),
+    ...(values.series ? ["series"] : []),
+    ...(values.year ? [`year~${values.year}`] : []),
+    ...(values.metadataTitle ? [`metadata-title~${values.metadataTitle}`] : []),
+    ...(values.metadataProviderOnly
+      ? [`metadata-source-${values.metadataProviderOnly}-only`]
+      : []),
+    ...(values.isbn ? [`isbn~${values.isbn}`] : []),
+    ...(values.googleVolumeId
+      ? [`google-volume-id~${values.googleVolumeId}`]
+      : []),
+    ...(values.ignoreMetadataFile ? ["metadata-ignore-file"] : []),
+    ...(values.ignoreMetadataProviders ? ["metadata-ignore-sources"] : []),
+    ...(values.isWebtoon ? ["webtoon"] : []),
+    ...(values.direction ? [`direction~${values.direction}`] : []),
+  ]
 }
 
 export const removeDirectiveFromString = (str: string) =>

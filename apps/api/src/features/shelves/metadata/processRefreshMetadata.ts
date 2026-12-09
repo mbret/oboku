@@ -114,9 +114,10 @@ export const processRefreshMetadata = async (
       : undefined
   const sourceName = linkMetadataInfo?.name ?? storedFolderName
 
-  const directivesFromLink = directives.extractDirectivesFromName(
-    sourceName ?? "",
-  )
+  const directivesFromLink = directives.extractDirectivesOfItem({
+    name: sourceName ?? "",
+    directives: linkMetadataInfo?.directives,
+  })
 
   // for nwo we can only make a series through directives
   const shelfType = directivesFromLink.series ? "series" : "shelve"

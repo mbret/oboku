@@ -12,13 +12,19 @@ export type KoofrLibrarySyncLocation = KoofrLocation & {
 /** The directives that a Koofr library sync stores for one of its folders or files. */
 export type KoofrLibrarySyncDirectives = KoofrLocation & {
   directives: ReadonlyArray<string>
+  /**
+   * When the user last changed `directives`, as an ISO date. An entry whose
+   * directives the user removed stays, with this date, so that the next sync
+   * refreshes the item.
+   */
+  modifiedAt?: string
 }
 
 /**
  * Koofr library sync config: a connector, and either `everything`, which
  * covers every place of the account, or the folders and files picked in
- * `items`. `directives` can set `ignore` or `not-shelf` on its items,
- * besides the directives in their names.
+ * `items`. `directives` sets directives on its items, besides the directives
+ * in their names.
  */
 export type KoofrLibrarySyncDocType = Omit<
   BaseLibrarySyncDocType,

@@ -123,4 +123,21 @@ describe("synchronizeFromLibrarySync tags", () => {
       }),
     )
   })
+
+  it("names a tag that a book gets from a directive that its library sync stores", async () => {
+    const report = await synchronizeAndReport({
+      type: "file",
+      name: "Dune.epub",
+      modifiedAt: "2026-11-01T10:00:00.000Z",
+      linkData: { fileId: "dune" },
+      directives: ["tags~classic"],
+    })
+
+    expect(report).toContainEqual(
+      expect.objectContaining({
+        id: "book-dune",
+        linkedTo: [{ id: classic._id, label: "classic", rx_model: "tag" }],
+      }),
+    )
+  })
 })

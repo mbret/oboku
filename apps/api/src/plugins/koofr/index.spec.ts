@@ -25,10 +25,15 @@ const connector: KoofrConnectorDocType = {
   passwordAsSecretId: "password-secret",
 }
 
-const db = {
-  get: async () => ({ _id: "settings", connectors: [connector] }),
-  // Partial fake: getConnectorById only needs `get`.
-} as unknown as createNano.DocumentScope<unknown>
+const createDb = (librarySyncs: ReadonlyArray<unknown> = []) =>
+  ({
+    get: async () => ({ _id: "settings", connectors: [connector] }),
+    find: async () => ({ docs: librarySyncs, bookmark: "last-page" }),
+    // Partial fake: the plugin reads the connector with `get` and the
+    // library syncs with `find`.
+  }) as unknown as createNano.DocumentScope<unknown>
+
+const db = createDb()
 
 const bookLink: LinkDocTypeForSource<"koofr"> = {
   _id: "link",
@@ -168,6 +173,7 @@ describe("Koofr source plugin", () => {
       }),
     ).resolves.toEqual({
       name: "Dune.epub",
+      directives: [],
       canDownload: true,
       contentType: "application/epub+zip",
       modifiedAt: "2026-01-01T00:00:00.000Z",
@@ -243,7 +249,71 @@ describe("Koofr source plugin", () => {
         providerCredentials,
         db,
       }),
-    ).resolves.toEqual({ name: "Google Drive", modifiedAt })
+    ).resolves.toEqual({ name: "Google Drive", directives: [], modifiedAt })
+  })
+
+  it("gives a book's refresh the directives that every library sync of its connector stores for its file", async () => {
+    fetchMock.mockResolvedValueOnce(
+      Response.json(toFile("Dune.epub", "file", "application/epub+zip")),
+    )
+    const toLibrarySyncOf = (
+      connectorId: string,
+      path: string,
+      directives: string[],
+    ) => ({
+      ...librarySync,
+      data_v2: {
+        connectorId,
+        directives: [{ mountId: MOUNT_ID, path, directives }],
+      },
+    })
+
+    const metadata = await koofrSourcePlugin.getFileMetadata({
+      link: bookLink,
+      providerCredentials,
+      db: createDb([
+        toLibrarySyncOf("connector", "/Books/Dune.epub", ["isbn~1588989865"]),
+        toLibrarySyncOf("connector", "/books/dune.epub", ["tags~classic"]),
+        toLibrarySyncOf("connector", "/Books/Emma.epub", ["ignore"]),
+        toLibrarySyncOf("other-connector", "/Books/Dune.epub", ["webtoon"]),
+      ]),
+    })
+
+    expect(metadata.directives).toEqual(["isbn~1588989865", "tags~classic"])
+  })
+
+  it("dates a folder from its stored directives when they changed after the folder did", async () => {
+    serveKoofr(fetchMock, {
+      [`info ${MOUNT_ID} /Books`]: () => Response.json(toFile("Books", "dir")),
+    })
+    const directivesModifiedAt = "2026-02-01T00:00:00.000Z"
+
+    await expect(
+      koofrSourcePlugin.getFolderMetadata({
+        link: { ...bookLink, data: toLinkData(MOUNT_ID, "/Books") },
+        providerCredentials,
+        db: createDb([
+          {
+            ...librarySync,
+            data_v2: {
+              connectorId: "connector",
+              directives: [
+                {
+                  mountId: MOUNT_ID,
+                  path: "/Books",
+                  directives: ["series"],
+                  modifiedAt: directivesModifiedAt,
+                },
+              ],
+            },
+          },
+        ]),
+      }),
+    ).resolves.toEqual({
+      name: "Books",
+      directives: ["series"],
+      modifiedAt: directivesModifiedAt,
+    })
   })
 
   it("syncs every place of the account, named after the place, when Everything is on", async () => {
@@ -655,7 +725,7 @@ describe("Koofr source plugin", () => {
     ).toEqual([true, true, true, true])
   })
 
-  it("gives each item the directives that the library sync stores for it, whatever the case of its path", async () => {
+  it("gives each item the directives that the library sync stores for it and the date they changed, whatever the case of its path", async () => {
     serveKoofr(fetchMock, {
       places: () => Response.json({ places }),
       [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
@@ -674,17 +744,24 @@ describe("Koofr source plugin", () => {
       connectorId: "connector",
       items: [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
       directives: [
-        { mountId: MOUNT_ID, path: "/books", directives: ["no_collection"] },
+        {
+          mountId: MOUNT_ID,
+          path: "/books",
+          directives: ["no_collection"],
+          modifiedAt: "2026-02-01T00:00:00.000Z",
+        },
       ],
     })
 
     expect(result.items).toMatchObject([
       {
         name: "Koofr",
+        modifiedAt,
         items: [
           {
             name: "Books",
             directives: ["no_collection"],
+            modifiedAt: "2026-02-01T00:00:00.000Z",
             items: [{ name: "Dune" }],
           },
         ],

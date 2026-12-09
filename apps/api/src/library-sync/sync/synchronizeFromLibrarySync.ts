@@ -171,9 +171,7 @@ const syncTags = async ({
   const tagNames = new Set(
     Array.from(roles)
       .filter(([, role]) => role !== "ignored")
-      .flatMap(
-        ([item]) => directives.extractDirectivesFromName(item.name).tags,
-      ),
+      .flatMap(([item]) => directives.extractDirectivesOfItem(item).tags),
   )
 
   logger.log(`syncTags found ${tagNames.size} tags`)

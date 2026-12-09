@@ -21,8 +21,10 @@ import { isRecord } from "../../http/isRecord.js"
 import { findConnector } from "../connectorHelpers.js"
 import { toConnectorIdentity } from "../helpers.js"
 import type { SourcePlugin } from "../types.js"
+import { findKoofrStoredDirectives } from "./findKoofrStoredDirectives.js"
 import { findMovedKoofrLinks } from "./findMovedKoofrLinks.js"
 import { listKoofrPickedTree } from "./listKoofrPickedTree.js"
+import { toLatestDate } from "./toLatestDate.js"
 import { withKoofrDirectives } from "./withKoofrDirectives.js"
 
 const KOOFR_LISTING_DEADLINE_MS = 10 * 60_000
@@ -48,7 +50,7 @@ const resolveConnection = async ({
     password: providerCredentials.password,
   }
 
-  return { connector, credentials }
+  return { connector, credentials, db }
 }
 
 /** Koofr gives the root of a place no name: it takes the name of the place. */
@@ -135,19 +137,20 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
         filePath: item.linkData.filePath,
       },
     }),
-  getFileMetadata: async ({ link, providerCredentials, db }) => {
-    const { credentials } = await resolveConnection({
+  getFileMetadata: async ({ link, providerCredentials, db: maybeDb }) => {
+    const { credentials, db } = await resolveConnection({
       connectorId: link.data.connectorId,
       providerCredentials,
-      db,
+      db: maybeDb,
     })
-    const file = await getKoofrFileInfo(
-      credentials,
-      toKoofrLinkLocation(link.data),
-    )
+    const [file, { directives }] = await Promise.all([
+      getKoofrFileInfo(credentials, toKoofrLinkLocation(link.data)),
+      findKoofrStoredDirectives({ db, linkData: link.data }),
+    ])
 
     return {
       name: file.name,
+      directives,
       canDownload: file.type === "file",
       contentType: file.contentType,
       modifiedAt: toKoofrModifiedAt(file),
@@ -157,18 +160,27 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
       },
     }
   },
-  getFolderMetadata: async ({ link, providerCredentials, db }) => {
-    const { credentials } = await resolveConnection({
+  getFolderMetadata: async ({ link, providerCredentials, db: maybeDb }) => {
+    const { credentials, db } = await resolveConnection({
       connectorId: link.data.connectorId,
       providerCredentials,
-      db,
+      db: maybeDb,
     })
-    const folder = await getKoofrFileInfoOrPlaceRoot(
-      credentials,
-      toKoofrLinkLocation(link.data),
-    )
+    const [folder, storedDirectives] = await Promise.all([
+      getKoofrFileInfoOrPlaceRoot(credentials, toKoofrLinkLocation(link.data)),
+      findKoofrStoredDirectives({ db, linkData: link.data }),
+    ])
+    const folderModifiedAt = toKoofrModifiedAt(folder)
 
-    return { name: folder.name, modifiedAt: toKoofrModifiedAt(folder) }
+    return {
+      name: folder.name,
+      directives: storedDirectives.directives,
+      modifiedAt:
+        toLatestDate([
+          folderModifiedAt,
+          ...(storedDirectives.modifiedAt ? [storedDirectives.modifiedAt] : []),
+        ]) ?? folderModifiedAt,
+    }
   },
   download: async (link, providerCredentials, db) => {
     const { credentials } = await resolveConnection({

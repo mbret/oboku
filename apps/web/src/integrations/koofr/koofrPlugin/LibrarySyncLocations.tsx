@@ -129,8 +129,16 @@ export function LibrarySyncLocations({
                 directives: {
                   entries: directives
                     .filter(isKoofrDirectiveInEffect)
-                    .map(function toEntry({ directives, ...location }) {
-                      return { id: toKoofrNodeId(location), directives }
+                    .map(function toEntry({
+                      directives,
+                      modifiedAt,
+                      ...location
+                    }) {
+                      return {
+                        id: toKoofrNodeId(location),
+                        directives,
+                        ...(modifiedAt ? { modifiedAt } : {}),
+                      }
                     }),
                   toLooseKey: toKoofrLooseLocationKey,
                   onChange: function setDirectives(entries) {
@@ -140,9 +148,9 @@ export function LibrarySyncLocations({
                       ),
                       ...entries.map(function toStoredDirectives({
                         id,
-                        directives,
+                        ...stored
                       }) {
-                        return { ...toKoofrLocation(id), directives }
+                        return { ...toKoofrLocation(id), ...stored }
                       }),
                     ])
                   },

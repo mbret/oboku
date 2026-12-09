@@ -98,8 +98,8 @@ A sync creates and updates books, shelves and tags. It never removes them:
 oboku gives each folder of a library sync one of these roles:
 
 - A folder with no shelf above it becomes a shelf.
-- A folder inside a shelf is not a shelf. Its books join the shelf above it.
-- A folder marked with the [`not-shelf`](/guides/directives#not-shelf) directive is not a shelf. The folders directly inside it can become shelves.
+- A folder inside a shelf is not a shelf by default. Its books join the shelf above it. The [`shelf`](/guides/directives#shelf) directive makes it a shelf too.
+- A folder marked with the [`not-shelf`](/guides/directives#not-shelf) directive is not a shelf. The folders directly under it are shelves by default.
 - A file or folder marked with the [`ignore`](/guides/directives#ignore) directive is left out, with everything inside it.
 
 The folders at the top of a library sync depend on its source:

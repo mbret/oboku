@@ -16,6 +16,15 @@ Directives are very similar to plex naming convention as an example [https://sup
 Due to some current limitation, you may need to re-download a book for some directives to be active. For example if you download a .cbz file which is read from left to right, it will open as rtl since it's the default behavior. To fix it you need to add the ltr directive. However you will need to remove and re-download the local file to make the change effective.
 :::
 
+## Set directives without renaming
+
+In the tree view of a [Koofr](/sources/koofr#sync-behavior) library sync, the directives button next to a folder or a file sets its directives, so you do not rename it. The library sync stores them, and they apply together with the directives in the name:
+
+- On a folder: `shelf`, `not-shelf`, `ignore`, `tags`, `series`, `metadata-title`, `year` and `metadata-source-{source}-only`.
+- On a file: `ignore`, `tags`, `isbn`, `google-volume-id`, `metadata-ignore-file` and `metadata-ignore-sources`.
+
+The next sync applies them and refreshes the metadata of the books and shelves whose directives changed. A directive that the name already sets is locked in the tree view. `direction` and `webtoon` work only in a name.
+
 ## Limitations
 
 When you are using a source which does not use IDs for its resources (such as webdav) renaming the files or folders will prevent oboku from knowing the resource has been renamed and thus will end up duplicating the contents. This limitation is directly tight to the limitation of the protocol of the sources. Using Google Drive or Dropbox for example does not have this problem and you can rename your contents whenever you want.
@@ -85,7 +94,7 @@ Shelves only
 :::
 
 ```
-my series [oboku~metadata-comicvine-only]
+my series [oboku~metadata-source-comicvine-only]
 ```
 
 Tells oboku to not fetch any metadata from providers other than the given one. Can be helpful depending of the type of series. For example mangadex is more designed towards manga and might give false positive if your series is a comic that could match some results on mangadex. You can see the list of supported [providers here](/guides/metadata-providers)
@@ -97,10 +106,45 @@ Shelves only
 :::
 
 ```
-my series [oboku~metadata-title~More specific title].epub
+my series [oboku~metadata-title~More specific title]
 ```
 
 Tells oboku to use this title instead of the folder name when looking for metadata. Sometimes it's easier to match some series metadata by using different title. Something you don't necessarily want as folder name but just very specific for metadata (eg: japanese title for manga).
+
+## `series`
+
+:::note
+Shelves only
+:::
+
+```
+my series [oboku~series]
+```
+
+Makes the shelf a series. oboku then looks for the metadata of the series at the [metadata providers](/guides/metadata-providers).
+
+## `year~{value}` { #year-value }
+
+:::note
+Shelves only
+:::
+
+```
+my series [oboku~series] [oboku~year~1999]
+```
+
+Tells oboku the year the series started, to find its metadata more accurately.
+
+## `shelf`
+
+```
+my shelf/
+  my folder [oboku~shelf]/
+```
+
+**Only usable on folders**. A folder inside a shelf is not a shelf by default. Use this directive to make it one. Its books then join it and the shelves above it.
+
+When a folder has both `shelf` and `not-shelf`, `not-shelf` applies.
 
 ## `not-shelf`
 
@@ -110,11 +154,9 @@ my folder [oboku~not-shelf]/
 
 **Only usable on folders**. Use this directive if you want to prevent the folder to be treated as a shelf. This is useful if you use a library sync that contains a lot of sub folders and you don't necessarily want to have a shelf for each folder (default behavior).
 
-When using `not-shelf` on a folder, oboku will then use the default behavior for all children which means every folder directly under this folder will be treated as a shelf, unless a folder above it is a shelf. Use this directive again if you need to ignore deeper folder. The books directly inside the folder join only the shelves above it, if any.
+When using `not-shelf` on a folder, oboku will then use the default behavior for all children which means every folder directly under this folder will be a shelf by default, unless a folder above it is a shelf. Use this directive again if you need to ignore deeper folder. The books directly inside the folder join only the shelves above it, if any.
 
 A book joins only the folders above it that are shelves. A folder that became a shelf in an earlier sync keeps its books once you mark it `not-shelf`, but gets no new ones. The shelf [becomes your own](/guides/shelves#shelves-that-leave-a-library-sync).
-
-You can also mark a folder as **Not a shelf** in the tree view of a [Koofr](/sources/koofr#sync-behavior) library sync, without renaming it. The tree view shows a lock on the folders whose name holds the directive.
 
 oboku also reads `no_collection`, the former name of this directive, so the folders marked with it keep working. Older versions of oboku read only `no_collection`: use that name with a self-hosted server that you have not updated.
 
