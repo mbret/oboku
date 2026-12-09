@@ -98,20 +98,11 @@ export type SourceModifiedAt = string | typeof MODIFIED_AT_UNSUPPORTED
  */
 export type SourcePlugin<TSourceType extends SourceType = SourceType> = {
   type: string
-  getFolderMetadata: (data: PluginMetadataParams<TSourceType>) => Promise<{
-    name?: string
-    /**
-     * When the folder, or the directives a library sync stores for it, last
-     * changed.
-     */
-    modifiedAt?: string
-    /** The directives that library syncs store for the folder. */
-    directives?: ReadonlyArray<string>
-  }>
+  getFolderMetadata: (
+    data: PluginMetadataParams<TSourceType>,
+  ) => Promise<{ name?: string; modifiedAt?: string }>
   getFileMetadata: (data: PluginMetadataParams<TSourceType>) => Promise<{
     name?: string
-    /** The directives that library syncs store for the file. */
-    directives?: ReadonlyArray<string>
     /** Source timestamp (ISO 8601 preferred) or {@link MODIFIED_AT_UNSUPPORTED}. */
     modifiedAt: SourceModifiedAt
     canDownload?: boolean

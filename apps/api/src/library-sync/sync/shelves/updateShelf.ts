@@ -17,7 +17,7 @@ export const updateShelf = async ({
   item: SynchronizeAbleItem
 }) => {
   const { name, modifiedAt } = item
-  const directiveValues = directives.extractDirectivesOfItem(item)
+  const directiveValues = directives.extractDirectivesFromName(name)
   const itemModifiedAt = new Date(modifiedAt)
 
   const lastSyncAt = shelf.syncAt ? new Date(shelf.syncAt) : undefined

@@ -46,10 +46,14 @@ export const createOrUpdateBook = async ({
   try {
     logger.log(`createOrUpdateBook "${item.name}"`)
 
-    const parentTagNames = parents.flatMap(
-      (parent) => directives.extractDirectivesOfItem(parent).tags,
+    const parentTagNames = parents.reduce(
+      (tags: string[], parent) => [
+        ...tags,
+        ...directives.extractDirectivesFromName(parent.name).tags,
+      ],
+      [],
     )
-    const metadata = directives.extractDirectivesOfItem(item)
+    const metadata = directives.extractDirectivesFromName(item.name)
 
     const linkIdentity = ctx.plugin.toLinkIdentity(item, ctx)
     const linkMatch = await candidates.findLink(linkIdentity)

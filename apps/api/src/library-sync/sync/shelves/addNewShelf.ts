@@ -12,22 +12,16 @@ const logger = new Logger("sync/addNewShelf")
 
 export const addNewShelf = async <T extends SourceType>({
   name,
-  directives: storedDirectives,
   linkData,
   linkType,
   ctx,
 }: {
   ctx: Context
   name: string
-  /** The directives that the library sync stores for the folder. */
-  directives: ReadonlyArray<string> | undefined
   linkData: LinkDataForSource<T>
   linkType: T
 }) => {
-  const directiveValues = directives.extractDirectivesOfItem({
-    name,
-    directives: storedDirectives,
-  })
+  const directiveValues = directives.extractDirectivesFromName(name)
 
   const linkMetadata = {
     type: "link" as const,

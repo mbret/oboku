@@ -50,7 +50,6 @@ export const syncShelf = async ({
     (await addNewShelf({
       ctx,
       name: item.name,
-      directives: item.directives,
       linkData: item.linkData,
       linkType: ctx.sourceType,
     }))

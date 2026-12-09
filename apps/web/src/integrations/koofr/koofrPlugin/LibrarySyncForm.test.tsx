@@ -514,8 +514,6 @@ describe("LibrarySyncForm (Koofr)", () => {
     applyDirectives(dialog)
   }
 
-  const storedAt = { modifiedAt: expect.any(String) }
-
   it("marks a folder as not a shelf, so that the folders inside it become shelves", async () => {
     const { onSubmit } = renderForm([
       { mountId: MOUNT_ID, path: "/Books", type: "folder" },
@@ -544,7 +542,6 @@ describe("LibrarySyncForm (Koofr)", () => {
                 mountId: MOUNT_ID,
                 path: "/",
                 directives: ["not-shelf"],
-                ...storedAt,
               },
             ],
           }),
@@ -584,14 +581,7 @@ describe("LibrarySyncForm (Koofr)", () => {
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({
           data_v2: expect.objectContaining({
-            directives: [
-              {
-                mountId: MOUNT_ID,
-                path: "/Books",
-                directives: [],
-                ...storedAt,
-              },
-            ],
+            directives: [],
           }),
         }),
       )
@@ -623,13 +613,12 @@ describe("LibrarySyncForm (Koofr)", () => {
           mountId: MOUNT_ID,
           path: "/Books",
           directives: ["not-shelf"],
-          ...storedAt,
         },
       ]),
     )
   })
 
-  it("finds a stored directive after its folder was renamed by case only, and replaces it", async () => {
+  it("finds a stored directive after its folder was renamed by case only, and removes it", async () => {
     const placeDirective: KoofrLibrarySyncDirectives = {
       mountId: MOUNT_ID,
       path: "/",
@@ -661,15 +650,7 @@ describe("LibrarySyncForm (Koofr)", () => {
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({
           data_v2: expect.objectContaining({
-            directives: [
-              placeDirective,
-              {
-                mountId: MOUNT_ID,
-                path: "/Books/Sci-Fi",
-                directives: [],
-                ...storedAt,
-              },
-            ],
+            directives: [placeDirective],
           }),
         }),
       )
@@ -751,7 +732,6 @@ describe("LibrarySyncForm (Koofr)", () => {
         mountId: MOUNT_ID,
         path: "/Books/Emma.pdf",
         directives: ["ignore"],
-        ...storedAt,
       },
     ])
   })
@@ -780,9 +760,7 @@ describe("LibrarySyncForm (Koofr)", () => {
     await waitFor(function expectSubmitted() {
       expect(onSubmit).toHaveBeenCalled()
     })
-    expect(onSubmit.mock.lastCall?.[0]?.data_v2?.directives).toEqual([
-      { mountId: MOUNT_ID, path: "/Books", directives: [], ...storedAt },
-    ])
+    expect(onSubmit.mock.lastCall?.[0]?.data_v2?.directives).toEqual([])
   })
 
   it("keeps the stored directives that the dialog does not show", async () => {
@@ -808,7 +786,6 @@ describe("LibrarySyncForm (Koofr)", () => {
         mountId: MOUNT_ID,
         path: "/Books",
         directives: ["ignore", "tags~manga"],
-        ...storedAt,
       },
     ])
   })

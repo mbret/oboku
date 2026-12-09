@@ -40,12 +40,7 @@ const toFolderIdsWithChildren = (nodes: ReadonlyArray<TreeNode>): string[] =>
       : []
   })
 
-type DirectivesEntry = {
-  id: string
-  directives: ReadonlyArray<string>
-  /** When the user last changed `directives`, as an ISO date. */
-  modifiedAt?: string
-}
+type DirectivesEntry = { id: string; directives: ReadonlyArray<string> }
 
 const toNodeIds = (nodes: ReadonlyArray<TreeNode>): string[] =>
   nodes.flatMap((node) => [node.id, ...toNodeIds(node.children)])
@@ -108,15 +103,15 @@ export function LocationsTreeView({
     if (!directives) return
 
     const storedEntry = findStoredEntry(id)
+    const otherEntries = directives.entries.filter(
+      (entry) => entry !== storedEntry,
+    )
 
-    directives.onChange([
-      ...directives.entries.filter((entry) => entry !== storedEntry),
-      {
-        id,
-        directives: nextDirectives,
-        modifiedAt: new Date().toISOString(),
-      },
-    ])
+    directives.onChange(
+      nextDirectives.length > 0
+        ? [...otherEntries, { id, directives: nextDirectives }]
+        : otherEntries,
+    )
   }
 
   const treeView = (
