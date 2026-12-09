@@ -60,22 +60,7 @@ const toShelfChoice = ({
   return isShelf ? "shelf" : "default"
 }
 
-const SHELF_METADATA_PROVIDERS = [
-  "biblioreads",
-  "comicvine",
-  "mangaupdates",
-  "mangadex",
-]
-
-const ANY_METADATA_PROVIDER = "any"
-
 const SET_IN_NAME = "Set in the name"
-
-const toTags = (text: string) =>
-  text
-    .split(",")
-    .map((tag) => tag.trim())
-    .filter((tag) => tag.length > 0)
 
 function stopAtDialog(event: SyntheticEvent) {
   event.stopPropagation()
@@ -165,13 +150,11 @@ export function ItemDirectivesDialog({
   const [values, setValues] = useState(() =>
     directiveParser.extractDirectives(storedDirectives),
   )
-  const [tagsText, setTagsText] = useState(() => values.tags.join(", "))
   const nameValues = directiveParser.extractDirectivesFromName(itemName)
   const isShelfChoiceSetInName = nameValues.isShelf || nameValues.isNotAShelf
   const shelfChoice = toShelfChoice(
     isShelfChoiceSetInName ? nameValues : values,
   )
-  const hasTagsInName = nameValues.tags.length > 0
   const isFolder = itemType === "folder"
 
   const setValue = (changes: Partial<DirectiveValues>) => {
@@ -236,71 +219,15 @@ export function ItemDirectivesDialog({
             }}
           />
           {isFolder ? (
-            <>
-              <TextField
-                label="Tags"
-                size="small"
-                value={tagsText}
-                helperText={[
-                  "Separated by commas. Every book under the folder gets them.",
-                  ...(hasTagsInName
-                    ? [`The name adds: ${nameValues.tags.join(", ")}`]
-                    : []),
-                ].join(" ")}
-                onChange={function setTags(event) {
-                  setTagsText(event.target.value)
-                }}
-              />
-              <TextDirectiveField
-                label="Title for metadata"
-                helperText="Used in place of the folder's name to find the metadata of the series"
-                value={values.metadataTitle}
-                nameValue={nameValues.metadataTitle}
-                onChange={function setMetadataTitle(metadataTitle) {
-                  setValue({ metadataTitle })
-                }}
-              />
-              <TextDirectiveField
-                label="Year"
-                helperText="The year the series started"
-                value={values.year}
-                nameValue={nameValues.year}
-                onChange={function setYear(year) {
-                  setValue({ year })
-                }}
-              />
-              <TextField
-                select
-                label="Metadata provider"
-                size="small"
-                disabled={nameValues.metadataProviderOnly !== undefined}
-                value={
-                  nameValues.metadataProviderOnly ??
-                  values.metadataProviderOnly ??
-                  ANY_METADATA_PROVIDER
-                }
-                helperText={
-                  nameValues.metadataProviderOnly !== undefined
-                    ? SET_IN_NAME
-                    : "The only provider oboku asks for the metadata of the series"
-                }
-                onChange={function setMetadataProviderOnly(event) {
-                  const provider = event.target.value
-
-                  setValue({
-                    metadataProviderOnly:
-                      provider === ANY_METADATA_PROVIDER ? undefined : provider,
-                  })
-                }}
-              >
-                <MenuItem value={ANY_METADATA_PROVIDER}>Any</MenuItem>
-                {SHELF_METADATA_PROVIDERS.map((provider) => (
-                  <MenuItem key={provider} value={provider}>
-                    {provider}
-                  </MenuItem>
-                ))}
-              </TextField>
-            </>
+            <TextDirectiveField
+              label="Title for metadata"
+              helperText="Used in place of the folder's name to find the metadata of the series"
+              value={values.metadataTitle}
+              nameValue={nameValues.metadataTitle}
+              onChange={function setMetadataTitle(metadataTitle) {
+                setValue({ metadataTitle })
+              }}
+            />
           ) : null}
         </FieldsStack>
       </DialogContent>
@@ -308,12 +235,7 @@ export function ItemDirectivesDialog({
         <CancelButton onClick={onClose} />
         <Button
           onClick={function applyDirectives() {
-            onApply(
-              directiveParser.toDirectives({
-                ...values,
-                tags: toTags(tagsText),
-              }),
-            )
+            onApply(directiveParser.toDirectives(values))
           }}
         >
           Apply
