@@ -785,7 +785,7 @@ describe("LibrarySyncForm (Koofr)", () => {
     ])
   })
 
-  it("stores the title for metadata of a folder, and keeps the directives that the dialog does not show", async () => {
+  it("keeps the stored directives that the dialog does not show", async () => {
     const { onSubmit } = renderForm(
       [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
       [{ mountId: MOUNT_ID, path: "/Books", directives: ["tags~manga"] }],
@@ -794,12 +794,9 @@ describe("LibrarySyncForm (Koofr)", () => {
     await connectWithKoofr()
     const dialog = await openDirectivesOf("Books")
 
-    expect(within(dialog).getAllByRole("textbox")).toHaveLength(1)
+    expect(within(dialog).queryAllByRole("textbox")).toEqual([])
 
-    fireEvent.change(
-      within(dialog).getByRole("textbox", { name: "Title for metadata" }),
-      { target: { value: "Dune" } },
-    )
+    fireEvent.click(within(dialog).getByRole("switch", { name: "Ignore" }))
     applyDirectives(dialog)
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
@@ -810,7 +807,7 @@ describe("LibrarySyncForm (Koofr)", () => {
       {
         mountId: MOUNT_ID,
         path: "/Books",
-        directives: ["tags~manga", "metadata-title~Dune"],
+        directives: ["ignore", "tags~manga"],
         ...storedAt,
       },
     ])

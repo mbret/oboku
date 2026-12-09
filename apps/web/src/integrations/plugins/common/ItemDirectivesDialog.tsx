@@ -100,36 +100,6 @@ function SwitchField({
   )
 }
 
-function TextDirectiveField({
-  label,
-  helperText,
-  value,
-  nameValue,
-  onChange,
-}: {
-  label: string
-  helperText?: string
-  value: string | undefined
-  /** The value that the name of the item sets, which wins. */
-  nameValue: string | undefined
-  onChange: (value: string) => void
-}) {
-  const isSetInName = nameValue !== undefined
-
-  return (
-    <TextField
-      label={label}
-      size="small"
-      disabled={isSetInName}
-      value={nameValue ?? value ?? ""}
-      helperText={isSetInName ? SET_IN_NAME : helperText}
-      onChange={function setValue(event) {
-        onChange(event.target.value)
-      }}
-    />
-  )
-}
-
 /**
  * Edits the directives that a library sync stores for a folder or a file.
  * A directive that the name of the item already sets is locked.
@@ -218,17 +188,6 @@ export function ItemDirectivesDialog({
               setValue({ isIgnored })
             }}
           />
-          {isFolder ? (
-            <TextDirectiveField
-              label="Title for metadata"
-              helperText="Used in place of the folder's name to find the metadata of the series"
-              value={values.metadataTitle}
-              nameValue={nameValues.metadataTitle}
-              onChange={function setMetadataTitle(metadataTitle) {
-                setValue({ metadataTitle })
-              }}
-            />
-          ) : null}
         </FieldsStack>
       </DialogContent>
       <DialogActions>
