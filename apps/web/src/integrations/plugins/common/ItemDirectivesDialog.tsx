@@ -251,15 +251,6 @@ export function ItemDirectivesDialog({
                   setTagsText(event.target.value)
                 }}
               />
-              <SwitchField
-                label="Series"
-                helperText="The shelf is a series, and oboku looks for its metadata"
-                isChecked={values.series ?? false}
-                isSetInName={nameValues.series ?? false}
-                onChange={function setSeries(series) {
-                  setValue({ series })
-                }}
-              />
               <TextDirectiveField
                 label="Title for metadata"
                 helperText="Used in place of the folder's name to find the metadata of the series"
