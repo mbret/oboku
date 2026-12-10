@@ -60,7 +60,7 @@ const dismissController = (
  * - discarding "ghost" entries (a hash no mounted controller backs — e.g. one
  *   that survived a page reload, or whose overlay unmounted without dismissing),
  * - going back over an entry whose overlay closed before the entry became
- *   current.
+ *   current, or unmounted while open (e.g. a route change left its screen).
  *
  * Mount once inside the router, above any overlay consumer.
  */
@@ -90,8 +90,20 @@ export const ModalHistoryProvider = ({ children }: { children: ReactNode }) => {
       register: (controller) => {
         controllersRef.current.add(controller)
 
-        return () => {
+        // StrictMode unmounts and mounts an overlay again on its first render:
+        // the second mount takes back the record its unmount made.
+        if (controller.hash) {
+          closedBeforeCurrentHashesRef.current.delete(controller.hash)
+        }
+
+        return function unregisterController() {
           controllersRef.current.delete(controller)
+
+          const hashLeftInHistory = controller.hash
+
+          if (hashLeftInHistory) {
+            closedBeforeCurrentHashesRef.current.add(hashLeftInHistory)
+          }
         }
       },
       reserve: (controller) => {
