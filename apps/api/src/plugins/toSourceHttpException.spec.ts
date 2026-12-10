@@ -7,6 +7,7 @@ import {
 } from "@oboku/shared"
 import { DropboxResponseError } from "dropbox"
 import { describe, expect, it } from "vitest"
+import { UnusableAnswerError } from "../http/answeredStatus.js"
 import { NonPublicAddressError } from "../http/publicAddress.js"
 import { SourceStalledError } from "./failOnceSourceStalls.js"
 import { throwSourceHttpException } from "./toSourceHttpException.js"
@@ -117,9 +118,30 @@ const SOURCE_FAILURES: ReadonlyArray<
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
   ],
   [
-    "any other failure of an account's source with 502",
+    "Drive out of reach, behind the errors of gaxios and fetch, with 502",
+    "DRIVE",
+    new Error("request to https://www.googleapis.com/drive/v3/files failed", {
+      cause: new TypeError("fetch failed", {
+        cause: Object.assign(
+          new Error("getaddrinfo ENOTFOUND www.googleapis.com"),
+          { code: "ENOTFOUND" },
+        ),
+      }),
+    }),
+    502,
+    ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+  ],
+  [
+    "any other error status of Dropbox with 502",
     "dropbox",
-    new Error("socket hang up"),
+    { status: 500 },
+    502,
+    ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+  ],
+  [
+    "a OneDrive answer without the item's id with 502",
+    "one-drive",
+    new UnusableAnswerError("OneDrive item is missing an id."),
     502,
     ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
   ],
@@ -198,6 +220,24 @@ const FAILURES_NOT_CAUSED_BY_THE_SOURCE: ReadonlyArray<
     "a bug in the source plugin of a web address",
     "URI",
     new TypeError("Cannot read properties of undefined (reading 'url')"),
+  ],
+  [
+    "a failed CouchDB read during a request to Drive",
+    "DRIVE",
+    Object.assign(new Error("couch returned 500"), {
+      scope: "couch",
+      statusCode: 500,
+    }),
+  ],
+  [
+    "a bug in the source plugin of Dropbox",
+    "dropbox",
+    new TypeError("Cannot read properties of undefined (reading 'entries')"),
+  ],
+  [
+    "a download of a book file that only the device holds",
+    "file",
+    new Error("file plugin does not support download"),
   ],
 ]
 

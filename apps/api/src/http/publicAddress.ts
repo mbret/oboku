@@ -1,6 +1,7 @@
 import { type LookupAddress, lookup as dnsLookup } from "node:dns"
 import { BlockList, isIP, type LookupFunction } from "node:net"
 import { networkInterfaces } from "node:os"
+import { isInCauseChain } from "./errorCause.js"
 
 /**
  * Networks that do not lead to the public internet, from the IANA
@@ -125,7 +126,6 @@ function isPublicLookupAddress({ address }: LookupAddress) {
 }
 
 const NON_PUBLIC_ADDRESS_ERROR_CODE = "ERR_NON_PUBLIC_ADDRESS"
-const MAX_ERROR_CAUSE_DEPTH = 8
 
 export class NonPublicAddressError extends Error {
   readonly code = NON_PUBLIC_ADDRESS_ERROR_CODE
@@ -142,20 +142,12 @@ export class NonPublicAddressError extends Error {
  * (under `webdav`) only copies its `code`.
  */
 export function isNonPublicAddressError(error: unknown) {
-  let current = error
-
-  for (let depth = 0; depth < MAX_ERROR_CAUSE_DEPTH; depth++) {
-    if (typeof current !== "object" || current === null) return false
-
+  return isInCauseChain(error, function isNonPublicAddressRefusal(current) {
     const isRefusalCode =
       "code" in current && current.code === NON_PUBLIC_ADDRESS_ERROR_CODE
 
-    if (current instanceof NonPublicAddressError || isRefusalCode) return true
-
-    current = "cause" in current ? current.cause : undefined
-  }
-
-  return false
+    return current instanceof NonPublicAddressError || isRefusalCode
+  })
 }
 
 /**

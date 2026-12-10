@@ -7,6 +7,7 @@ import {
 } from "@oboku/shared"
 import type { SynchronizeAbleItem } from "../types.js"
 import { createThrottler } from "../createThrottler.js"
+import { UnusableAnswerError } from "../../http/answeredStatus.js"
 
 type OneDriveSyncDriveItem = GraphDriveItem & {
   id: string
@@ -81,7 +82,7 @@ function toSynchronizeAbleItem(
   const driveId = item.parentReference?.driveId
 
   if (!driveId) {
-    throw new Error("OneDrive item is missing a drive id.")
+    throw new UnusableAnswerError("OneDrive item is missing a drive id.")
   }
 
   if (isFolder(item)) {
@@ -136,11 +137,11 @@ export async function getSynchronizeAbleLibrarySyncFromItems({
     )
 
     if (!response.id) {
-      throw new Error("OneDrive item is missing an id.")
+      throw new UnusableAnswerError("OneDrive item is missing an id.")
     }
 
     if (!response.parentReference?.driveId) {
-      throw new Error("OneDrive item is missing a drive id.")
+      throw new UnusableAnswerError("OneDrive item is missing a drive id.")
     }
 
     return response

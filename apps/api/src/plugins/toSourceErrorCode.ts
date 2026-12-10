@@ -26,6 +26,12 @@ import { SourceStalledError } from "./failOnceSourceStalls.js"
 import { FileSizeUnstatedError } from "./sourceFile.js"
 import type { SourcePlugin } from "./types.js"
 
+/** Whether a request to a source got no answer, an answer that stopped, or an answer that its client cannot read. */
+const isRequestFailure = (error: unknown) =>
+  error instanceof SourceStalledError ||
+  isUnansweredRequest(error) ||
+  error instanceof UnusableAnswerError
+
 const toConnectorErrorCode = (error: unknown): ObokuErrorCode | undefined => {
   if (error instanceof ConnectorNotConfiguredError) {
     return ObokuErrorCode.ERROR_CONNECTOR_NOT_CONFIGURED
@@ -52,10 +58,7 @@ const toConnectorErrorCode = (error: unknown): ObokuErrorCode | undefined => {
   }
 
   const isServerFailure =
-    error instanceof SourceStalledError ||
-    isUnansweredRequest(error) ||
-    toAnsweredStatus(error) !== null ||
-    error instanceof UnusableAnswerError
+    isRequestFailure(error) || toAnsweredStatus(error) !== null
 
   return isServerFailure
     ? ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE
@@ -104,7 +107,9 @@ const toWebAddressErrorCode = (error: unknown): ObokuErrorCode | undefined =>
 const toRefusedStatus = (error: unknown) =>
   toAnsweredStatus(error) ?? toGoogleApiFailure(error).status
 
-const toAccountSourceErrorCode = (error: unknown): ObokuErrorCode => {
+const toAccountSourceErrorCode = (
+  error: unknown,
+): ObokuErrorCode | undefined => {
   const refusedStatus = toRefusedStatus(error)
 
   if (refusedStatus === 404) {
@@ -121,22 +126,26 @@ const toAccountSourceErrorCode = (error: unknown): ObokuErrorCode => {
 
   const isAccessRefused = refusedStatus === 401 || refusedStatus === 403
 
-  return isAccessRefused
-    ? ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED
-    : ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN
+  if (isAccessRefused) {
+    return ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED
+  }
+
+  const isProviderFailure =
+    refusedStatus !== undefined || isRequestFailure(error)
+
+  return isProviderFailure ? ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN : undefined
 }
 
-const toDropboxErrorCode = (error: unknown): ObokuErrorCode =>
+const toDropboxErrorCode = (error: unknown): ObokuErrorCode | undefined =>
   isDropboxPathNotFound(error)
     ? ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND
     : toAccountSourceErrorCode(error)
 
 /**
- * Why a request to a source of type `sourceType` failed. For a source that
- * goes through a connector, the server failed only when the request got no
- * answer, an error status, or an answer that it cannot use
- * (`UnusableAnswerError`). Any other error, such as a failed CouchDB read or
- * a bug, has no code: the source did not cause it. Neither has a failure of
+ * Why a request to a source of type `sourceType` failed. The source failed
+ * only when the request got no answer, an error status, or an answer that it
+ * cannot use (`UnusableAnswerError`). Any other error, such as a failed
+ * CouchDB read or a bug, has no code: the source did not cause it. Neither has a failure of
  * the `server` source's WebDAV server, which is oboku's own.
  * An `ObokuSharedError` keeps its code.
  */
