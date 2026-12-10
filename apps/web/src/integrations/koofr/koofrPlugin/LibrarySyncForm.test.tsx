@@ -1,7 +1,7 @@
 import type {
   KoofrConnectorDocType,
-  KoofrLibrarySyncDirectives,
   KoofrLibrarySyncLocation,
+  StoredDirectives,
 } from "@oboku/shared"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
@@ -142,9 +142,18 @@ const serveKoofr = () =>
       })
     })
 
+const storedAt = (
+  filePath: string,
+  directives: string[],
+  connectorId = koofrConnector.id,
+): StoredDirectives => ({
+  target: { connectorId, mountId: MOUNT_ID, filePath },
+  directives,
+})
+
 const renderForm = (
   items: ReadonlyArray<KoofrLibrarySyncLocation> = [],
-  directives: ReadonlyArray<KoofrLibrarySyncDirectives> = [],
+  directives: ReadonlyArray<StoredDirectives> = [],
 ) => {
   const onSubmit = vi.fn()
 
@@ -161,15 +170,17 @@ const renderForm = (
           modifiedAt: null,
           lastSyncedAt: null,
           syncStatus: null,
-          data_v2: { connectorId: koofrConnector.id, items, directives },
+          data_v2: { connectorId: koofrConnector.id, items },
+          directives,
         }}
         onSubmit={onSubmit}
         submitLabel="Save"
       />
     </QueryClientProvider>,
   )
+  const toSavedDirectives = () => onSubmit.mock.lastCall?.[0]?.directives
 
-  return { onSubmit }
+  return { onSubmit, toSavedDirectives }
 }
 
 describe("LibrarySyncForm (Koofr)", () => {
@@ -192,7 +203,6 @@ describe("LibrarySyncForm (Koofr)", () => {
             connectorId: koofrConnector.id,
             everything: true,
             items: [],
-            directives: [],
           },
         }),
       )
@@ -220,7 +230,6 @@ describe("LibrarySyncForm (Koofr)", () => {
             connectorId: koofrConnector.id,
             everything: true,
             items: [pick],
-            directives: [],
           },
         }),
       )
@@ -229,6 +238,23 @@ describe("LibrarySyncForm (Koofr)", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
 
     expect(screen.getByText("You picked 1 location(s)")).toBeTruthy()
+  })
+
+  it("keeps the stored directives when only the picks change", async () => {
+    const { onSubmit } = renderForm(
+      [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
+      [storedAt("/Books", ["not-shelf"])],
+    )
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    await waitFor(function expectSubmitted() {
+      expect(onSubmit).toHaveBeenCalledTimes(1)
+    })
+    expect(onSubmit.mock.lastCall?.[0]?.directives).toEqual([
+      storedAt("/Books", ["not-shelf"]),
+    ])
   })
 
   it("asks to connect before it shows the tree view", async () => {
@@ -356,7 +382,6 @@ describe("LibrarySyncForm (Koofr)", () => {
             items: [
               { mountId: MOUNT_ID, path: "/Books/Sci-Fi", type: "folder" },
             ],
-            directives: [],
           },
         }),
       )
@@ -461,7 +486,6 @@ describe("LibrarySyncForm (Koofr)", () => {
             connectorId: koofrConnector.id,
             everything: false,
             items: [kept],
-            directives: [],
           },
         }),
       )
@@ -515,7 +539,7 @@ describe("LibrarySyncForm (Koofr)", () => {
   }
 
   it("marks a folder as not a shelf, so that the folders inside it become shelves", async () => {
-    const { onSubmit } = renderForm([
+    const { onSubmit, toSavedDirectives } = renderForm([
       { mountId: MOUNT_ID, path: "/Books", type: "folder" },
     ])
 
@@ -534,20 +558,9 @@ describe("LibrarySyncForm (Koofr)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
     await waitFor(function expectSubmitted() {
-      expect(onSubmit).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data_v2: expect.objectContaining({
-            directives: [
-              {
-                mountId: MOUNT_ID,
-                path: "/",
-                directives: ["not-shelf"],
-              },
-            ],
-          }),
-        }),
-      )
+      expect(onSubmit).toHaveBeenCalledTimes(1)
     })
+    expect(toSavedDirectives()).toEqual([storedAt("/", ["not-shelf"])])
   })
 
   it("locks Not a shelf on a folder whose name holds the not-shelf directive", async () => {
@@ -568,9 +581,9 @@ describe("LibrarySyncForm (Koofr)", () => {
   })
 
   it("unsets a Not a shelf stored under its former name, no_collection", async () => {
-    const { onSubmit } = renderForm(
+    const { onSubmit, toSavedDirectives } = renderForm(
       [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
-      [{ mountId: MOUNT_ID, path: "/Books", directives: ["no_collection"] }],
+      [storedAt("/Books", ["no_collection"])],
     )
 
     await connectWithKoofr()
@@ -578,25 +591,17 @@ describe("LibrarySyncForm (Koofr)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
     await waitFor(function expectSubmitted() {
-      expect(onSubmit).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data_v2: expect.objectContaining({
-            directives: [],
-          }),
-        }),
-      )
+      expect(onSubmit).toHaveBeenCalledTimes(1)
     })
+    expect(toSavedDirectives()).toEqual([])
   })
 
-  it("keeps a stored directive outside the picks when another one changes", async () => {
-    const outsideDirective: KoofrLibrarySyncDirectives = {
-      mountId: MOUNT_ID,
-      path: "/Comics",
-      directives: ["not-shelf"],
-    }
-    const { onSubmit } = renderForm(
+  it("keeps the stored directives outside the picks and of another connector when another one changes", async () => {
+    const outsideDirective = storedAt("/Comics", ["not-shelf"])
+    const otherConnectorDirective = storedAt("/Books", ["ignore"], "other")
+    const { onSubmit, toSavedDirectives } = renderForm(
       [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
-      [outsideDirective],
+      [outsideDirective, otherConnectorDirective],
     )
 
     await connectWithKoofr()
@@ -606,34 +611,18 @@ describe("LibrarySyncForm (Koofr)", () => {
     await waitFor(function expectSubmitted() {
       expect(onSubmit).toHaveBeenCalledTimes(1)
     })
-    expect(onSubmit.mock.lastCall?.[0]?.data_v2?.directives).toEqual(
-      expect.arrayContaining([
-        outsideDirective,
-        {
-          mountId: MOUNT_ID,
-          path: "/Books",
-          directives: ["not-shelf"],
-        },
-      ]),
-    )
+    expect(toSavedDirectives()).toEqual([
+      otherConnectorDirective,
+      outsideDirective,
+      storedAt("/Books", ["not-shelf"]),
+    ])
   })
 
   it("finds a stored directive after its folder was renamed by case only, and removes it", async () => {
-    const placeDirective: KoofrLibrarySyncDirectives = {
-      mountId: MOUNT_ID,
-      path: "/",
-      directives: ["not-shelf"],
-    }
-    const { onSubmit } = renderForm(
+    const placeDirective = storedAt("/", ["not-shelf"])
+    const { onSubmit, toSavedDirectives } = renderForm(
       [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
-      [
-        placeDirective,
-        {
-          mountId: MOUNT_ID,
-          path: "/Books/sci-fi",
-          directives: ["not-shelf"],
-        },
-      ],
+      [placeDirective, storedAt("/Books/sci-fi", ["not-shelf"])],
     )
 
     await connectWithKoofr()
@@ -647,14 +636,9 @@ describe("LibrarySyncForm (Koofr)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
     await waitFor(function expectSubmitted() {
-      expect(onSubmit).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data_v2: expect.objectContaining({
-            directives: [placeDirective],
-          }),
-        }),
-      )
+      expect(onSubmit).toHaveBeenCalledTimes(1)
     })
+    expect(toSavedDirectives()).toEqual([placeDirective])
   })
 
   it("leaves the folder closed when its directives change", async () => {
@@ -702,7 +686,7 @@ describe("LibrarySyncForm (Koofr)", () => {
   })
 
   it("ignores a file, which has no other directive to set", async () => {
-    const { onSubmit } = renderForm([
+    const { onSubmit, toSavedDirectives } = renderForm([
       { mountId: MOUNT_ID, path: "/Books", type: "folder" },
     ])
 
@@ -727,19 +711,15 @@ describe("LibrarySyncForm (Koofr)", () => {
     await waitFor(function expectSubmitted() {
       expect(onSubmit).toHaveBeenCalled()
     })
-    expect(onSubmit.mock.lastCall?.[0]?.data_v2?.directives).toEqual([
-      {
-        mountId: MOUNT_ID,
-        path: "/Books/Emma.pdf",
-        directives: ["ignore"],
-      },
+    expect(toSavedDirectives()).toEqual([
+      storedAt("/Books/Emma.pdf", ["ignore"]),
     ])
   })
 
   it("lets the user stop ignoring an item that the library sync ignores", async () => {
-    const { onSubmit } = renderForm(
+    const { onSubmit, toSavedDirectives } = renderForm(
       [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
-      [{ mountId: MOUNT_ID, path: "/Books", directives: ["ignore"] }],
+      [storedAt("/Books", ["ignore"])],
     )
 
     await connectWithKoofr()
@@ -760,13 +740,13 @@ describe("LibrarySyncForm (Koofr)", () => {
     await waitFor(function expectSubmitted() {
       expect(onSubmit).toHaveBeenCalled()
     })
-    expect(onSubmit.mock.lastCall?.[0]?.data_v2?.directives).toEqual([])
+    expect(toSavedDirectives()).toEqual([])
   })
 
   it("keeps the stored directives that the dialog does not show", async () => {
-    const { onSubmit } = renderForm(
+    const { onSubmit, toSavedDirectives } = renderForm(
       [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
-      [{ mountId: MOUNT_ID, path: "/Books", directives: ["tags~manga"] }],
+      [storedAt("/Books", ["tags~manga"])],
     )
 
     await connectWithKoofr()
@@ -781,12 +761,8 @@ describe("LibrarySyncForm (Koofr)", () => {
     await waitFor(function expectSubmitted() {
       expect(onSubmit).toHaveBeenCalled()
     })
-    expect(onSubmit.mock.lastCall?.[0]?.data_v2?.directives).toEqual([
-      {
-        mountId: MOUNT_ID,
-        path: "/Books",
-        directives: ["ignore", "tags~manga"],
-      },
+    expect(toSavedDirectives()).toEqual([
+      storedAt("/Books", ["ignore", "tags~manga"]),
     ])
   })
 })

@@ -71,10 +71,7 @@ export const LibrarySyncDetailsScreen = memo(
           mutationFunction: (doc) =>
             ({
               ...doc,
-              name: payload.name,
-              tags: payload.tags,
-              data_v2: payload.data_v2,
-              metadataFileDownloadEnabled: payload.metadataFileDownloadEnabled,
+              ...payload,
             }) as typeof doc,
         },
         {
