@@ -6,6 +6,7 @@ import {
   type OpdsFolderLinkData,
   type OpdsLinkData,
   PLUGIN_OPDS_TYPE,
+  itemIdentityFields,
 } from "@oboku/shared"
 import type createNano from "nano"
 import { findConnector } from "../connectorHelpers.js"
@@ -56,22 +57,16 @@ export async function resolveOpdsConnector({
 
 export const sourcePlugin: SourcePlugin<"opds"> = {
   type: PLUGIN_OPDS_TYPE,
-  toLinkIdentity: ({ linkData }, ctx) => {
-    const { connectorId, entryId } = toBookLinkData(linkData)
-
-    return toConnectorIdentity(ctx, {
+  toLinkIdentity: ({ linkData }, ctx) =>
+    toConnectorIdentity(ctx, {
       type: PLUGIN_OPDS_TYPE,
-      data: { connectorId, entryId },
-    })
-  },
-  toShelfIdentity: ({ linkData }, ctx) => {
-    const { connectorId, feedUrl } = toFolderLinkData(linkData)
-
-    return toConnectorIdentity(ctx, {
+      data: itemIdentityFields.opds(toBookLinkData(linkData)),
+    }),
+  toShelfIdentity: ({ linkData }, ctx) =>
+    toConnectorIdentity(ctx, {
       type: PLUGIN_OPDS_TYPE,
-      data: { connectorId, feedUrl },
-    })
-  },
+      data: itemIdentityFields.opds(toFolderLinkData(linkData)),
+    }),
   getFileMetadata: async ({ link }) => {
     const { title, acquisition } = toBookLinkData(link.data)
 
