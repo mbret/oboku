@@ -1,6 +1,7 @@
 import {
   assertNever,
   isDropboxPathNotFound,
+  KoofrAnswerError,
   ObokuErrorCode,
   ObokuSharedError,
   type SourceType,
@@ -65,8 +66,9 @@ const toConnectorErrorCode = (error: unknown): ObokuErrorCode | undefined => {
 const toKoofrErrorCode = (error: unknown): ObokuErrorCode | undefined => {
   const connectorErrorCode = toConnectorErrorCode(error)
   const isUnexplainedFailure =
+    error instanceof KoofrAnswerError ||
     connectorErrorCode ===
-    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE
+      ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE
 
   return isUnexplainedFailure
     ? ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN

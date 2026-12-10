@@ -181,11 +181,16 @@ const toSessionAuth = (
 })
 
 /**
- * The sign-in error codes of DSM's `SYNO.API.Auth`: no such account or a
- * wrong password, a disabled account, a denied permission, and a 2-step
- * verification code that is missing or wrong.
+ * The sign-in error codes of DSM's `SYNO.API.Auth`, from the DSM Login Web API
+ * guide: no such account or a wrong password (400), a disabled account (401),
+ * a denied permission (402), a 2-step verification code that is missing or
+ * wrong (403, 404), a 2-step verification that the account must set up (406),
+ * a blocked IP address (407), and an expired password, or one that must change
+ * (408, 409, 410).
  */
-const SIGN_IN_REFUSED_API_ERROR_CODES = [400, 401, 402, 403, 404]
+const SIGN_IN_REFUSED_API_ERROR_CODES = [
+  400, 401, 402, 403, 404, 406, 407, 408, 409, 410,
+]
 
 const isSignInRefusedAnswer = (error: unknown) =>
   error instanceof UnusableAnswerError &&

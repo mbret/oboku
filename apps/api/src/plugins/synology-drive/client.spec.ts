@@ -148,6 +148,7 @@ describe("with a NAS on a private network", () => {
         answer: "an API error",
         handler: answerJson(200, { success: false, error: { code: 101 } }),
       },
+      { answer: "a payload it does not know", handler: answerJson(200, []) },
     ])(
       "fails as server unreachable when the NAS answers $answer",
       async ({ handler }) => {
@@ -173,6 +174,10 @@ describe("with a NAS on a private network", () => {
       {
         answer: "a missing 2-step verification code",
         handler: answerJson(200, { success: false, error: { code: 403 } }),
+      },
+      {
+        answer: "an expired password",
+        handler: answerJson(200, { success: false, error: { code: 409 } }),
       },
     ])(
       "fails as sign-in refused when the NAS answers $answer",

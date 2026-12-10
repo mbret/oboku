@@ -566,12 +566,49 @@ describe("Koofr source plugin", () => {
         ),
     })
 
-    await expect(
-      syncLibrary({
-        connectorId: "connector",
-        items: [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
-      }),
-    ).rejects.toThrow("Access denied")
+    const error = await syncLibrary({
+      connectorId: "connector",
+      items: [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
+    }).catch((error: unknown) => error)
+
+    expect(error).toHaveProperty("message", "Access denied")
+    expect(toSourceErrorCode("koofr", error)).toBe(
+      ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+    )
+  })
+
+  it("fails a sync as an unknown source error when oboku's server cannot reach Koofr", async () => {
+    const lookupFailure = Object.assign(
+      new Error("getaddrinfo ENOTFOUND app.koofr.net"),
+      { code: "ENOTFOUND" },
+    )
+    fetchMock.mockRejectedValue(
+      new TypeError("fetch failed", { cause: lookupFailure }),
+    )
+
+    const error = await syncLibrary({
+      connectorId: "connector",
+      everything: true,
+    }).catch((error: unknown) => error)
+
+    expect(toSourceErrorCode("koofr", error)).toBe(
+      ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+    )
+  })
+
+  it("fails a sync as an unknown source error when Koofr answers a payload it does not know", async () => {
+    serveKoofr(fetchMock, {
+      places: () => Response.json({ unexpected: true }),
+    })
+
+    const error = await syncLibrary({
+      connectorId: "connector",
+      everything: true,
+    }).catch((error: unknown) => error)
+
+    expect(toSourceErrorCode("koofr", error)).toBe(
+      ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+    )
   })
 
   it("gives each item the directives that the library sync stores for it, whatever the case of its path", async () => {
