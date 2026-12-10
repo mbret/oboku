@@ -51,9 +51,9 @@ const fromObokuErrorCode = (error: ObokuErrorCode, sourceName?: string) => {
     case ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN:
       return `${sourceName ?? "The source"} did not answer oboku's server, or answered with an error. Try again later.`
     case ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED:
-      return "We could not connect to the source. If the problem persists, try to reload the app."
+      return `We could not connect to ${sourceName ?? "the source"}. If the problem persists, try to reload the app.`
     case ObokuErrorCode.ERROR_DATASOURCE_RATE_LIMIT_EXCEEDED:
-      return "Your source seems to have exceeded its allowed access limit."
+      return `${sourceName ?? "Your source"} seems to have exceeded its allowed access limit.`
     case ObokuErrorCode.ERROR_DATASOURCE_NETWORK_UNREACHABLE:
       return "oboku's server could not be reached. Check that you are online, then try again."
     case ObokuErrorCode.ERROR_DATASOURCE_DOWNLOAD_DIFFERENT_DEVICE:

@@ -17,15 +17,27 @@ const createApiError = (status: number, data: unknown) =>
   )
 
 describe("errorToMessage", () => {
-  it("names the source of a failure that the source caused", () => {
-    expect(
-      errorToMessage(ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN, {
-        sourceName: "Google Drive",
-      }),
-    ).toBe(
-      "Google Drive did not answer oboku's server, or answered with an error. Try again later.",
-    )
-  })
+  it.each([
+    {
+      code: ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+      message:
+        "Google Drive did not answer oboku's server, or answered with an error. Try again later.",
+    },
+    {
+      code: ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED,
+      message:
+        "We could not connect to Google Drive. If the problem persists, try to reload the app.",
+    },
+    {
+      code: ObokuErrorCode.ERROR_DATASOURCE_RATE_LIMIT_EXCEEDED,
+      message: "Google Drive seems to have exceeded its allowed access limit.",
+    },
+  ])(
+    "names the source of $code, which the source caused",
+    ({ code, message }) => {
+      expect(errorToMessage(code, { sourceName: "Google Drive" })).toBe(message)
+    },
+  )
 
   it("keeps the message of an internal error when the source is known", () => {
     expect(
