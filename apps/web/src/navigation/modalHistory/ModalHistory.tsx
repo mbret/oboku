@@ -25,6 +25,13 @@ type ModalHistoryContextValue = {
   register: (controller: ModalController) => () => void
   reserve: (controller: ModalController) => void
   close: (controller: ModalController, afterClose?: () => void) => void
+  /**
+   * Closes the overlay that owns the current history entry, and each overlay
+   * whose entry is then current, then runs `next`. Runs `next` at once when no
+   * overlay owns the current entry.
+   */
+  leaveOverlays: (next: () => void) => void
+  isOverlayEntryCurrent: () => boolean
 }
 
 const ModalHistoryContext = createContext<ModalHistoryContextValue | undefined>(
@@ -60,7 +67,9 @@ const dismissController = (
  * - discarding "ghost" entries (a hash no mounted controller backs — e.g. one
  *   that survived a page reload, or whose overlay unmounted without dismissing),
  * - going back over an entry whose overlay closed before the entry became
- *   current, or unmounted while open (e.g. a route change left its screen).
+ *   current, or unmounted while open (e.g. a route change left its screen),
+ * - closing the overlays before a navigation that leaves the screen
+ *   (`leaveOverlays`), so none of their entries stays in the history.
  *
  * Mount once inside the router, above any overlay consumer.
  */
@@ -85,8 +94,53 @@ export const ModalHistoryProvider = ({ children }: { children: ReactNode }) => {
   const pendingGhostPopRef = useRef<string | undefined>(undefined)
   const closedBeforeCurrentHashesRef = useRef<Set<string>>(new Set())
 
-  const value = useMemo<ModalHistoryContextValue>(
-    () => ({
+  const value = useMemo<ModalHistoryContextValue>(() => {
+    function findOverlayOwningCurrentEntry() {
+      const currentHash = committedModalHashRef.current
+
+      if (!currentHash) return undefined
+
+      for (const controller of controllersRef.current) {
+        if (controller.hash === currentHash) return controller
+      }
+
+      return undefined
+    }
+
+    function close(controller: ModalController, afterClose?: () => void) {
+      const isControllerEntryCurrent =
+        !!controller.hash && controller.hash === committedModalHashRef.current
+
+      // The router renders a location inside a transition, so an entry
+      // replaced, popped, or not rendered yet may never show up as current.
+      if (!isControllerEntryCurrent) {
+        if (controller.hash) {
+          closedBeforeCurrentHashesRef.current.add(controller.hash)
+        }
+        dismissController(controller, afterClose)
+        return
+      }
+
+      controller.afterClose = afterClose
+      // Navigate first so any heavy work in the callback never delays the
+      // overlay's closing animation.
+      navigate(-1)
+    }
+
+    function leaveOverlays(next: () => void) {
+      const overlay = findOverlayOwningCurrentEntry()
+
+      if (!overlay) {
+        next()
+        return
+      }
+
+      close(overlay, function leaveOverlaysBeneath() {
+        leaveOverlays(next)
+      })
+    }
+
+    return {
       register: (controller) => {
         controllersRef.current.add(controller)
 
@@ -121,28 +175,13 @@ export const ModalHistoryProvider = ({ children }: { children: ReactNode }) => {
           { state: { __oboku_modal: hash } },
         )
       },
-      close: (controller, afterClose) => {
-        const isControllerEntryCurrent =
-          !!controller.hash && controller.hash === committedModalHashRef.current
-
-        // The router renders a location inside a transition, so an entry
-        // replaced, popped, or not rendered yet may never show up as current.
-        if (!isControllerEntryCurrent) {
-          if (controller.hash) {
-            closedBeforeCurrentHashesRef.current.add(controller.hash)
-          }
-          dismissController(controller, afterClose)
-          return
-        }
-
-        controller.afterClose = afterClose
-        // Navigate first so any heavy work in the callback never delays the
-        // overlay's closing animation.
-        navigate(-1)
+      close,
+      leaveOverlays,
+      isOverlayEntryCurrent: function isOverlayEntryCurrent() {
+        return !!findOverlayOwningCurrentEntry()
       },
-    }),
-    [navigate, committedModalHashRef],
-  )
+    }
+  }, [navigate, committedModalHashRef])
 
   useEffect(
     function reconcileControllersWithLocation() {

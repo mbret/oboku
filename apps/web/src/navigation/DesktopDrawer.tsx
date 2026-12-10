@@ -14,6 +14,7 @@ import { navItems } from "./navConstants"
 import { OfflineIcon } from "../common/OfflineIcon"
 import { ROUTES } from "./routes"
 import { useUnreadNotificationsCount } from "../notifications/inbox/useUnreadNotificationsCount"
+import { useLeaveScreen } from "./modalHistory"
 
 const DRAWER_WIDTH = 240
 
@@ -24,6 +25,7 @@ export const DesktopDrawer = memo(function DesktopDrawer({
 }) {
   const { pathname } = useLocation()
   const { unreadCount } = useUnreadNotificationsCount()
+  const { leaveScreenOnLinkClick } = useLeaveScreen()
 
   return (
     <Box
@@ -54,6 +56,9 @@ export const DesktopDrawer = memo(function DesktopDrawer({
               key={route}
               component={Link}
               to={route}
+              onClick={function leaveScreenForNavItem(event) {
+                leaveScreenOnLinkClick(event, route)
+              }}
               selected={!!matchPath(matchPattern, pathname)}
             >
               <ListItemIcon>

@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useState } from "react"
 import { Tab, Tabs, IconButton } from "@mui/material"
-import { useNavigate, useLocation, Outlet } from "react-router"
+import { useLocation, Outlet } from "react-router"
 import { TopBarNavigation } from "../navigation/TopBarNavigation"
 import { Sync } from "@mui/icons-material"
 import { useSignalValue } from "reactjrx"
 import { syncSignal } from "../rxdb/replication/states"
 import { triggerReplication } from "../rxdb/replication/triggerReplication"
 import { ROUTES } from "../navigation/routes"
+import { useLeaveScreen } from "../navigation/modalHistory"
 
 export const LibraryTopTabNavigator = () => {
   const location = useLocation()
-  const navigate = useNavigate()
+  const { leaveScreen } = useLeaveScreen()
   const [syncActive, setSyncActive] = useState(false)
   const activeSyncs = useSignalValue(syncSignal, (state) => state.active)
 
@@ -63,8 +64,8 @@ export const LibraryTopTabNavigator = () => {
             : location.pathname
         }
         indicatorColor="primary"
-        onChange={(_e, value) => {
-          navigate(value, { replace: true })
+        onChange={function showLibraryTab(_event, value: string) {
+          leaveScreen(value, { replace: true })
         }}
       >
         <Tab label="Books" value={ROUTES.LIBRARY_BOOKS} />

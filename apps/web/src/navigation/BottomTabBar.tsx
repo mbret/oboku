@@ -10,6 +10,7 @@ import { navItems } from "./navConstants"
 import { OfflineIcon } from "../common/OfflineIcon"
 import { ROUTES } from "./routes"
 import { useUnreadNotificationsCount } from "../notifications/inbox/useUnreadNotificationsCount"
+import { useLeaveScreen } from "./modalHistory"
 
 export const BottomTabBar = memo(function BottomTabBar({
   children,
@@ -18,6 +19,7 @@ export const BottomTabBar = memo(function BottomTabBar({
 }) {
   const { pathname } = useLocation()
   const { unreadCount } = useUnreadNotificationsCount()
+  const { leaveScreenOnLinkClick } = useLeaveScreen()
 
   const activeRoute = navItems.find(({ matchPattern }) =>
     matchPath(matchPattern, pathname),
@@ -53,6 +55,9 @@ export const BottomTabBar = memo(function BottomTabBar({
             value={route}
             component={Link}
             to={route}
+            onClick={function leaveScreenForTab(event) {
+              leaveScreenOnLinkClick(event, route)
+            }}
           />
         ))}
       </BottomNavigation>

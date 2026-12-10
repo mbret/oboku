@@ -2,6 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { BottomTabBar } from "./BottomTabBar"
+import { ModalHistoryProvider } from "./modalHistory"
 
 vi.mock("../notifications/inbox/useUnreadNotificationsCount", () => ({
   useUnreadNotificationsCount: function useUnreadNotificationsCount() {
@@ -20,7 +21,9 @@ describe("BottomTabBar", () => {
   it("names each tab link after its destination", () => {
     render(
       <MemoryRouter initialEntries={["/library/books"]}>
-        <BottomTabBar>{null}</BottomTabBar>
+        <ModalHistoryProvider>
+          <BottomTabBar>{null}</BottomTabBar>
+        </ModalHistoryProvider>
       </MemoryRouter>,
     )
 
