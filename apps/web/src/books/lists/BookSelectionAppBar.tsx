@@ -1,5 +1,5 @@
 import { DeleteRounded } from "@mui/icons-material"
-import { IconButton } from "@mui/material"
+import { IconButton, Tooltip } from "@mui/material"
 import { SelectionAppBar } from "../../common/selection"
 import { MarkAsReadsIcon, UnreadIcon } from "../../common/icon"
 import { useMarkBooksAsFinished, useMarkBooksAsUnread } from "../useMarkBookAs"
@@ -39,36 +39,39 @@ export function BookSelectionAppBar({
       onClose={onClose}
       actions={
         <>
-          <IconButton
-            onClick={function markSelectedBooksAsUnread() {
-              markBooksAsUnread({ bookIds: selectedBookIds })
-            }}
-            color="primary"
-            disabled={isActionPending}
-            aria-label="Mark selected books as unread"
-          >
-            <UnreadIcon />
-          </IconButton>
-          <IconButton
-            onClick={function markSelectedBooksAsFinished() {
-              markBooksAsFinished({ bookIds: selectedBookIds })
-            }}
-            color="primary"
-            disabled={isActionPending}
-            aria-label="Mark selected books as read"
-          >
-            <MarkAsReadsIcon />
-          </IconButton>
-          <IconButton
-            onClick={function removeSelectedBooks() {
-              removeBooks({ bookIds: selectedBookIds })
-            }}
-            color="primary"
-            disabled={isActionPending}
-            aria-label="Delete selected books"
-          >
-            <DeleteRounded />
-          </IconButton>
+          <Tooltip title="Mark as unread">
+            <IconButton
+              onClick={function markSelectedBooksAsUnread() {
+                markBooksAsUnread({ bookIds: selectedBookIds })
+              }}
+              color="primary"
+              disabled={isActionPending}
+            >
+              <UnreadIcon />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Mark as read">
+            <IconButton
+              onClick={function markSelectedBooksAsFinished() {
+                markBooksAsFinished({ bookIds: selectedBookIds })
+              }}
+              color="primary"
+              disabled={isActionPending}
+            >
+              <MarkAsReadsIcon />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Delete">
+            <IconButton
+              onClick={function removeSelectedBooks() {
+                removeBooks({ bookIds: selectedBookIds })
+              }}
+              color="primary"
+              disabled={isActionPending}
+            >
+              <DeleteRounded />
+            </IconButton>
+          </Tooltip>
         </>
       }
     />
