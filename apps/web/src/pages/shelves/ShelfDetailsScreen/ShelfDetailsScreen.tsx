@@ -2,17 +2,12 @@ import { TopBarNavigation } from "../../../navigation/TopBarNavigation"
 import { Box, Stack, Tab, Tabs, styled } from "@mui/material"
 import { type PathParam, useNavigate, useParams } from "react-router"
 import { BookListWithControls } from "../../../books/lists"
-import { signal, useSignalValue } from "reactjrx"
-import type {
-  ListActionSorting,
-  ListActionViewMode,
-} from "../../../common/lists/ListActionsToolbar"
+import { useSignalValue } from "reactjrx"
 import { useShelfActionsDrawer } from "../../../shelves/ShelfActionsDrawer/useShelfActionsDrawer"
 import { useShelf } from "../../../shelves/useShelf"
-import { useCallback, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 import { useBooks } from "../../../books/states"
 import { sortBooksBy } from "../../../books/helpers"
-import type { BookQueryResult } from "../../../books/states"
 import { Logger } from "../../../debug/logger.shared"
 import { useShelfComputedMetadata } from "../../../shelves/useShelfComputedMetadata"
 import { useConfig } from "../../../config/useConfig"
@@ -23,6 +18,7 @@ import { MetadataFetchPolicyPane } from "../../../metadata/MetadataFetchPolicyPa
 import { useResolvedMetadataFetchEnabled } from "../../../metadata/useResolvedMetadataFetchEnabled"
 import { useShelfIncrementalModify } from "../../../shelves/useShelfIncrementalModify"
 import type { ROUTES } from "../../../navigation/routes"
+import { shelfDetailsScreenListControlsStateSignal } from "./states"
 
 type ShelfDetailsTab = "books" | "details"
 
@@ -60,18 +56,6 @@ const bookListStyle = { width: "100%" }
 
 const EMPTY_BOOK_IDS: string[] = []
 
-export const shelfDetailsScreenListControlsStateSignal = signal<{
-  viewMode?: ListActionViewMode
-  sorting?: ListActionSorting
-}>({
-  // Stored under this key: a new key drops the view mode and sorting that each user saved.
-  key: "collectionDetailsScreenListControlsStateSignal",
-  default: {
-    viewMode: "grid",
-    sorting: "alpha",
-  },
-})
-
 export const ShelfDetailsScreen = () => {
   const navigate = useNavigate()
   const { id } = useParams<PathParam<typeof ROUTES.SHELF_DETAILS>>()
@@ -82,15 +66,16 @@ export const ShelfDetailsScreen = () => {
   const { data: shelf } = useShelf({
     id,
   })
-  const selectSortedIds = useCallback(
-    (books: BookQueryResult[]) =>
-      sortBooksBy(books, sorting).map(({ _id }) => _id),
-    [sorting],
-  )
-  const { data: visibleBookIds = EMPTY_BOOK_IDS } = useBooks({
-    ids: shelf?.books ?? [],
-    select: selectSortedIds,
+  const shelfBookIds = shelf?.books
+  const { data: sortedBookIds } = useBooks({
+    select: function selectSortedShelfBookIds(books) {
+      const shelfBookIdSet = new Set(shelfBookIds)
+      const shelfBooks = books.filter((book) => shelfBookIdSet.has(book._id))
+
+      return sortBooksBy(shelfBooks, sorting).map(({ _id }) => _id)
+    },
   })
+  const visibleBookIds = sortedBookIds ?? EMPTY_BOOK_IDS
 
   const metadata = useShelfComputedMetadata(shelf)
   const { open: openActionDrawer } = useShelfActionsDrawer(id, (changes) => {
