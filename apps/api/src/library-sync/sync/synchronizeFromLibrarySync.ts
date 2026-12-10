@@ -19,6 +19,7 @@ import { from, lastValueFrom, mergeMap, toArray } from "rxjs"
 import { CoversService } from "../../covers/covers.service.js"
 import { createBookLists } from "./bookLists.js"
 import { readCandidates, type SyncCandidates } from "./candidates.js"
+import { createStoredDirectivesFinder } from "./storedDirectives.js"
 
 const logger = new Logger("sync")
 
@@ -40,13 +41,17 @@ export const synchronizeFromLibrarySync = async (
     `Sync run for user ${ctx.userName} with library sync ${ctx.dataSourceId}`,
   )
 
+  const findStoredDirectives = createStoredDirectivesFinder(
+    ctx,
+    synchronizeAble.items,
+  )
   const roles = toLibrarySyncItemRoles(
     synchronizeAble.items,
     function toTreeItem(item) {
       return {
         name: item.name,
         type: item.type,
-        directives: item.directives,
+        directives: findStoredDirectives(item),
         children: item.items ?? [],
       }
     },
