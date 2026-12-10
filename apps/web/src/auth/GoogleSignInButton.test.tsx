@@ -39,12 +39,17 @@ vi.mock("../integrations/google/gsi", async function mockGsi(importOriginal) {
   }
 })
 
-const renderGoogleSignInButton = async (onSignIn: (token: string) => void) => {
+const renderGoogleSignInButton = async (
+  onSignIn: (token: string) => void,
+  containerWidth?: number,
+) => {
   await activateLocale("en")
 
   render(
     <I18nProvider i18n={i18n}>
-      <GoogleSignInButton onSignIn={onSignIn} />
+      <div style={{ width: containerWidth }}>
+        <GoogleSignInButton onSignIn={onSignIn} />
+      </div>
     </I18nProvider>,
   )
 }
@@ -79,6 +84,19 @@ describe("GoogleSignInButton", () => {
     })
 
     expect(onSignIn).toHaveBeenCalledExactlyOnceWith("id-token")
+  })
+
+  it("gives Google a whole number of pixels when its container's width has a fraction", async () => {
+    useConfig.mockReturnValue({ data: { GOOGLE_CLIENT_ID: CLIENT_ID } })
+
+    await renderGoogleSignInButton(vi.fn(), 359.69)
+
+    await vi.waitFor(function expectGoogleButtonRendered() {
+      expect(renderButton).toHaveBeenCalled()
+    })
+    expect(renderButton.mock.lastCall?.[1]).toEqual(
+      expect.objectContaining({ width: 359 }),
+    )
   })
 
   it("shows a disabled button while the server has no Google client", async () => {
