@@ -30,7 +30,7 @@ const isObokuErrorCode = (value: unknown): value is ObokuErrorCode =>
 const ERROR_RESOURCE_NOT_REACHABLE_MESSAGE =
   "Resource is not reachable. Make sure it is accessible and allows external access (CORS)."
 
-const fromObokuErrorCode = (error: ObokuErrorCode) => {
+const fromObokuErrorCode = (error: ObokuErrorCode, sourceName?: string) => {
   switch (error) {
     case ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND:
       return "The file or folder does not seem to exist. Check it at its source, then try again."
@@ -49,7 +49,9 @@ const fromObokuErrorCode = (error: ObokuErrorCode) => {
     case ObokuErrorCode.ERROR_MAGIC_LINK_MISSING_TOKEN:
       return "This magic link is missing a token. Please request a new one."
     case ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN:
-      return "oboku's server could not reach the source, or the source answered with an error. Try again later."
+      return sourceName
+        ? `${sourceName} did not answer oboku's server, or answered with an error. Try again later.`
+        : "oboku's server could not reach the source, or the source answered with an error. Try again later."
     case ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED:
       return "We could not connect to the source. If the problem persists, try to reload the app."
     case ObokuErrorCode.ERROR_DATASOURCE_RATE_LIMIT_EXCEEDED:
@@ -109,7 +111,11 @@ const fromObokuErrorCode = (error: ObokuErrorCode) => {
   }
 }
 
-export const errorToMessage = (error: unknown) => {
+/** `sourceName` names the source in the message of a failure of that source. */
+export const errorToMessage = (
+  error: unknown,
+  { sourceName }: { sourceName?: string } = {},
+) => {
   if (error instanceof OfflineError) {
     return "You need to be online to proceed with this action"
   }
@@ -135,15 +141,15 @@ export const errorToMessage = (error: unknown) => {
     : undefined
 
   if (isObokuErrorCode(apiErrorCode)) {
-    return fromObokuErrorCode(apiErrorCode)
+    return fromObokuErrorCode(apiErrorCode, sourceName)
   }
 
   if (isObokuErrorCode(error)) {
-    return fromObokuErrorCode(error)
+    return fromObokuErrorCode(error, sourceName)
   }
 
   if (error instanceof ObokuSharedError) {
-    return fromObokuErrorCode(error.code)
+    return fromObokuErrorCode(error.code, sourceName)
   }
 
   if (

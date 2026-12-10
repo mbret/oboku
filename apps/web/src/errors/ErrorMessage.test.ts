@@ -17,6 +17,26 @@ const createApiError = (status: number, data: unknown) =>
   )
 
 describe("errorToMessage", () => {
+  it("names the source of a failure that the source caused", () => {
+    expect(
+      errorToMessage(ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN, {
+        sourceName: "Google Drive",
+      }),
+    ).toBe(
+      "Google Drive did not answer oboku's server, or answered with an error. Try again later.",
+    )
+  })
+
+  it("keeps the message of an internal error when the source is known", () => {
+    expect(
+      errorToMessage(ObokuErrorCode.ERROR_LIBRARY_SYNC_INTERNAL, {
+        sourceName: "Google Drive",
+      }),
+    ).toBe(
+      "oboku's server could not finish the sync. The source did not cause the problem. Try again later.",
+    )
+  })
+
   it("shows the message of the code an API error carries", () => {
     const error = createApiError(400, {
       errors: [
