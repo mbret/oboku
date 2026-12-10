@@ -14,6 +14,7 @@ import {
   toKoofrLinkLocation,
   toKoofrModifiedAt,
   toKoofrPickedTree,
+  itemIdentityFields,
 } from "@oboku/shared"
 import type createNano from "nano"
 import { toDecodedContentLength } from "../../http/contentLength.js"
@@ -120,20 +121,12 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
   toLinkIdentity: (item, ctx) =>
     toConnectorIdentity(ctx, {
       type: PLUGIN_KOOFR_TYPE,
-      data: {
-        connectorId: item.linkData.connectorId,
-        mountId: item.linkData.mountId,
-        filePath: item.linkData.filePath,
-      },
+      data: itemIdentityFields.koofr(item.linkData),
     }),
   toShelfIdentity: (item, ctx) =>
     toConnectorIdentity(ctx, {
       type: PLUGIN_KOOFR_TYPE,
-      data: {
-        connectorId: item.linkData.connectorId,
-        mountId: item.linkData.mountId,
-        filePath: item.linkData.filePath,
-      },
+      data: itemIdentityFields.koofr(item.linkData),
     }),
   getFileMetadata: async ({ link, providerCredentials, db }) => {
     const { credentials } = await resolveConnection({

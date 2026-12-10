@@ -1,4 +1,8 @@
-import { getDataFromLibrarySync, PLUGIN_ONE_DRIVE_TYPE } from "@oboku/shared"
+import {
+  getDataFromLibrarySync,
+  PLUGIN_ONE_DRIVE_TYPE,
+  itemIdentityFields,
+} from "@oboku/shared"
 import { findNoMovedLinks, toSourceIdentity } from "../helpers.js"
 import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../types.js"
 import { downloadOneDriveDriveItem, getOneDriveDriveItem } from "./graph.js"
@@ -9,18 +13,12 @@ export const sourcePlugin: SourcePlugin<"one-drive"> = {
   toLinkIdentity: (item) =>
     toSourceIdentity({
       type: PLUGIN_ONE_DRIVE_TYPE,
-      data: {
-        driveId: item.linkData.driveId,
-        fileId: item.linkData.fileId,
-      },
+      data: itemIdentityFields["one-drive"](item.linkData),
     }),
   toShelfIdentity: (item) =>
     toSourceIdentity({
       type: PLUGIN_ONE_DRIVE_TYPE,
-      data: {
-        driveId: item.linkData.driveId,
-        fileId: item.linkData.fileId,
-      },
+      data: itemIdentityFields["one-drive"](item.linkData),
     }),
   getFolderMetadata: async ({ link, providerCredentials }) => {
     const item = await getOneDriveDriveItem({

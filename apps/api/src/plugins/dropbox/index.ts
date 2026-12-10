@@ -6,6 +6,7 @@ import { Readable } from "node:stream"
 import {
   getDataFromLibrarySync,
   READER_ACCEPTED_EXTENSIONS,
+  itemIdentityFields,
 } from "@oboku/shared"
 import {
   type SourcePlugin,
@@ -22,12 +23,12 @@ export const sourcePlugin: SourcePlugin<"dropbox"> = {
   toLinkIdentity: (item) =>
     toSourceIdentity({
       type: DROPBOX_TYPE,
-      data: { fileId: item.linkData.fileId },
+      data: itemIdentityFields.dropbox(item.linkData),
     }),
   toShelfIdentity: (item) =>
     toSourceIdentity({
       type: DROPBOX_TYPE,
-      data: { fileId: item.linkData.fileId },
+      data: itemIdentityFields.dropbox(item.linkData),
     }),
   getFolderMetadata: async ({ link, providerCredentials }) => {
     const token = providerCredentials.accessToken
