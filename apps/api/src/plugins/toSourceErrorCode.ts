@@ -26,10 +26,19 @@ import { SourceStalledError } from "./failOnceSourceStalls.js"
 import { FileSizeUnstatedError } from "./sourceFile.js"
 import type { SourcePlugin } from "./types.js"
 
-const isUnansweredOrUnusable = (error: unknown) =>
+/**
+ * The status a source refused a request with. The WebDAV client, the Dropbox
+ * SDK and `MicrosoftGraphError`, for OneDrive, put it on the error. gaxios, for
+ * Drive, puts it on the error's `response`.
+ */
+const toRefusedStatus = (error: unknown) =>
+  toAnsweredStatus(error) ?? toGoogleApiFailure(error).status
+
+const isSourceRequestFailure = (error: unknown) =>
   error instanceof SourceStalledError ||
+  error instanceof UnusableAnswerError ||
   isUnansweredRequest(error) ||
-  error instanceof UnusableAnswerError
+  toRefusedStatus(error) !== undefined
 
 const toConnectorErrorCode = (error: unknown): ObokuErrorCode | undefined => {
   if (error instanceof ConnectorNotConfiguredError) {
@@ -56,10 +65,7 @@ const toConnectorErrorCode = (error: unknown): ObokuErrorCode | undefined => {
     return ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED
   }
 
-  const isServerFailure =
-    isUnansweredOrUnusable(error) || toAnsweredStatus(error) !== null
-
-  return isServerFailure
+  return isSourceRequestFailure(error)
     ? ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE
     : undefined
 }
@@ -98,14 +104,6 @@ const toWebAddressErrorCode = (error: unknown): ObokuErrorCode | undefined =>
     ? ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE
     : toConnectorErrorCode(error)
 
-/**
- * The status a source refused a request with. The Dropbox SDK and
- * `MicrosoftGraphError`, for OneDrive, put it on the error. gaxios, for
- * Drive, puts it on the error's `response`.
- */
-const toRefusedStatus = (error: unknown) =>
-  toAnsweredStatus(error) ?? toGoogleApiFailure(error).status
-
 const toAccountSourceErrorCode = (
   error: unknown,
 ): ObokuErrorCode | undefined => {
@@ -129,10 +127,9 @@ const toAccountSourceErrorCode = (
     return ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED
   }
 
-  const isProviderFailure =
-    refusedStatus !== undefined || isUnansweredOrUnusable(error)
-
-  return isProviderFailure ? ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN : undefined
+  return isSourceRequestFailure(error)
+    ? ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN
+    : undefined
 }
 
 const toDropboxErrorCode = (error: unknown): ObokuErrorCode | undefined =>
@@ -167,8 +164,9 @@ export const toSourceErrorCode = (
       return toDropboxErrorCode(error)
     case "DRIVE":
     case "one-drive":
-    case "file":
       return toAccountSourceErrorCode(error)
+    case "file":
+      return undefined
     default:
       return assertNever(sourceType)
   }

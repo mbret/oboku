@@ -1,5 +1,6 @@
 import type { Mock } from "vitest"
-import { buildDriveItemUrl } from "@oboku/shared"
+import { buildDriveItemUrl, ObokuErrorCode } from "@oboku/shared"
+import { readSourceErrorCode } from "../toSourceErrorCode.fixture.js"
 import { getSynchronizeAbleLibrarySyncFromItems } from "./sync.js"
 
 describe("OneDrive sync", () => {
@@ -92,6 +93,28 @@ describe("OneDrive sync", () => {
           Authorization: "Bearer graph-token",
         },
       },
+    )
+  })
+
+  it.each([
+    {
+      failure: "an item without an id",
+      item: { name: "Book.epub", parentReference: { driveId: "drive-id" } },
+    },
+    {
+      failure: "an item without a drive id",
+      item: { id: "file-id", name: "Book.epub", parentReference: {} },
+    },
+  ])("reads $failure as a failure of OneDrive", async ({ item }) => {
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(item)))
+
+    const synchronizing = getSynchronizeAbleLibrarySyncFromItems({
+      accessToken: "graph-token",
+      items: [{ driveId: "drive-id", fileId: "file-id" }],
+    })
+
+    await expect(readSourceErrorCode("one-drive", synchronizing)).resolves.toBe(
+      ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
     )
   })
 })

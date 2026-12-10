@@ -1,6 +1,12 @@
 import type { Mock } from "vitest"
-import { buildDriveItemUrl } from "@oboku/shared"
+import { buildDriveItemUrl, ObokuErrorCode } from "@oboku/shared"
+import { readSourceErrorCode } from "../toSourceErrorCode.fixture.js"
 import { downloadOneDriveDriveItem, getOneDriveDriveItem } from "./graph.js"
+
+const DOWNLOADABLE_ITEM = {
+  "@microsoft.graph.downloadUrl": "https://download.example/book.epub",
+  name: "Book.epub",
+}
 
 describe("OneDrive Graph helpers", () => {
   const originalFetch = global.fetch
@@ -110,4 +116,54 @@ describe("OneDrive Graph helpers", () => {
       "https://download.example/book.epub",
     )
   })
+
+  it.each([
+    {
+      failure: "an item without a download address",
+      item: { name: "Book.epub" },
+      download: new Response(null),
+      expected: ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+    },
+    {
+      failure: "a download without a body",
+      item: DOWNLOADABLE_ITEM,
+      download: new Response(null),
+      expected: ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+    },
+    {
+      failure: "a download that is not found",
+      item: DOWNLOADABLE_ITEM,
+      download: new Response(null, { status: 404 }),
+      expected: ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
+    },
+    {
+      failure: "a refused download",
+      item: DOWNLOADABLE_ITEM,
+      download: new Response(null, { status: 403 }),
+      expected: ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED,
+    },
+    {
+      failure: "a download that fails on OneDrive",
+      item: DOWNLOADABLE_ITEM,
+      download: new Response(null, { status: 500 }),
+      expected: ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+    },
+  ])(
+    "reads $failure as a failure of OneDrive",
+    async ({ item, download, expected }) => {
+      fetchMock
+        .mockResolvedValueOnce(new Response(JSON.stringify(item)))
+        .mockResolvedValueOnce(download)
+
+      const downloading = downloadOneDriveDriveItem({
+        accessToken: "graph-token",
+        driveId: "drive-id",
+        fileId: "file-id",
+      })
+
+      await expect(readSourceErrorCode("one-drive", downloading)).resolves.toBe(
+        expected,
+      )
+    },
+  )
 })
