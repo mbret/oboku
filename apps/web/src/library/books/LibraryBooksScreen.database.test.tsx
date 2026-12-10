@@ -93,6 +93,14 @@ describe("LibraryBooksScreen", () => {
     expect(screen.queryByText("1 selected")).toBeNull()
   })
 
+  it("selects every book of the library when the user selects all", async () => {
+    await renderLibraryWithDuneSelected()
+
+    fireEvent.click(screen.getByRole("button", { name: "Select all" }))
+
+    await screen.findByText("2 selected")
+  })
+
   it("removes the selection's history entry when the user opens another library tab", async () => {
     const { onRouterLocationChange } = await renderLibraryWithDuneSelected()
     await vi.waitFor(function expectSelectionHistoryEntryShown() {

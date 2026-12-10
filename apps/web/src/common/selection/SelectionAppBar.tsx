@@ -20,14 +20,18 @@ const DividedAppBar = styled(AppBar)(function styleDividedAppBar({ theme }) {
 export function SelectionAppBar({
   open,
   selectionCount,
+  totalCount,
   isActionPending,
   onClose,
+  onSelectAll,
   actions,
 }: {
   open: boolean
   selectionCount: number
+  totalCount: number
   isActionPending: boolean
   onClose: () => void
+  onSelectAll: () => void
   actions: ReactNode
 }) {
   const { close } = useDismissibleOverlay({ open, onClose })
@@ -46,10 +50,12 @@ export function SelectionAppBar({
     <DividedAppBar position="static" color="default" elevation={0}>
       <SelectionToolbar
         selectionCount={selectionCount}
+        totalCount={totalCount}
         isActionPending={isActionPending}
         onCancel={function endSelection() {
           close()
         }}
+        onSelectAll={onSelectAll}
         actions={actions}
       />
     </DividedAppBar>

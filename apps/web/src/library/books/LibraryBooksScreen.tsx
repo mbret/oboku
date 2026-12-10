@@ -40,6 +40,7 @@ export const LibraryBooksScreen = memo(function LibraryBooksScreen() {
   const {
     clearSelection,
     isSelectionMode,
+    selectAll,
     selectedIds: selectedBookIds,
     selectedItems: selectedBooks,
     startSelection,
@@ -96,7 +97,9 @@ export const LibraryBooksScreen = memo(function LibraryBooksScreen() {
       <TopBarOverlayPortal>
         <BookSelectionAppBar
           selectedBookIds={selectedBookIds}
+          bookCount={books.length}
           onClose={clearSelection}
+          onSelectAll={selectAll}
         />
       </TopBarOverlayPortal>
       <Toolbar

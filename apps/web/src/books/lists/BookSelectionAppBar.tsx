@@ -7,10 +7,14 @@ import { useRemoveHandler } from "../useRemoveHandler"
 
 export function BookSelectionAppBar({
   selectedBookIds,
+  bookCount,
   onClose,
+  onSelectAll,
 }: {
   selectedBookIds: string[]
+  bookCount: number
   onClose: () => void
+  onSelectAll: () => void
 }) {
   const {
     mutate: markBooksAsFinished,
@@ -35,8 +39,10 @@ export function BookSelectionAppBar({
     <SelectionAppBar
       open={selectedBookIds.length > 0}
       selectionCount={selectedBookIds.length}
+      totalCount={bookCount}
       isActionPending={isActionPending}
       onClose={onClose}
+      onSelectAll={onSelectAll}
       actions={
         <>
           <Tooltip title="Mark as unread">
