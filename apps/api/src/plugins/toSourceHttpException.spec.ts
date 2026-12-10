@@ -118,15 +118,15 @@ const SOURCE_FAILURES: ReadonlyArray<
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
   ],
   [
-    "Drive out of reach, behind the errors of gaxios and fetch, with 502",
-    "DRIVE",
-    new Error("request to https://www.googleapis.com/drive/v3/files failed", {
-      cause: new TypeError("fetch failed", {
-        cause: Object.assign(
-          new Error("getaddrinfo ENOTFOUND www.googleapis.com"),
-          { code: "ENOTFOUND" },
-        ),
-      }),
+    "Dropbox out of reach, behind the TypeError of Node's fetch, with 502",
+    "dropbox",
+    new TypeError("fetch failed", {
+      cause: Object.assign(
+        new Error("getaddrinfo ENOTFOUND api.dropboxapi.com"),
+        {
+          code: "ENOTFOUND",
+        },
+      ),
     }),
     502,
     ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,

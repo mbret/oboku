@@ -111,7 +111,6 @@ const fromObokuErrorCode = (error: ObokuErrorCode, sourceName?: string) => {
   }
 }
 
-/** `sourceName` names the source in the message of a failure of that source. */
 export const errorToMessage = (
   error: unknown,
   { sourceName }: { sourceName?: string } = {},

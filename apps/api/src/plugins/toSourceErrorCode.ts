@@ -26,8 +26,7 @@ import { SourceStalledError } from "./failOnceSourceStalls.js"
 import { FileSizeUnstatedError } from "./sourceFile.js"
 import type { SourcePlugin } from "./types.js"
 
-/** Whether a request to a source got no answer, an answer that stopped, or an answer that its client cannot read. */
-const isRequestFailure = (error: unknown) =>
+const isUnansweredOrUnusable = (error: unknown) =>
   error instanceof SourceStalledError ||
   isUnansweredRequest(error) ||
   error instanceof UnusableAnswerError
@@ -58,7 +57,7 @@ const toConnectorErrorCode = (error: unknown): ObokuErrorCode | undefined => {
   }
 
   const isServerFailure =
-    isRequestFailure(error) || toAnsweredStatus(error) !== null
+    isUnansweredOrUnusable(error) || toAnsweredStatus(error) !== null
 
   return isServerFailure
     ? ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE
@@ -131,7 +130,7 @@ const toAccountSourceErrorCode = (
   }
 
   const isProviderFailure =
-    refusedStatus !== undefined || isRequestFailure(error)
+    refusedStatus !== undefined || isUnansweredOrUnusable(error)
 
   return isProviderFailure ? ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN : undefined
 }
@@ -142,11 +141,9 @@ const toDropboxErrorCode = (error: unknown): ObokuErrorCode | undefined =>
     : toAccountSourceErrorCode(error)
 
 /**
- * Why a request to a source of type `sourceType` failed. The source failed
- * only when the request got no answer, an error status, or an answer that it
- * cannot use (`UnusableAnswerError`). Any other error, such as a failed
- * CouchDB read or a bug, has no code: the source did not cause it. Neither has a failure of
- * the `server` source's WebDAV server, which is oboku's own.
+ * Why a request to a source of type `sourceType` failed. An error the source
+ * did not cause, such as a failed CouchDB read or a bug, has no code. Neither
+ * has a failure of the `server` source's WebDAV server, which is oboku's own.
  * An `ObokuSharedError` keeps its code.
  */
 export const toSourceErrorCode = (
