@@ -27,6 +27,7 @@ import type {
   SynchronizeAbleLibrarySync,
   SynchronizeAbleItem,
 } from "../plugins/types.js"
+import { moveKoofrDirectives } from "../migrations/koofrDirectives.js"
 import { SyncReport } from "./sync/SyncReport.js"
 import { synchronizeFromLibrarySync } from "./sync/synchronizeFromLibrarySync.js"
 
@@ -113,6 +114,8 @@ export class LibrarySyncService implements OnModuleInit {
     }
 
     try {
+      await moveKoofrDirectives(db, { _id: dataSourceId })
+
       const librarySync = await findOne(
         "datasource",
         { selector: { _id: dataSourceId } },

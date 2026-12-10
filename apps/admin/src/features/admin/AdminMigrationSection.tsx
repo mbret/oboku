@@ -2,12 +2,14 @@ import { Stack } from "@mantine/core"
 import {
   adminMigrateShelfCoverKeys,
   adminMigrateConnectorUrlSchemes,
+  adminMigrateKoofrDirectives,
   adminMigrateResourceIdToLinkData,
   adminMigrateWebdavConnectors,
   adminMigrateWebdavResourceIds,
   adminResetRefreshTokenCreatedAt,
   type ShelfCoverKeysMigrationResponseDto,
   type ConnectorUrlSchemesMigrationResponseDto,
+  type KoofrDirectivesMigrationResponseDto,
   type RefreshTokenCreatedAtResetResponseDto,
   type ResourceIdMigrationResponseDto,
   type WebdavConnectorsMigrationResponseDto,
@@ -29,6 +31,11 @@ const describeConnectorUrlSchemesMigration = (
   result: ConnectorUrlSchemesMigrationResponseDto,
 ) =>
   `${result.usersMigrated} user(s) migrated, ${result.connectorsUpdated} connector URL(s) updated`
+
+const describeKoofrDirectivesMigration = (
+  result: KoofrDirectivesMigrationResponseDto,
+) =>
+  `${result.usersMigrated} user(s) migrated, ${result.librarySyncsUpdated} library sync(s) updated`
 
 const describeResourceIdMigration = (result: ResourceIdMigrationResponseDto) =>
   `${result.usersMigrated} user(s) migrated, ${result.linksUpdated} link(s) updated, ${result.collectionsUpdated} shelf/shelves updated`
@@ -78,6 +85,13 @@ export const AdminMigrationSection = () => (
       confirmMessage={DANGEROUS_ACTION_CONFIRMATION_MESSAGE}
       run={adminMigrateConnectorUrlSchemes}
       describeResult={describeConnectorUrlSchemesMigration}
+    />
+    <MigrationPanel
+      title="Koofr directives migration"
+      label="move Koofr directives to the library sync"
+      confirmMessage={DANGEROUS_ACTION_CONFIRMATION_MESSAGE}
+      run={adminMigrateKoofrDirectives}
+      describeResult={describeKoofrDirectivesMigration}
     />
     <MigrationPanel
       title="Refresh-token created_at reset (run once)"
