@@ -27,18 +27,18 @@ import { FileSizeUnstatedError } from "./sourceFile.js"
 import type { SourcePlugin } from "./types.js"
 
 /**
- * The status a source refused a request with. The WebDAV client, the Dropbox
- * SDK and `MicrosoftGraphError`, for OneDrive, put it on the error. gaxios, for
- * Drive, puts it on the error's `response`.
+ * The status a source answered a failed request with. The WebDAV client, the
+ * Dropbox SDK and `MicrosoftGraphError`, for OneDrive, put it on the error.
+ * gaxios, for Drive, puts it on the error's `response`.
  */
-const toRefusedStatus = (error: unknown) =>
+const toAnsweredSourceStatus = (error: unknown) =>
   toAnsweredStatus(error) ?? toGoogleApiFailure(error).status
 
 const isSourceRequestFailure = (error: unknown) =>
   error instanceof SourceStalledError ||
   error instanceof UnusableAnswerError ||
   isUnansweredRequest(error) ||
-  toRefusedStatus(error) !== undefined
+  toAnsweredSourceStatus(error) !== undefined
 
 const toConnectorErrorCode = (error: unknown): ObokuErrorCode | undefined => {
   if (error instanceof ConnectorNotConfiguredError) {
@@ -107,21 +107,21 @@ const toWebAddressErrorCode = (error: unknown): ObokuErrorCode | undefined =>
 const toAccountSourceErrorCode = (
   error: unknown,
 ): ObokuErrorCode | undefined => {
-  const refusedStatus = toRefusedStatus(error)
+  const answeredStatus = toAnsweredSourceStatus(error)
 
-  if (refusedStatus === 404) {
+  if (answeredStatus === 404) {
     return ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND
   }
 
   const isRateLimited =
-    refusedStatus === 429 ||
+    answeredStatus === 429 ||
     isDriveRateLimitReason(toDriveRefusal(error).reason)
 
   if (isRateLimited) {
     return ObokuErrorCode.ERROR_DATASOURCE_RATE_LIMIT_EXCEEDED
   }
 
-  const isAccessRefused = refusedStatus === 401 || refusedStatus === 403
+  const isAccessRefused = answeredStatus === 401 || answeredStatus === 403
 
   if (isAccessRefused) {
     return ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED

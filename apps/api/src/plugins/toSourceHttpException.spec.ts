@@ -230,9 +230,9 @@ const FAILURES_NOT_CAUSED_BY_THE_SOURCE: ReadonlyArray<
     }),
   ],
   [
-    "a bug in the source plugin of Dropbox",
+    "a bug in oboku during a request to Dropbox",
     "dropbox",
-    new TypeError("Cannot read properties of undefined (reading 'entries')"),
+    new TypeError("Cannot read properties of undefined (reading 'linkId')"),
   ],
   [
     "a download of a book file that only the device holds",
