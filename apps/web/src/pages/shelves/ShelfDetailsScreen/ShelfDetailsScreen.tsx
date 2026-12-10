@@ -5,10 +5,9 @@ import { BookListWithControls } from "../../../books/lists"
 import { useSignalValue } from "reactjrx"
 import { useShelfActionsDrawer } from "../../../shelves/ShelfActionsDrawer/useShelfActionsDrawer"
 import { useShelf } from "../../../shelves/useShelf"
-import { useCallback, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 import { useBooks } from "../../../books/states"
 import { sortBooksBy } from "../../../books/helpers"
-import type { BookQueryResult } from "../../../books/states"
 import { Logger } from "../../../debug/logger.shared"
 import { useShelfComputedMetadata } from "../../../shelves/useShelfComputedMetadata"
 import { useConfig } from "../../../config/useConfig"
@@ -67,15 +66,16 @@ export const ShelfDetailsScreen = () => {
   const { data: shelf } = useShelf({
     id,
   })
-  const selectSortedIds = useCallback(
-    (books: BookQueryResult[]) =>
-      sortBooksBy(books, sorting).map(({ _id }) => _id),
-    [sorting],
-  )
-  const { data: visibleBookIds = EMPTY_BOOK_IDS } = useBooks({
-    ids: shelf?.books ?? [],
-    select: selectSortedIds,
+  const shelfBookIds = shelf?.books
+  const { data: sortedBookIds } = useBooks({
+    select: function selectSortedShelfBookIds(books) {
+      const shelfBookIdSet = new Set(shelfBookIds)
+      const shelfBooks = books.filter((book) => shelfBookIdSet.has(book._id))
+
+      return sortBooksBy(shelfBooks, sorting).map(({ _id }) => _id)
+    },
   })
+  const visibleBookIds = sortedBookIds ?? EMPTY_BOOK_IDS
 
   const metadata = useShelfComputedMetadata(shelf)
   const { open: openActionDrawer } = useShelfActionsDrawer(id, (changes) => {
