@@ -75,6 +75,21 @@ const toKoofrErrorCode = (error: unknown): ObokuErrorCode | undefined => {
     : connectorErrorCode
 }
 
+/**
+ * oboku runs the WebDAV server of the `server` source itself, at an address
+ * that the user never enters, so a failure of that server is oboku's own.
+ */
+const toServerSourceErrorCode = (
+  error: unknown,
+): ObokuErrorCode | undefined => {
+  const connectorErrorCode = toConnectorErrorCode(error)
+  const isServerFailure =
+    connectorErrorCode ===
+    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE
+
+  return isServerFailure ? undefined : connectorErrorCode
+}
+
 /** A web address takes no login, so a refusal counts as any other error of its server. */
 const toWebAddressErrorCode = (error: unknown): ObokuErrorCode | undefined =>
   isSignInRefused(error)
@@ -121,7 +136,8 @@ const toDropboxErrorCode = (error: unknown): ObokuErrorCode =>
  * goes through a connector, the server failed only when the request got no
  * answer, an error status, or an answer that it cannot use
  * (`UnusableAnswerError`). Any other error, such as a failed CouchDB read or
- * a bug, has no code: the source did not cause it.
+ * a bug, has no code: the source did not cause it. Neither has a failure of
+ * the `server` source's WebDAV server, which is oboku's own.
  * An `ObokuSharedError` keeps its code.
  */
 export const toSourceErrorCode = (
@@ -133,9 +149,10 @@ export const toSourceErrorCode = (
   switch (sourceType) {
     case "webdav":
     case "synology-drive":
-    case "server":
     case "opds":
       return toConnectorErrorCode(error)
+    case "server":
+      return toServerSourceErrorCode(error)
     case "koofr":
       return toKoofrErrorCode(error)
     case "URI":

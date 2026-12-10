@@ -152,8 +152,17 @@ const SOURCE_FAILURES: ReadonlyArray<
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
   ],
   [
-    "a connector's server that does not answer before the deadline with 502",
+    "a book file that the WebDAV server of the server source does not find with 404",
     "server",
+    Object.assign(new Error("Invalid response: 404 Not Found"), {
+      status: 404,
+    }),
+    404,
+    ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
+  ],
+  [
+    "a connector's server that does not answer before the deadline with 502",
+    "webdav",
     new DOMException("The operation timed out.", "TimeoutError"),
     502,
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
@@ -176,6 +185,13 @@ const FAILURES_NOT_CAUSED_BY_THE_SOURCE: ReadonlyArray<
     Object.assign(new Error("couch returned 500"), {
       scope: "couch",
       statusCode: 500,
+    }),
+  ],
+  [
+    "a failure of the WebDAV server that oboku runs for the server source",
+    "server",
+    Object.assign(new Error("Invalid response: 500 Internal Server Error"), {
+      status: 500,
     }),
   ],
   [
