@@ -2,11 +2,7 @@ import { TopBarNavigation } from "../../../navigation/TopBarNavigation"
 import { Box, Stack, Tab, Tabs, styled } from "@mui/material"
 import { type PathParam, useNavigate, useParams } from "react-router"
 import { BookListWithControls } from "../../../books/lists"
-import { signal, useSignalValue } from "reactjrx"
-import type {
-  ListActionSorting,
-  ListActionViewMode,
-} from "../../../common/lists/ListActionsToolbar"
+import { useSignalValue } from "reactjrx"
 import { useShelfActionsDrawer } from "../../../shelves/ShelfActionsDrawer/useShelfActionsDrawer"
 import { useShelf } from "../../../shelves/useShelf"
 import { useCallback, useEffect, useState } from "react"
@@ -23,6 +19,7 @@ import { MetadataFetchPolicyPane } from "../../../metadata/MetadataFetchPolicyPa
 import { useResolvedMetadataFetchEnabled } from "../../../metadata/useResolvedMetadataFetchEnabled"
 import { useShelfIncrementalModify } from "../../../shelves/useShelfIncrementalModify"
 import type { ROUTES } from "../../../navigation/routes"
+import { shelfDetailsScreenListControlsStateSignal } from "./states"
 
 type ShelfDetailsTab = "books" | "details"
 
@@ -59,18 +56,6 @@ const AbsoluteTopBarNavigation = styled(TopBarNavigation)({
 const bookListStyle = { width: "100%" }
 
 const EMPTY_BOOK_IDS: string[] = []
-
-export const shelfDetailsScreenListControlsStateSignal = signal<{
-  viewMode?: ListActionViewMode
-  sorting?: ListActionSorting
-}>({
-  // Stored under this key: a new key drops the view mode and sorting that each user saved.
-  key: "collectionDetailsScreenListControlsStateSignal",
-  default: {
-    viewMode: "grid",
-    sorting: "alpha",
-  },
-})
 
 export const ShelfDetailsScreen = () => {
   const navigate = useNavigate()
