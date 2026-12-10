@@ -108,6 +108,21 @@ const createSynologyDriveResponseSchema = <T>(dataSchema: z.ZodType<T>) =>
     }),
   ])
 
+/** An answer with `success: false`. `apiErrorCode` is the code of its `error`, when it has one. */
+export class SynologyDriveApiError extends Error {
+  readonly apiErrorCode: number | undefined
+
+  constructor(apiErrorCode: number | undefined) {
+    super(
+      apiErrorCode
+        ? `synology_drive_request_failed:${apiErrorCode}`
+        : "synology_drive_request_failed",
+    )
+    this.name = "SynologyDriveApiError"
+    this.apiErrorCode = apiErrorCode
+  }
+}
+
 const parseSynologyDriveResponseData = <T>(
   payload: unknown,
   dataSchema: z.ZodType<T>,
@@ -115,11 +130,7 @@ const parseSynologyDriveResponseData = <T>(
   const response = createSynologyDriveResponseSchema(dataSchema).parse(payload)
 
   if (!response.success) {
-    throw new Error(
-      response.error?.code
-        ? `synology_drive_request_failed:${response.error.code}`
-        : "synology_drive_request_failed",
-    )
+    throw new SynologyDriveApiError(response.error?.code)
   }
 
   return response.data

@@ -203,13 +203,16 @@ describe("getFromCatalog", () => {
     })
     allowServers(catalog)
 
-    await expect(
-      readFromCatalog({
-        url: `${catalog.origin}/opds`,
-        connectorUrl: catalog.origin,
-      }),
-    ).rejects.toThrow(
+    const reading = readFromCatalog({
+      url: `${catalog.origin}/opds`,
+      connectorUrl: catalog.origin,
+    })
+
+    await expect(reading).rejects.toThrow(
       `OPDS request to ${catalog.origin} was redirected to an invalid address`,
+    )
+    await expect(readSourceErrorCode("opds", reading)).resolves.toBe(
+      ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
     )
   })
 

@@ -6,6 +6,7 @@ import { find } from "../../couch/dbHelpers.js"
 import { toAnsweredStatus } from "../../http/answeredStatus.js"
 import { findMovedLinksByFingerprint } from "../findMovedLinksByFingerprint.js"
 import type { MovedLink, SyncListing } from "../types.js"
+import { readWebdavAnswer } from "./operations.js"
 
 /** WebDAV defines no content hash. */
 const toFingerprint = ({
@@ -59,7 +60,7 @@ export const findMovedWebdavLinks = async ({
 
       if (isInLibrarySyncFolder) return true
 
-      return client.stat(link.data.filePath).then(
+      return readWebdavAnswer(client.stat(link.data.filePath)).then(
         function isFound() {
           return false
         },

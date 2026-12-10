@@ -765,18 +765,42 @@ describe("OPDS crawl", () => {
     )
   })
 
+  it("refuses an answer whose XML does not parse", async () => {
+    const catalog = await startServer({
+      "/opds": { body: "<feed><!-- the comment never closes" },
+    })
+    allowServers(catalog)
+
+    const crawling = crawlCatalog({
+      feedUrl: `${catalog.origin}/opds`,
+      connectorUrl: catalog.origin,
+    })
+
+    await expect(crawling).rejects.toThrow(
+      "answered with XML that does not parse",
+    )
+    await expect(readSourceErrorCode("opds", crawling)).resolves.toBe(
+      ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+    )
+  })
+
   it("refuses an answer larger than a feed page", async () => {
     const catalog = await startServer({
       "/opds": { body: "x".repeat(6 * 1024 * 1024) },
     })
     allowServers(catalog)
 
-    await expect(
-      crawlCatalog({
-        feedUrl: `${catalog.origin}/opds`,
-        connectorUrl: catalog.origin,
-      }),
-    ).rejects.toThrow("answered with more than a feed page")
+    const crawling = crawlCatalog({
+      feedUrl: `${catalog.origin}/opds`,
+      connectorUrl: catalog.origin,
+    })
+
+    await expect(crawling).rejects.toThrow(
+      "answered with more than a feed page",
+    )
+    await expect(readSourceErrorCode("opds", crawling)).resolves.toBe(
+      ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+    )
   })
 
   it("stops following navigation ten feeds deep", async () => {

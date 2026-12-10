@@ -1,4 +1,27 @@
 import type { AxiosError } from "axios"
+import { isRecord } from "./isRecord.js"
+
+const UNANSWERED_REQUEST_ERROR_NAMES = [
+  "AbortError",
+  "TimeoutError",
+  "FetchError",
+]
+
+/**
+ * Whether a request got no answer, or an answer that stopped. Node names a
+ * failed connection, DNS lookup or TLS handshake with a string `code`, which
+ * axios, node-fetch and `toRequestFailure` keep. A deadline or a cancel ends a
+ * request with an `AbortError` or a `TimeoutError`, and node-fetch, under the
+ * webdav library, names its other failures `FetchError`.
+ *
+ * A Node programmer error, such as `ERR_INVALID_ARG_TYPE`, also carries a
+ * string `code`.
+ */
+export const isUnansweredRequest = (error: unknown) =>
+  isRecord(error) &&
+  (typeof error.code === "string" ||
+    (typeof error.name === "string" &&
+      UNANSWERED_REQUEST_ERROR_NAMES.includes(error.name)))
 
 /**
  * Keeps only the message and code of a failed request. The AxiosError holds

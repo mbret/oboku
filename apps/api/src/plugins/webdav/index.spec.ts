@@ -196,6 +196,11 @@ function redirectToItself(request: IncomingMessage, response: ServerResponse) {
 
 function neverAnswer() {}
 
+function answerSignInPage(_request: IncomingMessage, response: ServerResponse) {
+  response.writeHead(200, { "content-type": "text/html" })
+  response.end("<html><body>Sign in</body></html>")
+}
+
 const createUserDbWithConnector = (url: string) => {
   const connector: WebdavConnectorDocType = {
     id: "connector",
@@ -408,6 +413,15 @@ describe("WebDAV source plugin", () => {
 
   it("fails a sync as server unreachable when the server redirects with no end", async () => {
     const { host } = await startServer(redirectToItself)
+    setPrivateNetworkAllowedHosts([host])
+
+    await expect(
+      readSourceErrorCode("webdav", syncBooksFrom(host)),
+    ).resolves.toBe(ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE)
+  })
+
+  it("fails a sync as server unreachable when the server answers a page that is not WebDAV", async () => {
+    const { host } = await startServer(answerSignInPage)
     setPrivateNetworkAllowedHosts([host])
 
     await expect(

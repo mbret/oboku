@@ -15,8 +15,8 @@ import {
   toDriveRefusal,
   toGoogleApiFailure,
 } from "../http/googleApiFailure.js"
-import { isRecord } from "../http/isRecord.js"
 import { isNonPublicAddressError } from "../http/publicAddress.js"
+import { isUnansweredRequest } from "../http/requestFailure.js"
 import {
   ConnectorNotConfiguredError,
   ConnectorNotFoundError,
@@ -25,31 +25,7 @@ import { SourceStalledError } from "./failOnceSourceStalls.js"
 import { FileSizeUnstatedError } from "./sourceFile.js"
 import type { SourcePlugin } from "./types.js"
 
-const UNANSWERED_REQUEST_ERROR_NAMES = [
-  "AbortError",
-  "TimeoutError",
-  "FetchError",
-]
-
-/**
- * Whether a request got no answer, or an answer that stopped. Node names a
- * failed connection, DNS lookup or TLS handshake with a string `code`, which
- * axios, node-fetch and `toRequestFailure` keep. A deadline or a cancel ends a
- * request with an `AbortError` or a `TimeoutError`, and node-fetch, under the
- * webdav library, names its other failures `FetchError`.
- *
- * A Node programmer error, such as `ERR_INVALID_ARG_TYPE`, also carries a
- * string `code`, and so do `ObokuSharedError` and `NonPublicAddressError`,
- * which `toSourceErrorCode` reads first.
- */
-const isUnansweredRequest = (error: unknown) =>
-  error instanceof SourceStalledError ||
-  (isRecord(error) &&
-    (typeof error.code === "string" ||
-      (typeof error.name === "string" &&
-        UNANSWERED_REQUEST_ERROR_NAMES.includes(error.name))))
-
-const toConnectorErrorCode = (error: unknown): ObokuErrorCode => {
+const toConnectorErrorCode = (error: unknown): ObokuErrorCode | undefined => {
   if (error instanceof ConnectorNotConfiguredError) {
     return ObokuErrorCode.ERROR_CONNECTOR_NOT_CONFIGURED
   }
@@ -75,17 +51,18 @@ const toConnectorErrorCode = (error: unknown): ObokuErrorCode => {
   }
 
   const isServerFailure =
+    error instanceof SourceStalledError ||
     isUnansweredRequest(error) ||
     toAnsweredStatus(error) !== null ||
     error instanceof UnusableAnswerError
 
   return isServerFailure
     ? ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE
-    : ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN
+    : undefined
 }
 
 /** Koofr has one address, so a failure that Koofr does not explain is a failure of Koofr, not of an address the user entered. */
-const toKoofrErrorCode = (error: unknown): ObokuErrorCode => {
+const toKoofrErrorCode = (error: unknown): ObokuErrorCode | undefined => {
   const connectorErrorCode = toConnectorErrorCode(error)
   const isUnexplainedFailure =
     connectorErrorCode ===
@@ -97,7 +74,7 @@ const toKoofrErrorCode = (error: unknown): ObokuErrorCode => {
 }
 
 /** A web address takes no login, so a refusal counts as any other error of its server. */
-const toWebAddressErrorCode = (error: unknown): ObokuErrorCode =>
+const toWebAddressErrorCode = (error: unknown): ObokuErrorCode | undefined =>
   isSignInRefused(error)
     ? ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE
     : toConnectorErrorCode(error)
@@ -139,16 +116,16 @@ const toDropboxErrorCode = (error: unknown): ObokuErrorCode =>
 
 /**
  * Why a request to a source of type `sourceType` failed. For a source that
- * goes through a connector with an address the user entered, the server is at
- * fault only when the request got no answer, an error status, or an answer
- * that it cannot use (`UnusableAnswerError`). Any other error, such as a
- * failed CouchDB read, is an unknown failure.
+ * goes through a connector, the server failed only when the request got no
+ * answer, an error status, or an answer that it cannot use
+ * (`UnusableAnswerError`). Any other error, such as a failed CouchDB read or
+ * a bug, has no code: the source did not cause it.
  * An `ObokuSharedError` keeps its code.
  */
 export const toSourceErrorCode = (
   sourceType: SourceType,
   error: unknown,
-): ObokuErrorCode => {
+): ObokuErrorCode | undefined => {
   if (error instanceof ObokuSharedError) return error.code
 
   switch (sourceType) {
@@ -180,13 +157,19 @@ const toSourceRequest = <TArgs extends unknown[], TAnswer>(
     try {
       return await request(...args)
     } catch (error) {
-      throw new ObokuSharedError(toSourceErrorCode(sourceType, error), error)
+      const sourceErrorCode = toSourceErrorCode(sourceType, error)
+      const isSourceFailure = sourceErrorCode !== undefined
+
+      if (!isSourceFailure) throw error
+
+      throw new ObokuSharedError(sourceErrorCode, error)
     }
   }
 
 /**
  * `plugin`, with each member that requests the source rejecting with an
- * `ObokuSharedError` that says why the request failed. `toLinkIdentity` and
+ * `ObokuSharedError` that says why the source failed. An error the source did
+ * not cause stays as it is. `toLinkIdentity` and
  * `toShelfIdentity` request nothing from the source, so they keep their
  * errors. Every member of `SourcePlugin` is listed, so a new required member
  * does not compile until it is listed.

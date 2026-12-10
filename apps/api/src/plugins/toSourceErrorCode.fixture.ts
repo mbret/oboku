@@ -5,7 +5,7 @@ import { toSourceErrorCode } from "./toSourceErrorCode.js"
 export const readSourceErrorCode = (
   sourceType: SourceType,
   operation: Promise<unknown>,
-): Promise<ObokuErrorCode> =>
+): Promise<ObokuErrorCode | undefined> =>
   operation.then(
     function failOnSuccess() {
       throw new Error("The operation succeeded")

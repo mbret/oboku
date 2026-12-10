@@ -1,7 +1,31 @@
 import { Readable } from "node:stream"
 import { isFileSupported, type WebdavLinkData } from "@oboku/shared"
 import type { FileStat, WebDAVClient } from "webdav"
+import {
+  toAnsweredStatus,
+  UnusableAnswerError,
+} from "../../http/answeredStatus.js"
 import { toDecodedContentLength } from "../../http/contentLength.js"
+import { isUnansweredRequest } from "../../http/requestFailure.js"
+
+/**
+ * `request` to a WebDAV server, rejecting with an `UnusableAnswerError` when
+ * the client cannot read the answer, such as a page that is not WebDAV. The
+ * client puts the `status` on an error answer, and its request failures keep
+ * their code or name, so any other error comes from reading the answer.
+ */
+export const readWebdavAnswer = <TAnswer>(request: Promise<TAnswer>) =>
+  request.catch(function markUnusableAnswer(error: unknown): never {
+    const isRequestFailure =
+      isUnansweredRequest(error) || toAnsweredStatus(error) !== null
+
+    if (isRequestFailure) throw error
+
+    throw new UnusableAnswerError(
+      "The WebDAV server answered with something the WebDAV client cannot read",
+      { cause: error },
+    )
+  })
 
 /**
  * Webdav's `lastmod` is an HTTP-date (RFC 1123, e.g.
@@ -53,7 +77,7 @@ export async function walkDirectoryContents(
   connectorId: string,
   toFileFacts: (file: FileStat) => FileFacts,
 ): Promise<DirectoryWalkItem[]> {
-  const files = await client.getDirectoryContents(directory)
+  const files = await readWebdavAnswer(client.getDirectoryContents(directory))
 
   if (!Array.isArray(files)) {
     return []
@@ -109,7 +133,9 @@ export async function getFileMetadataFromWebdav(
   client: WebDAVClient,
   filePath: string,
 ) {
-  const response = await client.stat(filePath, { details: true })
+  const response = await readWebdavAnswer(
+    client.stat(filePath, { details: true }),
+  )
 
   if ("data" in response) {
     return {
@@ -131,7 +157,9 @@ export async function getFolderMetadataFromWebdav(
   client: WebDAVClient,
   filePath: string,
 ) {
-  const response = await client.stat(filePath, { details: true })
+  const response = await readWebdavAnswer(
+    client.stat(filePath, { details: true }),
+  )
 
   if ("data" in response) {
     return {

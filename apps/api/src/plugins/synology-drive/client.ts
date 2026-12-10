@@ -15,6 +15,7 @@ import {
   parseSynologyDriveGetItemPayload,
   parseSynologyDriveListPagePayload,
   parseSynologyDriveLoginPayload,
+  SynologyDriveApiError,
   type SynologyDriveApiCredentials,
   type SynologyDriveItem,
   type SynologyDriveSession,
@@ -26,11 +27,13 @@ import { text as readText } from "node:stream/consumers"
 import type { SynchronizeAbleItem } from "../types.js"
 import {
   createAnsweredStatusError,
+  isSuccessStatus,
+  readAnswer,
+  SignInRefusedError,
   UnusableAnswerError,
 } from "../../http/answeredStatus.js"
 import { getUserAddressRequestOptions } from "../../http/userAddressAgents.js"
 import { toRequestFailure } from "../../http/requestFailure.js"
-import { isSuccessStatus } from "../../http/userAddressRequest.js"
 
 type SynologyDriveRequestSession = SynologyDriveSession & {
   allowSelfSigned?: boolean
@@ -100,19 +103,8 @@ const isSupportedSynologyDriveItem = (item: SynologyDriveItem) => {
   })
 }
 
-const readAnswer = <TPayload, TAnswer>(
-  parse: (payload: TPayload) => TAnswer,
-  payload: TPayload,
-) => {
-  try {
-    return parse(payload)
-  } catch (parseFailure) {
-    throw new UnusableAnswerError(
-      "Synology Drive answered with an error or with a payload it does not know",
-      { cause: parseFailure },
-    )
-  }
-}
+const UNUSABLE_ANSWER =
+  "Synology Drive answered with an error or with a payload it does not know"
 
 const requestJson = async <T>({
   allowSelfSigned,
@@ -162,7 +154,7 @@ const requestJson = async <T>({
     }
 
     if (isSuccessStatus(response.status)) {
-      return readAnswer(parse, response.data)
+      return readAnswer(UNUSABLE_ANSWER, parse, response.data)
     }
 
     if (response.status !== 404) {
@@ -188,6 +180,19 @@ const toSessionAuth = (
   username: connector.username,
 })
 
+/**
+ * The sign-in error codes of DSM's `SYNO.API.Auth`: no such account or a
+ * wrong password, a disabled account, a denied permission, and a 2-step
+ * verification code that is missing or wrong.
+ */
+const SIGN_IN_REFUSED_API_ERROR_CODES = [400, 401, 402, 403, 404]
+
+const isSignInRefusedAnswer = (error: unknown) =>
+  error instanceof UnusableAnswerError &&
+  error.cause instanceof SynologyDriveApiError &&
+  error.cause.apiErrorCode !== undefined &&
+  SIGN_IN_REFUSED_API_ERROR_CODES.includes(error.cause.apiErrorCode)
+
 export const signInSynologyDrive = async (
   auth: SynologyDriveSessionAuth,
   options?: { allowSelfSigned?: boolean },
@@ -198,6 +203,12 @@ export const signInSynologyDrive = async (
     endpoint: "auth.cgi",
     params: buildSynologyDriveLoginParams(auth),
     parse: parseSynologyDriveLoginPayload,
+  }).catch(function throwSignInRefusal(error: unknown): never {
+    throw isSignInRefusedAnswer(error)
+      ? new SignInRefusedError("Synology Drive refused the sign-in", {
+          cause: error,
+        })
+      : error
   })
 
   return {
@@ -342,6 +353,7 @@ export const downloadSynologyDriveStream = async ({
 
     if (isSynologyDriveDownloadErrorContentType(contentType)) {
       const downloadErrorCode = readAnswer(
+        UNUSABLE_ANSWER,
         parseDownloadErrorCode,
         await readText(response.data),
       )

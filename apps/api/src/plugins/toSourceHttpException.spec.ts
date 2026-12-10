@@ -7,10 +7,6 @@ import {
 } from "@oboku/shared"
 import { DropboxResponseError } from "dropbox"
 import { describe, expect, it } from "vitest"
-import {
-  createAnsweredStatusError,
-  UnusableAnswerError,
-} from "../http/answeredStatus.js"
 import { NonPublicAddressError } from "../http/publicAddress.js"
 import { SourceStalledError } from "./failOnceSourceStalls.js"
 import { throwSourceHttpException } from "./toSourceHttpException.js"
@@ -169,38 +165,23 @@ const SOURCE_FAILURES: ReadonlyArray<
     502,
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
   ],
+]
+
+const FAILURES_NOT_CAUSED_BY_THE_SOURCE: ReadonlyArray<
+  [string, SourceType, unknown]
+> = [
   [
-    "a connector's server that answers with an error with 502",
-    "synology-drive",
-    createAnsweredStatusError("Synology Drive request", 500),
-    502,
-    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
-  ],
-  [
-    "a connector's server that answers what the request cannot use with 502",
-    "opds",
-    new UnusableAnswerError(
-      "https://catalog.example.com did not answer with an OPDS feed",
-    ),
-    502,
-    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
-  ],
-  [
-    "a failed CouchDB read during a connector's request with 502",
+    "a failed CouchDB read during a connector's request",
     "webdav",
     Object.assign(new Error("couch returned 500"), {
       scope: "couch",
       statusCode: 500,
     }),
-    502,
-    ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
   ],
   [
-    "a bug in a connector's source plugin with 502",
+    "a bug in the source plugin of a web address",
     "URI",
     new TypeError("Cannot read properties of undefined (reading 'url')"),
-    502,
-    ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
   ],
 ]
 
@@ -212,6 +193,17 @@ describe("throwSourceHttpException", () => {
         status,
         body: { errors: [{ code }] },
       })
+    },
+  )
+
+  it.each(FAILURES_NOT_CAUSED_BY_THE_SOURCE)(
+    "passes on %s unchanged, for a 500",
+    async (_case, sourceType, error) => {
+      const answering = Promise.resolve(error).then(
+        throwSourceHttpException(sourceType),
+      )
+
+      await expect(answering).rejects.toBe(error)
     },
   )
 })

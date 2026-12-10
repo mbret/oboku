@@ -8,6 +8,21 @@ export class UnusableAnswerError extends Error {
   }
 }
 
+/** What `parse` reads from a server's answer. A parse failure is an `UnusableAnswerError` that says `failure`. */
+export const readAnswer = <TPayload, TAnswer>(
+  failure: string,
+  parse: (payload: TPayload) => TAnswer,
+  payload: TPayload,
+) => {
+  try {
+    return parse(payload)
+  } catch (parseFailure) {
+    throw new UnusableAnswerError(failure, { cause: parseFailure })
+  }
+}
+
+export const isSuccessStatus = (status: number) => status >= 200 && status < 300
+
 /** An error that holds the status a server answered with, as `toAnsweredStatus` reads it. */
 export const createAnsweredStatusError = (request: string, status: number) =>
   Object.assign(new Error(`${request} failed with status ${status}`), {
@@ -18,10 +33,20 @@ export const createAnsweredStatusError = (request: string, status: number) =>
 export const toAnsweredStatus = (error: unknown) =>
   isRecord(error) && typeof error.status === "number" ? error.status : null
 
+/** The server refused the connector's username and password in the body of its answer, not with its status. */
+export class SignInRefusedError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options)
+    this.name = "SignInRefusedError"
+  }
+}
+
 const UNAUTHORIZED_STATUSES = [401, 403]
 
 /** Whether the server refused the connector's username and password. */
 export const isSignInRefused = (error: unknown) => {
+  if (error instanceof SignInRefusedError) return true
+
   const answeredStatus = toAnsweredStatus(error)
 
   return (

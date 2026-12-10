@@ -5,12 +5,10 @@ import {
 } from "@oboku/shared"
 import {
   createAnsweredStatusError,
+  isSuccessStatus,
   UnusableAnswerError,
 } from "../../http/answeredStatus.js"
-import {
-  isSuccessStatus,
-  requestUserAddress,
-} from "../../http/userAddressRequest.js"
+import { requestUserAddress } from "../../http/userAddressRequest.js"
 
 export type OpdsConnector = SettingsResolvedConnectorData<"opds">
 

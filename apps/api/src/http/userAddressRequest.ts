@@ -19,8 +19,6 @@ export type AnswerHeaders = AxiosResponse["headers"]
 export const toHeaderText = (value: unknown) =>
   typeof value === "string" ? value : undefined
 
-export const isSuccessStatus = (status: number) => status >= 200 && status < 300
-
 const toUserAddressRequestFailure = <Failure>(
   failure: string,
   error: Failure,

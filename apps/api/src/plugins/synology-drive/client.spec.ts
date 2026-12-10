@@ -148,7 +148,6 @@ describe("with a NAS on a private network", () => {
         answer: "an API error",
         handler: answerJson(200, { success: false, error: { code: 101 } }),
       },
-      { answer: "a payload it does not know", handler: answerJson(200, []) },
     ])(
       "fails as server unreachable when the NAS answers $answer",
       async ({ handler }) => {
@@ -165,16 +164,31 @@ describe("with a NAS on a private network", () => {
       },
     )
 
-    it("fails as sign-in refused when the NAS answers 401", async () => {
-      const baseUrl = await serve(answerJson(401, {}))
+    it.each([
+      { answer: "401", handler: answerJson(401, {}) },
+      {
+        answer: "a wrong account or password",
+        handler: answerJson(200, { success: false, error: { code: 400 } }),
+      },
+      {
+        answer: "a missing 2-step verification code",
+        handler: answerJson(200, { success: false, error: { code: 403 } }),
+      },
+    ])(
+      "fails as sign-in refused when the NAS answers $answer",
+      async ({ handler }) => {
+        const baseUrl = await serve(handler)
 
-      await expect(
-        readSourceErrorCode(
-          "synology-drive",
-          signInSynologyDrive({ baseUrl, username: "alice", password }),
-        ),
-      ).resolves.toBe(ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED)
-    })
+        await expect(
+          readSourceErrorCode(
+            "synology-drive",
+            signInSynologyDrive({ baseUrl, username: "alice", password }),
+          ),
+        ).resolves.toBe(
+          ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
+        )
+      },
+    )
   })
 
   describe("downloadSynologyDriveStream", () => {

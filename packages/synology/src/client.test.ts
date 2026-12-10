@@ -6,6 +6,8 @@ import {
   listAllSynologyDriveFolderItems,
   normalizeSynologyDriveBaseUrl,
   parseSynologyDriveListPagePayload,
+  parseSynologyDriveLoginPayload,
+  SynologyDriveApiError,
 } from "./client"
 
 describe("Synology package helpers", () => {
@@ -29,6 +31,23 @@ describe("Synology package helpers", () => {
       expect(isSynologyDriveDownloadErrorContentType(contentType)).toBe(isError)
     },
   )
+
+  it("names the error code of an answer that failed", () => {
+    function parseRefusedLogin() {
+      return parseSynologyDriveLoginPayload({
+        success: false,
+        error: { code: 400 },
+      })
+    }
+
+    expect(parseRefusedLogin).toThrow(SynologyDriveApiError)
+    expect(parseRefusedLogin).toThrow(
+      expect.objectContaining({
+        apiErrorCode: 400,
+        message: "synology_drive_request_failed:400",
+      }),
+    )
+  })
 
   it("parses paged list payloads with items and total", () => {
     expect(
