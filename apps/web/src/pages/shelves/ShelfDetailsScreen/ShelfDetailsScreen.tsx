@@ -1,6 +1,6 @@
 import { TopBarNavigation } from "../../../navigation/TopBarNavigation"
 import { Box, Stack, Tab, Tabs, styled } from "@mui/material"
-import { type PathParam, useNavigate, useParams } from "react-router"
+import { type PathParam, useParams } from "react-router"
 import { BookListWithControls } from "../../../books/lists"
 import { useSignalValue } from "reactjrx"
 import { useShelfActionsDrawer } from "../../../shelves/ShelfActionsDrawer/useShelfActionsDrawer"
@@ -19,6 +19,7 @@ import { useResolvedMetadataFetchEnabled } from "../../../metadata/useResolvedMe
 import { useShelfIncrementalModify } from "../../../shelves/useShelfIncrementalModify"
 import type { ROUTES } from "../../../navigation/routes"
 import { shelfDetailsScreenListControlsStateSignal } from "./states"
+import { useGoBackWhenRemoved } from "../../../navigation/historyOverlays"
 
 type ShelfDetailsTab = "books" | "details"
 
@@ -57,7 +58,6 @@ const bookListStyle = { width: "100%" }
 const EMPTY_BOOK_IDS: string[] = []
 
 export const ShelfDetailsScreen = () => {
-  const navigate = useNavigate()
   const { id } = useParams<PathParam<typeof ROUTES.SHELF_DETAILS>>()
   const { viewMode, sorting } = useSignalValue(
     shelfDetailsScreenListControlsStateSignal,
@@ -66,6 +66,7 @@ export const ShelfDetailsScreen = () => {
   const { data: shelf } = useShelf({
     id,
   })
+  useGoBackWhenRemoved(id, shelf)
   const shelfBookIds = shelf?.books
   const { data: sortedBookIds } = useBooks({
     select: function selectSortedShelfBookIds(books) {
@@ -78,11 +79,7 @@ export const ShelfDetailsScreen = () => {
   const visibleBookIds = sortedBookIds ?? EMPTY_BOOK_IDS
 
   const metadata = useShelfComputedMetadata(shelf)
-  const { open: openActionDrawer } = useShelfActionsDrawer(id, (changes) => {
-    if (changes === `delete`) {
-      navigate(-1)
-    }
-  })
+  const { open: openActionDrawer } = useShelfActionsDrawer(id)
   const [tab, setTab] = useState<ShelfDetailsTab>("books")
   const [scrollerEl, setScrollerEl] = useState<HTMLDivElement | null>(null)
   const isEmptyShelf = id === config?.SHELF_EMPTY_ID

@@ -35,7 +35,7 @@ import { useLink } from "../../links/states"
 import { pluginsByType } from "../../integrations/plugins/configure"
 import { useSelectableItemInteractions } from "../../common/selection"
 import { BookCoverCard } from "../BookCoverCard"
-import { bookActionDrawerSignal } from "../drawer/BookActionsDrawer"
+import { useOpenBookActionsDrawer } from "../drawer/BookActionsDrawer"
 import { getMetadataFromBook } from "../metadata"
 import { useBook, useIsBookProtected } from "../states"
 import { BookDescriptionExcerpt } from "./BookDescriptionExcerpt"
@@ -215,6 +215,7 @@ export const BookListItemHorizontal = memo(function BookListItemHorizontal({
     id: bookId,
   })
   const onDefaultItemClick = useDefaultListItemClickHandler()
+  const openBookActionsDrawer = useOpenBookActionsDrawer()
   const metadata = getMetadataFromBook(book)
   const isCompact = variant === "compact"
   const isCheckboxPersistentlyVisible = selectionMode || selected
@@ -251,8 +252,7 @@ export const BookListItemHorizontal = memo(function BookListItemHorizontal({
             size="large"
             onClick={(event) => {
               event.stopPropagation()
-              book?._id &&
-                bookActionDrawerSignal.update({ openedWith: book._id })
+              book?._id && openBookActionsDrawer({ bookId: book._id })
             }}
             sx={{
               alignSelf: isCompact ? "center" : "flex-end",

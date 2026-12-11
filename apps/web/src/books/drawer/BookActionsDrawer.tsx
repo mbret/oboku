@@ -1,4 +1,4 @@
-import { memo, useCallback } from "react"
+import { memo, useEffect } from "react"
 import List from "@mui/material/List"
 import ListItemText from "@mui/material/ListItemText"
 import {
@@ -10,7 +10,8 @@ import {
   ThumbUpOutlined,
   ThumbDownOutlined,
 } from "@mui/icons-material"
-import { generatePath, useNavigate } from "react-router"
+import { generatePath } from "react-router"
+import { z } from "zod"
 import { useRemoveDownloadFile } from "../../download/useRemoveDownloadFile"
 import {
   Drawer,
@@ -23,9 +24,12 @@ import {
 import { useBook, useIsBookLocal } from "../states"
 import { Cover } from "../Cover"
 import { ReadingStateState } from "@oboku/shared"
-import { useDismissibleOverlay } from "../../navigation/modalHistory"
+import {
+  defineHistoryOverlay,
+  useHistoryOverlay,
+  useLeaveScreen,
+} from "../../navigation/historyOverlays"
 import { useBookDownloadState } from "../../download/states"
-import { signal, useLiveRef, useSignalValue } from "reactjrx"
 import { useRemoveHandler } from "../useRemoveHandler"
 import { getMetadataFromBook } from "../metadata"
 import { useRefreshBookMetadata } from "../useRefreshBookMetadata"
@@ -38,36 +42,19 @@ import { useResolvedMetadataFetchEnabled } from "../../metadata/useResolvedMetad
 import { useConfig } from "../../config/useConfig"
 import { SendBookToKindleListItemButton } from "../../integrations/kindle/SendBookToKindleListItemButton"
 
-type SignalState = {
-  openedWith: undefined | string
-  actions?: ("removeDownload" | "goToDetails")[]
-  actionsBlackList?: ("removeDownload" | "goToDetails")[]
-  onDeleteBook?: () => void
-}
+const bookActionSchema = z.enum(["removeDownload", "goToDetails"])
 
-export const bookActionDrawerSignal = signal<SignalState>({
-  key: "bookActionDrawerState",
-  default: { openedWith: undefined },
-})
+const bookActionsDrawerOverlay = defineHistoryOverlay(
+  "book-actions",
+  z.object({
+    bookId: z.string(),
+    actions: z.array(bookActionSchema).optional(),
+    actionsBlackList: z.array(bookActionSchema).optional(),
+  }),
+)
 
-export const useBookActionDrawer = ({
-  onDeleteBook,
-}: {
-  onDeleteBook?: () => void
-} = {}) => {
-  const onDeleteBookRef = useLiveRef(onDeleteBook)
-
-  return useCallback(
-    (params: Omit<SignalState, "onDeleteBook">) => {
-      bookActionDrawerSignal.update({
-        ...params,
-        onDeleteBook: () => {
-          onDeleteBookRef.current?.()
-        },
-      })
-    },
-    [onDeleteBookRef],
-  )
+export function useOpenBookActionsDrawer() {
+  return useHistoryOverlay(bookActionsDrawerOverlay).open
 }
 
 export const BookActionsDrawer = memo(function BookActionsDrawer() {
@@ -76,12 +63,14 @@ export const BookActionsDrawer = memo(function BookActionsDrawer() {
   "use no memo"
 
   const {
-    openedWith: bookId,
-    actions,
-    onDeleteBook,
-    actionsBlackList,
-  } = useSignalValue(bookActionDrawerSignal)
-  const navigate = useNavigate()
+    value,
+    isOpen: opened,
+    close: handleClose,
+  } = useHistoryOverlay(bookActionsDrawerOverlay)
+  const { leaveScreen } = useLeaveScreen()
+  const bookId = value?.bookId
+  const actions = value?.actions
+  const actionsBlackList = value?.actionsBlackList
   const { data: book } = useBook({ id: bookId })
   const { data: link } = useLink({ id: book?.links[0] })
   const downloadState = useBookDownloadState(bookId || "-1")
@@ -91,7 +80,6 @@ export const BookActionsDrawer = memo(function BookActionsDrawer() {
   const { mutate: incrementalBookPatch } = useIncrementalBookPatch()
   const { mutate: markBooksAsUnread } = useMarkBooksAsUnread()
   const { mutate: markBooksAsFinished } = useMarkBooksAsFinished()
-  const opened = !!bookId
   const theme = useTheme()
   const { resolved: metadataFetchResolved } = useResolvedMetadataFetchEnabled({
     kind: "book",
@@ -100,25 +88,20 @@ export const BookActionsDrawer = memo(function BookActionsDrawer() {
   const metadataFetchDisabled = metadataFetchResolved === false
   const { data: config } = useConfig()
 
-  const { close: handleClose } = useDismissibleOverlay({
-    open: !!bookId,
-    onClose: () => {
-      bookActionDrawerSignal.update({ openedWith: undefined })
-    },
-  })
+  const { mutate: onRemovePress } = useRemoveHandler()
+  const isBookRemoved = opened && book === null
 
-  const { mutate: onRemovePress } = useRemoveHandler({
-    onSuccess: () => {
-      handleClose(() => {
-        onDeleteBook?.()
-      })
+  useEffect(
+    function closeWhenBookIsRemoved() {
+      if (isBookRemoved) handleClose()
     },
-  })
+    [isBookRemoved, handleClose],
+  )
 
   const metadata = getMetadataFromBook(book)
 
   return (
-    <Drawer anchor="bottom" open={opened} onClose={() => handleClose()}>
+    <Drawer anchor="bottom" open={opened} onClose={handleClose}>
       {book && (
         <>
           <div
@@ -173,11 +156,9 @@ export const BookActionsDrawer = memo(function BookActionsDrawer() {
               (!actions && !actionsBlackList?.includes("goToDetails"))) && (
               <ListItemButton
                 onClick={() => {
-                  handleClose(() => {
-                    navigate(
-                      generatePath(ROUTES.BOOK_DETAILS, { id: book._id }),
-                    )
-                  })
+                  leaveScreen(
+                    generatePath(ROUTES.BOOK_DETAILS, { id: book._id }),
+                  )
                 }}
               >
                 <ListItemText primary="Go to details" />
@@ -215,13 +196,12 @@ export const BookActionsDrawer = memo(function BookActionsDrawer() {
             {!actions && (
               <ListItemButton
                 onClick={() => {
-                  handleClose(() => {
-                    incrementalBookPatch({
-                      doc: book._id,
-                      patch: {
-                        isNotInterested: !book.isNotInterested,
-                      },
-                    })
+                  handleClose()
+                  incrementalBookPatch({
+                    doc: book._id,
+                    patch: {
+                      isNotInterested: !book.isNotInterested,
+                    },
                   })
                 }}
               >
@@ -244,13 +224,9 @@ export const BookActionsDrawer = memo(function BookActionsDrawer() {
             {!actions && (
               <ListItemButton
                 onClick={() => {
-                  handleClose(() => {
-                    if (bookId) {
-                      navigate(
-                        generatePath(ROUTES.BOOK_SHELVES, { id: bookId }),
-                      )
-                    }
-                  })
+                  leaveScreen(
+                    generatePath(ROUTES.BOOK_SHELVES, { id: book._id }),
+                  )
                 }}
               >
                 <ListItemIcon>
@@ -262,11 +238,7 @@ export const BookActionsDrawer = memo(function BookActionsDrawer() {
             {!actions && (
               <ListItemButton
                 onClick={() => {
-                  handleClose(() => {
-                    if (bookId) {
-                      navigate(generatePath(ROUTES.BOOK_TAGS, { id: bookId }))
-                    }
-                  })
+                  leaveScreen(generatePath(ROUTES.BOOK_TAGS, { id: book._id }))
                 }}
               >
                 <ListItemIcon>

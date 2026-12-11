@@ -7,7 +7,6 @@ import { BrowserRouter, type Location, Route, Routes } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { activateLocale } from "../../i18n/activateLocale"
 import { LeaveScreenLink } from "../../navigation/historyOverlays"
-import { ModalHistoryProvider } from "../../navigation/modalHistory"
 import { RouterLocationObserver } from "../../navigation/RouterLocationObserver.fixture"
 import { ROUTES } from "../../navigation/routes"
 import { openAppTestDatabase } from "../../rxdb/appDatabase.fixture"
@@ -58,27 +57,25 @@ function renderApp({ wrapper: DatabaseWrapper }: AppTestDatabase) {
       <I18nProvider i18n={i18n}>
         <ThemeProvider>
           <BrowserRouter>
-            <ModalHistoryProvider>
-              <RouterLocationObserver onChange={onRouterLocationChange} />
-              <LeaveScreenLink to={pageOutsideLibrary}>
-                Leave the library
-              </LeaveScreenLink>
-              <div style={phoneSizedScreenStyle}>
-                <Routes>
-                  <Route
-                    path={ROUTES.LIBRARY_ROOT}
-                    element={<LibraryTopTabNavigator />}
-                  >
-                    <Route path="books" element={<LibraryBooksScreen />} />
-                    <Route path="shelves" element={null} />
-                  </Route>
-                  <Route
-                    path={pageOutsideLibrary}
-                    element={<p>Outside the library</p>}
-                  />
-                </Routes>
-              </div>
-            </ModalHistoryProvider>
+            <RouterLocationObserver onChange={onRouterLocationChange} />
+            <LeaveScreenLink to={pageOutsideLibrary}>
+              Leave the library
+            </LeaveScreenLink>
+            <div style={phoneSizedScreenStyle}>
+              <Routes>
+                <Route
+                  path={ROUTES.LIBRARY_ROOT}
+                  element={<LibraryTopTabNavigator />}
+                >
+                  <Route path="books" element={<LibraryBooksScreen />} />
+                  <Route path="shelves" element={null} />
+                </Route>
+                <Route
+                  path={pageOutsideLibrary}
+                  element={<p>Outside the library</p>}
+                />
+              </Routes>
+            </div>
           </BrowserRouter>
         </ThemeProvider>
       </I18nProvider>

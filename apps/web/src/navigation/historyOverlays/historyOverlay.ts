@@ -6,7 +6,7 @@ export type JsonValue =
   | boolean
   | null
   | JsonValue[]
-  | { [key: string]: JsonValue }
+  | { [key: string]: JsonValue | undefined }
 
 /**
  * An overlay whose open state is a browser history entry: opening it adds an

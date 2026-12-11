@@ -28,8 +28,8 @@ import { useLink } from "../../links/states"
 import { useBookDownloadState } from "../../download/states"
 import { useMetadataFromBook } from "../metadata"
 import { CoverPane } from "./CoverPane"
-import { useBookActionDrawer } from "../drawer/BookActionsDrawer"
-import { useSafeGoBack } from "../../navigation/useSafeGoBack"
+import { useOpenBookActionsDrawer } from "../drawer/BookActionsDrawer"
+import { useGoBackWhenRemoved } from "../../navigation/historyOverlays"
 import { isDebugEnabled } from "../../debug/isDebugEnabled.shared"
 import { Logger } from "../../debug/logger.shared"
 import { ROUTES } from "../../navigation/routes"
@@ -106,17 +106,13 @@ export const BookDetailsScreen = memo(function BookDetailsScreen() {
   const navigate = useNavigate()
   const { mutate: downloadFile } = useDownloadBook()
   const cancelDownload = useCancelBookDownload()
-  const { goBack } = useSafeGoBack()
   const { id = `-1` } = useParams<PathParam<typeof ROUTES.BOOK_DETAILS>>()
   const { data: book } = useBook({ id })
+  useGoBackWhenRemoved(id, book)
   const downloadState = useBookDownloadState(book?._id)
   const { data: link } = useLink({ id: book?.links[0] })
   const metadata = useMetadataFromBook(book)
-  const openBookActionDrawer = useBookActionDrawer({
-    onDeleteBook: () => {
-      goBack()
-    },
-  })
+  const openBookActionsDrawer = useOpenBookActionsDrawer()
   const [searchParams, setSearchParams] = useSearchParams()
   const rawTab = searchParams.get(TAB_PARAM)
   const currentTab: BookDetailsTab = isBookDetailsTab(rawTab)
@@ -181,8 +177,10 @@ export const BookDetailsScreen = memo(function BookDetailsScreen() {
           <IconButton
             aria-label="More actions"
             onClick={() => {
-              openBookActionDrawer({
-                openedWith: book?._id,
+              if (!book) return
+
+              openBookActionsDrawer({
+                bookId: book._id,
                 actionsBlackList: ["goToDetails"],
               })
             }}

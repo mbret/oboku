@@ -11,14 +11,12 @@ import { getShelfComputedMetadata } from "../getShelfComputedMetadata"
 import { useShelfIncrementalModify } from "../useShelfIncrementalModify"
 import { useShelf } from "../useShelf"
 import { CancelButton } from "../../common/forms/CancelButton"
+import { useHistoryOverlay } from "../../navigation/historyOverlays"
+import { renameShelfDialogOverlay } from "./useShelfActionsDrawer"
 
-export const RenameShelfDialog = ({
-  onClose,
-  openWith,
-}: {
-  openWith: string | undefined
-  onClose: () => void
-}) => {
+export const RenameShelfDialog = () => {
+  const { value, close } = useHistoryOverlay(renameShelfDialogOverlay)
+  const openWith = value?.shelfId
   const [name, setName] = useState("")
   const { data: shelf } = useShelf({
     id: openWith,
@@ -27,7 +25,7 @@ export const RenameShelfDialog = ({
 
   const onInnerClose = () => {
     setName("")
-    onClose()
+    close()
   }
 
   const onConfirm = (id: string, name: string) => {
