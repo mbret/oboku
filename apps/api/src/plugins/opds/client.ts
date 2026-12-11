@@ -6,8 +6,8 @@ import {
 import {
   createStatusFailure,
   isSuccessStatus,
-  SourceRequestError,
-} from "../../http/sourceRequestError.js"
+  RemoteRequestError,
+} from "../../http/remoteRequestError.js"
 import { requestUserAddress } from "../../http/userAddressRequest.js"
 
 export type OpdsConnector = SettingsResolvedConnectorData<"opds">
@@ -68,7 +68,7 @@ export async function getFromCatalog(
     }
 
     if (!URL.canParse(location, url)) {
-      throw new SourceRequestError(
+      throw new RemoteRequestError(
         "unreadable-answer",
         `${request} was redirected to an invalid address`,
       )
@@ -77,7 +77,7 @@ export async function getFromCatalog(
     url = new URL(location, url)
   }
 
-  throw new SourceRequestError(
+  throw new RemoteRequestError(
     "unreadable-answer",
     `OPDS request to ${requestedUrl.origin} was redirected more than ${MAX_REDIRECTS} times`,
   )

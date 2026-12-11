@@ -6,7 +6,7 @@ import {
 } from "@oboku/shared"
 import type { SynchronizeAbleItem } from "../types.js"
 import { createThrottler } from "../createThrottler.js"
-import { SourceRequestError } from "../../http/sourceRequestError.js"
+import { RemoteRequestError } from "../../http/remoteRequestError.js"
 import { fetchOneDriveJson } from "./graph.js"
 
 type OneDriveSyncDriveItem = GraphDriveItem & {
@@ -82,7 +82,7 @@ function toSynchronizeAbleItem(
   const driveId = item.parentReference?.driveId
 
   if (!driveId) {
-    throw new SourceRequestError(
+    throw new RemoteRequestError(
       "unreadable-answer",
       "OneDrive item is missing a drive id.",
     )
@@ -140,14 +140,14 @@ export async function getSynchronizeAbleLibrarySyncFromItems({
     )
 
     if (!response.id) {
-      throw new SourceRequestError(
+      throw new RemoteRequestError(
         "unreadable-answer",
         "OneDrive item is missing an id.",
       )
     }
 
     if (!response.parentReference?.driveId) {
-      throw new SourceRequestError(
+      throw new RemoteRequestError(
         "unreadable-answer",
         "OneDrive item is missing a drive id.",
       )

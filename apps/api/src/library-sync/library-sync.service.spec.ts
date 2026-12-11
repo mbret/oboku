@@ -31,7 +31,7 @@ vi.mock("../plugins/plugins.js", function mockPlugins() {
 })
 
 import { LibrarySyncService } from "./library-sync.service.js"
-import { createStatusFailure } from "../http/sourceRequestError.js"
+import { createStatusFailure } from "../http/remoteRequestError.js"
 
 const READER: AuthUser = {
   name: "reader@example.com",

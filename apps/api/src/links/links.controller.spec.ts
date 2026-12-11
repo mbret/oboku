@@ -3,7 +3,7 @@ import type { INestApplication } from "@nestjs/common"
 import { APP_GUARD } from "@nestjs/core"
 import { JwtService } from "@nestjs/jwt"
 import { Test } from "@nestjs/testing"
-import { ObokuErrorCode, ObokuSharedError } from "@oboku/shared"
+import { ObokuErrorCode } from "@oboku/shared"
 import request from "supertest"
 import type { App } from "supertest/types.js"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -12,11 +12,11 @@ import { AuthGuard, type TokenPayload } from "../auth/auth.guard.js"
 import { SecretsService } from "../config/SecretsService.js"
 import { CouchService } from "../couch/couch.service.js"
 import { ProxiedDownloadUsagePostgresService } from "../features/postgres/proxied-download-usage-postgres.service.js"
-import { NonPublicAddressError } from "../http/publicAddress.js"
+import { createNonPublicAddressError } from "../http/publicAddress.js"
 import {
   createStatusFailure,
-  SourceRequestError,
-} from "../http/sourceRequestError.js"
+  RemoteRequestError,
+} from "../http/remoteRequestError.js"
 import {
   allowServers,
   basicAuthorization,
@@ -163,16 +163,13 @@ const SERVER_FAILURES: ReadonlyArray<[string, Error, number, ObokuErrorCode]> =
     ],
     [
       "a server it cannot reach with 502",
-      new SourceRequestError("no-answer", "connect ECONNREFUSED"),
+      new RemoteRequestError("no-answer", "connect ECONNREFUSED"),
       502,
       ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
     ],
     [
       "an address the instance does not reach with 400",
-      new ObokuSharedError(
-        ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED,
-        new NonPublicAddressError("nas.local"),
-      ),
+      createNonPublicAddressError("nas.local"),
       400,
       ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED,
     ],

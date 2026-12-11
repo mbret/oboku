@@ -17,7 +17,7 @@ import { fetchKoofrFile, getKoofrFileInfo, listKoofrPlaces } from "./client.js"
 import type createNano from "nano"
 import { toDecodedContentLength } from "../../http/contentLength.js"
 import { isRecord } from "../../http/isRecord.js"
-import { SourceRequestError } from "../../http/sourceRequestError.js"
+import { RemoteRequestError } from "../../http/remoteRequestError.js"
 import { findConnector } from "../connectorHelpers.js"
 import { toConnectorIdentity } from "../helpers.js"
 import type { SourcePlugin } from "../types.js"
@@ -93,7 +93,7 @@ export const signInToKoofr = async ({
  * Streams the file `linkData` names, as Koofr sends it. `size` is the length
  * Koofr states, none when it compresses the file.
  *
- * @throws the `SourceRequestError` of the request.
+ * @throws the `RemoteRequestError` of the request.
  */
 export const downloadFromKoofr = async (
   credentials: KoofrCredentials,
@@ -105,7 +105,7 @@ export const downloadFromKoofr = async (
   )
 
   if (!response.body) {
-    throw new SourceRequestError(
+    throw new RemoteRequestError(
       "unreadable-answer",
       "Koofr sent no file content",
     )

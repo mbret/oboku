@@ -5,10 +5,11 @@ import {
   type SourceType,
 } from "@oboku/shared"
 import { describe, expect, it } from "vitest"
+import { createNonPublicAddressError } from "../http/publicAddress.js"
 import {
   createStatusFailure,
-  SourceRequestError,
-} from "../http/sourceRequestError.js"
+  RemoteRequestError,
+} from "../http/remoteRequestError.js"
 import {
   ConnectorNotConfiguredError,
   ConnectorNotFoundError,
@@ -68,7 +69,7 @@ const SOURCE_FAILURES: ReadonlyArray<
   [
     "a web address the instance does not reach with 400",
     "URI",
-    new ObokuSharedError(ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED),
+    createNonPublicAddressError("10.0.0.5"),
     400,
     ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED,
   ],
@@ -103,7 +104,7 @@ const SOURCE_FAILURES: ReadonlyArray<
   [
     "a OneDrive answer without the item's id with 502",
     "one-drive",
-    new SourceRequestError(
+    new RemoteRequestError(
       "unreadable-answer",
       "OneDrive item is missing an id.",
     ),
@@ -134,14 +135,14 @@ const SOURCE_FAILURES: ReadonlyArray<
   [
     "a connector's server it cannot reach with 502",
     "opds",
-    new SourceRequestError("no-answer", "connect ECONNREFUSED"),
+    new RemoteRequestError("no-answer", "connect ECONNREFUSED"),
     502,
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
   ],
   [
     "a connector's server that answers what the client cannot read with 502",
     "webdav",
-    new SourceRequestError("unreadable-answer", "No root multistatus found"),
+    new RemoteRequestError("unreadable-answer", "No root multistatus found"),
     502,
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
   ],
@@ -169,7 +170,7 @@ const SOURCE_FAILURES: ReadonlyArray<
   [
     "Koofr out of reach with 502",
     "koofr",
-    new SourceRequestError("no-answer", "fetch failed"),
+    new RemoteRequestError("no-answer", "fetch failed"),
     502,
     ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
   ],
@@ -222,7 +223,7 @@ const FAILURES_NOT_CAUSED_BY_THE_SOURCE: ReadonlyArray<
   [
     "the WebDAV server that oboku runs for the server source out of reach",
     "server",
-    new SourceRequestError("no-answer", "connect ECONNREFUSED"),
+    new RemoteRequestError("no-answer", "connect ECONNREFUSED"),
   ],
   [
     "a Node programmer error with a string code during a connector's request",
@@ -239,7 +240,7 @@ const FAILURES_NOT_CAUSED_BY_THE_SOURCE: ReadonlyArray<
   [
     "a failure of a book file that only the device holds",
     "file",
-    new SourceRequestError("no-answer", "The device is out of reach"),
+    new RemoteRequestError("no-answer", "The device is out of reach"),
   ],
   [
     "a bug in the source plugin of a web address",

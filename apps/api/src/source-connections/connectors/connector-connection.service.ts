@@ -6,17 +6,17 @@ import {
   isConnectableConnectorType,
   type LinkDocType,
   ObokuErrorCode,
-  ObokuSharedError,
   type SettingsConnectorDocType,
 } from "@oboku/shared"
 import { CouchService } from "../../couch/couch.service.js"
 import { fetchByIds, getSettings } from "../../couch/dbHelpers.js"
 import { createObokuBadRequest } from "../../http/obokuBadRequest.js"
+import { NonPublicAddressError } from "../../http/publicAddress.js"
 import {
   isPasswordRefused,
   isRefused,
-  SourceRequestError,
-} from "../../http/sourceRequestError.js"
+  RemoteRequestError,
+} from "../../http/remoteRequestError.js"
 import { downloadFromKoofr, signInToKoofr } from "../../plugins/koofr/index.js"
 import { signInToWebdav } from "../../plugins/webdav/index.js"
 import { streamWebdavFile } from "../../plugins/webdav/streamWebdavFile.js"
@@ -57,8 +57,8 @@ const toSignInError = (
   error: unknown,
   { hasFixedAddress }: { hasFixedAddress: boolean },
 ) => {
-  if (error instanceof ObokuSharedError) {
-    return createObokuBadRequest(error.code)
+  if (error instanceof NonPublicAddressError) {
+    return createObokuBadRequest(ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED)
   }
 
   if (isRefused(error)) {
@@ -67,7 +67,7 @@ const toSignInError = (
     )
   }
 
-  if (!(error instanceof SourceRequestError)) return error
+  if (!(error instanceof RemoteRequestError)) return error
 
   return createObokuBadRequest(
     hasFixedAddress

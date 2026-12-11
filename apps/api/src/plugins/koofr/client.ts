@@ -11,8 +11,8 @@ import { toFetchFailure } from "../../http/fetchFailure.js"
 import {
   createStatusFailure,
   isSuccessStatus,
-  SourceRequestError,
-} from "../../http/sourceRequestError.js"
+  RemoteRequestError,
+} from "../../http/remoteRequestError.js"
 
 const toKoofrFailure = (error: unknown) => {
   const isErrorStatus =
@@ -26,7 +26,7 @@ const toKoofrFailure = (error: unknown) => {
     error instanceof KoofrAnswerError || error instanceof KoofrApiError
 
   if (isUnusableAnswer) {
-    return new SourceRequestError("unreadable-answer", error.message, {
+    return new RemoteRequestError("unreadable-answer", error.message, {
       cause: error,
     })
   }

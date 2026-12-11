@@ -1,6 +1,5 @@
-import { ObokuErrorCode, ObokuSharedError } from "@oboku/shared"
-import { isNonPublicAddressError } from "./publicAddress.js"
-import { SourceRequestError } from "./sourceRequestError.js"
+import { findNonPublicAddressError } from "./publicAddress.js"
+import { RemoteRequestError } from "./remoteRequestError.js"
 
 /**
  * The failure of an axios request that accepts every status. axios then
@@ -11,22 +10,19 @@ import { SourceRequestError } from "./sourceRequestError.js"
  * query or an Authorization header. So can its causes: Node keeps the URL as
  * `base` when a redirect leads to an invalid URL.
  *
- * @returns an `ObokuSharedError` for an address that oboku refuses to
+ * @returns the `NonPublicAddressError` for an address that oboku refuses to
  * request, and a `no-answer` otherwise.
  */
 export const toAxiosRequestFailure = (description: string, error: Error) => {
+  const refusal = findNonPublicAddressError(error)
+
+  if (refusal) return refusal
+
   const failure = Object.assign(new Error(`${description}: ${error.message}`), {
     code: "code" in error ? error.code : undefined,
   })
 
-  if (isNonPublicAddressError(error)) {
-    return new ObokuSharedError(
-      ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED,
-      failure,
-    )
-  }
-
-  return new SourceRequestError("no-answer", failure.message, {
+  return new RemoteRequestError("no-answer", failure.message, {
     cause: failure,
   })
 }

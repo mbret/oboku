@@ -34,7 +34,7 @@ import {
   createObokuBadRequest,
   toObokuErrorBody,
 } from "../http/obokuBadRequest.js"
-import { SourceRequestError } from "../http/sourceRequestError.js"
+import { RemoteRequestError } from "../http/remoteRequestError.js"
 import { toServedFile } from "../opds/opds-books.js"
 import { failOnceSourceStalls } from "../plugins/failOnceSourceStalls.js"
 import {
@@ -95,7 +95,7 @@ const settleUnlessAborted = <TValue>(
   new Promise<TValue>(function raceWithAbort(resolve, reject) {
     const rejectWithAbortReason = () =>
       reject(
-        new SourceRequestError(
+        new RemoteRequestError(
           "no-answer",
           "The source did not answer before the deadline",
           { cause: signal.reason },
@@ -114,7 +114,7 @@ const settleUnlessAborted = <TValue>(
  * the source's.
  */
 const toFileFailure = (error: Error) =>
-  new SourceRequestError(
+  new RemoteRequestError(
     "no-answer",
     `The source's file failed: ${error.message}`,
     { cause: error },

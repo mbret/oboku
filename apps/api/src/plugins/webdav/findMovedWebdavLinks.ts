@@ -3,7 +3,7 @@ import type { LinkDocTypeForSource, WebdavLinkData } from "@oboku/shared"
 import type createNano from "nano"
 import type { WebDAVClient } from "webdav"
 import { find } from "../../couch/dbHelpers.js"
-import { toSourceRequestKind } from "../../http/sourceRequestError.js"
+import { toRemoteRequestKind } from "../../http/remoteRequestError.js"
 import { findMovedLinksByFingerprint } from "../findMovedLinksByFingerprint.js"
 import type { MovedLink, SyncListing } from "../types.js"
 import { throwWebdavFailure } from "./operations.js"
@@ -26,7 +26,7 @@ const toFingerprint = ({
  * book file is gone when its path is in the library sync's folder, which the
  * listing covers whole, or when the server answers 404 for it.
  *
- * @throws the `SourceRequestError` of the request when the server fails for
+ * @throws the `RemoteRequestError` of the request when the server fails for
  * another reason than a missing file.
  */
 export const findMovedWebdavLinks = async ({
@@ -68,7 +68,7 @@ export const findMovedWebdavLinks = async ({
             return false
           },
           function isMissing(error: unknown) {
-            const isNotFound = toSourceRequestKind(error) === "not-found"
+            const isNotFound = toRemoteRequestKind(error) === "not-found"
 
             if (isNotFound) return true
 
