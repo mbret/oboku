@@ -2,11 +2,12 @@ import {
   directives as directiveParser,
   isKoofrFolderOrSupportedFile,
   joinKoofrPath,
-  type KoofrLibrarySyncDirectives,
+  type ItemIdentity,
   type KoofrFile,
   type KoofrLocation,
   type KoofrPickedTreeNode,
   type KoofrPlace,
+  toItemIdentity,
   toKoofrLocationKey,
   toKoofrPickedTree,
 } from "@oboku/shared"
@@ -86,5 +87,22 @@ const isAtOrUnderIgnoredItem = ({ path }: KoofrLocation) =>
  * folder above it, has the ignore directive in its name, since the sync skips
  * everything under an ignored item.
  */
-export const isKoofrDirectiveInEffect = (stored: KoofrLibrarySyncDirectives) =>
-  !isAtOrUnderIgnoredItem(stored)
+export const isKoofrDirectiveInEffect = (location: KoofrLocation) =>
+  !isAtOrUnderIgnoredItem(location)
+
+export const toKoofrLocationOfTarget = (
+  target: ItemIdentity,
+  connectorId: string,
+): KoofrLocation | undefined => {
+  const { mountId, filePath } = target
+  const isItemOfConnector = target.connectorId === connectorId
+
+  return isItemOfConnector && mountId !== undefined && filePath !== undefined
+    ? { mountId, path: filePath }
+    : undefined
+}
+
+export const toKoofrTarget = (
+  { mountId, path }: KoofrLocation,
+  connectorId: string,
+) => toItemIdentity("koofr", { connectorId, mountId, filePath: path })

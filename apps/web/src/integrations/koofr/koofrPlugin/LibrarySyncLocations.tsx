@@ -1,7 +1,7 @@
 import {
-  type KoofrLibrarySyncDirectives,
-  toKoofrLooseLocationKey,
   type KoofrLibrarySyncLocation,
+  type StoredDirectives,
+  toKoofrLooseLocationKey,
   toTopMostKoofrLocations,
 } from "@oboku/shared"
 import { useMutation } from "@tanstack/react-query"
@@ -15,7 +15,9 @@ import {
 } from "../../plugins/common/PickLocationsDialog"
 import {
   toKoofrLocation,
+  toKoofrLocationOfTarget,
   toKoofrNodeId,
+  toKoofrTarget,
   isKoofrDirectiveInEffect,
   toLocationsTreeNodes,
   toPlaceNodes,
@@ -57,8 +59,8 @@ export function LibrarySyncLocations({
   onEverythingChange: (everything: boolean) => void
   locations: ReadonlyArray<KoofrLibrarySyncLocation>
   onLocationsChange: (locations: KoofrLibrarySyncLocation[]) => void
-  directives: ReadonlyArray<KoofrLibrarySyncDirectives>
-  onDirectivesChange: (directives: KoofrLibrarySyncDirectives[]) => void
+  directives: ReadonlyArray<StoredDirectives>
+  onDirectivesChange: (directives: StoredDirectives[]) => void
   error?: string
 }) {
   const connectKoofr = useConnectKoofr({ meta: suppressGlobalErrorToast })
@@ -92,6 +94,11 @@ export function LibrarySyncLocations({
   const roots =
     browser &&
     toLocationsTreeNodes(browser.places, { everything, items: locations })
+  const toLocationInTree = ({ target }: StoredDirectives) => {
+    const location = toKoofrLocationOfTarget(target, connectorId)
+
+    return location && isKoofrDirectiveInEffect(location) ? location : undefined
+  }
 
   return (
     <>
@@ -127,22 +134,34 @@ export function LibrarySyncLocations({
                 onLoadChildren: browser.loadFolder,
                 locationIds: locations.map(toKoofrNodeId),
                 directives: {
-                  entries: directives
-                    .filter(isKoofrDirectiveInEffect)
-                    .map(function toEntry({ directives, ...location }) {
-                      return { id: toKoofrNodeId(location), directives }
-                    }),
+                  entries: directives.flatMap(function toEntry(stored) {
+                    const location = toLocationInTree(stored)
+
+                    return location
+                      ? [
+                          {
+                            id: toKoofrNodeId(location),
+                            directives: stored.directives,
+                          },
+                        ]
+                      : []
+                  }),
                   toLooseKey: toKoofrLooseLocationKey,
                   onChange: function setDirectives(entries) {
                     onDirectivesChange([
                       ...directives.filter(
-                        (stored) => !isKoofrDirectiveInEffect(stored),
+                        (stored) => !toLocationInTree(stored),
                       ),
-                      ...entries.map(function toStoredDirectives({
+                      ...entries.flatMap(function toStoredDirectives({
                         id,
                         directives,
                       }) {
-                        return { ...toKoofrLocation(id), directives }
+                        const target = toKoofrTarget(
+                          toKoofrLocation(id),
+                          connectorId,
+                        )
+
+                        return target ? [{ target, directives }] : []
                       }),
                     ])
                   },

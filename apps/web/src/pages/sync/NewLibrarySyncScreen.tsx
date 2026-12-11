@@ -25,10 +25,7 @@ export const NewLibrarySyncScreen = memo(function NewLibrarySyncScreen() {
     createLibrarySync(
       {
         type: plugin.type,
-        data_v2: payload.data_v2,
-        name: payload.name,
-        tags: payload.tags,
-        metadataFileDownloadEnabled: payload.metadataFileDownloadEnabled,
+        ...payload,
       },
       {
         onSuccess: () => {

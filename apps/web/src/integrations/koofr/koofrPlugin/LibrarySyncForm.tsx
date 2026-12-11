@@ -1,8 +1,8 @@
 import { memo } from "react"
 import type {
-  KoofrLibrarySyncDirectives,
   KoofrLibrarySyncDocType,
   KoofrLibrarySyncLocation,
+  StoredDirectives,
 } from "@oboku/shared"
 import { useController, useForm } from "react-hook-form"
 import { errorToHelperText } from "../../../common/forms/errorToHelperText"
@@ -24,7 +24,7 @@ type KoofrFormData = LibrarySyncFormData<{
   connectorId: string
   everything: boolean
   locations: KoofrLibrarySyncLocation[]
-  directives: KoofrLibrarySyncDirectives[]
+  directives: StoredDirectives[]
 }>
 
 export const LibrarySyncForm = memo(function LibrarySyncForm({
@@ -43,7 +43,7 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
       connectorId: librarySync?.data_v2?.connectorId ?? "",
       everything: librarySync?.data_v2?.everything ?? false,
       locations: [...(librarySync?.data_v2?.items ?? [])],
-      directives: [...(librarySync?.data_v2?.directives ?? [])],
+      directives: [...(librarySync?.directives ?? [])],
     },
   })
   const { field: connectorField, fieldState: connectorFieldState } =
@@ -80,10 +80,12 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
           connectorId: data.connectorId,
           everything: data.everything,
           items: data.locations,
-          directives: data.directives,
         }
 
-        onSubmit(buildLibrarySyncSubmitPayload(data, data_v2))
+        onSubmit({
+          ...buildLibrarySyncSubmitPayload(data, data_v2),
+          directives: data.directives,
+        })
       })}
       submitLabel={submitLabel}
     >
