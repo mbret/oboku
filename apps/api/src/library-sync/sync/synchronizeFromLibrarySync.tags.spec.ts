@@ -71,6 +71,8 @@ const synchronizeAndReport = async (item: SynchronizeAbleItem) => {
       db: createUserDb([classic]),
       plugin: { findMovedLinks: findNoMovedLinks },
       syncReport,
+      sourceType: "DRIVE",
+      librarySync: {},
     } as unknown as Context,
     {} as unknown as CoversService,
     { maxConcurrentItems: 10 },

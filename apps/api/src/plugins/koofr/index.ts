@@ -24,7 +24,6 @@ import { toConnectorIdentity } from "../helpers.js"
 import type { SourcePlugin } from "../types.js"
 import { findMovedKoofrLinks } from "./findMovedKoofrLinks.js"
 import { listKoofrPickedTree } from "./listKoofrPickedTree.js"
-import { withKoofrDirectives } from "./withKoofrDirectives.js"
 
 const KOOFR_LISTING_DEADLINE_MS = 10 * 60_000
 
@@ -177,7 +176,6 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
       connectorId,
       everything = false,
       items = [],
-      directives = [],
     } = getDataFromLibrarySync<"koofr">(librarySync) ?? {}
 
     if (!everything && items.length === 0) {
@@ -198,7 +196,7 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
       signal,
     })
 
-    return { items: withKoofrDirectives(syncItems, directives) }
+    return { items: syncItems }
   },
   findMovedLinks: async (listing, { librarySync, providerCredentials, db }) => {
     const { connector, credentials } = await resolveConnection({
