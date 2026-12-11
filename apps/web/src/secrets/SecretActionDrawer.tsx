@@ -10,20 +10,30 @@ import {
   useTheme,
   useMediaQuery,
 } from "@mui/material"
-import { useDismissibleOverlay } from "../navigation/modalHistory"
+import { z } from "zod"
+import {
+  defineHistoryOverlay,
+  useCloseWhenRemoved,
+  useHistoryOverlay,
+} from "../navigation/historyOverlays"
 import { setupSecretDialogSignal } from "./SetupSecretDialog"
 import { useRemoveSecret } from "./useRemoveSecret"
 import { notify } from "../notifications/toasts"
+import { useSecret } from "./useSecret"
+
+export const secretActionDrawerOverlay = defineHistoryOverlay(
+  "secret-actions",
+  z.object({ secretId: z.string() }),
+)
 
 export const SecretActionDrawer = memo(function SecretActionDrawer({
-  openWidth,
-  onClose,
   masterKey,
 }: {
-  openWidth?: string
-  onClose?: () => void
   masterKey?: string
 }) {
+  const { value, isOpen, close } = useHistoryOverlay(secretActionDrawerOverlay)
+  const secretId = value?.secretId
+  const { data: secret } = useSecret(secretId)
   const { mutate: removeSecret } = useRemoveSecret({
     onSuccess: () => {
       notify("actionSuccess")
@@ -31,25 +41,18 @@ export const SecretActionDrawer = memo(function SecretActionDrawer({
   })
   const theme = useTheme()
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"))
-  const { close } = useDismissibleOverlay({
-    open: !!openWidth,
-    onClose: () => onClose?.(),
-  })
+
+  useCloseWhenRemoved(secretActionDrawerOverlay, secret)
 
   return (
-    <Drawer
-      anchor={isMobile ? "bottom" : "left"}
-      open={!!openWidth}
-      onClose={() => close()}
-    >
+    <Drawer anchor={isMobile ? "bottom" : "left"} open={isOpen} onClose={close}>
       <List>
         <ListItemButton
-          onClick={() => {
-            close(() => {
-              setupSecretDialogSignal.update({
-                openWith: openWidth ?? "-1",
-                masterKey,
-              })
+          onClick={function updateSecret() {
+            close()
+            setupSecretDialogSignal.update({
+              openWith: secretId ?? "-1",
+              masterKey,
             })
           }}
         >
@@ -62,15 +65,13 @@ export const SecretActionDrawer = memo(function SecretActionDrawer({
       <Divider />
       <List>
         <ListItemButton
-          onClick={() => {
+          onClick={function confirmAndRemoveSecret() {
             const confirmed = confirm(
               "Are you sure you want to remove this secret?",
             )
 
-            if (confirmed) {
-              close(() => {
-                openWidth && removeSecret(openWidth)
-              })
+            if (confirmed && secretId) {
+              removeSecret(secretId)
             }
           }}
         >

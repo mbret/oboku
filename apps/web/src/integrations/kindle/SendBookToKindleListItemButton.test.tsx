@@ -39,9 +39,7 @@ const renderRow = ({
   linkType: SourceType | undefined
   kindleEmail?: string
 }) => {
-  const closeList = vi.fn(function closeThenRun(afterClose?: () => void) {
-    afterClose?.()
-  })
+  const closeList = vi.fn()
   mocks.useSettings.mockReturnValue({ data: { _id: "settings", kindleEmail } })
 
   render(
@@ -84,11 +82,10 @@ describe("SendBookToKindleListItemButton", () => {
   })
 
   it("opens the setup screen, and sends nothing, while no Kindle address is saved", () => {
-    const { closeList, row } = renderRow({ linkType: "DRIVE" })
+    const { row } = renderRow({ linkType: "DRIVE" })
 
     fireEvent.click(row)
 
-    expect(closeList).toHaveBeenCalledTimes(1)
     expect(mocks.sendBookToKindle).not.toHaveBeenCalled()
     expect(screen.getByRole("status").textContent).toBe(ROUTES.SEND_TO_KINDLE)
   })

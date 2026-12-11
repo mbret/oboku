@@ -1,5 +1,7 @@
+import type { NavigateFunction } from "react-router"
 import {
   catchError,
+  concat,
   concatMap,
   defer,
   EMPTY,
@@ -9,6 +11,7 @@ import {
   Subject,
   take,
 } from "rxjs"
+import { ROUTES } from "../routes"
 import { readCurrentHistoryEntry, readOpenOverlays } from "./historyOverlay"
 
 // The browser has one history, so the app has one queue of changes to it.
@@ -38,7 +41,7 @@ historyChanges
  *
  * `change` writes to the history and returns an Observable that completes once
  * the history is ready for the next change: `EMPTY` after a push or a replace,
- * `closeOverlaysFrom` after a back.
+ * `closeOverlaysFrom` or `goBackOrOpen` after a back.
  */
 export function queueHistoryChange(change: () => Observable<unknown>) {
   historyChanges.next(defer(change))
@@ -56,6 +59,10 @@ function findAppEntryBack(delta: number) {
   if (!isAppEntryBack || shownEntryIndex === undefined) return undefined
 
   return navigation.entries()[shownEntryIndex - delta]
+}
+
+function canGoBackInHistory(delta: number) {
+  return findAppEntryBack(delta) !== undefined
 }
 
 /**
@@ -115,4 +122,40 @@ export function closeOverlaysFrom(firstIndexToClose: number) {
   if (!isOverlayToClose) return EMPTY
 
   return goBackInHistory(overlayCountToClose)
+}
+
+/**
+ * Goes back one entry if the app has one. Otherwise it opens `defaultTo` in
+ * place of the screen at `screenPathname`, or leaves the app from the home
+ * screen. Call it inside a change.
+ */
+export function goBackOrOpen(
+  navigate: NavigateFunction,
+  screenPathname: string,
+  defaultTo: string = ROUTES.HOME,
+) {
+  if (canGoBackInHistory(1)) return goBackInHistory(1)
+
+  const isHomeScreen = screenPathname === ROUTES.HOME
+
+  if (isHomeScreen) {
+    navigate(-1)
+
+    return EMPTY
+  }
+
+  navigate(defaultTo, { replace: true })
+
+  return EMPTY
+}
+
+/**
+ * Queues one change that closes the overlays of the screen that the browser
+ * shows, then runs `openDestination`. `openDestination` navigates and returns
+ * an Observable that completes once the history is ready, as a change does.
+ */
+export function leaveScreenThen(openDestination: () => Observable<unknown>) {
+  queueHistoryChange(function leaveScreen() {
+    return concat(closeOverlaysFrom(0), defer(openDestination))
+  })
 }
