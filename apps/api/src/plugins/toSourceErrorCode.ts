@@ -26,6 +26,20 @@ import { SourceStalledError } from "./failOnceSourceStalls.js"
 import { FileSizeUnstatedError } from "./sourceFile.js"
 import type { SourcePlugin } from "./types.js"
 
+/**
+ * The status a source answered a failed request with. The WebDAV client, the
+ * Dropbox SDK and `MicrosoftGraphError`, for OneDrive, put it on the error.
+ * gaxios, for Drive, puts it on the error's `response`.
+ */
+const toAnsweredSourceStatus = (error: unknown) =>
+  toAnsweredStatus(error) ?? toGoogleApiFailure(error).status
+
+const isSourceRequestFailure = (error: unknown) =>
+  error instanceof SourceStalledError ||
+  error instanceof UnusableAnswerError ||
+  isUnansweredRequest(error) ||
+  toAnsweredSourceStatus(error) !== undefined
+
 const toConnectorErrorCode = (error: unknown): ObokuErrorCode | undefined => {
   if (error instanceof ConnectorNotConfiguredError) {
     return ObokuErrorCode.ERROR_CONNECTOR_NOT_CONFIGURED
@@ -51,13 +65,7 @@ const toConnectorErrorCode = (error: unknown): ObokuErrorCode | undefined => {
     return ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED
   }
 
-  const isServerFailure =
-    error instanceof SourceStalledError ||
-    isUnansweredRequest(error) ||
-    toAnsweredStatus(error) !== null ||
-    error instanceof UnusableAnswerError
-
-  return isServerFailure
+  return isSourceRequestFailure(error)
     ? ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE
     : undefined
 }
@@ -96,48 +104,43 @@ const toWebAddressErrorCode = (error: unknown): ObokuErrorCode | undefined =>
     ? ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE
     : toConnectorErrorCode(error)
 
-/**
- * The status a source refused a request with. The Dropbox SDK and
- * `MicrosoftGraphError`, for OneDrive, put it on the error. gaxios, for
- * Drive, puts it on the error's `response`.
- */
-const toRefusedStatus = (error: unknown) =>
-  toAnsweredStatus(error) ?? toGoogleApiFailure(error).status
+const toAccountSourceErrorCode = (
+  error: unknown,
+): ObokuErrorCode | undefined => {
+  const answeredStatus = toAnsweredSourceStatus(error)
 
-const toAccountSourceErrorCode = (error: unknown): ObokuErrorCode => {
-  const refusedStatus = toRefusedStatus(error)
-
-  if (refusedStatus === 404) {
+  if (answeredStatus === 404) {
     return ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND
   }
 
   const isRateLimited =
-    refusedStatus === 429 ||
+    answeredStatus === 429 ||
     isDriveRateLimitReason(toDriveRefusal(error).reason)
 
   if (isRateLimited) {
     return ObokuErrorCode.ERROR_DATASOURCE_RATE_LIMIT_EXCEEDED
   }
 
-  const isAccessRefused = refusedStatus === 401 || refusedStatus === 403
+  const isAccessRefused = answeredStatus === 401 || answeredStatus === 403
 
-  return isAccessRefused
-    ? ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED
-    : ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN
+  if (isAccessRefused) {
+    return ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED
+  }
+
+  return isSourceRequestFailure(error)
+    ? ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN
+    : undefined
 }
 
-const toDropboxErrorCode = (error: unknown): ObokuErrorCode =>
+const toDropboxErrorCode = (error: unknown): ObokuErrorCode | undefined =>
   isDropboxPathNotFound(error)
     ? ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND
     : toAccountSourceErrorCode(error)
 
 /**
- * Why a request to a source of type `sourceType` failed. For a source that
- * goes through a connector, the server failed only when the request got no
- * answer, an error status, or an answer that it cannot use
- * (`UnusableAnswerError`). Any other error, such as a failed CouchDB read or
- * a bug, has no code: the source did not cause it. Neither has a failure of
- * the `server` source's WebDAV server, which is oboku's own.
+ * Why a request to a source of type `sourceType` failed. An error the source
+ * did not cause, such as a failed CouchDB read or a bug, has no code. Neither
+ * has a failure of the `server` source's WebDAV server, which is oboku's own.
  * An `ObokuSharedError` keeps its code.
  */
 export const toSourceErrorCode = (
@@ -161,8 +164,9 @@ export const toSourceErrorCode = (
       return toDropboxErrorCode(error)
     case "DRIVE":
     case "one-drive":
-    case "file":
       return toAccountSourceErrorCode(error)
+    case "file":
+      return undefined
     default:
       return assertNever(sourceType)
   }

@@ -17,6 +17,38 @@ const createApiError = (status: number, data: unknown) =>
   )
 
 describe("errorToMessage", () => {
+  it.each([
+    {
+      code: ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+      message:
+        "Google Drive did not answer oboku's server, or answered with an error. Try again later.",
+    },
+    {
+      code: ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED,
+      message:
+        "We could not connect to Google Drive. If the problem persists, try to reload the app.",
+    },
+    {
+      code: ObokuErrorCode.ERROR_DATASOURCE_RATE_LIMIT_EXCEEDED,
+      message: "Google Drive seems to have exceeded its allowed access limit.",
+    },
+  ])(
+    "names the source of $code, which the source caused",
+    ({ code, message }) => {
+      expect(errorToMessage(code, { sourceName: "Google Drive" })).toBe(message)
+    },
+  )
+
+  it("keeps the message of an internal error when the source is known", () => {
+    expect(
+      errorToMessage(ObokuErrorCode.ERROR_LIBRARY_SYNC_INTERNAL, {
+        sourceName: "Google Drive",
+      }),
+    ).toBe(
+      "oboku's server could not finish the sync. The source did not cause the problem. Try again later.",
+    )
+  })
+
   it("shows the message of the code an API error carries", () => {
     const error = createApiError(400, {
       errors: [

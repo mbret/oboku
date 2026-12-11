@@ -101,7 +101,7 @@ export const LibrarySyncsListScreen = memo(function LibrarySyncsListScreen() {
                             style={{ marginRight: theme.spacing(1) }}
                           />
                           <Typography variant="body2" component="span">
-                            {`Sync did not succeed. ${errorToMessage(librarySync.lastSyncErrorCode)}`}
+                            {`Sync did not succeed. ${errorToMessage(librarySync.lastSyncErrorCode, { sourceName: plugin?.name })}`}
                           </Typography>
                         </Box>
                       ) : librarySync?.lastSyncedAt ? (
