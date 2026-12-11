@@ -27,20 +27,18 @@ import { useDismissibleOverlay } from "../../navigation/modalHistory"
 import { ROUTES } from "../../navigation/routes"
 import { useRefreshShelfMetadata } from "../useRefreshShelfMetadata"
 import { useIsShelfMetadataRefreshing } from "../useIsShelfMetadataRefreshing"
-import { useRemoveShelf } from "../useRemoveShelf"
+import { useRemoveShelfHandler } from "../useRemoveShelfHandler"
 import { useUpdateShelfBooks } from "../useUpdateShelfBooks"
 import { useShelf } from "../useShelf"
 import { useConfig } from "../../config/useConfig"
 import { useShelfReadingProgress } from "../useShelfReadingProgress"
 import { useMarkBooksAsFinished } from "../../books/useMarkBookAs"
 import { useResolvedMetadataFetchEnabled } from "../../metadata/useResolvedMetadataFetchEnabled"
-import { useIsShelfCoveredByLibrarySync } from "../useIsShelfCoveredByLibrarySync"
 
 export const ShelfActionsDrawer = memo(function ShelfActionsDrawer() {
   const { openedWith, lastId: shelfId } = useSignalValue(shelfActionDrawerState)
   const [isEditShelfDialogOpenedWithId, setIsEditShelfDialogOpenedWithId] =
     useState<string | undefined>(undefined)
-  const { mutate: removeShelf } = useRemoveShelf()
   const navigate = useNavigate()
   const { mutate: refreshShelfMetadata } = useRefreshShelfMetadata()
   const subActionOpened = !!isEditShelfDialogOpenedWithId
@@ -70,16 +68,15 @@ export const ShelfActionsDrawer = memo(function ShelfActionsDrawer() {
   })
   const metadataFetchDisabled = metadataFetchResolved === false
 
-  const onRemoveShelf = (id: string) => {
-    closeModalWithNavigation()
-    shelfActionDrawerChangesState.update([id, `delete`])
-    id && removeShelf({ _id: id })
-  }
+  const { mutate: removeShelf } = useRemoveShelfHandler({
+    onSuccess: function closeDrawerOnShelfRemoved(removedShelfId) {
+      closeModalWithNavigation(function notifyShelfRemoved() {
+        shelfActionDrawerChangesState.update([removedShelfId, `delete`])
+      })
+    },
+  })
 
   const isRefreshingMetadata = useIsShelfMetadataRefreshing(shelf)
-
-  const { data: isShelfCoveredByLibrarySync } =
-    useIsShelfCoveredByLibrarySync(shelf)
 
   return (
     <>
@@ -200,20 +197,15 @@ export const ShelfActionsDrawer = memo(function ShelfActionsDrawer() {
         <Divider />
         <List>
           <ListItemButton
-            onClick={() => onRemoveShelf(shelfId ?? ``)}
+            onClick={function confirmShelfRemoval() {
+              if (shelfId) removeShelf({ _id: shelfId })
+            }}
             disabled={!shelf}
           >
             <ListItemIcon>
               <DeleteForeverRounded />
             </ListItemIcon>
-            <ListItemText
-              primary="Remove"
-              secondary={
-                isShelfCoveredByLibrarySync
-                  ? "A library sync adds it back, without your changes, if its source still has it"
-                  : undefined
-              }
-            />
+            <ListItemText primary="Remove" />
           </ListItemButton>
         </List>
       </Drawer>

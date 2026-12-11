@@ -13,9 +13,11 @@ To make a shelf a series you can either mark it in the app or use a [Directives]
 
 ## Remove a shelf
 
-Open the actions of a shelf, then select **Remove**. Its books stay in your library.
+Open the actions of a shelf, select **Remove**, then confirm. Its books stay in your library.
 
-If a library sync still finds the folder or the feed of a shelf, its next run adds the shelf back. The shelf comes back without your changes, such as its new name. To keep a folder out of your shelves, mark it with the [`not-shelf`](/guides/directives#not-shelf) directive before you remove its shelf.
+If a library sync still finds the folder or the feed of a shelf, its next run adds the shelf back. The shelf comes back without your changes, such as its new name. When you remove such a shelf, the dialog shows **Don't let library syncs add it back**. If you select it, each library sync that covers the shelf stores the [`not-shelf`](/guides/directives#not-shelf) directive for the folder, and makes no shelf of it at its next runs. The folder keeps its name.
+
+To undo this on a [Koofr](/sources/koofr#sync-behavior) library sync, clear the directive in its tree view. The library syncs of the other sources do not show their stored directives yet.
 
 ## Shelves that leave a library sync
 
