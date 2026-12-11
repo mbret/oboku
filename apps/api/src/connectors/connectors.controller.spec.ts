@@ -2,14 +2,14 @@ import { type INestApplication, ValidationPipe } from "@nestjs/common"
 import { APP_GUARD } from "@nestjs/core"
 import { JwtService } from "@nestjs/jwt"
 import { Test } from "@nestjs/testing"
-import { ObokuErrorCode, ObokuSharedError } from "@oboku/shared"
+import { ObokuErrorCode } from "@oboku/shared"
 import request from "supertest"
 import type { App } from "supertest/types.js"
 import type { FileStat } from "webdav"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { AuthGuard, type TokenPayload } from "../auth/auth.guard.js"
 import { SecretsService } from "../config/SecretsService.js"
-import { NonPublicAddressError } from "../http/publicAddress.js"
+import { createNonPublicAddressError } from "../http/publicAddress.js"
 import { createStatusFailure } from "../http/remoteRequestError.js"
 import { ConnectorsController } from "./connectors.controller.js"
 import { ConnectorsService } from "./connectors.service.js"
@@ -81,10 +81,7 @@ const SERVER_FAILURES: ReadonlyArray<[string, Error, number, ObokuErrorCode]> =
     ],
     [
       "an address the instance does not reach with 400",
-      new ObokuSharedError(
-        ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED,
-        new NonPublicAddressError("nas.local"),
-      ),
+      createNonPublicAddressError("nas.local"),
       400,
       ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED,
     ],

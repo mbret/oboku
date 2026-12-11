@@ -6,6 +6,7 @@ import {
 } from "@oboku/shared"
 import { DropboxResponseError } from "dropbox"
 import { describe, expect, it } from "vitest"
+import { createNonPublicAddressError } from "../http/publicAddress.js"
 import {
   createStatusFailure,
   RemoteRequestError,
@@ -114,7 +115,7 @@ const SOURCE_FAILURES: ReadonlyArray<
   [
     "a web address the instance does not reach with 400",
     "URI",
-    new ObokuSharedError(ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED),
+    createNonPublicAddressError("10.0.0.5"),
     400,
     ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED,
   ],

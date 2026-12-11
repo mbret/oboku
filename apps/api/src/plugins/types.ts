@@ -97,9 +97,8 @@ export type SourceModifiedAt = string | typeof MODIFIED_AT_UNSUPPORTED
  * LinkWithCredentials<"DRIVE"> and DriveApiCredentials).
  *
  * A member that requests the source rejects with a `RemoteRequestError` for
- * a failure of the source, and with `ERROR_ADDRESS_NOT_ALLOWED` for an
- * address that oboku refuses. Any other error is oboku's own and answers
- * 500.
+ * a failure of the source, and with a `NonPublicAddressError` for an address
+ * that oboku refuses. Any other error is oboku's own and answers 500.
  */
 export type SourcePlugin<TSourceType extends SourceType = SourceType> = {
   type: string

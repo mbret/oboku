@@ -1,14 +1,9 @@
 import { Readable } from "node:stream"
-import {
-  isFileSupported,
-  ObokuErrorCode,
-  ObokuSharedError,
-  type WebdavLinkData,
-} from "@oboku/shared"
+import { isFileSupported, type WebdavLinkData } from "@oboku/shared"
 import type { FileStat, WebDAVClient } from "webdav"
 import { toDecodedContentLength } from "../../http/contentLength.js"
 import { isRecord } from "../../http/isRecord.js"
-import { isNonPublicAddressError } from "../../http/publicAddress.js"
+import { findNonPublicAddressError } from "../../http/publicAddress.js"
 import {
   createStatusFailure,
   RemoteRequestError,
@@ -28,9 +23,9 @@ const UNANSWERED_REQUEST_ERROR_NAMES = ["FetchError", "AbortError"]
  *   answer.
  */
 export function throwWebdavFailure(error: unknown): never {
-  if (isNonPublicAddressError(error)) {
-    throw new ObokuSharedError(ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED, error)
-  }
+  const refusal = findNonPublicAddressError(error)
+
+  if (refusal) throw refusal
 
   const message = error instanceof Error ? error.message : String(error)
 
