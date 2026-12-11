@@ -8,7 +8,9 @@ import { leaveScreenThen } from "./historyWriter"
  * the screen's entry shows them again.
  *
  * Every navigation that can start while an overlay is open goes through it,
- * such as an overlay's own actions.
+ * or through `LeaveScreenLink`: an overlay's own actions, and the tabs and
+ * links that stay usable while a non-modal overlay, such as a selection, is
+ * open.
  */
 export function useLeaveScreen() {
   const navigate = useNavigate()
