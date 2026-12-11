@@ -12,8 +12,8 @@ import {
 import { toFetchFailure } from "../../http/fetchFailure.js"
 import {
   createStatusFailure,
-  SourceRequestError,
-} from "../../http/sourceRequestError.js"
+  RemoteRequestError,
+} from "../../http/remoteRequestError.js"
 import {
   type SourcePlugin,
   type SynchronizeAbleItem,
@@ -35,7 +35,7 @@ function throwDropboxFailure(error: unknown): never {
   const message = `Dropbox request failed with status ${error.status}`
 
   if (isDropboxPathNotFound(error)) {
-    throw new SourceRequestError("not-found", message, {
+    throw new RemoteRequestError("not-found", message, {
       status: error.status,
       cause: error,
     })

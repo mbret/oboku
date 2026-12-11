@@ -22,7 +22,7 @@ export const toFetchFailure = (error: unknown) => {
   }
 
   if (error instanceof SyntaxError) {
-    return new SourceRequestError("unreadable-answer", error.message, {
+    return new RemoteRequestError("unreadable-answer", error.message, {
       cause: error,
     })
   }

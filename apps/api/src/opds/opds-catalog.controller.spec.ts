@@ -36,8 +36,8 @@ import { UserPostgresService } from "../features/postgres/user-postgres.service.
 import { createObokuBadRequest } from "../http/obokuBadRequest.js"
 import {
   createStatusFailure,
-  SourceRequestError,
-} from "../http/sourceRequestError.js"
+  RemoteRequestError,
+} from "../http/remoteRequestError.js"
 import { setPrivateNetworkAllowedHosts } from "../http/userAddressAgents.js"
 import { PluginsService } from "../plugins/plugins.service.js"
 import { ConnectorConnectionService } from "../source-connections/connectors/connector-connection.service.js"
@@ -1370,7 +1370,7 @@ describe("OpdsCatalogController", () => {
       [
         "Drive's rate limit",
         503,
-        new SourceRequestError(
+        new RemoteRequestError(
           "rate-limited",
           `Drive request failed: ${DRIVE_ACCESS_TOKEN}`,
           { status: 403 },

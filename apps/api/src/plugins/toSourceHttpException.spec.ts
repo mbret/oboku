@@ -60,7 +60,7 @@ const SOURCE_FAILURES: ReadonlyArray<
   [
     "a rate limit Drive answers with 403 with 503",
     "DRIVE",
-    new SourceRequestError("rate-limited", "User rate limit exceeded", {
+    new RemoteRequestError("rate-limited", "User rate limit exceeded", {
       status: 403,
     }),
     503,
@@ -90,7 +90,7 @@ const SOURCE_FAILURES: ReadonlyArray<
   [
     "Dropbox out of reach with 502",
     "dropbox",
-    new SourceRequestError("no-answer", "fetch failed"),
+    new RemoteRequestError("no-answer", "fetch failed"),
     502,
     ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
   ],

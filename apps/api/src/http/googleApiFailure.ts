@@ -2,8 +2,8 @@ import { Common } from "googleapis"
 import { isRecord } from "./isRecord.js"
 import {
   createStatusFailure,
-  SourceRequestError,
-} from "./sourceRequestError.js"
+  RemoteRequestError,
+} from "./remoteRequestError.js"
 
 /**
  * The answer a failed Google API request got, as gaxios attaches it to its
@@ -55,10 +55,10 @@ export function throwDriveFailure(error: unknown): never {
   const message = `Drive request failed: ${error.message}`
   const { status } = error
 
-  if (status === undefined) throw new SourceRequestError("no-answer", message)
+  if (status === undefined) throw new RemoteRequestError("no-answer", message)
 
   if (isDriveRateLimitReason(toDriveErrorReason(error.response?.data))) {
-    throw new SourceRequestError("rate-limited", message, { status })
+    throw new RemoteRequestError("rate-limited", message, { status })
   }
 
   throw createStatusFailure(message, status)
