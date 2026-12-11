@@ -685,7 +685,15 @@ describe("ConnectorConnectionController", () => {
       {
         refusal: "a Koofr that cannot be reached",
         password: KOOFR_APP_PASSWORD,
-        answer: () => Promise.reject(new TypeError("fetch failed")),
+        answer: () =>
+          Promise.reject(
+            new TypeError("fetch failed", {
+              cause: Object.assign(
+                new Error("getaddrinfo ENOTFOUND app.koofr.net"),
+                { code: "ENOTFOUND" },
+              ),
+            }),
+          ),
         code: ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
       },
     ])(
@@ -701,6 +709,18 @@ describe("ConnectorConnectionController", () => {
         expect(rows.size).toBe(0)
       },
     )
+
+    it("answers 500 and keeps nothing when the sign-in fails for a reason of oboku's own", async () => {
+      serveKoofr(() => Promise.reject(new Error("A bug in oboku")))
+      setReaderConnectors([KOOFR_CONNECTOR])
+
+      const response = await connect(KOOFR_CONNECTOR.id, {
+        password: KOOFR_APP_PASSWORD,
+      })
+
+      expect(response.status).toBe(500)
+      expect(rows.size).toBe(0)
+    })
 
     it("lists a connection whose email changed as such", async () => {
       serveKoofr(answerPlacesToReader)

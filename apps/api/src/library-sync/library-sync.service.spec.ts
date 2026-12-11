@@ -31,6 +31,7 @@ vi.mock("../plugins/plugins.js", function mockPlugins() {
 })
 
 import { LibrarySyncService } from "./library-sync.service.js"
+import { createStatusFailure } from "../http/sourceRequestError.js"
 
 const READER: AuthUser = {
   name: "reader@example.com",
@@ -254,9 +255,9 @@ describe("LibrarySyncService", () => {
   })
 
   it("records why the source of a library sync failed, with the source's error as the cause", async () => {
-    const refusedPassword = Object.assign(
-      new Error("Invalid response: 401 Unauthorized"),
-      { status: 401 },
+    const refusedPassword = createStatusFailure(
+      "Invalid response: 401 Unauthorized",
+      401,
     )
     readSource.mockRejectedValue(refusedPassword)
     findDocuments.mockResolvedValueOnce({
@@ -286,9 +287,7 @@ describe("LibrarySyncService", () => {
 
   it("records why the source failed while the sync looked for moved files", async () => {
     findMovedFiles.mockRejectedValue(
-      Object.assign(new Error("Invalid response: 404 Not Found"), {
-        status: 404,
-      }),
+      createStatusFailure("Invalid response: 404 Not Found", 404),
     )
     const service = await createService()
     const ignoreFailure = () => {}

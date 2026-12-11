@@ -3,9 +3,9 @@ import {
   isKoofrFolderOrSupportedFile,
   type KoofrCredentials,
   type KoofrLocation,
-  listKoofrFilesRecursively,
   toKoofrModifiedAt,
 } from "@oboku/shared"
+import { listKoofrFilesRecursively } from "./client.js"
 import type { SynchronizeAbleItem } from "../types.js"
 
 const toParentPath = (path: string) =>

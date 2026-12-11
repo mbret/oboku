@@ -2,7 +2,7 @@ import { type INestApplication, ValidationPipe } from "@nestjs/common"
 import { APP_GUARD } from "@nestjs/core"
 import { JwtService } from "@nestjs/jwt"
 import { Test } from "@nestjs/testing"
-import { ObokuErrorCode } from "@oboku/shared"
+import { ObokuErrorCode, ObokuSharedError } from "@oboku/shared"
 import request from "supertest"
 import type { App } from "supertest/types.js"
 import type { FileStat } from "webdav"
@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { AuthGuard, type TokenPayload } from "../auth/auth.guard.js"
 import { SecretsService } from "../config/SecretsService.js"
 import { NonPublicAddressError } from "../http/publicAddress.js"
+import { createStatusFailure } from "../http/sourceRequestError.js"
 import { ConnectorsController } from "./connectors.controller.js"
 import { ConnectorsService } from "./connectors.service.js"
 
@@ -68,19 +69,22 @@ const SERVER_FAILURES: ReadonlyArray<[string, Error, number, ObokuErrorCode]> =
   [
     [
       "a missing directory with 404",
-      Object.assign(new Error("Invalid response: 404"), { status: 404 }),
+      createStatusFailure("Invalid response: 404", 404),
       404,
       ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
     ],
     [
       "a refused password with 502",
-      Object.assign(new Error("Invalid response: 401"), { status: 401 }),
+      createStatusFailure("Invalid response: 401", 401),
       502,
       ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
     ],
     [
       "an address the instance does not reach with 400",
-      new NonPublicAddressError("nas.local"),
+      new ObokuSharedError(
+        ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED,
+        new NonPublicAddressError("nas.local"),
+      ),
       400,
       ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED,
     ],

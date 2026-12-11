@@ -1,7 +1,8 @@
 import { PassThrough, type Readable } from "node:stream"
 import { isHttpUrl } from "@oboku/shared"
 import axios, { type AxiosResponse } from "axios"
-import { toRequestFailure } from "./requestFailure.js"
+import { toAxiosRequestFailure } from "./requestFailure.js"
+import { SourceRequestError } from "./sourceRequestError.js"
 import { getUserAddressRequestOptions } from "./userAddressAgents.js"
 
 const RESPONSE_TIMEOUT_MS = 60_000
@@ -19,20 +20,17 @@ export type AnswerHeaders = AxiosResponse["headers"]
 export const toHeaderText = (value: unknown) =>
   typeof value === "string" ? value : undefined
 
-const toUserAddressRequestFailure = <Failure>(
-  failure: string,
-  error: Failure,
-) => (axios.isAxiosError(error) ? toRequestFailure(failure, error) : error)
-
 /**
- * axios reports an abort that comes after the headers on the answer stream,
- * with an error that holds the request's headers.
+ * The axios answer stream `answer`, failing with the `toAxiosRequestFailure`
+ * of its errors. axios reports a failure that comes after the headers, such
+ * as a reset or an abort, on the answer stream, with an error that can hold
+ * the request's headers.
  */
-function withRequestFailures(failure: string, answer: Readable) {
+export function withRequestFailures(failure: string, answer: Readable) {
   const stream = new PassThrough()
 
   answer.on("error", function failWithRequestFailure(error) {
-    stream.destroy(toUserAddressRequestFailure(failure, error))
+    stream.destroy(toAxiosRequestFailure(failure, error))
   })
   stream.on("close", function stopReadingAnswer() {
     answer.destroy()
@@ -46,9 +44,9 @@ function withRequestFailures(failure: string, answer: Readable) {
  * and answers every status. `request` names the request in its errors, such
  * as `OPDS request to https://catalog.example.com`.
  *
- * @throws for an address that is not http(s), with the code that Node's
- * `http.request` gives it, and the request's failures without their headers,
- * from the promise and from the answer's stream.
+ * @throws a `no-answer` `SourceRequestError` for an address that is not
+ * http(s), and the failures of `toAxiosRequestFailure`, from the promise and
+ * from the answer's stream.
  */
 export async function requestUserAddress({
   url,
@@ -68,9 +66,9 @@ export async function requestUserAddress({
   const failure = `${request} failed`
 
   if (!isHttpUrl(url.href)) {
-    throw Object.assign(
-      new Error(`${failure}: ${url.protocol} is not http(s)`),
-      { code: "ERR_INVALID_PROTOCOL" },
+    throw new SourceRequestError(
+      "no-answer",
+      `${failure}: ${url.protocol} is not http(s)`,
     )
   }
 
@@ -85,7 +83,9 @@ export async function requestUserAddress({
       ...getUserAddressRequestOptions({ allowSelfSigned }),
     })
     .catch(function throwUserAddressRequestFailure(error: unknown) {
-      throw toUserAddressRequestFailure(failure, error)
+      throw axios.isAxiosError(error)
+        ? toAxiosRequestFailure(failure, error)
+        : error
     })
 
   return {

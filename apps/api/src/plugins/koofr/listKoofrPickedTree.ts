@@ -1,19 +1,18 @@
 import {
-  getKoofrFileInfo,
-  KoofrApiError,
   type KoofrCredentials,
   type KoofrFile,
   joinKoofrPath,
   type KoofrLocation,
   type KoofrPickedTreeNode,
-  listKoofrFiles,
   toKoofrModifiedAt,
 } from "@oboku/shared"
+import { SourceRequestError } from "../../http/sourceRequestError.js"
+import { getKoofrFileInfo, listKoofrFiles } from "./client.js"
 import type { SynchronizeAbleItem } from "../types.js"
 import { listKoofrTree } from "./listKoofrTree.js"
 
 const isNotFound = (error: unknown) =>
-  error instanceof KoofrApiError && error.status === 404
+  error instanceof SourceRequestError && error.kind === "not-found"
 
 function undefinedWhenNotFound(error: unknown): undefined {
   if (isNotFound(error)) return undefined

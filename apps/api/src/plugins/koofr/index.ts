@@ -1,21 +1,19 @@
 import { Readable } from "node:stream"
 import type { ReadableStream as NodeReadableStream } from "node:stream/web"
 import {
-  fetchKoofrFile,
   getDataFromLibrarySync,
-  getKoofrFileInfo,
   type KoofrApiCredentials,
   type KoofrConnectorDocType,
   type KoofrCredentials,
   type KoofrLinkData,
   type KoofrLocation,
-  listKoofrPlaces,
   PLUGIN_KOOFR_TYPE,
   toKoofrLinkLocation,
   toKoofrModifiedAt,
   toKoofrPickedTree,
   itemIdentityFields,
 } from "@oboku/shared"
+import { fetchKoofrFile, getKoofrFileInfo, listKoofrPlaces } from "./client.js"
 import type createNano from "nano"
 import { toDecodedContentLength } from "../../http/contentLength.js"
 import { isRecord } from "../../http/isRecord.js"
@@ -94,8 +92,7 @@ export const signInToKoofr = async ({
  * Streams the file `linkData` names, as Koofr sends it. `size` is the length
  * Koofr states, none when it compresses the file.
  *
- * @throws `KoofrApiError` when Koofr refuses the request, and fetch's errors
- * as they come.
+ * @throws the `SourceRequestError` of the request.
  */
 export const downloadFromKoofr = async (
   credentials: KoofrCredentials,

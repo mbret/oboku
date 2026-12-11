@@ -10,12 +10,13 @@ import {
 } from "@oboku/shared"
 import { CouchService } from "../../couch/couch.service.js"
 import { fetchByIds, getSettings } from "../../couch/dbHelpers.js"
+import { createObokuBadRequest } from "../../http/obokuBadRequest.js"
+import { isNonPublicAddressError } from "../../http/publicAddress.js"
 import {
   isPasswordRefused,
   isSignInRefused,
-} from "../../http/answeredStatus.js"
-import { createObokuBadRequest } from "../../http/obokuBadRequest.js"
-import { isNonPublicAddressError } from "../../http/publicAddress.js"
+  SourceRequestError,
+} from "../../http/sourceRequestError.js"
 import { downloadFromKoofr, signInToKoofr } from "../../plugins/koofr/index.js"
 import { signInToWebdav } from "../../plugins/webdav/index.js"
 import { streamWebdavFile } from "../../plugins/webdav/streamWebdavFile.js"
@@ -49,7 +50,8 @@ export class ConnectorServerError extends Error {
 /**
  * A connector with a fixed address, as Koofr's, reaches one service, so its
  * failure without a refusal is a failure of that service, not of an address
- * the user entered.
+ * the user entered. An error that is not the server's is oboku's own, and
+ * stays as it is.
  */
 const toSignInError = (
   error: unknown,
@@ -64,6 +66,8 @@ const toSignInError = (
       ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
     )
   }
+
+  if (!(error instanceof SourceRequestError)) return error
 
   return createObokuBadRequest(
     hasFixedAddress

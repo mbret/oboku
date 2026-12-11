@@ -3,7 +3,7 @@ import type { INestApplication } from "@nestjs/common"
 import { APP_GUARD } from "@nestjs/core"
 import { JwtService } from "@nestjs/jwt"
 import { Test } from "@nestjs/testing"
-import { ObokuErrorCode } from "@oboku/shared"
+import { ObokuErrorCode, ObokuSharedError } from "@oboku/shared"
 import request from "supertest"
 import type { App } from "supertest/types.js"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -13,6 +13,10 @@ import { SecretsService } from "../config/SecretsService.js"
 import { CouchService } from "../couch/couch.service.js"
 import { ProxiedDownloadUsagePostgresService } from "../features/postgres/proxied-download-usage-postgres.service.js"
 import { NonPublicAddressError } from "../http/publicAddress.js"
+import {
+  createStatusFailure,
+  SourceRequestError,
+} from "../http/sourceRequestError.js"
 import {
   allowServers,
   basicAuthorization,
@@ -141,33 +145,34 @@ const SERVER_FAILURES: ReadonlyArray<[string, Error, number, ObokuErrorCode]> =
   [
     [
       "a missing file with 404",
-      Object.assign(new Error("Invalid response: 404"), { status: 404 }),
+      createStatusFailure("Invalid response: 404", 404),
       404,
       ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
     ],
     [
       "a refused password (401) with 502",
-      Object.assign(new Error("Invalid response: 401"), { status: 401 }),
+      createStatusFailure("Invalid response: 401", 401),
       502,
       ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
     ],
     [
       "a refused password (403) with 502",
-      Object.assign(new Error("Invalid response: 403"), { status: 403 }),
+      createStatusFailure("Invalid response: 403", 403),
       502,
       ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
     ],
     [
       "a server it cannot reach with 502",
-      Object.assign(new Error("connect ECONNREFUSED"), {
-        code: "ECONNREFUSED",
-      }),
+      new SourceRequestError("no-answer", "connect ECONNREFUSED"),
       502,
       ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
     ],
     [
       "an address the instance does not reach with 400",
-      new NonPublicAddressError("nas.local"),
+      new ObokuSharedError(
+        ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED,
+        new NonPublicAddressError("nas.local"),
+      ),
       400,
       ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED,
     ],

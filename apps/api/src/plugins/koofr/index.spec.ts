@@ -8,7 +8,10 @@ import {
 } from "@oboku/shared"
 import type createNano from "nano"
 import type { Mock } from "vitest"
-import { isSignInRefused, toAnsweredStatus } from "../../http/answeredStatus.js"
+import {
+  isSignInRefused,
+  toAnsweredStatus,
+} from "../../http/sourceRequestError.js"
 import { SyncReport } from "../../library-sync/sync/SyncReport.js"
 import { toSourceErrorCode } from "../toSourceErrorCode.js"
 import { sourcePlugin as koofrSourcePlugin } from "./index.js"
@@ -318,7 +321,7 @@ describe("Koofr source plugin", () => {
       everything: true,
     }).catch((error: unknown) => error)
 
-    expect(error).toBeInstanceOf(KoofrApiError)
+    expect(error).toHaveProperty("cause", expect.any(KoofrApiError))
     expect(toSourceErrorCode("koofr", error)).toBe(
       ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
     )
@@ -686,7 +689,7 @@ describe("Koofr source plugin", () => {
         connectorId: "connector",
         items: [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
       }),
-    ).rejects.toBe(timeout)
+    ).rejects.toMatchObject({ kind: "no-answer", cause: timeout })
     expect(
       fetchMock.mock.calls.map(([, init]) => init?.signal?.aborted),
     ).toEqual([true, true, true, true])

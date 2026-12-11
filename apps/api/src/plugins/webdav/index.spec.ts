@@ -21,7 +21,7 @@ import { isNonPublicAddressError } from "../../http/publicAddress.js"
 import { setPrivateNetworkAllowedHosts } from "../../http/userAddressAgents.js"
 import { SyncReport } from "../../library-sync/sync/SyncReport.js"
 import { buildMultiStatusXml } from "../../webdav/webdav.xml.js"
-import { isSignInRefused } from "../../http/answeredStatus.js"
+import { isSignInRefused } from "../../http/sourceRequestError.js"
 import { readSourceErrorCode } from "../toSourceErrorCode.fixture.js"
 import {
   listWebdavDirectory,

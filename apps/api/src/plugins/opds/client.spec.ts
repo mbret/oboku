@@ -1,4 +1,5 @@
 import { text } from "node:stream/consumers"
+import { inspect } from "node:util"
 import { ObokuErrorCode } from "@oboku/shared"
 import { isNonPublicAddressError } from "../../http/publicAddress.js"
 import { getUserAddressRequestOptions } from "../../http/userAddressAgents.js"
@@ -236,14 +237,22 @@ describe("getFromCatalog", () => {
     )
   })
 
-  it("refuses a catalog on a private network the instance does not allow", async () => {
+  it("refuses a catalog on a private network the instance does not allow, without the request's credentials", async () => {
     const catalog = await startServer({ "/opds": { body: "feed" } })
 
+    const reading = readFromCatalog({
+      url: `${catalog.origin}/opds`,
+      connectorUrl: catalog.origin,
+    })
+
+    await expect(reading).rejects.toSatisfy(isNonPublicAddressError)
+    await expect(readSourceErrorCode("opds", reading)).resolves.toBe(
+      ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED,
+    )
     await expect(
-      readFromCatalog({
-        url: `${catalog.origin}/opds`,
-        connectorUrl: catalog.origin,
+      reading.catch(function printInFull(error: unknown) {
+        return inspect(error, { depth: Number.POSITIVE_INFINITY })
       }),
-    ).rejects.toSatisfy(isNonPublicAddressError)
+    ).resolves.not.toContain(basicAuthorization)
   })
 })

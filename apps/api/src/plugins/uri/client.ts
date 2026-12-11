@@ -1,14 +1,16 @@
 import {
-  createAnsweredStatusError,
+  createStatusFailure,
   isSuccessStatus,
-} from "../../http/answeredStatus.js"
+  SourceRequestError,
+} from "../../http/sourceRequestError.js"
 import { requestUserAddress } from "../../http/userAddressRequest.js"
 
 /**
  * GETs the file at `url`.
  *
- * @throws the errors of `requestUserAddress`, and an error with the `status`
- * the server answered with, the answer closed, when it answered no success.
+ * @throws the errors of `requestUserAddress`, a `no-answer` for an address
+ * that is not a URL, and the failure for the `status` the server answered
+ * with, the answer closed, when it answered no success.
  */
 export async function getFromWebAddress({
   url,
@@ -19,6 +21,10 @@ export async function getFromWebAddress({
   allowSelfSigned?: boolean
   headers?: Record<string, string>
 }) {
+  if (!URL.canParse(url)) {
+    throw new SourceRequestError("no-answer", "The web address is not a URL")
+  }
+
   const address = new URL(url)
   const request = `Request to ${address.origin}`
   const answer = await requestUserAddress({
@@ -31,7 +37,10 @@ export async function getFromWebAddress({
   if (!isSuccessStatus(answer.status)) {
     answer.stream.destroy()
 
-    throw createAnsweredStatusError(request, answer.status)
+    throw createStatusFailure(
+      `${request} failed with status ${answer.status}`,
+      answer.status,
+    )
   }
 
   return answer
