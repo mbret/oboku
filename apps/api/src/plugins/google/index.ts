@@ -4,7 +4,7 @@
  */
 import { authorize } from "./helpers.js"
 import { google } from "googleapis"
-import { getDataFromLibrarySync } from "@oboku/shared"
+import { getDataFromLibrarySync, itemIdentityFields } from "@oboku/shared"
 import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../types.js"
 import { findNoMovedLinks, toSourceIdentity } from "../helpers.js"
 import { getSynchronizeAbleLibrarySyncFromItems } from "./sync.js"
@@ -17,12 +17,12 @@ export const sourcePlugin: SourcePlugin<"DRIVE"> = {
   toLinkIdentity: (item) =>
     toSourceIdentity({
       type: DRIVE_TYPE,
-      data: { fileId: item.linkData.fileId },
+      data: itemIdentityFields.DRIVE(item.linkData),
     }),
   toShelfIdentity: (item) =>
     toSourceIdentity({
       type: DRIVE_TYPE,
-      data: { fileId: item.linkData.fileId },
+      data: itemIdentityFields.DRIVE(item.linkData),
     }),
   getFolderMetadata: async ({ link, providerCredentials }) => {
     const auth = await authorize({ credentials: providerCredentials })

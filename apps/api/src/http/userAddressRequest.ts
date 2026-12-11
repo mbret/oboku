@@ -19,8 +19,6 @@ export type AnswerHeaders = AxiosResponse["headers"]
 export const toHeaderText = (value: unknown) =>
   typeof value === "string" ? value : undefined
 
-export const isSuccessStatus = (status: number) => status >= 200 && status < 300
-
 const toUserAddressRequestFailure = <Failure>(
   failure: string,
   error: Failure,
@@ -43,19 +41,14 @@ function withRequestFailures(failure: string, answer: Readable) {
   return answer.pipe(stream)
 }
 
-/** An error that holds the status a server answered with, as `toAnsweredStatus` reads it. */
-export const createAnsweredStatusError = (request: string, status: number) =>
-  Object.assign(new Error(`${request} failed with status ${status}`), {
-    status,
-  })
-
 /**
  * GETs `url` from a server a user entered, through the private-network guard,
  * and answers every status. `request` names the request in its errors, such
  * as `OPDS request to https://catalog.example.com`.
  *
- * @throws for an address that is not http(s), and the request's failures
- * without its headers, from the promise and from the answer's stream.
+ * @throws for an address that is not http(s), with the code that Node's
+ * `http.request` gives it, and the request's failures without their headers,
+ * from the promise and from the answer's stream.
  */
 export async function requestUserAddress({
   url,
@@ -75,7 +68,10 @@ export async function requestUserAddress({
   const failure = `${request} failed`
 
   if (!isHttpUrl(url.href)) {
-    throw new Error(`${failure}: ${url.protocol} is not http(s)`)
+    throw Object.assign(
+      new Error(`${failure}: ${url.protocol} is not http(s)`),
+      { code: "ERR_INVALID_PROTOCOL" },
+    )
   }
 
   const response = await axios

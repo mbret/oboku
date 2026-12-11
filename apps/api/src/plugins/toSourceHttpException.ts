@@ -25,8 +25,17 @@ const toSourceFailureHttpException = (code: ObokuErrorCode) => {
   }
 }
 
-/** Throws what a route answers when a request to a source of type `sourceType` failed. */
+/**
+ * Throws what a route answers when a request to a source of type `sourceType`
+ * failed. An error the source did not cause stays as it is, so the route
+ * answers 500.
+ */
 export const throwSourceHttpException = (sourceType: SourceType) =>
   function throwWithSourceHttpException(error: unknown): never {
-    throw toSourceFailureHttpException(toSourceErrorCode(sourceType, error))
+    const sourceErrorCode = toSourceErrorCode(sourceType, error)
+    const isSourceFailure = sourceErrorCode !== undefined
+
+    if (!isSourceFailure) throw error
+
+    throw toSourceFailureHttpException(sourceErrorCode)
   }

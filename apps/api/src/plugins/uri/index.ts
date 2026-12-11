@@ -1,4 +1,4 @@
-import { getFileNameFromUrl } from "@oboku/shared"
+import { getFileNameFromUrl, itemIdentityFields } from "@oboku/shared"
 import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../types.js"
 import { findNoMovedLinks, toSourceIdentity } from "../helpers.js"
 import { getFromWebAddress } from "./client.js"
@@ -22,12 +22,12 @@ export const sourcePlugin: SourcePlugin<"URI"> = {
   toLinkIdentity: (item) =>
     toSourceIdentity({
       type: URI_TYPE,
-      data: { url: item.linkData.url },
+      data: itemIdentityFields.URI(item.linkData),
     }),
   toShelfIdentity: (item) =>
     toSourceIdentity({
       type: URI_TYPE,
-      data: { url: item.linkData.url },
+      data: itemIdentityFields.URI(item.linkData),
     }),
   getFolderMetadata: async ({ link }) => {
     const url = resolveUrl(link)

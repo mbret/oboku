@@ -2,7 +2,7 @@ import { libraryStateSignal } from "../library/books/states"
 import { bookBeingReadStateSignal } from "../reading/states"
 import { localSettingsSignal } from "../settings/useLocalSettings"
 import { libraryShelvesFiltersSignal } from "../library/shelves/filters/states"
-import { shelfDetailsScreenListControlsStateSignal } from "../pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen"
+import { shelfDetailsScreenListControlsStateSignal } from "../pages/shelves/ShelfDetailsScreen/states"
 import { searchListActionsToolbarSignal } from "../search/list/states"
 import type { SignalPersistenceConfig, SignalValue } from "reactjrx"
 

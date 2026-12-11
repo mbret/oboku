@@ -1,4 +1,8 @@
-import type { ShelfDocType, LinkDocTypeForSource } from "@oboku/shared"
+import type {
+  ShelfDocType,
+  LinkDocTypeForSource,
+  StoredDirectives,
+} from "@oboku/shared"
 import { filter, firstValueFrom, Subject } from "rxjs"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { CoversService } from "../../covers/covers.service.js"
@@ -36,14 +40,12 @@ const file = (name: string): SynchronizeAbleItem => ({
 const folder = (
   name: string,
   items: SynchronizeAbleItem[],
-  directives?: string[],
 ): SynchronizeAbleItem => ({
   type: "folder",
   name,
   modifiedAt,
   linkData: { fileId: name },
   items,
-  ...(directives ? { directives } : {}),
 })
 
 const filesNamed = (prefix: string, count: number) =>
@@ -57,11 +59,13 @@ const syncTree = (
     findMovedLinks = findNoMovedLinks,
     beforeWrite,
     maxConcurrentItems = 10,
+    storedDirectives = [],
   }: {
     isPartial?: boolean
     findMovedLinks?: SourcePlugin["findMovedLinks"]
     beforeWrite?: (doc: ShelfDocType) => Promise<void>
     maxConcurrentItems?: number
+    storedDirectives?: StoredDirectives[]
   } = {},
 ) => {
   const { db, docsById } = createShelvesDb(storedShelves, {
@@ -77,6 +81,8 @@ const syncTree = (
       db,
       plugin: { findMovedLinks },
       syncReport: new SyncReport("library-sync", "reader@example.com"),
+      sourceType: "DRIVE",
+      librarySync: { directives: storedDirectives },
     } as unknown as Context,
     {} as unknown as CoversService,
     { maxConcurrentItems },
@@ -156,20 +162,24 @@ describe("synchronizeFromLibrarySync shelves", () => {
   })
 
   it("makes shelves of the folders inside the folders stored as not a shelf, and joins their books to them only", async () => {
-    await syncTree([
-      folder(
-        "Koofr",
-        [
-          folder(
-            "My Books",
-            [folder("Dune", [file("Dune.epub")]), file("loose.epub")],
-            ["no_collection"],
-          ),
+    await syncTree(
+      [
+        folder("Koofr", [
+          folder("My Books", [
+            folder("Dune", [file("Dune.epub")]),
+            file("loose.epub"),
+          ]),
           folder("Comics", [file("Watchmen.cbz")]),
+        ]),
+      ],
+      [],
+      {
+        storedDirectives: [
+          { target: { fileId: "Koofr" }, directives: ["no_collection"] },
+          { target: { fileId: "My Books" }, directives: ["no_collection"] },
         ],
-        ["no_collection"],
-      ),
-    ]).syncing
+      },
+    ).syncing
 
     expect(shelfNames()).toEqual(["Comics", "Dune"])
     expect(shelfParentNamesOf("Dune.epub")).toEqual(["Dune"])
@@ -324,11 +334,10 @@ describe("synchronizeFromLibrarySync shelves", () => {
 
     const { syncing, docsById } = syncTree(
       [
-        folder(
-          "Koofr",
-          [folder("Dune", []), folder("Dune again", [])],
-          ["no_collection"],
-        ),
+        folder("Koofr [oboku~no_collection]", [
+          folder("Dune", []),
+          folder("Dune again", []),
+        ]),
         folder("Comics", []),
       ],
       [shelfNamed("Comics", { librarySyncIds: ["library-sync"] })],
@@ -429,11 +438,10 @@ describe("synchronizeFromLibrarySync limit", () => {
     const { syncing } = syncTree(
       [
         folder(
-          "Koofr",
+          "Koofr [oboku~no_collection]",
           ["Dune", "Comics", "Manga", "Poetry", "Plays"].map((name) =>
             folder(name, [file(`${name}.epub`)]),
           ),
-          ["no_collection"],
         ),
       ],
       [],
@@ -508,14 +516,10 @@ describe("synchronizeFromLibrarySync limit", () => {
 
     const { syncing } = syncTree(
       [
-        folder(
-          "Koofr",
-          [
-            folder("Dune", [folder("Messiah", [file("Messiah.epub")])]),
-            folder("Comics", [file("Watchmen.cbz")]),
-          ],
-          ["no_collection"],
-        ),
+        folder("Koofr [oboku~no_collection]", [
+          folder("Dune", [folder("Messiah", [file("Messiah.epub")])]),
+          folder("Comics", [file("Watchmen.cbz")]),
+        ]),
       ],
       [],
     )

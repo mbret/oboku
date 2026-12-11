@@ -1,18 +1,22 @@
 import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../types.js"
 import { findNoMovedLinks, toSourceIdentity } from "../helpers.js"
-import { getFileLinkData, PLUGIN_FILE_TYPE } from "@oboku/shared"
+import {
+  getFileLinkData,
+  PLUGIN_FILE_TYPE,
+  itemIdentityFields,
+} from "@oboku/shared"
 
 export const sourcePlugin: SourcePlugin<"file"> = {
   type: PLUGIN_FILE_TYPE,
   toLinkIdentity: (item) =>
     toSourceIdentity({
       type: PLUGIN_FILE_TYPE,
-      data: { filename: item.linkData.filename },
+      data: itemIdentityFields.file(item.linkData),
     }),
   toShelfIdentity: (item) =>
     toSourceIdentity({
       type: PLUGIN_FILE_TYPE,
-      data: { filename: item.linkData.filename },
+      data: itemIdentityFields.file(item.linkData),
     }),
   getFolderMetadata: async ({ link }) => {
     const { filename = "" } = getFileLinkData(link.data ?? {}) ?? {}

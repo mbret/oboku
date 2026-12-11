@@ -3,6 +3,7 @@ import {
   type LinkWithCredentials,
   PLUGIN_SYNOLOGY_DRIVE_TYPE,
   type SourceApiCredentials,
+  itemIdentityFields,
 } from "@oboku/shared"
 import { Logger } from "@nestjs/common"
 import type createNano from "nano"
@@ -55,18 +56,12 @@ export const sourcePlugin: SourcePlugin<"synology-drive"> = {
   toLinkIdentity: (item, ctx) =>
     toConnectorIdentity(ctx, {
       type: PLUGIN_SYNOLOGY_DRIVE_TYPE,
-      data: {
-        connectorId: item.linkData.connectorId,
-        fileId: item.linkData.fileId,
-      },
+      data: itemIdentityFields["synology-drive"](item.linkData),
     }),
   toShelfIdentity: (item, ctx) =>
     toConnectorIdentity(ctx, {
       type: PLUGIN_SYNOLOGY_DRIVE_TYPE,
-      data: {
-        connectorId: item.linkData.connectorId,
-        fileId: item.linkData.fileId,
-      },
+      data: itemIdentityFields["synology-drive"](item.linkData),
     }),
   getFileMetadata: async ({ link, providerCredentials, db }) => {
     const { session, fileId } = await openSynologyDriveSessionForLink({

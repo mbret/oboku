@@ -71,10 +71,7 @@ export const LibrarySyncDetailsScreen = memo(
           mutationFunction: (doc) =>
             ({
               ...doc,
-              name: payload.name,
-              tags: payload.tags,
-              data_v2: payload.data_v2,
-              metadataFileDownloadEnabled: payload.metadataFileDownloadEnabled,
+              ...payload,
             }) as typeof doc,
         },
         {
@@ -101,7 +98,7 @@ export const LibrarySyncDetailsScreen = memo(
             {librarySync?.syncStatus === "fetching"
               ? "Synchronizing"
               : librarySync?.lastSyncErrorCode
-                ? `Last sync did not succeed. ${errorToMessage(librarySync.lastSyncErrorCode)}`
+                ? `Last sync did not succeed. ${errorToMessage(librarySync.lastSyncErrorCode, { sourceName: getPluginByType(librarySync.type).name })}`
                 : `Last synced on ${new Date(librarySync?.lastSyncedAt ?? 0).toLocaleString()}`}
           </SyncStatusAlert>
         </PageContainer>

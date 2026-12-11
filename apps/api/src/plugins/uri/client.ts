@@ -1,8 +1,8 @@
 import {
   createAnsweredStatusError,
   isSuccessStatus,
-  requestUserAddress,
-} from "../../http/userAddressRequest.js"
+} from "../../http/answeredStatus.js"
+import { requestUserAddress } from "../../http/userAddressRequest.js"
 
 /**
  * GETs the file at `url`.

@@ -6,6 +6,7 @@ import {
   getDataFromLibrarySync,
   type WebDAVLibrarySyncDocType,
   type WebdavConnectorDocType,
+  itemIdentityFields,
 } from "@oboku/shared"
 import { AuthType, createClient } from "webdav"
 import { isRecord } from "../../http/isRecord.js"
@@ -15,6 +16,7 @@ import {
   getFileMetadataFromWebdav,
   getFolderMetadataFromWebdav,
   downloadFromWebdav,
+  readWebdavAnswer,
   toStatedFileFacts,
   walkDirectoryContents,
 } from "./operations.js"
@@ -97,7 +99,10 @@ export const listWebdavDirectory = ({
 }: Parameters<typeof createWebdavClient>[0] & {
   path: string
   signal: AbortSignal
-}) => createWebdavClient(connection).getDirectoryContents(path, { signal })
+}) =>
+  readWebdavAnswer(
+    createWebdavClient(connection).getDirectoryContents(path, { signal }),
+  )
 
 /** Lists the connector's root, as the app's connection test does. */
 export const signInToWebdav = async ({
@@ -138,18 +143,12 @@ export const sourcePlugin: SourcePlugin<"webdav"> = {
   toLinkIdentity: (item, ctx) =>
     toConnectorIdentity(ctx, {
       type: WEBDAV_TYPE,
-      data: {
-        connectorId: item.linkData.connectorId,
-        filePath: item.linkData.filePath,
-      },
+      data: itemIdentityFields.webdav(item.linkData),
     }),
   toShelfIdentity: (item, ctx) =>
     toConnectorIdentity(ctx, {
       type: WEBDAV_TYPE,
-      data: {
-        connectorId: item.linkData.connectorId,
-        filePath: item.linkData.filePath,
-      },
+      data: itemIdentityFields.webdav(item.linkData),
     }),
   getFileMetadata: async ({ link, providerCredentials, db }) => {
     const { client, filePath } = await resolveClientAndPath({

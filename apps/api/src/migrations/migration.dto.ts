@@ -8,6 +8,11 @@ export class ConnectorUrlSchemesMigrationResponseDto {
   connectorsUpdated!: number
 }
 
+export class KoofrDirectivesMigrationResponseDto {
+  usersMigrated!: number
+  librarySyncsUpdated!: number
+}
+
 export class ResourceIdMigrationResponseDto {
   usersMigrated!: number
   linksUpdated!: number

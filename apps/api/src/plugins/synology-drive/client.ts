@@ -15,6 +15,7 @@ import {
   parseSynologyDriveGetItemPayload,
   parseSynologyDriveListPagePayload,
   parseSynologyDriveLoginPayload,
+  SynologyDriveApiError,
   type SynologyDriveApiCredentials,
   type SynologyDriveItem,
   type SynologyDriveSession,
@@ -24,6 +25,13 @@ import axios, { type AxiosError, AxiosResponse } from "axios"
 import type { Readable } from "node:stream"
 import { text as readText } from "node:stream/consumers"
 import type { SynchronizeAbleItem } from "../types.js"
+import {
+  createAnsweredStatusError,
+  isSuccessStatus,
+  readAnswer,
+  SignInRefusedError,
+  UnusableAnswerError,
+} from "../../http/answeredStatus.js"
 import { getUserAddressRequestOptions } from "../../http/userAddressAgents.js"
 import { toRequestFailure } from "../../http/requestFailure.js"
 
@@ -95,6 +103,9 @@ const isSupportedSynologyDriveItem = (item: SynologyDriveItem) => {
   })
 }
 
+const UNUSABLE_ANSWER =
+  "Synology Drive answered with an error or with a payload it does not know"
+
 const requestJson = async <T>({
   allowSelfSigned,
   baseUrl,
@@ -109,7 +120,6 @@ const requestJson = async <T>({
   parse: (payload: unknown) => T
 }) => {
   const urls = buildApiUrls(baseUrl, endpoint)
-  let lastStatus: number | undefined
   let lastError: Error | undefined
 
   for (const url of urls) {
@@ -143,16 +153,12 @@ const requestJson = async <T>({
       throw requestFailure
     }
 
-    lastStatus = response.status
-
-    if (response.status >= 200 && response.status < 300) {
-      return parse(response.data)
+    if (isSuccessStatus(response.status)) {
+      return readAnswer(UNUSABLE_ANSWER, parse, response.data)
     }
 
     if (response.status !== 404) {
-      throw new Error(
-        `Synology Drive request failed with status ${response.status}`,
-      )
+      throw createAnsweredStatusError("Synology Drive request", response.status)
     }
   }
 
@@ -160,8 +166,8 @@ const requestJson = async <T>({
     throw lastError
   }
 
-  throw new Error(
-    `Synology Drive request failed with status ${lastStatus ?? "unknown"}`,
+  throw new UnusableAnswerError(
+    "Synology Drive answered 404 at every API address",
   )
 }
 
@@ -174,6 +180,24 @@ const toSessionAuth = (
   username: connector.username,
 })
 
+/**
+ * The sign-in error codes of DSM's `SYNO.API.Auth`, from the DSM Login Web API
+ * guide: no such account or a wrong password (400), a disabled account (401),
+ * a denied permission (402), a 2-step verification code that is missing or
+ * wrong (403, 404), a 2-step verification that the account must set up (406),
+ * a blocked IP address (407), and an expired password, or one that must change
+ * (408, 409, 410).
+ */
+const SIGN_IN_REFUSED_API_ERROR_CODES = [
+  400, 401, 402, 403, 404, 406, 407, 408, 409, 410,
+]
+
+const isSignInRefusedAnswer = (error: unknown) =>
+  error instanceof UnusableAnswerError &&
+  error.cause instanceof SynologyDriveApiError &&
+  error.cause.apiErrorCode !== undefined &&
+  SIGN_IN_REFUSED_API_ERROR_CODES.includes(error.cause.apiErrorCode)
+
 export const signInSynologyDrive = async (
   auth: SynologyDriveSessionAuth,
   options?: { allowSelfSigned?: boolean },
@@ -184,6 +208,12 @@ export const signInSynologyDrive = async (
     endpoint: "auth.cgi",
     params: buildSynologyDriveLoginParams(auth),
     parse: parseSynologyDriveLoginPayload,
+  }).catch(function throwSignInRefusal(error: unknown): never {
+    throw isSignInRefusedAnswer(error)
+      ? new SignInRefusedError("Synology Drive refused the sign-in", {
+          cause: error,
+        })
+      : error
   })
 
   return {
@@ -254,18 +284,12 @@ export const getSynologyDriveItemMetadata = async ({
     }),
   )
 
-const throwDownloadError = (payload: unknown) => {
-  const parsedPayload = parseSynologyDriveDownloadErrorPayload(payload)
+const parseDownloadErrorCode = (payloadText: string) => {
+  const payload = parseSynologyDriveDownloadErrorPayload(
+    JSON.parse(payloadText),
+  )
 
-  if (parsedPayload.success === false) {
-    throw new Error(
-      parsedPayload.error?.code
-        ? `synology_drive_download_failed:${parsedPayload.error.code}`
-        : "synology_drive_download_failed",
-    )
-  }
-
-  throw new Error("synology_drive_download_failed")
+  return payload.success === false ? payload.error?.code : undefined
 }
 
 export const downloadSynologyDriveStream = async ({
@@ -280,7 +304,6 @@ export const downloadSynologyDriveStream = async ({
     session,
   })
 
-  let lastStatus: number | undefined
   let lastError: Error | undefined
 
   for (const url of urls) {
@@ -315,15 +338,14 @@ export const downloadSynologyDriveStream = async ({
       throw downloadFailure
     }
 
-    lastStatus = response.status
-
-    if (response.status < 200 || response.status >= 300) {
+    if (!isSuccessStatus(response.status)) {
       if (response.status === 404) {
         continue
       }
 
-      throw new Error(
-        `Synology Drive download failed with status ${response.status}`,
+      throw createAnsweredStatusError(
+        "Synology Drive download",
+        response.status,
       )
     }
 
@@ -335,7 +357,17 @@ export const downloadSynologyDriveStream = async ({
       typeof rawContentType === "string" ? rawContentType : undefined
 
     if (isSynologyDriveDownloadErrorContentType(contentType)) {
-      throwDownloadError(JSON.parse(await readText(response.data)))
+      const downloadErrorCode = readAnswer(
+        UNUSABLE_ANSWER,
+        parseDownloadErrorCode,
+        await readText(response.data),
+      )
+
+      throw new UnusableAnswerError(
+        downloadErrorCode
+          ? `synology_drive_download_failed:${downloadErrorCode}`
+          : "synology_drive_download_failed",
+      )
     }
 
     return {
@@ -347,8 +379,8 @@ export const downloadSynologyDriveStream = async ({
     throw lastError
   }
 
-  throw new Error(
-    `Synology Drive download failed with status ${lastStatus ?? "unknown"}`,
+  throw new UnusableAnswerError(
+    "Synology Drive answered 404 at every download address",
   )
 }
 

@@ -57,6 +57,13 @@ const SETTINGS: SettingsDocType & { _rev: string } = {
   ],
 }
 
+const KOOFR_LIBRARY_SYNC = {
+  _id: "koofr-sync",
+  _rev: "1-a",
+  rx_model: "datasource",
+  type: "koofr",
+}
+
 const MIGRATED_CONNECTORS = [
   { ...SETTINGS.connectors?.[0], url: "https://192.168.1.10/dav" },
   { ...SETTINGS.connectors?.[1], url: "https://nas.local:5000" },
@@ -250,5 +257,230 @@ describe("MigrationService", () => {
         },
       ],
     ])
+  })
+
+  it("moves the directives of a Koofr library sync to directives, under the identity of their item, in place of the entry stored for the same item only", async () => {
+    const booksTarget = {
+      connectorId: "koofr",
+      mountId: "mount",
+      filePath: "/Books",
+    }
+    const mangaTarget = { ...booksTarget, filePath: "/Manga" }
+    findUserDocs.mockResolvedValue({
+      docs: [
+        {
+          ...KOOFR_LIBRARY_SYNC,
+          data_v2: {
+            connectorId: "koofr",
+            everything: true,
+            directives: [
+              { mountId: "mount", path: "/Books", directives: ["ignore"] },
+              { mountId: "mount", path: "/Comics", directives: ["not-shelf"] },
+            ],
+          },
+          directives: [
+            { target: booksTarget, directives: ["shelf"] },
+            { target: mangaTarget, directives: ["shelf"] },
+          ],
+        },
+      ],
+    })
+    bulkUserDocs.mockResolvedValue([{ id: "koofr-sync", rev: "2-b" }])
+
+    const result = await service.migrateKoofrDirectives()
+
+    expect(result).toEqual({ usersMigrated: 1, librarySyncsUpdated: 1 })
+    expect(bulkUserDocs.mock.calls).toEqual([
+      [
+        {
+          docs: [
+            {
+              ...KOOFR_LIBRARY_SYNC,
+              data_v2: { connectorId: "koofr", everything: true },
+              directives: [
+                { target: mangaTarget, directives: ["shelf"] },
+                { target: booksTarget, directives: ["ignore"] },
+                {
+                  target: { ...booksTarget, filePath: "/Comics" },
+                  directives: ["not-shelf"],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    ])
+  })
+
+  it("drops an empty or malformed list of Koofr directives", async () => {
+    const storedDirectives = [
+      {
+        target: { connectorId: "koofr", mountId: "mount", filePath: "/" },
+        directives: ["not-shelf"],
+      },
+    ]
+    const withLegacyDirectives = (_id: string, directives: unknown) => ({
+      ...KOOFR_LIBRARY_SYNC,
+      _id,
+      data_v2: { connectorId: "koofr", directives },
+      directives: storedDirectives,
+    })
+    findUserDocs.mockResolvedValue({
+      docs: [
+        withLegacyDirectives("empty", []),
+        withLegacyDirectives("malformed", null),
+      ],
+    })
+    bulkUserDocs.mockResolvedValue([
+      { id: "empty", rev: "2-b" },
+      { id: "malformed", rev: "2-b" },
+    ])
+
+    await service.migrateKoofrDirectives()
+
+    const withoutLegacyDirectives = (_id: string) => ({
+      ...KOOFR_LIBRARY_SYNC,
+      _id,
+      data_v2: { connectorId: "koofr" },
+      directives: storedDirectives,
+    })
+    expect(bulkUserDocs.mock.calls).toEqual([
+      [
+        {
+          docs: [
+            withoutLegacyDirectives("empty"),
+            withoutLegacyDirectives("malformed"),
+          ],
+        },
+      ],
+    ])
+  })
+
+  it("skips a Koofr directive entry with no directives", async () => {
+    findUserDocs.mockResolvedValue({
+      docs: [
+        {
+          ...KOOFR_LIBRARY_SYNC,
+          data_v2: {
+            connectorId: "koofr",
+            directives: [
+              { mountId: "mount", path: "/Books", directives: [] },
+              { mountId: "mount", path: "/Comics", directives: ["not-shelf"] },
+            ],
+          },
+        },
+      ],
+    })
+    bulkUserDocs.mockResolvedValue([{ id: "koofr-sync", rev: "2-b" }])
+
+    await service.migrateKoofrDirectives()
+
+    expect(bulkUserDocs.mock.calls).toEqual([
+      [
+        {
+          docs: [
+            {
+              ...KOOFR_LIBRARY_SYNC,
+              data_v2: { connectorId: "koofr" },
+              directives: [
+                {
+                  target: {
+                    connectorId: "koofr",
+                    mountId: "mount",
+                    filePath: "/Comics",
+                  },
+                  directives: ["not-shelf"],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    ])
+  })
+
+  it("leaves a Koofr library sync with no connector", async () => {
+    findUserDocs.mockResolvedValue({
+      docs: [
+        {
+          ...KOOFR_LIBRARY_SYNC,
+          data_v2: {
+            directives: [
+              { mountId: "mount", path: "/", directives: ["ignore"] },
+            ],
+          },
+        },
+      ],
+    })
+
+    const result = await service.migrateKoofrDirectives()
+
+    expect(result).toEqual({ usersMigrated: 0, librarySyncsUpdated: 0 })
+    expect(bulkUserDocs).not.toHaveBeenCalled()
+  })
+
+  it("counts only the Koofr library syncs that CouchDB accepted", async () => {
+    const withLegacyDirectives = (_id: string) => ({
+      ...KOOFR_LIBRARY_SYNC,
+      _id,
+      data_v2: {
+        connectorId: "koofr",
+        directives: [{ mountId: "mount", path: "/", directives: ["ignore"] }],
+      },
+    })
+    findUserDocs.mockResolvedValue({
+      docs: [withLegacyDirectives("first"), withLegacyDirectives("second")],
+    })
+    bulkUserDocs.mockResolvedValue([
+      { id: "first", rev: "2-b" },
+      { id: "second", error: "forbidden", reason: "Invalid document." },
+    ])
+
+    const result = await service.migrateKoofrDirectives()
+
+    expect(result).toEqual({ usersMigrated: 1, librarySyncsUpdated: 1 })
+  })
+
+  it("moves the Koofr directives at startup", async () => {
+    findUserDocs.mockResolvedValue({
+      docs: [
+        {
+          ...KOOFR_LIBRARY_SYNC,
+          data_v2: {
+            connectorId: "koofr",
+            directives: [
+              { mountId: "mount", path: "/", directives: ["ignore"] },
+            ],
+          },
+        },
+      ],
+    })
+
+    service.onApplicationBootstrap()
+
+    await expect
+      .poll(() => bulkUserDocs.mock.calls)
+      .toEqual([
+        [
+          {
+            docs: [
+              {
+                ...KOOFR_LIBRARY_SYNC,
+                data_v2: { connectorId: "koofr" },
+                directives: [
+                  {
+                    target: {
+                      connectorId: "koofr",
+                      mountId: "mount",
+                      filePath: "/",
+                    },
+                    directives: ["ignore"],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      ])
   })
 })

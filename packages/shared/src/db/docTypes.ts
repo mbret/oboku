@@ -41,6 +41,7 @@ import type {
 import type { BookDocType } from "./books"
 import type { CouchDBMeta } from "./couchdb"
 import type { RxDbMeta } from "./rxdb"
+import type { ItemIdentity } from "../sync/itemIdentity"
 
 export type LinkData =
   | GoogleDriveLinkData
@@ -119,6 +120,11 @@ export type LinkWithCredentials<T extends SourceType> = Pick<
   "type" | "data"
 >
 
+export type StoredDirectives = {
+  target: ItemIdentity
+  directives: ReadonlyArray<string>
+}
+
 export type BaseLibrarySyncDocType = CommonBase & {
   lastSyncedAt: number | null
   syncStatus: null | "fetching"
@@ -130,6 +136,11 @@ export type BaseLibrarySyncDocType = CommonBase & {
   credentials?: Record<string, unknown> | null
   name?: string | null
   data_v2?: Record<string, unknown>
+  /**
+   * The directives stored for the folders and files of the library sync,
+   * besides the directives in their names.
+   */
+  directives?: ReadonlyArray<StoredDirectives>
   /**
    * Selection of tags to apply to all books in this library sync
    * @important

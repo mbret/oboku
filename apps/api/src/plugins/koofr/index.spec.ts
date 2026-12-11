@@ -589,12 +589,49 @@ describe("Koofr source plugin", () => {
         ),
     })
 
-    await expect(
-      syncLibrary({
-        connectorId: "connector",
-        items: [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
-      }),
-    ).rejects.toThrow("Access denied")
+    const error = await syncLibrary({
+      connectorId: "connector",
+      items: [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
+    }).catch((error: unknown) => error)
+
+    expect(error).toHaveProperty("message", "Access denied")
+    expect(toSourceErrorCode("koofr", error)).toBe(
+      ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+    )
+  })
+
+  it("fails a sync as an unknown source error when oboku's server cannot reach Koofr", async () => {
+    const lookupFailure = Object.assign(
+      new Error("getaddrinfo ENOTFOUND app.koofr.net"),
+      { code: "ENOTFOUND" },
+    )
+    fetchMock.mockRejectedValue(
+      new TypeError("fetch failed", { cause: lookupFailure }),
+    )
+
+    const error = await syncLibrary({
+      connectorId: "connector",
+      everything: true,
+    }).catch((error: unknown) => error)
+
+    expect(toSourceErrorCode("koofr", error)).toBe(
+      ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+    )
+  })
+
+  it("fails a sync as an unknown source error when Koofr answers a payload it does not know", async () => {
+    serveKoofr(fetchMock, {
+      places: () => Response.json({ unexpected: true }),
+    })
+
+    const error = await syncLibrary({
+      connectorId: "connector",
+      everything: true,
+    }).catch((error: unknown) => error)
+
+    expect(toSourceErrorCode("koofr", error)).toBe(
+      ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+    )
   })
 
   it("stops the other listings of a sync once one of them fails", async () => {
@@ -653,76 +690,6 @@ describe("Koofr source plugin", () => {
     expect(
       fetchMock.mock.calls.map(([, init]) => init?.signal?.aborted),
     ).toEqual([true, true, true, true])
-  })
-
-  it("gives each item the directives that the library sync stores for it, whatever the case of its path", async () => {
-    serveKoofr(fetchMock, {
-      places: () => Response.json({ places }),
-      [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
-      [`list ${MOUNT_ID} /`]: () =>
-        Response.json({ files: [toFile("Books", "dir")] }),
-      [`listrecursive ${MOUNT_ID} /Books`]: () =>
-        new Response(
-          toNdjson([
-            { type: "file", path: "/", file: toFile("Books", "dir") },
-            { type: "file", path: "/Dune", file: toFile("Dune", "dir") },
-          ]),
-        ),
-    })
-
-    const result = await syncLibrary({
-      connectorId: "connector",
-      items: [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
-      directives: [
-        { mountId: MOUNT_ID, path: "/books", directives: ["no_collection"] },
-      ],
-    })
-
-    expect(result.items).toMatchObject([
-      {
-        name: "Koofr",
-        items: [
-          {
-            name: "Books",
-            directives: ["no_collection"],
-            items: [{ name: "Dune" }],
-          },
-        ],
-      },
-    ])
-    expect(result.items[0]).not.toHaveProperty("directives")
-    expect(result.items[0]?.items?.[0]?.items?.[0]).not.toHaveProperty(
-      "directives",
-    )
-  })
-
-  it("gives a stored directive only to the item of its exact path when two names differ by case only", async () => {
-    serveKoofr(fetchMock, {
-      places: () => Response.json({ places }),
-      [`info ${MOUNT_ID} /`]: () => Response.json(toFile("", "dir")),
-      [`listrecursive ${MOUNT_ID} /`]: () =>
-        new Response(
-          toNdjson([
-            { type: "file", path: "/", file: toFile("", "dir") },
-            { type: "file", path: "/Books", file: toFile("Books", "dir") },
-            { type: "file", path: "/books", file: toFile("books", "dir") },
-          ]),
-        ),
-    })
-
-    const result = await syncLibrary({
-      connectorId: "connector",
-      items: [{ mountId: MOUNT_ID, path: "/", type: "folder" }],
-      directives: [
-        { mountId: MOUNT_ID, path: "/Books", directives: ["no_collection"] },
-      ],
-    })
-
-    expect(result.items[0]?.items).toMatchObject([
-      { name: "Books", directives: ["no_collection"] },
-      { name: "books" },
-    ])
-    expect(result.items[0]?.items?.[1]).not.toHaveProperty("directives")
   })
 
   it("fails a sync that has neither Everything nor a pick", async () => {

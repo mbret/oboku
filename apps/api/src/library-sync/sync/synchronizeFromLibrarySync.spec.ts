@@ -87,6 +87,7 @@ describe("synchronizeFromLibrarySync", () => {
       plugin: { findMovedLinks: findNoMovedLinks, toLinkIdentity },
       syncReport: new SyncReport("library-sync", "reader@example.com"),
       db: { ...createEmptyUserDb(), insert },
+      sourceType: "DRIVE",
       librarySync: {},
     } as unknown as Context
     // The sync fails before it reads a cover.
@@ -121,6 +122,8 @@ describe("synchronizeFromLibrarySync", () => {
       plugin: { findMovedLinks: findNoMovedLinks, toLinkIdentity },
       syncReport: new SyncReport("library-sync", "reader@example.com"),
       db: createEmptyUserDb(),
+      sourceType: "DRIVE",
+      librarySync: {},
     } as unknown as Context
     // The sync fails before it reads a cover.
     const coversService = {} as unknown as CoversService
@@ -151,6 +154,37 @@ describe("synchronizeFromLibrarySync", () => {
     )
   })
 
+  it("skips a file that the library sync stores the ignore directive for", async () => {
+    const toLinkIdentity = vi.fn(failLookup)
+    // The book fails at the link lookup, so the sync reads nothing else from
+    // its context.
+    const ctx = {
+      plugin: { findMovedLinks: findNoMovedLinks, toLinkIdentity },
+      syncReport: new SyncReport("library-sync", "reader@example.com"),
+      db: createEmptyUserDb(),
+      sourceType: "DRIVE",
+      librarySync: {
+        directives: [
+          { target: { fileId: "draft.epub" }, directives: ["ignore"] },
+        ],
+      },
+    } as unknown as Context
+    // The sync fails before it reads a cover.
+    const coversService = {} as unknown as CoversService
+
+    await synchronizeFromLibrarySync(
+      { items: [fileNamed("draft.epub"), fileNamed("kept.epub")] },
+      ctx,
+      coversService,
+      syncOptions,
+    ).catch(function ignoreLookupFailure() {})
+
+    expect(toLinkIdentity).toHaveBeenCalledExactlyOnceWith(
+      fileNamed("kept.epub"),
+      ctx,
+    )
+  })
+
   it("creates no tag named by an ignored item or an item under it", async () => {
     getOrCreateTagFromName.mockClear()
     // The book fails at the link lookup and the tag creation is mocked, so the
@@ -159,6 +193,8 @@ describe("synchronizeFromLibrarySync", () => {
       plugin: { findMovedLinks: findNoMovedLinks, toLinkIdentity: failLookup },
       syncReport: new SyncReport("library-sync", "reader@example.com"),
       db: createEmptyUserDb(),
+      sourceType: "DRIVE",
+      librarySync: {},
     } as unknown as Context
     // The sync fails before it reads a cover.
     const coversService = {} as unknown as CoversService
@@ -230,6 +266,8 @@ describe("synchronizeFromLibrarySync", () => {
       syncReport: new SyncReport("library-sync", "reader@example.com"),
       db,
       refreshBookMetadata,
+      sourceType: "DRIVE",
+      librarySync: {},
     } as unknown as Context
     // The sync fails before it reads a cover.
     const coversService = {} as unknown as CoversService

@@ -1,4 +1,8 @@
-import { getDataFromLibrarySync, PLUGIN_SERVER_TYPE } from "@oboku/shared"
+import {
+  getDataFromLibrarySync,
+  PLUGIN_SERVER_TYPE,
+  itemIdentityFields,
+} from "@oboku/shared"
 import type { SourcePlugin, PluginMetadataParams } from "../types.js"
 import { createClient, type WebDAVClient } from "webdav"
 import { findConnector } from "../connectorHelpers.js"
@@ -57,18 +61,12 @@ export const sourcePlugin: SourcePlugin<"server"> = {
   toLinkIdentity: (item, ctx) =>
     toConnectorIdentity(ctx, {
       type: PLUGIN_SERVER_TYPE,
-      data: {
-        connectorId: item.linkData.connectorId,
-        filePath: item.linkData.filePath,
-      },
+      data: itemIdentityFields.server(item.linkData),
     }),
   toShelfIdentity: (item, ctx) =>
     toConnectorIdentity(ctx, {
       type: PLUGIN_SERVER_TYPE,
-      data: {
-        connectorId: item.linkData.connectorId,
-        filePath: item.linkData.filePath,
-      },
+      data: itemIdentityFields.server(item.linkData),
     }),
   getFolderMetadata: async (params) => {
     const { client, filePath } = await resolveClientAndPath(params)

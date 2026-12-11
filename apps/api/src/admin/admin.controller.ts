@@ -27,6 +27,7 @@ import { MigrationService } from "../migrations/migration.service.js"
 import {
   ShelfCoverKeysMigrationResponseDto,
   ConnectorUrlSchemesMigrationResponseDto,
+  KoofrDirectivesMigrationResponseDto,
   RefreshTokenCreatedAtResetResponseDto,
   ResourceIdMigrationResponseDto,
   WebdavConnectorsMigrationResponseDto,
@@ -180,6 +181,11 @@ export class AdminController {
   @Post("migrate-connector-url-schemes")
   async migrateConnectorUrlSchemes(): Promise<ConnectorUrlSchemesMigrationResponseDto> {
     return this.migrationService.migrateConnectorUrlSchemes()
+  }
+
+  @Post("migrate-koofr-directives")
+  async migrateKoofrDirectives(): Promise<KoofrDirectivesMigrationResponseDto> {
+    return this.migrationService.migrateKoofrDirectives()
   }
 
   @Post("migrate-webdav-resource-ids")

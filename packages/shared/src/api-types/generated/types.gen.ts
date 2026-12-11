@@ -152,6 +152,11 @@ export type ConnectorUrlSchemesMigrationResponseDto = {
     connectorsUpdated: number;
 };
 
+export type KoofrDirectivesMigrationResponseDto = {
+    usersMigrated: number;
+    librarySyncsUpdated: number;
+};
+
 export type ResourceIdMigrationResponseDto = {
     usersMigrated: number;
     linksUpdated: number;
@@ -1142,6 +1147,28 @@ export type AdminMigrateConnectorUrlSchemesResponses = {
 };
 
 export type AdminMigrateConnectorUrlSchemesResponse = AdminMigrateConnectorUrlSchemesResponses[keyof AdminMigrateConnectorUrlSchemesResponses];
+
+export type AdminMigrateKoofrDirectivesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/migrate-koofr-directives';
+};
+
+export type AdminMigrateKoofrDirectivesErrors = {
+    /**
+     * The request failed
+     */
+    default: HttpErrorResponseDto;
+};
+
+export type AdminMigrateKoofrDirectivesError = AdminMigrateKoofrDirectivesErrors[keyof AdminMigrateKoofrDirectivesErrors];
+
+export type AdminMigrateKoofrDirectivesResponses = {
+    201: KoofrDirectivesMigrationResponseDto;
+};
+
+export type AdminMigrateKoofrDirectivesResponse = AdminMigrateKoofrDirectivesResponses[keyof AdminMigrateKoofrDirectivesResponses];
 
 export type AdminMigrateWebdavResourceIdsData = {
     body?: never;

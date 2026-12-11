@@ -1,4 +1,8 @@
 import { getMicrosoftGraphDriveItem } from "@oboku/shared"
+import {
+  createAnsweredStatusError,
+  UnusableAnswerError,
+} from "../../http/answeredStatus.js"
 import { Readable } from "node:stream"
 import type { ReadableStream as NodeReadableStream } from "node:stream/web"
 
@@ -36,17 +40,17 @@ export async function downloadOneDriveDriveItem({
   const downloadUrl = item["@microsoft.graph.downloadUrl"]
 
   if (!downloadUrl) {
-    throw new Error("OneDrive did not return a download URL.")
+    throw new UnusableAnswerError("OneDrive did not return a download URL.")
   }
 
   const response = await fetch(downloadUrl)
 
   if (!response.ok) {
-    throw new Error(response.statusText || "OneDrive download failed.")
+    throw createAnsweredStatusError("OneDrive download", response.status)
   }
 
   if (!response.body) {
-    throw new Error("OneDrive did not return a download stream.")
+    throw new UnusableAnswerError("OneDrive did not return a download stream.")
   }
 
   return {

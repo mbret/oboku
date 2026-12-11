@@ -6,6 +6,7 @@ import type {
   LinkDataForSource,
   LinkDocTypeForSource,
   MetadataFileDownloadOverride,
+  StoredDirectives,
   SettingsConnectorType,
   SourceApiCredentials,
   SourceType,
@@ -183,6 +184,12 @@ export type LibrarySyncSubmitPayload = {
   tags: string[]
   data_v2: Record<string, unknown>
   metadataFileDownloadEnabled: MetadataFileDownloadOverride
+  /**
+   * The whole list of directives, from a form that edits them. The screen
+   * writes it as the library sync's directives. Without it, the stored list
+   * stays as it is.
+   */
+  directives?: ReadonlyArray<StoredDirectives>
 }
 
 type ObokuPluginBase<T extends SourceType = SourceType> = {

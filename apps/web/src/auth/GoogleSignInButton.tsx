@@ -77,7 +77,11 @@ function RenderedGoogleSignInButton({
     useMeasure<HTMLElement>()
   const signInWithIdToken = useEffectEvent(onSignIn)
   const locale = i18n.locale
-  const buttonWidth = Math.min(containerWidth, GOOGLE_BUTTON_MAX_WIDTH)
+  // Google rejects a width with a fraction, such as 359.69, and then draws
+  // its narrow default button.
+  const buttonWidth = Math.floor(
+    Math.min(containerWidth, GOOGLE_BUTTON_MAX_WIDTH),
+  )
 
   useEffect(
     function initializeGoogleSignIn() {
