@@ -160,6 +160,8 @@ When using `not-shelf` on a folder, oboku will then use the default behavior for
 
 A book joins only the folders above it that are shelves. A folder that became a shelf in an earlier sync keeps its books once you mark it `not-shelf`, but gets no new ones. The shelf [becomes your own](/guides/shelves#shelves-that-leave-a-library-sync).
 
+When you [remove a shelf](/guides/shelves#remove-a-shelf), you can store this directive for its folder in the same step, for every source.
+
 oboku also reads `no_collection`, the former name of this directive, so the folders marked with it keep working. Older versions of oboku read only `no_collection`: use that name with a self-hosted server that you have not updated.
 
 ## `ignore`
