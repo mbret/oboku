@@ -486,8 +486,8 @@ const LARGE_LIBRARY = {
 
 /**
  * The failure the Drive plugin rejects with when Drive answers `status`. Its
- * message holds the access token, so that a spec sees no answer or log
- * carry the message.
+ * message holds the access token, so a spec can check that no answer or log
+ * carries the message.
  */
 const createDriveRefusal = (status: number) =>
   createStatusFailure(

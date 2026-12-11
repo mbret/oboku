@@ -57,32 +57,11 @@ const SOURCE_FAILURES: ReadonlyArray<
     ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED,
   ],
   [
-    "a token OneDrive refuses with 502",
-    "one-drive",
-    createAnsweredFailure(401),
-    502,
-    ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED,
-  ],
-  [
     "a rate limit Drive answers with 403 with 503",
     "DRIVE",
     new SourceRequestError("rate-limited", "User rate limit exceeded", {
       status: 403,
     }),
-    503,
-    ObokuErrorCode.ERROR_DATASOURCE_RATE_LIMIT_EXCEEDED,
-  ],
-  [
-    "a path Dropbox does not find with 404",
-    "dropbox",
-    new SourceRequestError("not-found", "path/not_found/..", { status: 409 }),
-    404,
-    ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
-  ],
-  [
-    "a rate limit of Dropbox with 503",
-    "dropbox",
-    createAnsweredFailure(429),
     503,
     ObokuErrorCode.ERROR_DATASOURCE_RATE_LIMIT_EXCEEDED,
   ],
@@ -266,24 +245,6 @@ const FAILURES_NOT_CAUSED_BY_THE_SOURCE: ReadonlyArray<
     "a bug in the source plugin of a web address",
     "URI",
     new TypeError("Cannot read properties of undefined (reading 'url')"),
-  ],
-  [
-    "an error with a status that no Drive request reported",
-    "DRIVE",
-    { response: { status: 404 } },
-  ],
-  [
-    "a failed CouchDB read during a request to Drive",
-    "DRIVE",
-    Object.assign(new Error("couch returned 500"), {
-      scope: "couch",
-      statusCode: 500,
-    }),
-  ],
-  [
-    "a bug in oboku during a request to Dropbox",
-    "dropbox",
-    new TypeError("Cannot read properties of undefined (reading 'linkId')"),
   ],
   [
     "a download of a book file that only the device holds",

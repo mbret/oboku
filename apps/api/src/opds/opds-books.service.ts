@@ -85,10 +85,10 @@ const toDriveFailure = ({
   isFileReadable: boolean
 }) => {
   const failureKind = toSourceRequestKind(error)
-  const isRefused = toAnsweredStatus(error) === 403
-  const isDownloadLimited = isRefused && isFileReadable
+  const isForbidden = toAnsweredStatus(error) === 403
+  const isDownloadLimited = isForbidden && isFileReadable
   const isRateLimited = failureKind === "rate-limited" || isDownloadLimited
-  const isFileUnreachable = failureKind === "not-found" || isRefused
+  const isFileUnreachable = failureKind === "not-found" || isForbidden
 
   return toSourceFailure({ isRateLimited, isFileUnreachable })
 }
@@ -625,7 +625,7 @@ export class OpdsBooksService {
       return await request()
     } catch (error) {
       this.logger.warn(
-        `Reading book ${bookId} from Drive failed: status ${toAnsweredStatus(error) ?? "none"}`,
+        `Reading book ${bookId} from Drive failed: ${toSourceRequestKind(error) ?? "not a source failure"}, status ${toAnsweredStatus(error) ?? "none"}`,
       )
 
       throw toDriveFailure({ error, isFileReadable })

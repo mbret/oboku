@@ -29,36 +29,35 @@ const DRIVE_RATE_LIMIT_REASONS: ReadonlyArray<string> = [
   "userRateLimitExceeded",
 ]
 
-/** The status Drive answered a refused request with, and its first error's reason. */
-const toDriveRefusal = (error: unknown) => {
-  const { status, body } = toGoogleApiFailure(error)
+/** The reason of the first error in the body of Drive's answer. */
+const toDriveErrorReason = (body: unknown) => {
   const driveError = isRecord(body) ? body.error : undefined
   const errors = isRecord(driveError) ? driveError.errors : undefined
   const firstError: unknown = Array.isArray(errors) ? errors[0] : undefined
   const reason = isRecord(firstError) ? firstError.reason : undefined
 
-  return { status, reason: typeof reason === "string" ? reason : undefined }
+  return typeof reason === "string" ? reason : undefined
 }
 
 const isDriveRateLimitReason = (reason: string | undefined) =>
   reason !== undefined && DRIVE_RATE_LIMIT_REASONS.includes(reason)
 
 /**
- * Throws the failure of a request to Drive, for `.catch`. gaxios puts the
- * answer to a failed request on its error's `response`, and no `response`
- * when the request got no answer. Drive answers some rate limits with a 403
- * and a reason. The failure keeps the error's message only, since the error
- * holds the request's credentials.
+ * Throws the failure of a request to Drive, for `.catch`. gaxios wraps each
+ * failure of the request in a `GaxiosError`, with a `response` only when
+ * Drive answered. The failure keeps only the error's message: the error
+ * holds the request, and only gaxios's redactor keeps the access token out
+ * of it.
  */
 export function throwDriveFailure(error: unknown): never {
   if (!(error instanceof Common.GaxiosError)) throw error
 
   const message = `Drive request failed: ${error.message}`
-  const { status, reason } = toDriveRefusal(error)
+  const { status } = error
 
   if (status === undefined) throw new SourceRequestError("no-answer", message)
 
-  if (isDriveRateLimitReason(reason)) {
+  if (isDriveRateLimitReason(toDriveErrorReason(error.response?.data))) {
     throw new SourceRequestError("rate-limited", message, { status })
   }
 

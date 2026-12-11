@@ -1,7 +1,7 @@
 import {
+  fetchMicrosoftGraphJson,
   getMicrosoftGraphDriveItem,
   MicrosoftGraphError,
-  ObokuSharedError,
 } from "@oboku/shared"
 import { toFetchFailure } from "../../http/fetchFailure.js"
 import {
@@ -13,13 +13,10 @@ import type { ReadableStream as NodeReadableStream } from "node:stream/web"
 
 /**
  * Throws the failure of a request to OneDrive, for `.catch`. The Microsoft
- * Graph client throws a `MicrosoftGraphError` for an answer with a failed
- * status, an `ObokuSharedError` with its code for a 404, and passes on the
- * errors of `fetch`.
+ * Graph client throws a `MicrosoftGraphError` for a failed status. It gives a
+ * 404 its error code itself, and passes on the errors of `fetch`.
  */
-export function throwOneDriveFailure(error: unknown): never {
-  if (error instanceof ObokuSharedError) throw error
-
+function throwOneDriveFailure(error: unknown): never {
   if (error instanceof MicrosoftGraphError) {
     throw createStatusFailure(
       `OneDrive request failed: ${error.message}`,
@@ -30,6 +27,9 @@ export function throwOneDriveFailure(error: unknown): never {
 
   throw toFetchFailure(error)
 }
+
+export const fetchOneDriveJson = <TAnswer>(accessToken: string, url: string) =>
+  fetchMicrosoftGraphJson<TAnswer>(accessToken, url).catch(throwOneDriveFailure)
 
 export async function getOneDriveDriveItem({
   accessToken,
