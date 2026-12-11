@@ -6,7 +6,12 @@ import {
   useState,
   type CSSProperties,
 } from "react"
-import { BookList, SortByDialog } from "../../books/lists"
+import {
+  BookList,
+  BookSelectionAppBar,
+  bookSelectionOverlay,
+  SortByDialog,
+} from "../../books/lists"
 import { Button, Stack, Box } from "@mui/material"
 import { LibraryFiltersDrawer } from "../LibraryFiltersDrawer"
 import EmptyLibraryAsset from "../../assets/empty-library.svg"
@@ -21,16 +26,10 @@ import { useSignalValue } from "reactjrx"
 import { Toolbar } from "./Toolbar"
 import { useResetFilters } from "./filters/useResetFilters"
 import { uploadBookDialogOpenedSignal } from "../../upload/UploadBookDialog"
-import {
-  useMarkBooksAsFinished,
-  useMarkBooksAsUnread,
-} from "../../books/useMarkBookAs"
-import { useRemoveHandler } from "../../books/useRemoveHandler"
-import { SelectionToolbar, useSelectionState } from "../../common/selection"
-import { useLayeredEscape } from "../../common/useLayeredEscape"
-import { DeleteRounded } from "@mui/icons-material"
-import { IconButton } from "@mui/material"
-import { MarkAsReadsIcon, UnreadIcon } from "../../common/icon"
+import { useHistorySelection } from "../../common/selection"
+import { TopBarOverlayPortal } from "../../navigation/TopBarOverlay"
+
+const EMPTY_BOOK_IDS: string[] = []
 
 const bookListStyle = {
   height: "100%",
@@ -44,38 +43,17 @@ export const LibraryBooksScreen = memo(function LibraryBooksScreen() {
   const [isSortingDialogOpened, setIsSortingDialogOpened] = useState(false)
   const library = useSignalValue(libraryStateSignal)
   const resetFilters = useResetFilters()
-  const books = useLibraryBooks()
+  const bookIds = useLibraryBooks()
+  const books = bookIds ?? EMPTY_BOOK_IDS
   const {
     clearSelection,
     isSelectionMode,
-    selectedCount,
+    selectAll,
     selectedIds: selectedBookIds,
     selectedItems: selectedBooks,
     startSelection,
     toggleSelection,
-  } = useSelectionState(books, {
-    /**
-     * Ephemeral selection for the bulk-actions toolbar: when the
-     * user filters or a book leaves the visible list, dropping it
-     * from the selection is the right UX (the action would no
-     * longer apply to it).
-     */
-    pruneInvisibleItems: true,
-  })
-  const {
-    mutate: markBooksAsFinished,
-    isPending: isMarkBooksAsFinishedPending,
-  } = useMarkBooksAsFinished({
-    onSuccess: clearSelection,
-  })
-  const { mutate: markBooksAsUnread, isPending: isMarkBooksAsUnreadPending } =
-    useMarkBooksAsUnread({
-      onSuccess: clearSelection,
-    })
-  const { mutate: removeBooks, isPending: isRemoveBooksPending } =
-    useRemoveHandler({
-      onSuccess: clearSelection,
-    })
+  } = useHistorySelection(bookSelectionOverlay, bookIds)
 
   let numberOfFiltersApplied = 0
 
@@ -117,19 +95,6 @@ export const LibraryBooksScreen = memo(function LibraryBooksScreen() {
 
   useEffect(() => () => isUploadBookDrawerOpenedStateSignal.update(false), [])
 
-  const isSelectionActionPending =
-    isMarkBooksAsFinishedPending ||
-    isMarkBooksAsUnreadPending ||
-    isRemoveBooksPending
-
-  useLayeredEscape({
-    enabled: isSelectionMode && !isSelectionActionPending,
-    layer: "base",
-    onEscape: () => {
-      clearSelection()
-    },
-  })
-
   return (
     <Stack
       style={{
@@ -137,53 +102,24 @@ export const LibraryBooksScreen = memo(function LibraryBooksScreen() {
         overflow: "hidden",
       }}
     >
-      {isSelectionMode ? (
-        <SelectionToolbar
-          isActionPending={isSelectionActionPending}
-          selectionCount={selectedCount}
-          onCancel={clearSelection}
-          actions={
-            <>
-              <IconButton
-                onClick={() => markBooksAsUnread({ bookIds: selectedBookIds })}
-                color="primary"
-                aria-label="Mark selected books as unread"
-              >
-                <UnreadIcon />
-              </IconButton>
-              <IconButton
-                onClick={() =>
-                  markBooksAsFinished({ bookIds: selectedBookIds })
-                }
-                color="primary"
-                disabled={isSelectionActionPending}
-                aria-label="Mark selected books as read"
-              >
-                <MarkAsReadsIcon />
-              </IconButton>
-              <IconButton
-                onClick={() => {
-                  removeBooks({ bookIds: selectedBookIds })
-                }}
-                color="primary"
-                disabled={isSelectionActionPending}
-                aria-label="Delete selected books"
-              >
-                <DeleteRounded />
-              </IconButton>
-            </>
-          }
+      <TopBarOverlayPortal>
+        <BookSelectionAppBar
+          selectedBookIds={selectedBookIds}
+          bookCount={books.length}
+          onClose={clearSelection}
+          onSelectAll={selectAll}
         />
-      ) : (
-        <Toolbar
-          onFilterClick={() => setIsFiltersDrawerOpened(true)}
-          onSortClick={() => setIsSortingDialogOpened(true)}
-          onClearFilterClick={() => {
-            resetFilters()
-          }}
-          numberOfFiltersApplied={numberOfFiltersApplied}
-        />
-      )}
+      </TopBarOverlayPortal>
+      <Toolbar
+        onFilterClick={function openFiltersDrawer() {
+          setIsFiltersDrawerOpened(true)
+        }}
+        onSortClick={function openSortingDialog() {
+          setIsSortingDialogOpened(true)
+        }}
+        onClearFilterClick={resetFilters}
+        numberOfFiltersApplied={numberOfFiltersApplied}
+      />
       <Stack
         sx={{
           flex: 1,

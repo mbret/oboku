@@ -121,7 +121,7 @@ Use one word for each concept, in code, in the UI and in the docs. Stored names 
 
 ### Web app overlays: their state is their history entry
 
-- A drawer or a dialog that back closes keeps its state in its history entry. Declare it with `defineHistoryOverlay(key, schema)` and use it through `useHistoryOverlay`, from `apps/web/src/navigation/historyOverlays`. No React state or signal decides whether it is open.
+- A drawer, a dialog or a selection that back closes keeps its state in its history entry. Declare it with `defineHistoryOverlay(key, schema)` from `apps/web/src/navigation/historyOverlays`, and use it through `useHistoryOverlay`, or `useHistorySelection` for a selection. No React state or signal decides whether it is open.
 - Change an overlay only through `useHistoryOverlay`. Its changes run in one queue, in order, and each one acts on the entry that the browser shows when it runs: a change made while a back is pending runs once the browser shows the entry beneath. A change that builds on the value uses `update`, never the value of the last render.
 - Its value is plain JSON: the ids and flags the overlay reads its data with. Never a secret: the browser keeps the history through a reload and when it restores a closed tab.
 - An overlay whose document is removed closes itself with `useCloseWhenRemoved`. A screen whose document is removed goes back with `useGoBackWhenRemoved`.
