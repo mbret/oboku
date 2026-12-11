@@ -26,7 +26,7 @@ export function RemoveShelfDialog({
   onCancel: () => void
   onConfirm: (variables: RemoveShelfVariables) => void
 }) {
-  const [isMarkFolderAsNotAShelfChecked, setIsMarkFolderAsNotAShelfChecked] =
+  const [isStoreNotShelfDirectiveChecked, setIsStoreNotShelfDirectiveChecked] =
     useState(false)
   const { data: shelf } = useShelf({ id: shelfId })
   const { displayTitle } = useShelfComputedMetadata(shelf)
@@ -46,20 +46,20 @@ export function RemoveShelfDialog({
             <FormControlLabel
               control={
                 <Checkbox
-                  checked={isMarkFolderAsNotAShelfChecked}
-                  onChange={function toggleMarkFolderAsNotAShelf(
+                  checked={isStoreNotShelfDirectiveChecked}
+                  onChange={function toggleStoreNotShelfDirective(
                     _event,
                     checked,
                   ) {
-                    setIsMarkFolderAsNotAShelfChecked(checked)
+                    setIsStoreNotShelfDirectiveChecked(checked)
                   }}
                 />
               }
               label="Don't let library syncs add it back"
             />
             <FormHelperText>
-              A library sync made this shelf from a folder, so its next run adds
-              it back.
+              A library sync made this shelf from a folder or a feed, so its
+              next run adds it back.
             </FormHelperText>
           </FormControl>
         )}
@@ -70,8 +70,8 @@ export function RemoveShelfDialog({
           onClick={function confirmRemoval() {
             onConfirm({
               _id: shelfId,
-              markFolderAsNotAShelf:
-                isShelfCoveredByLibrarySync && isMarkFolderAsNotAShelfChecked,
+              storeNotShelfDirective:
+                isShelfCoveredByLibrarySync && isStoreNotShelfDirectiveChecked,
             })
           }}
           autoFocus

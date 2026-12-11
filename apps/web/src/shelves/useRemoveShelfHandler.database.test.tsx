@@ -72,7 +72,7 @@ describe("useRemoveShelfHandler", () => {
     dialogSignal.update([])
   })
 
-  it("removes the shelf and marks its folder as not a shelf once the user confirms with the box ticked", async () => {
+  it("removes the shelf and stores the not-shelf directive for its item once the user confirms with the box ticked", async () => {
     const { database, librarySync, shelf, onSuccess, removeShelf } =
       await openDatabaseWithCoveredShelf()
 

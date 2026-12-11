@@ -51,52 +51,56 @@ const renderDialog = ({
   return { onConfirm }
 }
 
-const MARK_FOLDER_CHECKBOX = { name: "Don't let library syncs add it back" }
+const NOT_SHELF_DIRECTIVE_CHECKBOX = {
+  name: "Don't let library syncs add it back",
+}
 
 describe("RemoveShelfDialog", () => {
   afterEach(cleanup)
 
-  it("marks the folder of a shelf that a library sync covers as not a shelf when the user ticks it", async () => {
+  it("stores the not-shelf directive for a shelf that a library sync covers when the user ticks it", async () => {
     const { onConfirm } = renderDialog({ isShelfCoveredByLibrarySync: true })
 
-    const markFolderCheckbox = screen.getByRole(
+    const notShelfDirectiveCheckbox = screen.getByRole(
       "checkbox",
-      MARK_FOLDER_CHECKBOX,
+      NOT_SHELF_DIRECTIVE_CHECKBOX,
     )
 
-    expect(markFolderCheckbox).not.toBeChecked()
+    expect(notShelfDirectiveCheckbox).not.toBeChecked()
 
-    await userEvent.click(markFolderCheckbox)
+    await userEvent.click(notShelfDirectiveCheckbox)
     await userEvent.click(screen.getByRole("button", { name: "Remove" }))
 
     expect(onConfirm).toHaveBeenCalledExactlyOnceWith({
       _id: "comics",
-      markFolderAsNotAShelf: true,
+      storeNotShelfDirective: true,
     })
   })
 
-  it("keeps the folder a shelf when the user does not tick it", async () => {
+  it("stores no directive when the user does not tick it", async () => {
     const { onConfirm } = renderDialog({ isShelfCoveredByLibrarySync: true })
 
     await userEvent.click(screen.getByRole("button", { name: "Remove" }))
 
     expect(onConfirm).toHaveBeenCalledExactlyOnceWith({
       _id: "comics",
-      markFolderAsNotAShelf: false,
+      storeNotShelfDirective: false,
     })
   })
 
-  it("offers no folder mark for a shelf that no library sync covers", async () => {
+  it("offers no directive for a shelf that no library sync covers", async () => {
     const { onConfirm } = renderDialog({ isShelfCoveredByLibrarySync: false })
 
     expect(screen.getByText('Remove "Comics"?')).toBeVisible()
-    expect(screen.queryByRole("checkbox", MARK_FOLDER_CHECKBOX)).toBeNull()
+    expect(
+      screen.queryByRole("checkbox", NOT_SHELF_DIRECTIVE_CHECKBOX),
+    ).toBeNull()
 
     await userEvent.click(screen.getByRole("button", { name: "Remove" }))
 
     expect(onConfirm).toHaveBeenCalledExactlyOnceWith({
       _id: "comics",
-      markFolderAsNotAShelf: false,
+      storeNotShelfDirective: false,
     })
   })
 })

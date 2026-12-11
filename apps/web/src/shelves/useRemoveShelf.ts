@@ -12,20 +12,20 @@ import { ensureDatabase, useDatabase } from "../rxdb"
 
 export type RemoveShelfVariables = {
   _id: string
-  markFolderAsNotAShelf?: boolean
+  storeNotShelfDirective?: boolean
 }
 
-const withFolderAsNotAShelf = (
+const withNotShelfDirective = (
   librarySync: LibrarySyncDocType,
-  folder: ItemIdentity,
+  shelfItemIdentity: ItemIdentity,
 ): LibrarySyncDocType => {
-  const folderKey = toItemIdentityKey(folder)
+  const shelfItemKey = toItemIdentityKey(shelfItemIdentity)
   const storedDirectives = librarySync.directives ?? []
-  const folderEntry = storedDirectives.find(
-    ({ target }) => toItemIdentityKey(target) === folderKey,
+  const shelfItemEntry = storedDirectives.find(
+    ({ target }) => toItemIdentityKey(target) === shelfItemKey,
   )
-  const folderDirectives = directives.toDirectives({
-    ...directives.extractDirectives(folderEntry?.directives ?? []),
+  const shelfItemDirectives = directives.toDirectives({
+    ...directives.extractDirectives(shelfItemEntry?.directives ?? []),
     isShelf: false,
     isNotAShelf: true,
   })
@@ -33,7 +33,7 @@ const withFolderAsNotAShelf = (
   return {
     ...librarySync,
     directives: upsertDirectivesByTarget(storedDirectives, [
-      { target: folder, directives: folderDirectives },
+      { target: shelfItemIdentity, directives: shelfItemDirectives },
     ]),
   }
 }
@@ -45,7 +45,7 @@ export const useRemoveShelf = (options?: Pick<UseMutationOptions, "meta">) => {
     ...options,
     mutationFn: async function removeShelf({
       _id,
-      markFolderAsNotAShelf = false,
+      storeNotShelfDirective = false,
     }: RemoveShelfVariables) {
       const database = ensureDatabase(db)
       const document = await database.obokucollection.findOne(_id).exec()
@@ -53,12 +53,12 @@ export const useRemoveShelf = (options?: Pick<UseMutationOptions, "meta">) => {
       if (!document) throw new Error("no item")
 
       const { linkType, linkData } = document.toJSON()
-      const folder =
-        markFolderAsNotAShelf && linkType && linkData
+      const shelfItemIdentity =
+        storeNotShelfDirective && linkType && linkData
           ? toItemIdentity(linkType, linkData)
           : undefined
 
-      if (folder) {
+      if (shelfItemIdentity) {
         const librarySyncsById = await database.datasource
           .findByIds([...(document.librarySyncIds ?? [])])
           .exec()
@@ -66,10 +66,10 @@ export const useRemoveShelf = (options?: Pick<UseMutationOptions, "meta">) => {
         await waitForAll(
           Array.from(
             librarySyncsById.values(),
-            function markFolderAsNotAShelfIn(librarySync) {
+            function storeNotShelfDirectiveIn(librarySync) {
               return librarySync.incrementalModify(
-                function withShelfFolderAsNotAShelf(stored) {
-                  return withFolderAsNotAShelf(stored, folder)
+                function addNotShelfDirective(stored) {
+                  return withNotShelfDirective(stored, shelfItemIdentity)
                 },
               )
             },

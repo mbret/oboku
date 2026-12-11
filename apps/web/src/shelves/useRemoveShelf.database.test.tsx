@@ -58,11 +58,11 @@ const openDatabaseWithCoveredShelf = async () => {
 }
 
 describe("useRemoveShelf", () => {
-  it("marks the folder as not a shelf in each library sync that covers the shelf, with its other directives, then removes the shelf", async () => {
+  it("stores the not-shelf directive for the shelf's item in each library sync that covers the shelf, with its other directives, then removes the shelf", async () => {
     const { database, koofrLibrarySync, driveLibrarySync, shelf, removeShelf } =
       await openDatabaseWithCoveredShelf()
 
-    await removeShelf({ _id: shelf._id, markFolderAsNotAShelf: true })
+    await removeShelf({ _id: shelf._id, storeNotShelfDirective: true })
 
     const librarySyncsById = await database.datasource
       .findByIds([koofrLibrarySync._id, driveLibrarySync._id])
@@ -78,7 +78,7 @@ describe("useRemoveShelf", () => {
     expect(await database.obokucollection.findOne(shelf._id).exec()).toBeNull()
   })
 
-  it("leaves the library syncs as they are when the user keeps the folder a shelf", async () => {
+  it("leaves the library syncs as they are when the user stores no directive", async () => {
     const { database, koofrLibrarySync, shelf, removeShelf } =
       await openDatabaseWithCoveredShelf()
 
