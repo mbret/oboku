@@ -7,6 +7,7 @@ import {
   getSynologyDriveDownloadUrls,
   getSynologyDriveItemFileId,
   getSynologyDriveItemName,
+  getSynologyDriveItemPath,
   getSynologyDriveItemType,
   isSynologyDriveDownloadErrorContentType,
   listAllSynologyDriveFolderItems,
@@ -16,6 +17,7 @@ import {
   parseSynologyDriveListPagePayload,
   parseSynologyDriveLoginPayload,
   SynologyDriveApiError,
+  toTopMostSynologyDriveItems,
   type SynologyDriveApiCredentials,
   type SynologyDriveItem,
   type SynologyDriveSession,
@@ -468,21 +470,24 @@ export const getSynchronizeAbleLibrarySyncFromItems = async ({
     `Starting Synology Drive browsing for ${uniqueItems.length} selected item(s)`,
   )
 
+  const pickedItems = await mapWithConcurrency(
+    uniqueItems,
+    async (fileId) =>
+      getSynologyDriveItem({
+        fileId,
+        session,
+      }),
+    SYNOLOGY_DRIVE_SYNC_CONCURRENCY,
+  )
   const synchronizeAbleItems = (
     await mapWithConcurrency(
-      uniqueItems,
-      async (fileId) => {
-        const item = await getSynologyDriveItem({
-          fileId,
-          session,
-        })
-
-        return await toSynchronizeAbleItem({
+      toTopMostSynologyDriveItems(pickedItems, getSynologyDriveItemPath),
+      async (item) =>
+        toSynchronizeAbleItem({
           connectorId,
           item,
           session,
-        })
-      },
+        }),
       SYNOLOGY_DRIVE_SYNC_CONCURRENCY,
     )
   ).filter(
