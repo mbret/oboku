@@ -1,7 +1,19 @@
 import { TopBarNavigation } from "../../../navigation/TopBarNavigation"
-import { Box, Stack, Tab, Tabs, styled } from "@mui/material"
+import {
+  Box,
+  Stack,
+  type SxProps,
+  Tab,
+  Tabs,
+  type Theme,
+  styled,
+} from "@mui/material"
 import { type PathParam, useParams } from "react-router"
-import { BookListWithControls } from "../../../books/lists"
+import {
+  BookListWithControls,
+  BookSelectionAppBar,
+  bookSelectionOverlay,
+} from "../../../books/lists"
 import { useSignalValue } from "reactjrx"
 import { shelfActionsDrawerOverlay } from "../../../shelves/ShelfActionsDrawer/ShelfActionsDrawer"
 import { useShelf } from "../../../shelves/useShelf"
@@ -18,6 +30,7 @@ import { MetadataFetchPolicyPane } from "../../../metadata/MetadataFetchPolicyPa
 import { useResolvedMetadataFetchEnabled } from "../../../metadata/useResolvedMetadataFetchEnabled"
 import { useShelfIncrementalModify } from "../../../shelves/useShelfIncrementalModify"
 import type { ROUTES } from "../../../navigation/routes"
+import { useHistorySelection } from "../../../common/selection"
 import { shelfDetailsScreenListControlsStateSignal } from "./states"
 import {
   useGoBackWhenRemoved,
@@ -56,6 +69,25 @@ const AbsoluteTopBarNavigation = styled(TopBarNavigation)({
   zIndex: 1,
 })
 
+/**
+ * Takes no height, so the content does not move when the selection app bar
+ * appears.
+ */
+const StickyOverlayBox = styled(Box)(function styleStickyOverlayBox({ theme }) {
+  return {
+    position: "sticky",
+    top: 0,
+    height: 0,
+    zIndex: theme.zIndex.appBar,
+  }
+})
+
+const scrollPaddingBelowSelectionAppBar = {
+  scrollPaddingTop: function tallestToolbarHeight(theme: Theme) {
+    return theme.spacing(8)
+  },
+} satisfies SxProps<Theme>
+
 const bookListStyle = { width: "100%" }
 
 const EMPTY_BOOK_IDS: string[] = []
@@ -73,6 +105,8 @@ export const ShelfDetailsScreen = () => {
   const shelfBookIds = shelf?.books
   const { data: sortedBookIds } = useBooks({
     select: function selectSortedShelfBookIds(books) {
+      if (!shelfBookIds) return undefined
+
       const shelfBookIdSet = new Set(shelfBookIds)
       const shelfBooks = books.filter((book) => shelfBookIdSet.has(book._id))
 
@@ -80,6 +114,15 @@ export const ShelfDetailsScreen = () => {
     },
   })
   const visibleBookIds = sortedBookIds ?? EMPTY_BOOK_IDS
+  const {
+    clearSelection,
+    isSelectionMode,
+    selectAll,
+    selectedIds: selectedBookIds,
+    selectedItems: selectedBooks,
+    startSelection,
+    toggleSelection,
+  } = useHistorySelection(bookSelectionOverlay, sortedBookIds)
 
   const metadata = useShelfComputedMetadata(shelf)
   const { open: openActionDrawer } = useHistoryOverlay(
@@ -104,23 +147,42 @@ export const ShelfDetailsScreen = () => {
   }, [shelf, metadata])
 
   return (
-    <ScrollContainer ref={setScrollerEl}>
-      <ScrollFrameBox>
-        <AbsoluteTopBarNavigation
-          showBack
-          color="transparent"
-          elevation={0}
-          {...(!isEmptyShelf && {
-            onMoreClick: function openShelfActionsDrawer() {
-              if (id) openActionDrawer({ shelfId: id })
-            },
-          })}
+    <ScrollContainer
+      ref={setScrollerEl}
+      sx={isSelectionMode ? scrollPaddingBelowSelectionAppBar : undefined}
+    >
+      <StickyOverlayBox>
+        <BookSelectionAppBar
+          selectedBookIds={selectedBookIds}
+          bookCount={visibleBookIds.length}
+          onClose={clearSelection}
+          onSelectAll={selectAll}
         />
+      </StickyOverlayBox>
+      <ScrollFrameBox>
+        {!isSelectionMode && (
+          <AbsoluteTopBarNavigation
+            showBack
+            color="transparent"
+            elevation={0}
+            {...(!isEmptyShelf && {
+              onMoreClick: function openShelfActionsDrawer() {
+                if (id) openActionDrawer({ shelfId: id })
+              },
+            })}
+          />
+        )}
         <Header id={id} />
         {!isEmptyShelf && (
           <Tabs
             value={tab}
-            onChange={(_e, value: ShelfDetailsTab) => setTab(value)}
+            onChange={function showTabWithoutSelection(
+              _event,
+              value: ShelfDetailsTab,
+            ) {
+              clearSelection()
+              setTab(value)
+            }}
             indicatorColor="primary"
           >
             <Tab label="Books" value="books" />
@@ -134,6 +196,10 @@ export const ShelfDetailsScreen = () => {
             viewMode={viewMode}
             customScrollParent={scrollerEl ?? undefined}
             style={bookListStyle}
+            selected={selectedBooks}
+            selectionMode={isSelectionMode}
+            onSelectionStart={startSelection}
+            onSelectionToggle={toggleSelection}
             onViewModeChange={(value) => {
               shelfDetailsScreenListControlsStateSignal.update((state) => ({
                 ...state,

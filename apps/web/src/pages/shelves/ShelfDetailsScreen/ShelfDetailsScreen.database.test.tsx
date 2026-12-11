@@ -1,9 +1,10 @@
 import { i18n } from "@lingui/core"
 import { I18nProvider } from "@lingui/react"
-import { createBookDefaults } from "@oboku/shared"
+import { createBookDefaults, ReadingStateState } from "@oboku/shared"
 import type { CSSProperties } from "react"
 import {
   cleanup,
+  configure,
   fireEvent,
   render,
   screen,
@@ -11,6 +12,7 @@ import {
 } from "@testing-library/react"
 import { BrowserRouter, generatePath, Link, Route, Routes } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { userEvent } from "vitest/browser"
 import { DialogProvider } from "../../../common/dialogs/DialogProvider"
 import { HttpClientApiProvider } from "../../../http/HttpClientApiProvider"
 import { activateLocale } from "../../../i18n/activateLocale"
@@ -32,11 +34,18 @@ const phoneSizedScreenStyle = {
   height: 800,
 } satisfies CSSProperties
 
+const WAIT_ON_A_LOADED_RUNNER_MS = 5_000
+
+configure({ asyncUtilTimeout: WAIT_ON_A_LOADED_RUNNER_MS })
+
 const pageBeforeShelf = "/start"
 
-async function renderShelfWithDuneAndEmma() {
+type AppTestDatabase = Awaited<ReturnType<typeof openAppTestDatabase>>
+
+async function openShelfWithDuneAndEmma() {
   await activateLocale("en")
-  const { database, wrapper: DatabaseWrapper } = await openAppTestDatabase()
+  const appTestDatabase = await openAppTestDatabase()
+  const { database } = appTestDatabase
   const dune = await database.book.post({
     ...createBookDefaults(),
     metadata: [{ type: "link", title: "Dune" }],
@@ -55,10 +64,16 @@ async function renderShelfWithDuneAndEmma() {
     modifiedAt: null,
   })
 
-  const shelfPath = generatePath(ROUTES.SHELF_DETAILS, { id: shelf._id })
   window.history.replaceState(null, "", pageBeforeShelf)
 
-  render(
+  return { appTestDatabase, database, dune, emma, ulysses, shelf }
+}
+
+function renderApp(
+  { wrapper: DatabaseWrapper }: AppTestDatabase,
+  shelfPath: string,
+) {
+  return render(
     <DatabaseWrapper>
       <HttpClientApiProvider>
         <I18nProvider i18n={i18n}>
@@ -85,12 +100,29 @@ async function renderShelfWithDuneAndEmma() {
       </HttpClientApiProvider>
     </DatabaseWrapper>,
   )
+}
+
+async function renderShelfWithDuneAndEmma() {
+  const openedShelf = await openShelfWithDuneAndEmma()
+  const shelfPath = generatePath(ROUTES.SHELF_DETAILS, {
+    id: openedShelf.shelf._id,
+  })
+  const { unmount } = renderApp(openedShelf.appTestDatabase, shelfPath)
 
   fireEvent.click(screen.getByRole("link", { name: "Open the shelf" }))
   await screen.findByText("Dune")
   await screen.findByText("Emma")
 
-  return { emma, ulysses, shelf }
+  return { ...openedShelf, shelfPath, unmount }
+}
+
+async function renderShelfWithDuneSelected() {
+  const renderedShelf = await renderShelfWithDuneAndEmma()
+
+  fireEvent.pointerDown(screen.getByText("Dune"), { pointerType: "touch" })
+  await screen.findByText("1 selected")
+
+  return renderedShelf
 }
 
 async function openShelfActions() {
@@ -107,6 +139,47 @@ async function expectPathname(pathname: string) {
 describe("ShelfDetailsScreen", () => {
   afterEach(cleanup)
 
+  it("marks the books the user selects on the shelf as read", async () => {
+    const { database, dune, emma } = await renderShelfWithDuneSelected()
+
+    fireEvent.click(screen.getByRole("button", { name: "Mark as read" }))
+
+    await vi.waitFor(async function expectOnlyDuneRead() {
+      const duneState = await database.book.findOne(dune._id).exec()
+      const emmaState = await database.book.findOne(emma._id).exec()
+
+      expect(duneState?.readingStateCurrentState).toBe(
+        ReadingStateState.Finished,
+      )
+      expect(emmaState?.readingStateCurrentState).toBe(
+        ReadingStateState.NotStarted,
+      )
+    })
+    await vi.waitFor(function expectSelectionCleared() {
+      expect(screen.queryByText("1 selected")).toBeNull()
+    })
+  })
+
+  it("selects every book on the shelf when the user selects all", async () => {
+    await renderShelfWithDuneSelected()
+    const selectAllButton = screen.getByRole("button", { name: "Select all" })
+
+    fireEvent.click(selectAllButton)
+
+    await screen.findByText("2 selected")
+    expect(selectAllButton.hasAttribute("disabled")).toBe(true)
+  })
+
+  it("names an action in a tooltip when the pointer rests on its button", async () => {
+    await renderShelfWithDuneSelected()
+
+    await userEvent.hover(screen.getByRole("button", { name: "Mark as read" }))
+
+    expect((await screen.findByRole("tooltip")).textContent).toBe(
+      "Mark as read",
+    )
+  })
+
   it("lists only the books of the shelf, and a book that joins it", async () => {
     const { ulysses, shelf } = await renderShelfWithDuneAndEmma()
 
@@ -117,8 +190,8 @@ describe("ShelfDetailsScreen", () => {
     await screen.findByText("Ulysses")
   })
 
-  it("keeps the list when another book leaves the shelf", async () => {
-    const { emma, shelf } = await renderShelfWithDuneAndEmma()
+  it("keeps the list and the selection when another book leaves the shelf", async () => {
+    const { emma, shelf } = await renderShelfWithDuneSelected()
     const duneTitle = screen.getByText("Dune")
 
     await shelf.incrementalUpdate({ $pullAll: { books: [emma._id] } })
@@ -127,6 +200,71 @@ describe("ShelfDetailsScreen", () => {
       expect(screen.queryByText("Emma")).toBeNull()
     })
     expect(duneTitle.isConnected).toBe(true)
+    expect(screen.getByText("1 selected")).toBeTruthy()
+  })
+
+  it("ends the selection when the selected book leaves the shelf", async () => {
+    const { dune, shelf } = await renderShelfWithDuneSelected()
+
+    await shelf.incrementalUpdate({ $pullAll: { books: [dune._id] } })
+
+    await vi.waitFor(function expectSelectionEnded() {
+      expect(screen.queryByText("1 selected")).toBeNull()
+    })
+    window.history.back()
+    await expectPathname(pageBeforeShelf)
+  })
+
+  it("covers the shelf's top bar until the user presses Escape", async () => {
+    await renderShelfWithDuneSelected()
+
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull()
+
+    fireEvent.keyDown(window, { key: "Escape" })
+
+    await vi.waitFor(function expectTopBarShown() {
+      expect(screen.getByRole("button", { name: "Back" })).toBeTruthy()
+    })
+    expect(screen.queryByText("1 selected")).toBeNull()
+  })
+
+  it("ends the selection when the user goes back", async () => {
+    const { shelfPath } = await renderShelfWithDuneSelected()
+
+    window.history.back()
+
+    await vi.waitFor(function expectSelectionEnded() {
+      expect(screen.queryByText("1 selected")).toBeNull()
+    })
+    expect(window.location.pathname).toBe(shelfPath)
+    expect(screen.getByText("Dune")).toBeTruthy()
+  })
+
+  it("removes the selection's history entry when the user opens the Details tab", async () => {
+    await renderShelfWithDuneSelected()
+
+    fireEvent.click(screen.getByRole("tab", { name: "Details" }))
+
+    await vi.waitFor(function expectSelectionEnded() {
+      expect(screen.queryByText("1 selected")).toBeNull()
+    })
+    expect(
+      screen
+        .getByRole("tab", { name: "Details" })
+        .getAttribute("aria-selected"),
+    ).toBe("true")
+    window.history.back()
+    await expectPathname(pageBeforeShelf)
+  })
+
+  it("shows the selection again when the app starts on its entry, as after a reload", async () => {
+    const { appTestDatabase, shelfPath, unmount } =
+      await renderShelfWithDuneSelected()
+    unmount()
+
+    renderApp(appTestDatabase, shelfPath)
+
+    await screen.findByText("1 selected")
   })
 
   it("shows the shelf's actions again when the user goes back from renaming it", async () => {
