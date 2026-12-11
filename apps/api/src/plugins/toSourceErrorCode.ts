@@ -1,16 +1,8 @@
 import {
-  isDropboxPathNotFound,
   ObokuErrorCode,
   ObokuSharedError,
   type SourceType,
 } from "@oboku/shared"
-import {
-  isDriveRateLimitReason,
-  toDriveRefusal,
-  toGoogleApiFailure,
-} from "../http/googleApiFailure.js"
-import { isRecord } from "../http/isRecord.js"
-import { isUnansweredRequest } from "../http/requestFailure.js"
 import {
   SourceRequestError,
   type SourceRequestKind,
@@ -99,72 +91,11 @@ const SOURCE_ERROR_CODES: Record<SourceType, SourceRequestErrorCodes> = {
 }
 
 /**
- * The status a source answered a failed request with. The Dropbox SDK and
- * `MicrosoftGraphError`, for OneDrive, put it on the error. gaxios, for
- * Drive, puts it on the error's `response`.
- */
-const toAnsweredSourceStatus = (error: unknown) =>
-  isRecord(error) && typeof error.status === "number"
-    ? error.status
-    : toGoogleApiFailure(error).status
-
-const toAccountSourceErrorCode = (
-  error: unknown,
-): ObokuErrorCode | undefined => {
-  const answeredStatus = toAnsweredSourceStatus(error)
-
-  if (answeredStatus === 404) {
-    return ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND
-  }
-
-  const isRateLimited =
-    answeredStatus === 429 ||
-    isDriveRateLimitReason(toDriveRefusal(error).reason)
-
-  if (isRateLimited) {
-    return ObokuErrorCode.ERROR_DATASOURCE_RATE_LIMIT_EXCEEDED
-  }
-
-  const isAccessRefused = answeredStatus === 401 || answeredStatus === 403
-
-  if (isAccessRefused) {
-    return ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED
-  }
-
-  const isSourceRequestFailure =
-    isUnansweredRequest(error) || answeredStatus !== undefined
-
-  return isSourceRequestFailure
-    ? ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN
-    : undefined
-}
-
-const toDropboxErrorCode = (error: unknown): ObokuErrorCode | undefined =>
-  isDropboxPathNotFound(error)
-    ? ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND
-    : toAccountSourceErrorCode(error)
-
-/** The code of a raw error of Drive, Dropbox or OneDrive, whose plugins do not throw a `SourceRequestError` yet. */
-const toAccountLibraryErrorCode = (sourceType: SourceType, error: unknown) => {
-  switch (sourceType) {
-    case "dropbox":
-      return toDropboxErrorCode(error)
-    case "DRIVE":
-    case "one-drive":
-      return toAccountSourceErrorCode(error)
-    default:
-      return undefined
-  }
-}
-
-/**
  * Why a request to a source of type `sourceType` failed. An
  * `ObokuSharedError` keeps its code. A connector that is not set or not
  * found, and a file whose size the source does not state, get their code. A
- * `SourceRequestError` gets the code of its kind for the source type. A raw
- * error of Drive, Dropbox or OneDrive gets the code of its shape, until their
- * plugins throw a `SourceRequestError`. Any other error, such as a failed
- * CouchDB read or a bug, has no code.
+ * `SourceRequestError` gets the code of its kind for the source type. Any
+ * other error, such as a failed CouchDB read or a bug, has no code.
  */
 export const toSourceErrorCode = (
   sourceType: SourceType,
@@ -188,7 +119,7 @@ export const toSourceErrorCode = (
     return SOURCE_ERROR_CODES[sourceType][error.kind]
   }
 
-  return toAccountLibraryErrorCode(sourceType, error)
+  return undefined
 }
 
 const toSourceRequest = <TArgs extends unknown[], TAnswer>(

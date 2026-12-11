@@ -34,10 +34,6 @@ import {
 import { GoogleConnectionService } from "../source-connections/google/google-connection.service.js"
 import { toByteCount } from "../http/contentLength.js"
 import {
-  isDriveRateLimitReason,
-  toDriveRefusal,
-} from "../http/googleApiFailure.js"
-import {
   compareByTitle,
   compareNewestFirst,
   isBookShown,
@@ -53,8 +49,7 @@ import {
 } from "./opds-books.js"
 
 /** Drive's answer to an access token that is no longer valid, such as one revoked. */
-const isAccessTokenRefusal = (error: unknown) =>
-  toDriveRefusal(error).status === 401
+const isAccessTokenRefusal = (error: unknown) => toAnsweredStatus(error) === 401
 
 /**
  * What a reading app gets for a file its source would not send. A 401
@@ -79,20 +74,21 @@ const toSourceFailure = ({
  * What a reading app gets for a file Drive would not send.
  *
  * Once Drive answered the file's metadata, a 403 on its download is a limit,
- * on the rate or on the file's downloads: gaxios keeps no body of a streamed
- * answer to read the reason from.
+ * on the rate or on the file's downloads: gaxios does not parse a streamed
+ * answer, so `throwDriveFailure` reads no reason from it.
  */
 const toDriveFailure = ({
-  refusal: { status, reason },
+  error,
   isFileReadable,
 }: {
-  refusal: ReturnType<typeof toDriveRefusal>
+  error: unknown
   isFileReadable: boolean
 }) => {
-  const isRateLimitReason = isDriveRateLimitReason(reason)
-  const isRateLimited =
-    status === 429 || (status === 403 && (isFileReadable || isRateLimitReason))
-  const isFileUnreachable = status === 404 || status === 403
+  const failureKind = toSourceRequestKind(error)
+  const isRefused = toAnsweredStatus(error) === 403
+  const isDownloadLimited = isRefused && isFileReadable
+  const isRateLimited = failureKind === "rate-limited" || isDownloadLimited
+  const isFileUnreachable = failureKind === "not-found" || isRefused
 
   return toSourceFailure({ isRateLimited, isFileUnreachable })
 }
@@ -628,13 +624,11 @@ export class OpdsBooksService {
     try {
       return await request()
     } catch (error) {
-      const refusal = toDriveRefusal(error)
-
       this.logger.warn(
-        `Drive refused book ${bookId}: status ${refusal.status ?? "none"}, reason ${refusal.reason ?? "none"}`,
+        `Reading book ${bookId} from Drive failed: status ${toAnsweredStatus(error) ?? "none"}`,
       )
 
-      throw toDriveFailure({ refusal, isFileReadable })
+      throw toDriveFailure({ error, isFileReadable })
     }
   }
 

@@ -537,7 +537,7 @@ describe("KindleController", () => {
 
   it("does not count a failed send on the reader's sends of the day", async () => {
     await startApp()
-    download.mockRejectedValue({ response: { status: 404 } })
+    download.mockRejectedValue(createStatusFailure("Not Found", 404))
 
     for (let send = 0; send < MAX_SENDS_PER_DAY; send++) {
       expect((await sendBook(DUNE_BOOK._id)).status).toBe(404)
@@ -552,7 +552,7 @@ describe("KindleController", () => {
 
   it("answers the source's failure when it refuses the file's download", async () => {
     await startApp()
-    download.mockRejectedValue({ response: { status: 404 } })
+    download.mockRejectedValue(createStatusFailure("Not Found", 404))
 
     const response = await sendBook(DUNE_BOOK._id)
 
@@ -565,7 +565,7 @@ describe("KindleController", () => {
 
   it("answers the source's failure when it refuses to state the file's size, opening no download", async () => {
     await startApp()
-    getFileMetadata.mockRejectedValue({ response: { status: 403 } })
+    getFileMetadata.mockRejectedValue(createStatusFailure("Forbidden", 403))
 
     const response = await sendBook(DUNE_BOOK._id)
 

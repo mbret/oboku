@@ -8,6 +8,7 @@ import {
 import type { SynchronizeAbleItem } from "../types.js"
 import { createThrottler } from "../createThrottler.js"
 import { SourceRequestError } from "../../http/sourceRequestError.js"
+import { throwOneDriveFailure } from "./graph.js"
 
 type OneDriveSyncDriveItem = GraphDriveItem & {
   id: string
@@ -137,7 +138,7 @@ export async function getSynchronizeAbleLibrarySyncFromItems({
     const response = await fetchMicrosoftGraphJson<OneDriveSyncDriveItem>(
       accessToken,
       `${buildDriveItemUrl(item.driveId, item.fileId)}?$select=id,name,lastModifiedDateTime,parentReference,file,folder,package`,
-    )
+    ).catch(throwOneDriveFailure)
 
     if (!response.id) {
       throw new SourceRequestError(

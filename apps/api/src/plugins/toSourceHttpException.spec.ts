@@ -4,7 +4,6 @@ import {
   ObokuSharedError,
   type SourceType,
 } from "@oboku/shared"
-import { DropboxResponseError } from "dropbox"
 import { describe, expect, it } from "vitest"
 import {
   createStatusFailure,
@@ -36,7 +35,7 @@ const SOURCE_FAILURES: ReadonlyArray<
   [
     "a file Drive does not find with 404",
     "DRIVE",
-    { response: { status: 404 } },
+    createAnsweredFailure(404),
     404,
     ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
   ],
@@ -53,61 +52,37 @@ const SOURCE_FAILURES: ReadonlyArray<
   [
     "a token Drive refuses with 502",
     "DRIVE",
-    { response: { status: 403 } },
+    createAnsweredFailure(403),
     502,
     ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED,
   ],
   [
     "a token OneDrive refuses with 502",
     "one-drive",
-    Object.assign(new Error("Access token has expired"), { status: 401 }),
+    createAnsweredFailure(401),
     502,
     ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED,
   ],
   [
     "a rate limit Drive answers with 403 with 503",
     "DRIVE",
-    {
-      response: {
-        status: 403,
-        data: { error: { errors: [{ reason: "userRateLimitExceeded" }] } },
-      },
-    },
+    new SourceRequestError("rate-limited", "User rate limit exceeded", {
+      status: 403,
+    }),
     503,
     ObokuErrorCode.ERROR_DATASOURCE_RATE_LIMIT_EXCEEDED,
   ],
   [
     "a path Dropbox does not find with 404",
     "dropbox",
-    new DropboxResponseError(
-      409,
-      {},
-      {
-        error_summary: "path/not_found/..",
-        error: { ".tag": "path", path: { ".tag": "not_found" } },
-      },
-    ),
+    new SourceRequestError("not-found", "path/not_found/..", { status: 409 }),
     404,
     ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
   ],
   [
-    "any other conflict of Dropbox with 502",
-    "dropbox",
-    new DropboxResponseError(
-      409,
-      {},
-      {
-        error_summary: "path/not_folder/..",
-        error: { ".tag": "path", path: { ".tag": "not_folder" } },
-      },
-    ),
-    502,
-    ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
-  ],
-  [
     "a rate limit of Dropbox with 503",
     "dropbox",
-    { status: 429 },
+    createAnsweredFailure(429),
     503,
     ObokuErrorCode.ERROR_DATASOURCE_RATE_LIMIT_EXCEEDED,
   ],
@@ -133,23 +108,16 @@ const SOURCE_FAILURES: ReadonlyArray<
     ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
   ],
   [
-    "Dropbox out of reach, behind the TypeError of Node's fetch, with 502",
+    "Dropbox out of reach with 502",
     "dropbox",
-    new TypeError("fetch failed", {
-      cause: Object.assign(
-        new Error("getaddrinfo ENOTFOUND api.dropboxapi.com"),
-        {
-          code: "ENOTFOUND",
-        },
-      ),
-    }),
+    new SourceRequestError("no-answer", "fetch failed"),
     502,
     ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
   ],
   [
     "any other error status of Dropbox with 502",
     "dropbox",
-    { status: 500 },
+    createAnsweredFailure(500),
     502,
     ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
   ],
@@ -298,6 +266,11 @@ const FAILURES_NOT_CAUSED_BY_THE_SOURCE: ReadonlyArray<
     "a bug in the source plugin of a web address",
     "URI",
     new TypeError("Cannot read properties of undefined (reading 'url')"),
+  ],
+  [
+    "an error with a status that no Drive request reported",
+    "DRIVE",
+    { response: { status: 404 } },
   ],
   [
     "a failed CouchDB read during a request to Drive",
