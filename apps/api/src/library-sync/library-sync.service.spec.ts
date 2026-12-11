@@ -66,11 +66,8 @@ const findDocuments = vi.fn(async function findLibrarySync(
   return { docs: [librarySyncNamed(String(query.selector._id))] }
 })
 
-const bulkSaveDocuments = vi.fn()
-
 const userDatabase = {
   find: findDocuments,
-  bulk: bulkSaveDocuments,
   get: async (id: string) => librarySyncNamed(id),
   insert: saveDocument,
 }
@@ -125,11 +122,7 @@ describe("LibrarySyncService", () => {
     readSource.mockReset()
     findMovedFiles.mockReset()
     saveDocument.mockClear()
-    findDocuments.mockReset()
-    findDocuments.mockImplementation(async function findLibrarySync(query) {
-      return { docs: [librarySyncNamed(String(query.selector._id))] }
-    })
-    bulkSaveDocuments.mockReset()
+    findDocuments.mockClear()
     readSource.mockImplementation(async function listOneBook({
       dataSourceId,
     }: {
@@ -198,89 +191,6 @@ describe("LibrarySyncService", () => {
         lastSyncErrorCode:
           ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
       }),
-    )
-  })
-
-  it("moves the directives that an older app version stored in a Koofr library sync before it reads the library sync, again after a conflict", async () => {
-    const legacyDirectives = [
-      { mountId: "mount", path: "/", directives: ["ignore"] },
-    ]
-    const movedDirectives = [
-      {
-        target: { connectorId: "koofr", mountId: "mount", filePath: "/" },
-        directives: ["ignore"],
-      },
-    ]
-    const storedLibrarySync = {
-      ...librarySyncNamed("koofr-sync"),
-      type: "koofr",
-      data_v2: { connectorId: "koofr", directives: legacyDirectives },
-    }
-    const librarySyncPushedMeanwhile = {
-      ...storedLibrarySync,
-      _rev: "2-b",
-      syncStatus: "fetching",
-    }
-    const toMovedLibrarySync = (
-      librarySync: typeof librarySyncPushedMeanwhile | typeof storedLibrarySync,
-    ) => ({
-      ...librarySync,
-      data_v2: { connectorId: "koofr" },
-      directives: movedDirectives,
-    })
-    const movedLibrarySync = {
-      ...toMovedLibrarySync(librarySyncPushedMeanwhile),
-      _rev: "3-c",
-    }
-    const hasMoveRun = (runs: number) =>
-      bulkSaveDocuments.mock.calls.length >= runs
-    findDocuments.mockImplementation(async function findStoredLibrarySync(
-      query: createNano.MangoQuery,
-    ) {
-      const isLookingForLegacyDirectives =
-        query.selector["data_v2.directives"] !== undefined
-
-      if (isLookingForLegacyDirectives) {
-        if (hasMoveRun(2)) return { docs: [] }
-
-        return {
-          docs: [
-            hasMoveRun(1) ? librarySyncPushedMeanwhile : storedLibrarySync,
-          ],
-        }
-      }
-
-      return {
-        docs: [hasMoveRun(2) ? movedLibrarySync : librarySyncPushedMeanwhile],
-      }
-    })
-    bulkSaveDocuments
-      .mockResolvedValueOnce([
-        {
-          id: "koofr-sync",
-          error: "conflict",
-          reason: "Document update conflict.",
-        },
-      ])
-      .mockResolvedValueOnce([{ id: "koofr-sync", rev: "3-c" }])
-    const sourceUnreachable = new Error("The source is unreachable")
-    readSource.mockRejectedValue(sourceUnreachable)
-    const service = await createService()
-
-    await expect(
-      service.sync({
-        dataSourceId: "koofr-sync",
-        providerCredentials: { password: "koofr-app-password" },
-        user: READER,
-      }),
-    ).rejects.toMatchObject({ cause: sourceUnreachable })
-
-    expect(bulkSaveDocuments.mock.calls).toEqual([
-      [{ docs: [toMovedLibrarySync(storedLibrarySync)] }],
-      [{ docs: [toMovedLibrarySync(librarySyncPushedMeanwhile)] }],
-    ])
-    expect(readSource).toHaveBeenCalledWith(
-      expect.objectContaining({ librarySync: movedLibrarySync }),
     )
   })
 
@@ -353,7 +263,7 @@ describe("LibrarySyncService", () => {
       { status: 401 },
     )
     readSource.mockRejectedValue(refusedPassword)
-    findDocuments.mockResolvedValue({
+    findDocuments.mockResolvedValueOnce({
       docs: [{ ...librarySyncNamed("library-sync-a"), type: "webdav" }],
     })
     const service = await createService()

@@ -70,5 +70,3 @@ export const koofrApiCredentialsSchema = z.object({
 })
 
 export type KoofrApiCredentials = z.infer<typeof koofrApiCredentialsSchema>
-
-export * from "./legacyDirectives"

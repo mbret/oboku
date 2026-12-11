@@ -312,7 +312,7 @@ describe("MigrationService", () => {
     ])
   })
 
-  it("drops an empty or malformed list of directives that an older app version stored", async () => {
+  it("drops an empty or malformed list of Koofr directives", async () => {
     const storedDirectives = [
       {
         target: { connectorId: "koofr", mountId: "mount", filePath: "/" },
