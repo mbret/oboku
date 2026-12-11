@@ -356,6 +356,49 @@ describe("MigrationService", () => {
     ])
   })
 
+  it("skips a Koofr directive entry with no directives", async () => {
+    findUserDocs.mockResolvedValue({
+      docs: [
+        {
+          ...KOOFR_LIBRARY_SYNC,
+          data_v2: {
+            connectorId: "koofr",
+            directives: [
+              { mountId: "mount", path: "/Books", directives: [] },
+              { mountId: "mount", path: "/Comics", directives: ["not-shelf"] },
+            ],
+          },
+        },
+      ],
+    })
+    bulkUserDocs.mockResolvedValue([{ id: "koofr-sync", rev: "2-b" }])
+
+    await service.migrateKoofrDirectives()
+
+    expect(bulkUserDocs.mock.calls).toEqual([
+      [
+        {
+          docs: [
+            {
+              ...KOOFR_LIBRARY_SYNC,
+              data_v2: { connectorId: "koofr" },
+              directives: [
+                {
+                  target: {
+                    connectorId: "koofr",
+                    mountId: "mount",
+                    filePath: "/Comics",
+                  },
+                  directives: ["not-shelf"],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    ])
+  })
+
   it("leaves a Koofr library sync with no connector", async () => {
     findUserDocs.mockResolvedValue({
       docs: [

@@ -3,7 +3,7 @@ import {
   type StoredDirectives,
   sum,
   toItemIdentity,
-  withChangedDirectives,
+  upsertDirectivesByTarget,
 } from "@oboku/shared"
 import type createNano from "nano"
 import { findAll, retryFn } from "../couch/dbHelpers.js"
@@ -24,7 +24,8 @@ const isStringArray = (value: unknown): value is string[] =>
 
 /**
  * A `{ mountId, path, directives }` entry of `data_v2.directives`, as an entry
- * of `directives`. `undefined` for a malformed entry.
+ * of `directives`. `undefined` for a malformed entry or one with no
+ * directives.
  */
 const toStoredDirectives = (
   connectorId: string,
@@ -38,7 +39,7 @@ const toStoredDirectives = (
     typeof path === "string" &&
     isStringArray(directives)
 
-  if (!isWellFormed) return undefined
+  if (!isWellFormed || directives.length === 0) return undefined
 
   const target = toItemIdentity("koofr", {
     connectorId,
@@ -76,7 +77,7 @@ const toLibrarySyncWithMovedKoofrDirectives = (
   return {
     ...librarySync,
     data_v2: data,
-    directives: withChangedDirectives(
+    directives: upsertDirectivesByTarget(
       librarySync.directives ?? [],
       movedDirectives,
     ),
