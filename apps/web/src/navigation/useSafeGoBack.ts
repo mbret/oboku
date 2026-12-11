@@ -1,5 +1,24 @@
-import { queueHistoryChange } from "@oboku/react-router-navigation"
+import {
+  type HistoryWriter,
+  queueHistoryChange,
+} from "@oboku/react-router-navigation"
 import { ROUTES } from "./routes"
+
+/**
+ * Goes back one entry if the app has one. Otherwise it opens `defaultTo` in
+ * place of the shown entry, or leaves the app from the home screen. Call it
+ * inside a history change.
+ */
+export function goBackOrOpen(
+  writer: HistoryWriter,
+  defaultTo: string = ROUTES.HOME,
+) {
+  const isHomeScreen = writer.shownUrl.pathname === ROUTES.HOME
+
+  if (writer.canGoBack() || isHomeScreen) return writer.go(-1)
+
+  return writer.replace(defaultTo)
+}
 
 /**
  * `goBack` goes back one entry if the app has one. Otherwise it opens
@@ -8,15 +27,9 @@ import { ROUTES } from "./routes"
  * it.
  */
 export function useSafeGoBack() {
-  function goBack(defaultTo: string = ROUTES.HOME) {
+  function goBack(defaultTo?: string) {
     queueHistoryChange(function goBackOrOpenDefault(writer) {
-      const isHomeScreen = writer.shownUrl.pathname === ROUTES.HOME
-
-      if (!writer.canGoBack() && !isHomeScreen) {
-        return writer.replace(defaultTo)
-      }
-
-      return writer.go(-1)
+      return goBackOrOpen(writer, defaultTo)
     })
   }
 

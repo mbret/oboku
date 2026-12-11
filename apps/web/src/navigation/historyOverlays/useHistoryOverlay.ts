@@ -30,6 +30,9 @@ function isSameJson(value: unknown, otherValue: unknown) {
  *   entries of the overlays opened after it. A close of an overlay that is
  *   not open, or a value that does not change, writes nothing.
  * - `open` and `close` are `update` with a fixed result.
+ *
+ * An overlay whose document is removed closes itself with
+ * `useCloseWhenRemoved`, so back never stays on the same screen.
  */
 export function useHistoryOverlay<Value extends JsonValue>(
   overlay: HistoryOverlay<Value>,

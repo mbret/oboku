@@ -56,7 +56,6 @@ import { SignUpCompleteScreen } from "../pages/SignUpCompleteScreen"
 import { MagicLinkCompleteScreen } from "../pages/MagicLinkCompleteScreen"
 import { NotificationsScreen } from "../notifications/inbox/NotificationsScreen"
 import { ReLoginScreen } from "../pages/ReloginScreen"
-import { ModalHistoryProvider } from "./modalHistory"
 
 const AppShell = ({ children }: { children: ReactNode }) => {
   const theme = useTheme()
@@ -96,7 +95,7 @@ export const AppBrowserRouter = ({ children }: { children: ReactNode }) => {
   const hasSession = !!useActiveProfile().data
 
   const content = (
-    <ModalHistoryProvider>
+    <>
       <Routes>
         <Route
           path={ROUTES.LOGIN_MAGIC_LINK}
@@ -286,7 +285,7 @@ export const AppBrowserRouter = ({ children }: { children: ReactNode }) => {
         )}
       </Routes>
       {children}
-    </ModalHistoryProvider>
+    </>
   )
 
   return (

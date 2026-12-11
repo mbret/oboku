@@ -7,18 +7,24 @@ import {
   Button,
 } from "@mui/material"
 import { useEffect, useState } from "react"
+import { z } from "zod"
 import { getShelfComputedMetadata } from "../getShelfComputedMetadata"
 import { useShelfIncrementalModify } from "../useShelfIncrementalModify"
 import { useShelf } from "../useShelf"
 import { CancelButton } from "../../common/forms/CancelButton"
+import {
+  defineHistoryOverlay,
+  useHistoryOverlay,
+} from "../../navigation/historyOverlays"
 
-export const RenameShelfDialog = ({
-  onClose,
-  openWith,
-}: {
-  openWith: string | undefined
-  onClose: () => void
-}) => {
+export const renameShelfDialogOverlay = defineHistoryOverlay(
+  "rename-shelf",
+  z.object({ shelfId: z.string() }),
+)
+
+export function RenameShelfDialog() {
+  const { value, close } = useHistoryOverlay(renameShelfDialogOverlay)
+  const openWith = value?.shelfId
   const [name, setName] = useState("")
   const { data: shelf } = useShelf({
     id: openWith,
@@ -27,7 +33,7 @@ export const RenameShelfDialog = ({
 
   const onInnerClose = () => {
     setName("")
-    onClose()
+    close()
   }
 
   const onConfirm = (id: string, name: string) => {
