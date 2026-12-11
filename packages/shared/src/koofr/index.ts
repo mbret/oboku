@@ -69,6 +69,25 @@ export class KoofrApiError extends Error {
   }
 }
 
+/** Koofr answered with a body that reports an error, or that this client cannot read. */
+export class KoofrAnswerError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options)
+    this.name = "KoofrAnswerError"
+  }
+}
+
+const readKoofrAnswer = <T>(parse: () => T) => {
+  try {
+    return parse()
+  } catch (error) {
+    throw new KoofrAnswerError(
+      "Koofr answered with a payload that this client does not know",
+      { cause: error },
+    )
+  }
+}
+
 /** Koofr answers an error with `{ error: { code, message } }`, except a 401, which has no body. The app writes its own messages from `status`. */
 const toKoofrApiError = async (response: Response) => {
   const body = koofrErrorBodySchema.safeParse(
@@ -142,7 +161,13 @@ const fetchKoofrJson = async <T>(
   url: string,
   schema: z.ZodType<T>,
   options?: KoofrRequestOptions,
-) => schema.parse(await (await fetchKoofr(credentials, url, options)).json())
+) => {
+  const answer = await (await fetchKoofr(credentials, url, options)).text()
+
+  return readKoofrAnswer(function parseKoofrJson() {
+    return schema.parse(JSON.parse(answer))
+  })
+}
 
 /** Koofr's answer with the file's content as its body. */
 export const fetchKoofrFile = (
@@ -218,7 +243,8 @@ async function* readTextLines(body: ReadableStream<Uint8Array<ArrayBuffer>>) {
  * Every file and folder under `folder`, at any depth, as Koofr sends them.
  * Each path starts at the place's root.
  *
- * @throws with Koofr's message as soon as Koofr cannot list part of `folder`.
+ * @throws `KoofrAnswerError` with Koofr's message as soon as Koofr cannot
+ * list part of `folder`, and for a line that this client cannot read.
  * @throws `KoofrApiError` with the answer's status when the answer has no line
  * for `folder` itself, as an answer with no body does. Koofr always sends that
  * line first, so an answer without it does not show that `folder` is empty.
@@ -239,9 +265,13 @@ export async function* listKoofrFilesRecursively(
   for await (const line of lines) {
     if (line === "") continue
 
-    const listLine = koofrRecursiveListLineSchema.parse(JSON.parse(line))
+    const listLine = readKoofrAnswer(function parseListLine() {
+      return koofrRecursiveListLineSchema.parse(JSON.parse(line))
+    })
 
-    if (listLine.type === "error") throw new Error(listLine.error.message)
+    if (listLine.type === "error") {
+      throw new KoofrAnswerError(listLine.error.message)
+    }
 
     const isListedFolder = listLine.path === "/"
 

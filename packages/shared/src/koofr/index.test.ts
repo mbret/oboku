@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { KoofrApiError, listKoofrFilesRecursively } from "./index"
+import {
+  KoofrAnswerError,
+  KoofrApiError,
+  listKoofrFilesRecursively,
+} from "./index"
 
 const credentials = { username: "reader@example.com", password: "secret" }
 const folder = { mountId: "4c1b5a3e-0000-4000-8000-000000000001", path: "/" }
@@ -131,8 +135,19 @@ describe("listKoofrFilesRecursively", () => {
     )
     answerWith(body)
 
-    await expect(listAll()).rejects.toThrow("Access denied")
+    const error = await listAll().catch((error: unknown) => error)
+
+    expect(error).toBeInstanceOf(KoofrAnswerError)
+    expect(error).toHaveProperty("message", "Access denied")
     await vi.waitFor(() => expect(onCancel).toHaveBeenCalledOnce())
+  })
+
+  it("fails with a KoofrAnswerError on a line it cannot read", async () => {
+    answerWith(
+      toChunkedBody([encoder.encode(`${rootLine}\n{"type":"file"\n`)]).body,
+    )
+
+    await expect(listAll()).rejects.toThrow(KoofrAnswerError)
   })
 
   it.each([

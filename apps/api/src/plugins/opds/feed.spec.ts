@@ -13,6 +13,8 @@ import {
   crawlCatalog,
   crawlCatalogTree,
 } from "./catalog.fixture.js"
+import { ObokuErrorCode } from "@oboku/shared"
+import { readSourceErrorCode } from "../toSourceErrorCode.fixture.js"
 
 const UNKNOWN_MODIFIED_AT = "1970-01-01T00:00:00.000Z"
 
@@ -752,12 +754,34 @@ describe("OPDS crawl", () => {
     })
     allowServers(catalog)
 
-    await expect(
-      crawlCatalog({
-        feedUrl: `${catalog.origin}/opds`,
-        connectorUrl: catalog.origin,
-      }),
-    ).rejects.toThrow("did not answer with an OPDS feed")
+    const crawling = crawlCatalog({
+      feedUrl: `${catalog.origin}/opds`,
+      connectorUrl: catalog.origin,
+    })
+
+    await expect(crawling).rejects.toThrow("did not answer with an OPDS feed")
+    await expect(readSourceErrorCode("opds", crawling)).resolves.toBe(
+      ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+    )
+  })
+
+  it("refuses an answer whose XML does not parse", async () => {
+    const catalog = await startServer({
+      "/opds": { body: "<feed><!-- the comment never closes" },
+    })
+    allowServers(catalog)
+
+    const crawling = crawlCatalog({
+      feedUrl: `${catalog.origin}/opds`,
+      connectorUrl: catalog.origin,
+    })
+
+    await expect(crawling).rejects.toThrow(
+      "answered with XML that does not parse",
+    )
+    await expect(readSourceErrorCode("opds", crawling)).resolves.toBe(
+      ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+    )
   })
 
   it("refuses an answer larger than a feed page", async () => {
@@ -766,12 +790,17 @@ describe("OPDS crawl", () => {
     })
     allowServers(catalog)
 
-    await expect(
-      crawlCatalog({
-        feedUrl: `${catalog.origin}/opds`,
-        connectorUrl: catalog.origin,
-      }),
-    ).rejects.toThrow("answered with more than a feed page")
+    const crawling = crawlCatalog({
+      feedUrl: `${catalog.origin}/opds`,
+      connectorUrl: catalog.origin,
+    })
+
+    await expect(crawling).rejects.toThrow(
+      "answered with more than a feed page",
+    )
+    await expect(readSourceErrorCode("opds", crawling)).resolves.toBe(
+      ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+    )
   })
 
   it("stops following navigation ten feeds deep", async () => {

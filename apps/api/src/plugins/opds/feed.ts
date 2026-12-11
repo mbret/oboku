@@ -2,6 +2,7 @@ import type { Readable } from "node:stream"
 import { Logger } from "@nestjs/common"
 import { isFileSupported, type OpdsBookLinkData } from "@oboku/shared"
 import { XMLParser } from "fast-xml-parser"
+import { readAnswer, UnusableAnswerError } from "../../http/answeredStatus.js"
 import { getFromCatalog, type OpdsConnector } from "./client.js"
 import { listEachBookOncePerTopFolder, type OpdsItem } from "./listings.js"
 
@@ -214,12 +215,20 @@ const toFeedEntries = (entry: XmlNode, servedUrl: URL): FeedEntry[] => {
 }
 
 const parseFeedPage = (xml: string, servedUrl: URL) => {
-  const document: unknown = feedParser.parse(xml)
+  const document: unknown = readAnswer(
+    `${servedUrl.origin} answered with XML that does not parse`,
+    function parseFeedXml(text: string): unknown {
+      return feedParser.parse(text)
+    },
+    xml,
+  )
   const feed =
     isXmlNode(document) && isXmlNode(document.feed) ? document.feed : undefined
 
   if (!feed) {
-    throw new Error(`${servedUrl.origin} did not answer with an OPDS feed`)
+    throw new UnusableAnswerError(
+      `${servedUrl.origin} did not answer with an OPDS feed`,
+    )
   }
 
   return {
@@ -238,7 +247,9 @@ async function readFeedPage(stream: Readable, servedUrl: URL) {
     byteCount += chunk.byteLength
 
     if (byteCount > MAX_FEED_PAGE_BYTES) {
-      throw new Error(`${servedUrl.origin} answered with more than a feed page`)
+      throw new UnusableAnswerError(
+        `${servedUrl.origin} answered with more than a feed page`,
+      )
     }
 
     chunks.push(chunk)

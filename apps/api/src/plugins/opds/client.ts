@@ -6,8 +6,9 @@ import {
 import {
   createAnsweredStatusError,
   isSuccessStatus,
-  requestUserAddress,
-} from "../../http/userAddressRequest.js"
+  UnusableAnswerError,
+} from "../../http/answeredStatus.js"
+import { requestUserAddress } from "../../http/userAddressRequest.js"
 
 export type OpdsConnector = SettingsResolvedConnectorData<"opds">
 
@@ -25,9 +26,10 @@ const MAX_REDIRECTS = 5
  * certificate.
  *
  * @returns `url`, the address that answered after the redirects.
- * @throws the errors of `requestUserAddress`, and an error with the `status`
- * the catalog answered with when it answered neither a success nor a
- * redirect.
+ * @throws the errors of `requestUserAddress`, an error with the `status` the
+ * catalog answered with when it answered neither a success nor a redirect,
+ * and an `UnusableAnswerError` for a redirect to an invalid address or past
+ * `MAX_REDIRECTS`.
  */
 export async function getFromCatalog(
   connector: OpdsConnector,
@@ -61,13 +63,15 @@ export async function getFromCatalog(
     if (!isRedirect) throw createAnsweredStatusError(request, answer.status)
 
     if (!URL.canParse(location, url)) {
-      throw new Error(`${request} was redirected to an invalid address`)
+      throw new UnusableAnswerError(
+        `${request} was redirected to an invalid address`,
+      )
     }
 
     url = new URL(location, url)
   }
 
-  throw new Error(
+  throw new UnusableAnswerError(
     `OPDS request to ${requestedUrl.origin} was redirected more than ${MAX_REDIRECTS} times`,
   )
 }

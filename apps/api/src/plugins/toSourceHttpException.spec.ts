@@ -8,6 +8,7 @@ import {
 import { DropboxResponseError } from "dropbox"
 import { describe, expect, it } from "vitest"
 import { NonPublicAddressError } from "../http/publicAddress.js"
+import { SourceStalledError } from "./failOnceSourceStalls.js"
 import { throwSourceHttpException } from "./toSourceHttpException.js"
 
 const toAnswer = (sourceType: SourceType, error: unknown) => {
@@ -150,6 +151,54 @@ const SOURCE_FAILURES: ReadonlyArray<
     502,
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
   ],
+  [
+    "a book file that the WebDAV server of the server source does not find with 404",
+    "server",
+    Object.assign(new Error("Invalid response: 404 Not Found"), {
+      status: 404,
+    }),
+    404,
+    ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
+  ],
+  [
+    "a connector's server that does not answer before the deadline with 502",
+    "webdav",
+    new DOMException("The operation timed out.", "TimeoutError"),
+    502,
+    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+  ],
+  [
+    "a connector's server that stops sending with 502",
+    "opds",
+    new SourceStalledError(30_000),
+    502,
+    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+  ],
+]
+
+const FAILURES_NOT_CAUSED_BY_THE_SOURCE: ReadonlyArray<
+  [string, SourceType, unknown]
+> = [
+  [
+    "a failed CouchDB read during a connector's request",
+    "webdav",
+    Object.assign(new Error("couch returned 500"), {
+      scope: "couch",
+      statusCode: 500,
+    }),
+  ],
+  [
+    "a failure of the WebDAV server that oboku runs for the server source",
+    "server",
+    Object.assign(new Error("Invalid response: 500 Internal Server Error"), {
+      status: 500,
+    }),
+  ],
+  [
+    "a bug in the source plugin of a web address",
+    "URI",
+    new TypeError("Cannot read properties of undefined (reading 'url')"),
+  ],
 ]
 
 describe("throwSourceHttpException", () => {
@@ -160,6 +209,17 @@ describe("throwSourceHttpException", () => {
         status,
         body: { errors: [{ code }] },
       })
+    },
+  )
+
+  it.each(FAILURES_NOT_CAUSED_BY_THE_SOURCE)(
+    "passes on %s unchanged, for a 500",
+    async (_case, sourceType, error) => {
+      const answering = Promise.resolve(error).then(
+        throwSourceHttpException(sourceType),
+      )
+
+      await expect(answering).rejects.toBe(error)
     },
   )
 })

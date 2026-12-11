@@ -181,15 +181,11 @@ describe("LibrarySyncService", () => {
       expect.anything(),
       expect.objectContaining({ dataSourceId: "library-sync-b" }),
     )
-    expect(recordFailure.mock.calls).toEqual([
-      [expect.objectContaining({ cause: firstFailure })],
-      [expect.objectContaining({ cause: secondFailure })],
-    ])
+    expect(recordFailure.mock.calls).toEqual([[firstFailure], [secondFailure]])
     expect(saveDocument).toHaveBeenCalledWith(
       expect.objectContaining({
         _id: "library-sync-a",
-        lastSyncErrorCode:
-          ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+        lastSyncErrorCode: ObokuErrorCode.ERROR_LIBRARY_SYNC_INTERNAL,
       }),
     )
   })
