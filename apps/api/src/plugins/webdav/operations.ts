@@ -11,8 +11,8 @@ import { isRecord } from "../../http/isRecord.js"
 import { isNonPublicAddressError } from "../../http/publicAddress.js"
 import {
   createStatusFailure,
-  SourceRequestError,
-} from "../../http/sourceRequestError.js"
+  RemoteRequestError,
+} from "../../http/remoteRequestError.js"
 
 const UNANSWERED_REQUEST_ERROR_NAMES = ["FetchError", "AbortError"]
 
@@ -42,7 +42,7 @@ export function throwWebdavFailure(error: unknown): never {
     error instanceof Error &&
     UNANSWERED_REQUEST_ERROR_NAMES.includes(error.name)
 
-  throw new SourceRequestError(
+  throw new RemoteRequestError(
     gotNoAnswer ? "no-answer" : "unreadable-answer",
     message,
     { cause: error },

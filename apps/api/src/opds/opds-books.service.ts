@@ -23,8 +23,8 @@ import { findOne } from "../couch/findOne.js"
 import { findProtectedTagIds } from "../couch/findProtectedTagIds.js"
 import {
   toAnsweredStatus,
-  toSourceRequestKind,
-} from "../http/sourceRequestError.js"
+  toRemoteRequestKind,
+} from "../http/remoteRequestError.js"
 import type { UserPostgresEntity } from "../features/postgres/entities.js"
 import { PluginsService } from "../plugins/plugins.service.js"
 import {
@@ -99,7 +99,7 @@ const toDriveFailure = ({
 
 /** What a reading app gets for a file its connector's server would not send. */
 const toConnectorFailure = (error: unknown) => {
-  const failureKind = toSourceRequestKind(error)
+  const failureKind = toRemoteRequestKind(error)
   const isRateLimited = failureKind === "rate-limited"
   const isFileUnreachable =
     failureKind === "refused" || failureKind === "not-found"

@@ -4,8 +4,8 @@ import { isFileSupported, type OpdsBookLinkData } from "@oboku/shared"
 import { XMLParser } from "fast-xml-parser"
 import {
   readAnswer,
-  SourceRequestError,
-} from "../../http/sourceRequestError.js"
+  RemoteRequestError,
+} from "../../http/remoteRequestError.js"
 import { getFromCatalog, type OpdsConnector } from "./client.js"
 import { listEachBookOncePerTopFolder, type OpdsItem } from "./listings.js"
 
@@ -229,7 +229,7 @@ const parseFeedPage = (xml: string, servedUrl: URL) => {
     isXmlNode(document) && isXmlNode(document.feed) ? document.feed : undefined
 
   if (!feed) {
-    throw new SourceRequestError(
+    throw new RemoteRequestError(
       "unreadable-answer",
       `${servedUrl.origin} did not answer with an OPDS feed`,
     )
@@ -251,7 +251,7 @@ async function readFeedPage(stream: Readable, servedUrl: URL) {
     byteCount += chunk.byteLength
 
     if (byteCount > MAX_FEED_PAGE_BYTES) {
-      throw new SourceRequestError(
+      throw new RemoteRequestError(
         "unreadable-answer",
         `${servedUrl.origin} answered with more than a feed page`,
       )

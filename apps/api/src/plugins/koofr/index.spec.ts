@@ -8,7 +8,7 @@ import {
 } from "@oboku/shared"
 import type createNano from "nano"
 import type { Mock } from "vitest"
-import { isRefused, toAnsweredStatus } from "../../http/sourceRequestError.js"
+import { isRefused, toAnsweredStatus } from "../../http/remoteRequestError.js"
 import { SyncReport } from "../../library-sync/sync/SyncReport.js"
 import { toSourceErrorCode } from "../toSourceErrorCode.js"
 import { sourcePlugin as koofrSourcePlugin } from "./index.js"

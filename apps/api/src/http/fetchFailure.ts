@@ -1,4 +1,4 @@
-import { SourceRequestError } from "./sourceRequestError.js"
+import { RemoteRequestError } from "./remoteRequestError.js"
 
 const ABORTED_REQUEST_ERROR_NAMES = ["AbortError", "TimeoutError"]
 
@@ -17,7 +17,7 @@ export const toFetchFailure = (error: unknown) => {
     ABORTED_REQUEST_ERROR_NAMES.includes(error.name)
 
   if (isNetworkFailure || isAborted) {
-    return new SourceRequestError("no-answer", error.message, { cause: error })
+    return new RemoteRequestError("no-answer", error.message, { cause: error })
   }
 
   return error

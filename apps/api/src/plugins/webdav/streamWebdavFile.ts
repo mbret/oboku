@@ -16,7 +16,7 @@ import { downloadFromWebdav, getFileMetadataFromWebdav } from "./operations.js"
  * that length or else the size the file's metadata states: the server is the
  * user's, and could state less than it sends.
  *
- * @throws the `SourceRequestError` of a failed request, or
+ * @throws the `RemoteRequestError` of a failed request, or
  * `ERROR_ADDRESS_NOT_ALLOWED` for an address that oboku refuses, so each
  * caller answers them by its own rules, and `FileSizeUnstatedError` when the
  * server states no size for the file.

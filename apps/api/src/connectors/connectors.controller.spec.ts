@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { AuthGuard, type TokenPayload } from "../auth/auth.guard.js"
 import { SecretsService } from "../config/SecretsService.js"
 import { NonPublicAddressError } from "../http/publicAddress.js"
-import { createStatusFailure } from "../http/sourceRequestError.js"
+import { createStatusFailure } from "../http/remoteRequestError.js"
 import { ConnectorsController } from "./connectors.controller.js"
 import { ConnectorsService } from "./connectors.service.js"
 

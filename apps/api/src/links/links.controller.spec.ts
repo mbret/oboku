@@ -15,8 +15,8 @@ import { ProxiedDownloadUsagePostgresService } from "../features/postgres/proxie
 import { NonPublicAddressError } from "../http/publicAddress.js"
 import {
   createStatusFailure,
-  SourceRequestError,
-} from "../http/sourceRequestError.js"
+  RemoteRequestError,
+} from "../http/remoteRequestError.js"
 import {
   allowServers,
   basicAuthorization,
@@ -163,7 +163,7 @@ const SERVER_FAILURES: ReadonlyArray<[string, Error, number, ObokuErrorCode]> =
     ],
     [
       "a server it cannot reach with 502",
-      new SourceRequestError("no-answer", "connect ECONNREFUSED"),
+      new RemoteRequestError("no-answer", "connect ECONNREFUSED"),
       502,
       ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
     ],

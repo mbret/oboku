@@ -1,8 +1,8 @@
 import {
   createStatusFailure,
   isSuccessStatus,
-  SourceRequestError,
-} from "../../http/sourceRequestError.js"
+  RemoteRequestError,
+} from "../../http/remoteRequestError.js"
 import { requestUserAddress } from "../../http/userAddressRequest.js"
 
 /**
@@ -22,7 +22,7 @@ export async function getFromWebAddress({
   headers?: Record<string, string>
 }) {
   if (!URL.canParse(url)) {
-    throw new SourceRequestError("no-answer", "The web address is not a URL")
+    throw new RemoteRequestError("no-answer", "The web address is not a URL")
   }
 
   const address = new URL(url)

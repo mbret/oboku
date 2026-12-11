@@ -15,8 +15,8 @@ import { createObokuBadRequest } from "../../http/obokuBadRequest.js"
 import {
   isPasswordRefused,
   isRefused,
-  SourceRequestError,
-} from "../../http/sourceRequestError.js"
+  RemoteRequestError,
+} from "../../http/remoteRequestError.js"
 import { downloadFromKoofr, signInToKoofr } from "../../plugins/koofr/index.js"
 import { signInToWebdav } from "../../plugins/webdav/index.js"
 import { streamWebdavFile } from "../../plugins/webdav/streamWebdavFile.js"
@@ -67,7 +67,7 @@ const toSignInError = (
     )
   }
 
-  if (!(error instanceof SourceRequestError)) return error
+  if (!(error instanceof RemoteRequestError)) return error
 
   return createObokuBadRequest(
     hasFixedAddress

@@ -12,9 +12,9 @@ import {
 import { isRecord } from "../http/isRecord.js"
 import { isUnansweredRequest } from "../http/requestFailure.js"
 import {
-  SourceRequestError,
-  type SourceRequestKind,
-} from "../http/sourceRequestError.js"
+  RemoteRequestError,
+  type RemoteRequestKind,
+} from "../http/remoteRequestError.js"
 import {
   ConnectorNotConfiguredError,
   ConnectorNotFoundError,
@@ -22,13 +22,10 @@ import {
 import { FileSizeUnstatedError } from "./sourceFile.js"
 import type { SourcePlugin } from "./types.js"
 
-type SourceRequestErrorCodes = Record<
-  SourceRequestKind,
-  ObokuErrorCode | undefined
->
+type ErrorCodesByKind = Record<RemoteRequestKind, ObokuErrorCode | undefined>
 
 /** The user entered the server's address, so a failure other than a refusal or a missing file asks to check it. */
-const CONNECTOR_ERROR_CODES: SourceRequestErrorCodes = {
+const CONNECTOR_ERROR_CODES: ErrorCodesByKind = {
   "no-answer": ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
   refused: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
   "not-found": ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
@@ -39,13 +36,13 @@ const CONNECTOR_ERROR_CODES: SourceRequestErrorCodes = {
 }
 
 /** A web address takes no login, so a refusal counts as any other error of its server. */
-const WEB_ADDRESS_ERROR_CODES: SourceRequestErrorCodes = {
+const WEB_ADDRESS_ERROR_CODES: ErrorCodesByKind = {
   ...CONNECTOR_ERROR_CODES,
   refused: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
 }
 
 /** Koofr has one address, so a failure that Koofr does not explain is a failure of Koofr, not of an address the user entered. */
-const KOOFR_ERROR_CODES: SourceRequestErrorCodes = {
+const KOOFR_ERROR_CODES: ErrorCodesByKind = {
   "no-answer": ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
   refused: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
   "not-found": ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
@@ -58,7 +55,7 @@ const KOOFR_ERROR_CODES: SourceRequestErrorCodes = {
  * oboku runs the WebDAV server of the `server` source itself, at an address
  * that the user never enters, so a failure of that server is oboku's own.
  */
-const SERVER_SOURCE_ERROR_CODES: SourceRequestErrorCodes = {
+const SERVER_SOURCE_ERROR_CODES: ErrorCodesByKind = {
   "no-answer": undefined,
   refused: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
   "not-found": ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
@@ -67,7 +64,7 @@ const SERVER_SOURCE_ERROR_CODES: SourceRequestErrorCodes = {
   "unreadable-answer": undefined,
 }
 
-const ACCOUNT_SOURCE_ERROR_CODES: SourceRequestErrorCodes = {
+const ACCOUNT_SOURCE_ERROR_CODES: ErrorCodesByKind = {
   "no-answer": ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
   refused: ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED,
   "not-found": ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
@@ -76,7 +73,7 @@ const ACCOUNT_SOURCE_ERROR_CODES: SourceRequestErrorCodes = {
   "unreadable-answer": ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
 }
 
-const NO_ERROR_CODES: SourceRequestErrorCodes = {
+const NO_ERROR_CODES: ErrorCodesByKind = {
   "no-answer": undefined,
   refused: undefined,
   "not-found": undefined,
@@ -85,7 +82,7 @@ const NO_ERROR_CODES: SourceRequestErrorCodes = {
   "unreadable-answer": undefined,
 }
 
-const SOURCE_ERROR_CODES: Record<SourceType, SourceRequestErrorCodes> = {
+const SOURCE_ERROR_CODES: Record<SourceType, ErrorCodesByKind> = {
   webdav: CONNECTOR_ERROR_CODES,
   "synology-drive": CONNECTOR_ERROR_CODES,
   opds: CONNECTOR_ERROR_CODES,
@@ -144,7 +141,7 @@ const toDropboxErrorCode = (error: unknown): ObokuErrorCode | undefined =>
     ? ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND
     : toAccountSourceErrorCode(error)
 
-/** The code of a raw error of Drive, Dropbox or OneDrive, whose plugins do not throw a `SourceRequestError` yet. */
+/** The code of a raw error of Drive, Dropbox or OneDrive, whose plugins do not throw a `RemoteRequestError` yet. */
 const toAccountLibraryErrorCode = (sourceType: SourceType, error: unknown) => {
   switch (sourceType) {
     case "dropbox":
@@ -161,9 +158,9 @@ const toAccountLibraryErrorCode = (sourceType: SourceType, error: unknown) => {
  * Why a request to a source of type `sourceType` failed. An
  * `ObokuSharedError` keeps its code. A connector that is not set or not
  * found, and a file whose size the source does not state, get their code. A
- * `SourceRequestError` gets the code of its kind for the source type. A raw
+ * `RemoteRequestError` gets the code of its kind for the source type. A raw
  * error of Drive, Dropbox or OneDrive gets the code of its shape, until their
- * plugins throw a `SourceRequestError`. Any other error, such as a failed
+ * plugins throw a `RemoteRequestError`. Any other error, such as a failed
  * CouchDB read or a bug, has no code.
  */
 export const toSourceErrorCode = (
@@ -184,7 +181,7 @@ export const toSourceErrorCode = (
     return ObokuErrorCode.ERROR_PROXIED_DOWNLOAD_SIZE_UNKNOWN
   }
 
-  if (error instanceof SourceRequestError) {
+  if (error instanceof RemoteRequestError) {
     return SOURCE_ERROR_CODES[sourceType][error.kind]
   }
 

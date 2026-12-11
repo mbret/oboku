@@ -2,7 +2,7 @@ import { PassThrough, type Readable } from "node:stream"
 import { isHttpUrl } from "@oboku/shared"
 import axios, { type AxiosResponse } from "axios"
 import { toAxiosRequestFailure } from "./requestFailure.js"
-import { SourceRequestError } from "./sourceRequestError.js"
+import { RemoteRequestError } from "./remoteRequestError.js"
 import { getUserAddressRequestOptions } from "./userAddressAgents.js"
 
 const RESPONSE_TIMEOUT_MS = 60_000
@@ -44,7 +44,7 @@ export function withRequestFailures(failure: string, answer: Readable) {
  * and answers every status. `request` names the request in its errors, such
  * as `OPDS request to https://catalog.example.com`.
  *
- * @throws a `no-answer` `SourceRequestError` for an address that is not
+ * @throws a `no-answer` `RemoteRequestError` for an address that is not
  * http(s), and the failures of `toAxiosRequestFailure`, from the promise and
  * from the answer's stream.
  */
@@ -66,7 +66,7 @@ export async function requestUserAddress({
   const failure = `${request} failed`
 
   if (!isHttpUrl(url.href)) {
-    throw new SourceRequestError(
+    throw new RemoteRequestError(
       "no-answer",
       `${failure}: ${url.protocol} is not http(s)`,
     )

@@ -29,8 +29,8 @@ import {
   createStatusFailure,
   isSuccessStatus,
   readAnswer,
-  SourceRequestError,
-} from "../../http/sourceRequestError.js"
+  RemoteRequestError,
+} from "../../http/remoteRequestError.js"
 import { getUserAddressRequestOptions } from "../../http/userAddressAgents.js"
 import { withRequestFailures } from "../../http/userAddressRequest.js"
 import { toAxiosRequestFailure } from "../../http/requestFailure.js"
@@ -169,7 +169,7 @@ const requestJson = async <T>({
     throw lastError
   }
 
-  throw new SourceRequestError(
+  throw new RemoteRequestError(
     "unreadable-answer",
     "Synology Drive answered 404 at every API address",
   )
@@ -197,7 +197,7 @@ const SIGN_IN_REFUSED_API_ERROR_CODES = [
 ]
 
 const isSignInRefusedAnswer = (error: unknown) =>
-  error instanceof SourceRequestError &&
+  error instanceof RemoteRequestError &&
   error.kind === "unreadable-answer" &&
   error.cause instanceof SynologyDriveApiError &&
   error.cause.apiErrorCode !== undefined &&
@@ -215,7 +215,7 @@ export const signInSynologyDrive = async (
     parse: parseSynologyDriveLoginPayload,
   }).catch(function throwSignInRefusal(error: unknown): never {
     throw isSignInRefusedAnswer(error)
-      ? new SourceRequestError(
+      ? new RemoteRequestError(
           "refused",
           "Synology Drive refused the sign-in",
           {
@@ -378,7 +378,7 @@ export const downloadSynologyDriveStream = async ({
         downloadErrorPayload,
       )
 
-      throw new SourceRequestError(
+      throw new RemoteRequestError(
         "unreadable-answer",
         downloadErrorCode
           ? `synology_drive_download_failed:${downloadErrorCode}`
@@ -393,7 +393,7 @@ export const downloadSynologyDriveStream = async ({
     throw lastError
   }
 
-  throw new SourceRequestError(
+  throw new RemoteRequestError(
     "unreadable-answer",
     "Synology Drive answered 404 at every download address",
   )

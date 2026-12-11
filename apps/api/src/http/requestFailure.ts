@@ -1,7 +1,7 @@
 import { ObokuErrorCode, ObokuSharedError } from "@oboku/shared"
 import { isRecord } from "./isRecord.js"
 import { isNonPublicAddressError } from "./publicAddress.js"
-import { SourceRequestError } from "./sourceRequestError.js"
+import { RemoteRequestError } from "./remoteRequestError.js"
 
 const UNANSWERED_REQUEST_ERROR_NAMES = [
   "AbortError",
@@ -53,7 +53,7 @@ export const toAxiosRequestFailure = (description: string, error: Error) => {
     )
   }
 
-  return new SourceRequestError("no-answer", failure.message, {
+  return new RemoteRequestError("no-answer", failure.message, {
     cause: failure,
   })
 }

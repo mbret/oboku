@@ -1,8 +1,8 @@
 import { getMicrosoftGraphDriveItem } from "@oboku/shared"
 import {
   createStatusFailure,
-  SourceRequestError,
-} from "../../http/sourceRequestError.js"
+  RemoteRequestError,
+} from "../../http/remoteRequestError.js"
 import { Readable } from "node:stream"
 import type { ReadableStream as NodeReadableStream } from "node:stream/web"
 
@@ -40,7 +40,7 @@ export async function downloadOneDriveDriveItem({
   const downloadUrl = item["@microsoft.graph.downloadUrl"]
 
   if (!downloadUrl) {
-    throw new SourceRequestError(
+    throw new RemoteRequestError(
       "unreadable-answer",
       "OneDrive did not return a download URL.",
     )
@@ -56,7 +56,7 @@ export async function downloadOneDriveDriveItem({
   }
 
   if (!response.body) {
-    throw new SourceRequestError(
+    throw new RemoteRequestError(
       "unreadable-answer",
       "OneDrive did not return a download stream.",
     )
