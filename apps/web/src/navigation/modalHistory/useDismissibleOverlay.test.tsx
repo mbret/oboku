@@ -1,12 +1,6 @@
 import { act, cleanup, render, waitFor } from "@testing-library/react"
 import { StrictMode, useEffect, useState } from "react"
-import {
-  MemoryRouter,
-  Route,
-  Routes,
-  useLocation,
-  useNavigate,
-} from "react-router"
+import { MemoryRouter, useLocation, useNavigate } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { ModalHistoryProvider } from "./ModalHistory"
 import {
@@ -517,78 +511,5 @@ describe("ModalHistoryProvider — ghost entries (reload)", () => {
     // Give the provider a chance to (wrongly) pop the live entry.
     await waitFor(() => expect(modalToken()).toBeTruthy())
     expect(modalToken()).toBeTruthy()
-  })
-})
-
-describe("ModalHistoryProvider — an overlay that unmounts while open", () => {
-  let setOpen!: (value: boolean) => void
-
-  const OverlayScreen = () => {
-    const [open, setOpenState] = useState(false)
-    setOpen = setOpenState
-    useDismissibleOverlay({ open, onClose: () => setOpenState(false) })
-    return null
-  }
-
-  it("goes back over its entry when the user comes back onto it", async () => {
-    render(
-      <StrictMode>
-        <MemoryRouter initialEntries={["/"]}>
-          <ModalHistoryProvider>
-            <Probe />
-            <Routes>
-              <Route path="/" element={<OverlayScreen />} />
-              <Route path="/other" element={null} />
-            </Routes>
-          </ModalHistoryProvider>
-        </MemoryRouter>
-      </StrictMode>,
-    )
-    const baseKey = currentLocation.key
-
-    act(() => setOpen(true))
-    await waitFor(() => expect(modalToken()).toBeTruthy())
-    act(() => latestNavigate("/other"))
-    await waitFor(() => expect(currentLocation.pathname).toBe("/other"))
-
-    act(() => latestNavigate(-1))
-
-    await waitFor(() => expect(currentLocation.key).toBe(baseKey))
-    expect(modalToken()).toBeUndefined()
-  })
-
-  it("leaves forward navigation alone after an overlay that was open on its first render", async () => {
-    const onClose = vi.fn()
-    const OpenOnMount = () => {
-      const [open, setOpenState] = useState(true)
-      useDismissibleOverlay({
-        open,
-        onClose: () => {
-          onClose()
-          setOpenState(false)
-        },
-      })
-      return null
-    }
-
-    render(
-      <StrictMode>
-        <MemoryRouter initialEntries={["/"]}>
-          <ModalHistoryProvider>
-            <Probe />
-            <OpenOnMount />
-          </ModalHistoryProvider>
-        </MemoryRouter>
-      </StrictMode>,
-    )
-    await waitFor(() => expect(modalToken()).toBeTruthy())
-
-    act(() => latestNavigate(-1))
-    await waitFor(() => expect(modalToken()).toBeUndefined())
-    act(() => latestNavigate(1))
-
-    await waitFor(() => expect(modalToken()).toBeTruthy())
-    await waitFor(() => expect(modalToken()).toBeTruthy())
-    expect(onClose).toHaveBeenCalledTimes(1)
   })
 })

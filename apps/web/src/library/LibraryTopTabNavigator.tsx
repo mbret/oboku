@@ -8,7 +8,7 @@ import { useSignalValue } from "reactjrx"
 import { syncSignal } from "../rxdb/replication/states"
 import { triggerReplication } from "../rxdb/replication/triggerReplication"
 import { ROUTES } from "../navigation/routes"
-import { useLeaveScreen } from "../navigation/modalHistory"
+import { useLeaveScreen } from "../navigation/historyOverlays"
 
 export const LibraryTopTabNavigator = () => {
   const location = useLocation()

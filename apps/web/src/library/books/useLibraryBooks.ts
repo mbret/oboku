@@ -10,8 +10,9 @@ import { libraryStateSignal } from "./states"
 
 /**
  * The ids of the books the library shows, filtered and sorted by the library
- * state. The array keeps its reference while the ids stay the same, through
- * react-query's structural sharing of the `select` result.
+ * state, or `undefined` while the books load. The array keeps its reference
+ * while the ids stay the same, through react-query's structural sharing of the
+ * `select` result.
  */
 export const useLibraryBooks = () => {
   const library = useSignalValue(libraryStateSignal)
@@ -62,5 +63,5 @@ export const useLibraryBooks = () => {
     },
   })
 
-  return bookIds ?? []
+  return bookIds
 }

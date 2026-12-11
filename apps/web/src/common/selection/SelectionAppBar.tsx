@@ -1,6 +1,5 @@
 import type { ReactNode } from "react"
 import { AppBar, styled } from "@mui/material"
-import { useDismissibleOverlay } from "../../navigation/modalHistory"
 import { useLayeredEscape } from "../useLayeredEscape"
 import { SelectionToolbar } from "./SelectionToolbar"
 
@@ -12,10 +11,7 @@ const DividedAppBar = styled(AppBar)(function styleDividedAppBar({ theme }) {
 
 /**
  * The contextual action bar of a list: it takes the place of the screen's top
- * bar while items are selected. The back button and Escape end the selection.
- *
- * Keep it mounted and drive it with `open`. If it unmounts while open, its
- * history entry stays, and the next back press stays on the same screen.
+ * bar while items are selected. Escape and its close button call `onClose`.
  */
 export function SelectionAppBar({
   open,
@@ -34,13 +30,11 @@ export function SelectionAppBar({
   onSelectAll: () => void
   actions: ReactNode
 }) {
-  const { close } = useDismissibleOverlay({ open, onClose })
-
   useLayeredEscape({
     enabled: open && !isActionPending,
     layer: "base",
     onEscape: function endSelectionOnEscape() {
-      close()
+      onClose()
     },
   })
 
@@ -52,9 +46,7 @@ export function SelectionAppBar({
         selectionCount={selectionCount}
         totalCount={totalCount}
         isActionPending={isActionPending}
-        onCancel={function endSelection() {
-          close()
-        }}
+        onCancel={onClose}
         onSelectAll={onSelectAll}
         actions={actions}
       />

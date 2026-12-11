@@ -6,7 +6,12 @@ import {
   useState,
   type CSSProperties,
 } from "react"
-import { BookList, BookSelectionAppBar, SortByDialog } from "../../books/lists"
+import {
+  BookList,
+  BookSelectionAppBar,
+  bookSelectionOverlay,
+  SortByDialog,
+} from "../../books/lists"
 import { Button, Stack, Box } from "@mui/material"
 import { LibraryFiltersDrawer } from "../LibraryFiltersDrawer"
 import EmptyLibraryAsset from "../../assets/empty-library.svg"
@@ -21,8 +26,10 @@ import { useSignalValue } from "reactjrx"
 import { Toolbar } from "./Toolbar"
 import { useResetFilters } from "./filters/useResetFilters"
 import { uploadBookDialogOpenedSignal } from "../../upload/UploadBookDialog"
-import { useSelectionState } from "../../common/selection"
+import { useHistorySelection } from "../../common/selection"
 import { TopBarOverlayPortal } from "../../navigation/TopBarOverlay"
+
+const EMPTY_BOOK_IDS: string[] = []
 
 const bookListStyle = {
   height: "100%",
@@ -36,7 +43,8 @@ export const LibraryBooksScreen = memo(function LibraryBooksScreen() {
   const [isSortingDialogOpened, setIsSortingDialogOpened] = useState(false)
   const library = useSignalValue(libraryStateSignal)
   const resetFilters = useResetFilters()
-  const books = useLibraryBooks()
+  const bookIds = useLibraryBooks()
+  const books = bookIds ?? EMPTY_BOOK_IDS
   const {
     clearSelection,
     isSelectionMode,
@@ -45,7 +53,7 @@ export const LibraryBooksScreen = memo(function LibraryBooksScreen() {
     selectedItems: selectedBooks,
     startSelection,
     toggleSelection,
-  } = useSelectionState(books, { pruneInvisibleItems: true })
+  } = useHistorySelection(bookSelectionOverlay, bookIds)
 
   let numberOfFiltersApplied = 0
 

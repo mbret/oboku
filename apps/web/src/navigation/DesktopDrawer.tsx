@@ -9,12 +9,12 @@ import {
   ListItemText,
   Toolbar,
 } from "@mui/material"
-import { Link, useLocation, matchPath } from "react-router"
+import { useLocation, matchPath } from "react-router"
 import { navItems } from "./navConstants"
 import { OfflineIcon } from "../common/OfflineIcon"
 import { ROUTES } from "./routes"
 import { useUnreadNotificationsCount } from "../notifications/inbox/useUnreadNotificationsCount"
-import { useLeaveScreen } from "./modalHistory"
+import { LeaveScreenLink } from "./historyOverlays"
 
 const DRAWER_WIDTH = 240
 
@@ -25,7 +25,6 @@ export const DesktopDrawer = memo(function DesktopDrawer({
 }) {
   const { pathname } = useLocation()
   const { unreadCount } = useUnreadNotificationsCount()
-  const { leaveScreenOnLinkClick } = useLeaveScreen()
 
   return (
     <Box
@@ -54,11 +53,8 @@ export const DesktopDrawer = memo(function DesktopDrawer({
           {navItems.map(({ icon: Icon, label, route, matchPattern }) => (
             <ListItemButton
               key={route}
-              component={Link}
+              component={LeaveScreenLink}
               to={route}
-              onClick={function leaveScreenForNavItem(event) {
-                leaveScreenOnLinkClick(event, route)
-              }}
               selected={!!matchPath(matchPattern, pathname)}
             >
               <ListItemIcon>
