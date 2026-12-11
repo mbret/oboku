@@ -160,6 +160,28 @@ describe("ShelfDetailsScreen", () => {
     })
   })
 
+  it("takes the selected books off the shelf and keeps them in the library", async () => {
+    const { database, dune, shelf } = await renderShelfWithDuneSelected()
+    await dune.incrementalUpdate({ $set: { collections: [shelf._id] } })
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove from shelf" }))
+
+    await vi.waitFor(async function expectDuneOffTheShelf() {
+      const shelfState = await database.obokucollection
+        .findOne(shelf._id)
+        .exec()
+      const duneState = await database.book.findOne(dune._id).exec()
+
+      expect(shelfState?.books).not.toContain(dune._id)
+      expect(duneState?.collections).not.toContain(shelf._id)
+    })
+    await vi.waitFor(function expectDuneLeftTheList() {
+      expect(screen.queryByText("Dune")).toBeNull()
+    })
+    expect(screen.queryByText("1 selected")).toBeNull()
+    expect(await database.book.findOne(dune._id).exec()).not.toBeNull()
+  })
+
   it("selects every book on the shelf when the user selects all", async () => {
     await renderShelfWithDuneSelected()
     const selectAllButton = screen.getByRole("button", { name: "Select all" })

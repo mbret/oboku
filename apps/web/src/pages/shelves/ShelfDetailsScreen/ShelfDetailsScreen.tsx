@@ -157,6 +157,7 @@ export const ShelfDetailsScreen = () => {
           bookCount={visibleBookIds.length}
           onClose={clearSelection}
           onSelectAll={selectAll}
+          shelfId={isEmptyShelf ? undefined : id}
         />
       </StickyOverlayBox>
       <ScrollFrameBox>

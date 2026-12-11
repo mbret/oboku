@@ -1,20 +1,27 @@
-import { DeleteRounded } from "@mui/icons-material"
+import { DeleteRounded, PlaylistRemoveRounded } from "@mui/icons-material"
 import { IconButton, Tooltip } from "@mui/material"
+import { useMutation } from "@tanstack/react-query"
 import { SelectionAppBar } from "../../common/selection"
 import { MarkAsReadsIcon, UnreadIcon } from "../../common/icon"
 import { useMarkBooksAsFinished, useMarkBooksAsUnread } from "../useMarkBookAs"
 import { useRemoveHandler } from "../useRemoveHandler"
+import { useRemoveShelfFromBook } from "../helpers"
+
+const withoutGlobalErrorToast = { meta: { suppressGlobalErrorToast: true } }
 
 export function BookSelectionAppBar({
   selectedBookIds,
   bookCount,
   onClose,
   onSelectAll,
+  shelfId,
 }: {
   selectedBookIds: string[]
   bookCount: number
   onClose: () => void
   onSelectAll: () => void
+  /** Adds an action that takes the selected books off this shelf. */
+  shelfId?: string
 }) {
   const {
     mutate: markBooksAsFinished,
@@ -30,10 +37,33 @@ export function BookSelectionAppBar({
     useRemoveHandler({
       onSuccess: onClose,
     })
+  const { mutateAsync: removeShelfFromBook } = useRemoveShelfFromBook(
+    withoutGlobalErrorToast,
+  )
+  const {
+    mutate: removeBooksFromShelf,
+    isPending: isRemoveBooksFromShelfPending,
+  } = useMutation({
+    mutationFn: function removeEachBookFromShelf({
+      bookIds,
+      fromShelfId,
+    }: {
+      bookIds: string[]
+      fromShelfId: string
+    }) {
+      return Promise.all(
+        bookIds.map((bookId) =>
+          removeShelfFromBook({ _id: bookId, shelfId: fromShelfId }),
+        ),
+      )
+    },
+    onSuccess: onClose,
+  })
   const isActionPending =
     isMarkBooksAsFinishedPending ||
     isMarkBooksAsUnreadPending ||
-    isRemoveBooksPending
+    isRemoveBooksPending ||
+    isRemoveBooksFromShelfPending
 
   return (
     <SelectionAppBar
@@ -73,6 +103,25 @@ export function BookSelectionAppBar({
               </IconButton>
             </span>
           </Tooltip>
+          {shelfId && (
+            <Tooltip title="Remove from shelf">
+              <span>
+                <IconButton
+                  aria-label="Remove from shelf"
+                  onClick={function removeSelectedBooksFromShelf() {
+                    removeBooksFromShelf({
+                      bookIds: selectedBookIds,
+                      fromShelfId: shelfId,
+                    })
+                  }}
+                  color="primary"
+                  disabled={isActionPending}
+                >
+                  <PlaylistRemoveRounded />
+                </IconButton>
+              </span>
+            </Tooltip>
+          )}
           <Tooltip title="Delete">
             <span>
               <IconButton
