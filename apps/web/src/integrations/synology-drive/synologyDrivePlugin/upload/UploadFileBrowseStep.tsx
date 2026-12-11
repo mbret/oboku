@@ -8,7 +8,7 @@ import { clearSynologyDriveSession } from "../auth/auth"
 import type { SynologyAuthResult } from "./ConnectorSelectionStep"
 import { useLoadChildren } from "../browsing/useLoadChildren"
 import {
-  isUploadBrowsableItem,
+  isSynologyDriveFolderOrSupportedFile,
   toTreeNodeList,
   type SynologyTreeNode,
 } from "../browsing/tree"
@@ -34,14 +34,14 @@ export const UploadFileBrowseStep = memo(function UploadFileBrowseStep({
   const initialItems = useMemo(
     () =>
       toTreeNodeList(authResult.items, {
-        filterItem: isUploadBrowsableItem,
+        filterItem: isSynologyDriveFolderOrSupportedFile,
       }),
     [authResult.items],
   )
   const onLoadChildren = useLoadChildren({
     mapItems: (items) =>
       toTreeNodeList(items, {
-        filterItem: isUploadBrowsableItem,
+        filterItem: isSynologyDriveFolderOrSupportedFile,
       }),
     onError: (error) => {
       notifyError(

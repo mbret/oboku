@@ -1,0 +1,149 @@
+import { type ItemIdentity, toItemIdentity } from "@oboku/shared"
+import {
+  SynologyDriveApiError,
+  type SynologyDriveBrowseItem,
+  type SynologyDriveBrowseNodeId,
+  toTopMostSynologyDriveItems,
+} from "@oboku/synology"
+import { queryOptions, skipToken } from "@tanstack/react-query"
+import type {
+  LazyTreeViewProps,
+  TreeNode,
+} from "../../../../common/FileTreeView"
+import { notifyError } from "../../../../notifications/toasts"
+import {
+  browseSynologyDrive,
+  getSynologyDriveBrowseItem,
+  type SynologyDriveSession,
+} from "../client"
+import { isSynologyDriveFolderOrSupportedFile } from "./tree"
+
+type SynologyDriveRootNodeId = Extract<
+  SynologyDriveBrowseNodeId,
+  `root:${string}`
+>
+
+const isSynologyDriveRootNodeId = (
+  nodeId: string,
+): nodeId is SynologyDriveRootNodeId =>
+  nodeId === "root:my-drive" || nodeId === "root:team-folders"
+
+/**
+ * A node's id is the file id of its item, because a library sync stores its
+ * locations and the targets of its directives by file id. My Drive and Team
+ * Folders have no file id, so they keep their browse id.
+ */
+export const toSynologyDriveNodes = (
+  items: ReadonlyArray<SynologyDriveBrowseItem>,
+): TreeNode[] =>
+  items
+    .filter(isSynologyDriveFolderOrSupportedFile)
+    .flatMap(function toNode(item): TreeNode[] {
+      const node = { label: item.name, type: item.type, children: [] }
+
+      if (item.fileId) return [{ ...node, id: item.fileId }]
+
+      return isSynologyDriveRootNodeId(item.id)
+        ? [{ ...node, id: item.id, canSelect: false }]
+        : []
+    })
+
+const toBrowseNodeId = (nodeId: string): SynologyDriveBrowseNodeId =>
+  isSynologyDriveRootNodeId(nodeId) ? nodeId : `folder:${nodeId}`
+
+export const createSynologyDriveFolderLoader = (
+  session: SynologyDriveSession,
+): LazyTreeViewProps["onLoadChildren"] =>
+  async function loadSynologyDriveFolder(nodeId) {
+    try {
+      const { items } = await browseSynologyDrive({
+        nodeId: toBrowseNodeId(nodeId),
+        session,
+      })
+
+      return toSynologyDriveNodes(items)
+    } catch (error) {
+      notifyError(error)
+      return []
+    }
+  }
+
+type SynologyDrivePick = {
+  fileId: string
+  item: SynologyDriveBrowseItem | undefined
+}
+
+/**
+ * The session errors among the common error codes of the DSM Web API: no
+ * permission (105), session timeout (106), session interrupted by a duplicate
+ * sign-in (107) and SID not found (119).
+ */
+const SESSION_API_ERROR_CODES = [105, 106, 107, 119]
+
+const isItemNotReadableError = (error: unknown) =>
+  error instanceof SynologyDriveApiError &&
+  !SESSION_API_ERROR_CODES.some((code) => code === error.apiErrorCode)
+
+/**
+ * Reads the item of each location. A location whose item Synology Drive
+ * refuses to read, such as a deleted one, comes without its item. A session
+ * error fails the query.
+ */
+export const createSynologyDrivePicksQueryOptions = ({
+  session,
+  fileIds,
+}: {
+  session: SynologyDriveSession | undefined
+  fileIds: ReadonlyArray<string>
+}) =>
+  queryOptions({
+    queryKey: ["synology-drive", "library-sync-picks", session?.sid, fileIds],
+    queryFn: session
+      ? function fetchSynologyDrivePicks() {
+          return Promise.all(
+            fileIds.map(function fetchPick(fileId) {
+              return getSynologyDriveBrowseItem({ fileId, session }).then(
+                function toPick(item): SynologyDrivePick {
+                  return { fileId, item }
+                },
+                function toPickWithoutItem(error: unknown): SynologyDrivePick {
+                  if (!isItemNotReadableError(error)) throw error
+
+                  return { fileId, item: undefined }
+                },
+              )
+            }),
+          )
+        }
+      : skipToken,
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  })
+
+const toPickNode = ({ fileId, item }: SynologyDrivePick): TreeNode =>
+  item
+    ? { id: fileId, label: item.name, type: item.type, children: [] }
+    : { id: fileId, label: `Not found: ${fileId}`, type: "file", children: [] }
+
+/**
+ * The roots of the tree: the locations, less each one inside another, which
+ * the sync leaves out. While the query reads new locations, `picks` holds the
+ * earlier read. A removed location gets no node, and a new one gets none until
+ * the read ends.
+ */
+export const toPickNodes = (
+  picks: ReadonlyArray<SynologyDrivePick>,
+  fileIds: ReadonlyArray<string>,
+): TreeNode[] =>
+  toTopMostSynologyDriveItems(
+    picks.filter((pick) => fileIds.includes(pick.fileId)),
+    (pick) => pick.item?.path,
+  ).map(toPickNode)
+
+export const toSynologyDriveFileIdOfTarget = (
+  target: ItemIdentity,
+  connectorId: string,
+) => (target.connectorId === connectorId ? target.fileId : undefined)
+
+export const toSynologyDriveTarget = (fileId: string, connectorId: string) =>
+  toItemIdentity("synology-drive", { connectorId, fileId })
