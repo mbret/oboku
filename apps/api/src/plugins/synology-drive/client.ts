@@ -365,12 +365,13 @@ export const downloadSynologyDriveStream = async ({
     const contentType =
       typeof rawContentType === "string" ? rawContentType : undefined
 
+    const stream = withRequestFailures(
+      "Synology Drive download failed",
+      response.data,
+    )
+
     if (isSynologyDriveDownloadErrorContentType(contentType)) {
-      const downloadErrorPayload = await readText(response.data).catch(
-        function throwDownloadFailure(error: Error): never {
-          throw toAxiosRequestFailure("Synology Drive download failed", error)
-        },
-      )
+      const downloadErrorPayload = await readText(stream)
       const downloadErrorCode = readAnswer(
         UNUSABLE_ANSWER,
         parseDownloadErrorCode,
@@ -385,12 +386,7 @@ export const downloadSynologyDriveStream = async ({
       )
     }
 
-    return {
-      stream: withRequestFailures(
-        "Synology Drive download failed",
-        response.data,
-      ),
-    }
+    return { stream }
   }
 
   if (lastError) {

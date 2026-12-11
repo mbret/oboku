@@ -27,7 +27,7 @@ type SourceRequestErrorCodes = Record<
   ObokuErrorCode | undefined
 >
 
-/** The user entered the server's address, so a failure that the server does not explain asks to check it. */
+/** The user entered the server's address, so a failure other than a refusal or a missing file asks to check it. */
 const CONNECTOR_ERROR_CODES: SourceRequestErrorCodes = {
   "no-answer": ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
   refused: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
@@ -159,9 +159,12 @@ const toAccountLibraryErrorCode = (sourceType: SourceType, error: unknown) => {
 
 /**
  * Why a request to a source of type `sourceType` failed. An
- * `ObokuSharedError` keeps its code, and oboku's own errors with a code get
- * it. A `SourceRequestError` gets the code of its kind for the source type.
- * Any other error, such as a failed CouchDB read or a bug, has no code.
+ * `ObokuSharedError` keeps its code. A connector that is not set or not
+ * found, and a file whose size the source does not state, get their code. A
+ * `SourceRequestError` gets the code of its kind for the source type. A raw
+ * error of Drive, Dropbox or OneDrive gets the code of its shape, until their
+ * plugins throw a `SourceRequestError`. Any other error, such as a failed
+ * CouchDB read or a bug, has no code.
  */
 export const toSourceErrorCode = (
   sourceType: SourceType,

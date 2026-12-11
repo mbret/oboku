@@ -17,6 +17,7 @@ import { fetchKoofrFile, getKoofrFileInfo, listKoofrPlaces } from "./client.js"
 import type createNano from "nano"
 import { toDecodedContentLength } from "../../http/contentLength.js"
 import { isRecord } from "../../http/isRecord.js"
+import { SourceRequestError } from "../../http/sourceRequestError.js"
 import { findConnector } from "../connectorHelpers.js"
 import { toConnectorIdentity } from "../helpers.js"
 import type { SourcePlugin } from "../types.js"
@@ -103,7 +104,12 @@ export const downloadFromKoofr = async (
     toKoofrLinkLocation(linkData),
   )
 
-  if (!response.body) throw new Error("Koofr sent no file content")
+  if (!response.body) {
+    throw new SourceRequestError(
+      "unreadable-answer",
+      "Koofr sent no file content",
+    )
+  }
 
   return {
     // Node's Readable.fromWeb expects the `node:stream/web` stream type, while

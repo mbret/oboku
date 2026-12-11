@@ -6,7 +6,10 @@ import {
   toKoofrLocationKey,
   toKoofrLooseLocationKey,
 } from "@oboku/shared"
-import { SourceRequestError } from "../../http/sourceRequestError.js"
+import {
+  toAnsweredStatus,
+  toSourceRequestKind,
+} from "../../http/sourceRequestError.js"
 import { getKoofrFileInfo } from "./client.js"
 import type createNano from "nano"
 import { find } from "../../couch/dbHelpers.js"
@@ -18,8 +21,7 @@ const toPathKey = (linkData: Pick<KoofrLinkData, "mountId" | "filePath">) =>
 
 /** Koofr answers 404 for a missing file, and 403 for a place the account no longer has. */
 const isMissingFromKoofr = (error: unknown) =>
-  error instanceof SourceRequestError &&
-  (error.kind === "not-found" || error.status === 403)
+  toSourceRequestKind(error) === "not-found" || toAnsweredStatus(error) === 403
 
 /**
  * The connector's book files whose file moved or was renamed since the last

@@ -6,13 +6,13 @@ import {
   type KoofrPickedTreeNode,
   toKoofrModifiedAt,
 } from "@oboku/shared"
-import { SourceRequestError } from "../../http/sourceRequestError.js"
+import { toSourceRequestKind } from "../../http/sourceRequestError.js"
 import { getKoofrFileInfo, listKoofrFiles } from "./client.js"
 import type { SynchronizeAbleItem } from "../types.js"
 import { listKoofrTree } from "./listKoofrTree.js"
 
 const isNotFound = (error: unknown) =>
-  error instanceof SourceRequestError && error.kind === "not-found"
+  toSourceRequestKind(error) === "not-found"
 
 function undefinedWhenNotFound(error: unknown): undefined {
   if (isNotFound(error)) return undefined

@@ -10,15 +10,22 @@ import {
 import { toFetchFailure } from "../../http/fetchFailure.js"
 import {
   createStatusFailure,
+  isSuccessStatus,
   SourceRequestError,
 } from "../../http/sourceRequestError.js"
 
 const toKoofrFailure = (error: unknown) => {
-  if (error instanceof KoofrApiError) {
+  const isErrorStatus =
+    error instanceof KoofrApiError && !isSuccessStatus(error.status)
+
+  if (isErrorStatus) {
     return createStatusFailure(error.message, error.status, error)
   }
 
-  if (error instanceof KoofrAnswerError) {
+  const isUnusableAnswer =
+    error instanceof KoofrAnswerError || error instanceof KoofrApiError
+
+  if (isUnusableAnswer) {
     return new SourceRequestError("unreadable-answer", error.message, {
       cause: error,
     })

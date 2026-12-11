@@ -6,15 +6,15 @@ import {
   isConnectableConnectorType,
   type LinkDocType,
   ObokuErrorCode,
+  ObokuSharedError,
   type SettingsConnectorDocType,
 } from "@oboku/shared"
 import { CouchService } from "../../couch/couch.service.js"
 import { fetchByIds, getSettings } from "../../couch/dbHelpers.js"
 import { createObokuBadRequest } from "../../http/obokuBadRequest.js"
-import { isNonPublicAddressError } from "../../http/publicAddress.js"
 import {
   isPasswordRefused,
-  isSignInRefused,
+  isRefused,
   SourceRequestError,
 } from "../../http/sourceRequestError.js"
 import { downloadFromKoofr, signInToKoofr } from "../../plugins/koofr/index.js"
@@ -57,11 +57,11 @@ const toSignInError = (
   error: unknown,
   { hasFixedAddress }: { hasFixedAddress: boolean },
 ) => {
-  if (isNonPublicAddressError(error)) {
-    return createObokuBadRequest(ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED)
+  if (error instanceof ObokuSharedError) {
+    return createObokuBadRequest(error.code)
   }
 
-  if (isSignInRefused(error)) {
+  if (isRefused(error)) {
     return createObokuBadRequest(
       ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
     )

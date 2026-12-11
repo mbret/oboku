@@ -3,7 +3,7 @@ import type { LinkDocTypeForSource, WebdavLinkData } from "@oboku/shared"
 import type createNano from "nano"
 import type { WebDAVClient } from "webdav"
 import { find } from "../../couch/dbHelpers.js"
-import { SourceRequestError } from "../../http/sourceRequestError.js"
+import { toSourceRequestKind } from "../../http/sourceRequestError.js"
 import { findMovedLinksByFingerprint } from "../findMovedLinksByFingerprint.js"
 import type { MovedLink, SyncListing } from "../types.js"
 import { throwWebdavFailure } from "./operations.js"
@@ -68,8 +68,7 @@ export const findMovedWebdavLinks = async ({
             return false
           },
           function isMissing(error: unknown) {
-            const isNotFound =
-              error instanceof SourceRequestError && error.kind === "not-found"
+            const isNotFound = toSourceRequestKind(error) === "not-found"
 
             if (isNotFound) return true
 

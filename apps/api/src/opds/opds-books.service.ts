@@ -22,8 +22,8 @@ import { fetchByIds, find } from "../couch/dbHelpers.js"
 import { findOne } from "../couch/findOne.js"
 import { findProtectedTagIds } from "../couch/findProtectedTagIds.js"
 import {
-  SourceRequestError,
   toAnsweredStatus,
+  toSourceRequestKind,
 } from "../http/sourceRequestError.js"
 import type { UserPostgresEntity } from "../features/postgres/entities.js"
 import { PluginsService } from "../plugins/plugins.service.js"
@@ -99,8 +99,7 @@ const toDriveFailure = ({
 
 /** What a reading app gets for a file its connector's server would not send. */
 const toConnectorFailure = (error: unknown) => {
-  const failureKind =
-    error instanceof SourceRequestError ? error.kind : undefined
+  const failureKind = toSourceRequestKind(error)
   const isRateLimited = failureKind === "rate-limited"
   const isFileUnreachable =
     failureKind === "refused" || failureKind === "not-found"

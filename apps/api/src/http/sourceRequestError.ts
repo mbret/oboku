@@ -1,13 +1,15 @@
 /**
  * Why a request to a source failed:
  * - `no-answer`: no answer, or one that stopped: a refused connection, DNS,
- *   TLS, a reset or a deadline.
+ *   TLS, a reset or a deadline. Also an address that the client cannot
+ *   request, such as one that is not http(s).
  * - `refused`: a 401 or 403, or a sign-in error in the body of the answer.
  * - `not-found`: a 404, or a path the source does not find.
  * - `rate-limited`: a 429, or a rate limit the source states in its answer.
  * - `error-status`: any other error status.
- * - `unreadable-answer`: an answer the client cannot read, such as a page
- *   that is not a feed.
+ * - `unreadable-answer`: an answer the client cannot use, such as a page
+ *   that is not a feed, an error code in the body of the answer, or too many
+ *   redirects.
  */
 export type SourceRequestKind =
   | "no-answer"
@@ -79,14 +81,17 @@ export const readAnswer = <TPayload, TAnswer>(
 export const toAnsweredStatus = (error: unknown) =>
   error instanceof SourceRequestError ? (error.status ?? null) : null
 
-/** Whether the source refused the request, such as a connector's username and password. */
-export const isSignInRefused = (error: unknown) =>
-  error instanceof SourceRequestError && error.kind === "refused"
+/** Why a request to a source failed, or undefined for an error that is not a source's. */
+export const toSourceRequestKind = (error: unknown) =>
+  error instanceof SourceRequestError ? error.kind : undefined
+
+export const isRefused = (error: unknown) =>
+  toSourceRequestKind(error) === "refused"
 
 /**
  * Whether the server refused the password itself (401). Unlike
- * `isSignInRefused`, a 403 does not count: once a connector signed in, a 403
- * on one file refuses that file, not the password.
+ * `isRefused`, a 403 does not count: once a connector signed in, a 403 on
+ * one file refuses that file, not the password.
  */
 export const isPasswordRefused = (error: unknown) =>
-  isSignInRefused(error) && toAnsweredStatus(error) === 401
+  isRefused(error) && toAnsweredStatus(error) === 401

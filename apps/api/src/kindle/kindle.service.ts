@@ -109,9 +109,9 @@ const settleUnlessAborted = <TValue>(
   })
 
 /**
- * The failure of a file while it streams from its source, to a deadline, a
- * stall or an error of its stream. The file comes from the source, so its
- * failure is the source's.
+ * The failure of a file that streams from its source: a deadline, a stall or
+ * an error of its stream. The file comes from the source, so its failure is
+ * the source's.
  */
 const toFileFailure = (error: Error) =>
   new SourceRequestError(
