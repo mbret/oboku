@@ -527,6 +527,37 @@ export const getSynologyDriveItemFileId = (item: SynologyDriveItem) =>
 export const getSynologyDriveItemPath = (item: SynologyDriveItem) =>
   item.display_path ?? item.path
 
+const withoutTrailingSlashes = (path: string) => path.replace(/\/+$/, "")
+
+const isInsideSynologyDriveFolder = (path: string, folderPath: string) =>
+  withoutTrailingSlashes(path).startsWith(
+    `${withoutTrailingSlashes(folderPath)}/`,
+  )
+
+/**
+ * The items that no other item of the list holds, by their path. An item
+ * without a path stays. A library sync leaves out a pick inside another pick.
+ */
+export const toTopMostSynologyDriveItems = <T>(
+  items: ReadonlyArray<T>,
+  toPath: (item: T) => string | undefined,
+): T[] => {
+  const paths = items.flatMap(function toKnownPath(item) {
+    const path = toPath(item)
+
+    return path ? [path] : []
+  })
+
+  return items.filter(function isHeldByNoOtherItem(item) {
+    const path = toPath(item)
+
+    return (
+      !path ||
+      !paths.some((folderPath) => isInsideSynologyDriveFolder(path, folderPath))
+    )
+  })
+}
+
 export const getSynologyDriveItemName = (item: SynologyDriveItem) => {
   if (item.name) return item.name
 
