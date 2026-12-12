@@ -11,7 +11,7 @@ import {
   type WebdavDirectoryItemDto,
   WebdavDirectoryResponseDto,
 } from "./webdav-directory.dto.js"
-import { listWebdavDirectory } from "./index.js"
+import { listWebdavDirectory } from "./listWebdavDirectory.js"
 
 const LIST_DIRECTORY_DEADLINE_MS = 30_000
 

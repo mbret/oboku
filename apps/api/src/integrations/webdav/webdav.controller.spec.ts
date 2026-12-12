@@ -18,11 +18,8 @@ const { listWebdavDirectory } = vi.hoisted(function createWebdavSpies() {
   return { listWebdavDirectory: vi.fn() }
 })
 
-vi.mock("./index.js", async function mockWebdavListing(importOriginal) {
-  return {
-    ...(await importOriginal<typeof import("./index.js")>()),
-    listWebdavDirectory,
-  }
+vi.mock("./listWebdavDirectory.js", function mockWebdavListing() {
+  return { listWebdavDirectory }
 })
 
 const READER_SESSION = "reader-session"

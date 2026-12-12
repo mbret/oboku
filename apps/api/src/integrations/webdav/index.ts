@@ -24,12 +24,12 @@ import {
   getFileMetadataFromWebdav,
   getFolderMetadataFromWebdav,
   downloadFromWebdav,
-  throwWebdavFailure,
   toStatedFileFacts,
   walkDirectoryContents,
 } from "./operations.js"
 import { toConnectorIdentity } from "../plugins/helpers.js"
 import { findMovedWebdavLinks } from "./findMovedWebdavLinks.js"
+import { listWebdavDirectory } from "./listWebdavDirectory.js"
 import { streamWebdavFile } from "./streamWebdavFile.js"
 
 const WEBDAV_TYPE = "webdav" satisfies WebDAVLibrarySyncDocType["type"]
@@ -85,18 +85,6 @@ export const isWebdavConnector = (
     typeof value.allowSelfSigned === "boolean") &&
   (value.proxyThroughServer === undefined ||
     typeof value.proxyThroughServer === "boolean")
-
-export const listWebdavDirectory = ({
-  path,
-  signal,
-  ...connection
-}: Parameters<typeof createWebdavClient>[0] & {
-  path: string
-  signal: AbortSignal
-}) =>
-  createWebdavClient(connection)
-    .getDirectoryContents(path, { signal })
-    .catch(throwWebdavFailure)
 
 /** Lists the connector's root, as the app's connection test does. */
 const signInToWebdav = async ({
