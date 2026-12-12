@@ -852,13 +852,13 @@ export const zLinksDownloadBody = zDownloadLinkDto;
 
 export const zLinksDownloadResponse = z.string();
 
-export const zConnectorsListWebdavDirectoryBody = zListWebdavDirectoryDto;
+export const zWebdavListDirectoryBody = zListWebdavDirectoryDto;
 
-export const zConnectorsListWebdavDirectoryResponse = zWebdavDirectoryResponseDto;
+export const zWebdavListDirectoryResponse = zWebdavDirectoryResponseDto;
 
-export const zConnectorsSignInToSynologyDriveBody = zConnectorLoginDto;
+export const zSynologyDriveSignInBody = zConnectorLoginDto;
 
-export const zConnectorsSignInToSynologyDriveResponse = zOkResponseDto;
+export const zSynologyDriveSignInResponse = zOkResponseDto;
 
 export const zShelvesRefreshMetadataBody = zRefreshShelfMetadataDto;
 

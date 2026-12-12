@@ -1,6 +1,6 @@
 import { Type } from "class-transformer"
 import { IsObject, IsOptional, IsString, ValidateNested } from "class-validator"
-import { ConnectorCredentialsDto } from "../connectors/connector-credentials.dto.js"
+import { ConnectorCredentialsDto } from "../integrations/plugins/connector-login.dto.js"
 
 export class DownloadLinkDto {
   @IsString()

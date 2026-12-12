@@ -7,7 +7,7 @@ import {
   type OpdsBookLinkData,
 } from "@oboku/shared"
 import type createNano from "nano"
-import type { ConnectorCredentialsDto } from "../connectors/connector-credentials.dto.js"
+import type { ConnectorCredentialsDto } from "../integrations/plugins/connector-login.dto.js"
 import { CouchService } from "../couch/couch.service.js"
 import { findOne } from "../couch/dbHelpers.js"
 import { findConnector } from "../integrations/plugins/connectorHelpers.js"
