@@ -92,9 +92,8 @@ const requestSignIn = ({
 
 /**
  * Signs in to the connector's server, as the app's connection test does. A
- * sign-in reads the server's root, so a path that the server does not find
- * says that the address is not the server's, not that a file is missing: it
- * fails as an `unreadable-answer`.
+ * sign-in asks for no book file, so a path that the server does not find is
+ * a failure of the server or of its address, not a missing file.
  */
 const signInToConnector = async (
   request: Parameters<typeof requestSignIn>[0],
@@ -102,10 +101,10 @@ const signInToConnector = async (
   try {
     await requestSignIn(request)
   } catch (error) {
-    const isRootNotFound =
+    const isSignInPathNotFound =
       error instanceof RemoteRequestError && error.kind === "not-found"
 
-    if (!isRootNotFound) throw error
+    if (!isSignInPathNotFound) throw error
 
     throw new RemoteRequestError("unreadable-answer", error.message, {
       status: error.status,

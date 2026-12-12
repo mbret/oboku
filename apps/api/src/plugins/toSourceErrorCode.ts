@@ -100,7 +100,6 @@ export const listSourceErrorCodes = (...sourceTypes: SourceType[]) =>
     sourceTypes.map((sourceType) => SOURCE_ERROR_CODES[sourceType]),
   )
 
-/** The codes that `throwSourceError` gives a failure of any source. */
 export const ANY_SOURCE_ERROR_CODES = listErrorCodes(
   Object.values(SOURCE_ERROR_CODES),
 )

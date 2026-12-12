@@ -81,14 +81,9 @@ const ERROR_CODE_STATUSES: Record<ObokuErrorCode, HttpStatus> = {
   [ObokuErrorCode.ERROR_SEND_TO_KINDLE_EMAIL_REFUSED]: HttpStatus.BAD_GATEWAY,
 }
 
-/** The HTTP status of an answer that carries `code`. */
 export const toErrorCodeStatus = (code: ObokuErrorCode) =>
   ERROR_CODE_STATUSES[code]
 
-/**
- * Answers an `ObokuSharedError` with its code and the status of the code. Logs
- * an answer of a failing server with the stacks of its causes.
- */
 @Catch(ObokuSharedError)
 export class ObokuErrorFilter extends BaseExceptionFilter {
   private readonly logger = new Logger(ObokuErrorFilter.name)

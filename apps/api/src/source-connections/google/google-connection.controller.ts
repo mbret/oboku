@@ -53,12 +53,12 @@ export class GoogleConnectionController {
     }
   }
 
-  // RFC 6749 §5.1: a response that carries a token must not be cached.
   @ApiObokuErrors(
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_NOT_CONFIGURED,
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_NOT_FOUND,
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_LOST,
   )
+  // RFC 6749 §5.1: a response that carries a token must not be cached.
   @Header("Cache-Control", "no-store")
   @Header("Pragma", "no-cache")
   @Post("access-token")
