@@ -2097,6 +2097,7 @@ export type KoreaderSyncConnectionConnectData = {
 
 export type KoreaderSyncConnectionConnectErrors = {
     400: ObokuErrorResponseDto | HttpErrorResponseDto;
+    502: ObokuErrorResponseDto;
     /**
      * The request failed
      */
@@ -2120,6 +2121,7 @@ export type KoreaderSyncConnectionPushPositionData = {
 
 export type KoreaderSyncConnectionPushPositionErrors = {
     400: ObokuErrorResponseDto | HttpErrorResponseDto;
+    502: ObokuErrorResponseDto;
     /**
      * The request failed
      */
@@ -2145,6 +2147,7 @@ export type KoreaderSyncConnectionPullPositionData = {
 
 export type KoreaderSyncConnectionPullPositionErrors = {
     400: ObokuErrorResponseDto | HttpErrorResponseDto;
+    502: ObokuErrorResponseDto;
     /**
      * The request failed
      */
@@ -2423,6 +2426,7 @@ export type ConnectorConnectionConnectData = {
 
 export type ConnectorConnectionConnectErrors = {
     400: ObokuErrorResponseDto | HttpErrorResponseDto;
+    502: ObokuErrorResponseDto;
     /**
      * The request failed
      */
