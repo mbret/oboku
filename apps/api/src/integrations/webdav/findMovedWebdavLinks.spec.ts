@@ -8,7 +8,7 @@ import { setPrivateNetworkAllowedHosts } from "../../http/userAddressAgents.js"
 import { buildMultiStatusXml } from "../../webdav/webdav.xml.js"
 import type { SynchronizeAbleItem } from "../plugins/types.js"
 import { findMovedWebdavLinks } from "./findMovedWebdavLinks.js"
-import { createWebdavClient } from "./index.js"
+import { createWebdavClient } from "./client.js"
 
 const MODIFIED_AT = "2026-01-01T10:00:00.000Z"
 const DUNE_SIZE = 1024

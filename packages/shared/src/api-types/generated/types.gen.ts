@@ -1941,14 +1941,14 @@ export type LinksDownloadResponses = {
 
 export type LinksDownloadResponse = LinksDownloadResponses[keyof LinksDownloadResponses];
 
-export type ConnectorsListWebdavDirectoryData = {
+export type WebdavListDirectoryData = {
     body: ListWebdavDirectoryDto;
     path?: never;
     query?: never;
     url: '/connectors/webdav/directory';
 };
 
-export type ConnectorsListWebdavDirectoryErrors = {
+export type WebdavListDirectoryErrors = {
     400: ObokuErrorResponseDto | HttpErrorResponseDto;
     404: ObokuErrorResponseDto;
     502: ObokuErrorResponseDto;
@@ -1958,22 +1958,22 @@ export type ConnectorsListWebdavDirectoryErrors = {
     default: HttpErrorResponseDto;
 };
 
-export type ConnectorsListWebdavDirectoryError = ConnectorsListWebdavDirectoryErrors[keyof ConnectorsListWebdavDirectoryErrors];
+export type WebdavListDirectoryError = WebdavListDirectoryErrors[keyof WebdavListDirectoryErrors];
 
-export type ConnectorsListWebdavDirectoryResponses = {
+export type WebdavListDirectoryResponses = {
     200: WebdavDirectoryResponseDto;
 };
 
-export type ConnectorsListWebdavDirectoryResponse = ConnectorsListWebdavDirectoryResponses[keyof ConnectorsListWebdavDirectoryResponses];
+export type WebdavListDirectoryResponse = WebdavListDirectoryResponses[keyof WebdavListDirectoryResponses];
 
-export type ConnectorsSignInToSynologyDriveData = {
+export type SynologyDriveSignInData = {
     body: ConnectorLoginDto;
     path?: never;
     query?: never;
     url: '/connectors/synology-drive/sign-in';
 };
 
-export type ConnectorsSignInToSynologyDriveErrors = {
+export type SynologyDriveSignInErrors = {
     400: ObokuErrorResponseDto | HttpErrorResponseDto;
     502: ObokuErrorResponseDto;
     /**
@@ -1982,13 +1982,13 @@ export type ConnectorsSignInToSynologyDriveErrors = {
     default: HttpErrorResponseDto;
 };
 
-export type ConnectorsSignInToSynologyDriveError = ConnectorsSignInToSynologyDriveErrors[keyof ConnectorsSignInToSynologyDriveErrors];
+export type SynologyDriveSignInError = SynologyDriveSignInErrors[keyof SynologyDriveSignInErrors];
 
-export type ConnectorsSignInToSynologyDriveResponses = {
+export type SynologyDriveSignInResponses = {
     200: OkResponseDto;
 };
 
-export type ConnectorsSignInToSynologyDriveResponse = ConnectorsSignInToSynologyDriveResponses[keyof ConnectorsSignInToSynologyDriveResponses];
+export type SynologyDriveSignInResponse = SynologyDriveSignInResponses[keyof SynologyDriveSignInResponses];
 
 export type ShelvesRefreshMetadataData = {
     body: RefreshShelfMetadataDto;

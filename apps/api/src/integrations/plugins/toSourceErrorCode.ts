@@ -5,85 +5,11 @@ import {
   type SourceType,
 } from "@oboku/shared"
 import { NonPublicAddressError } from "../../http/publicAddress.js"
-import {
-  RemoteRequestError,
-  type RemoteRequestKind,
-} from "../../http/remoteRequestError.js"
+import { RemoteRequestError } from "../../http/remoteRequestError.js"
+import { plugins } from "./plugins.js"
 import { FileSizeUnstatedError } from "./sourceFile.js"
+import type { ErrorCodesByKind } from "./sourceErrorCodes.js"
 import type { SourcePlugin } from "./types.js"
-
-type ErrorCodesByKind = Record<RemoteRequestKind, ObokuErrorCode | undefined>
-
-/** The user entered the server's address, so a failure other than a refusal or a missing file asks to check it. */
-const CONNECTOR_ERROR_CODES: ErrorCodesByKind = {
-  "no-answer": ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
-  refused: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
-  "not-found": ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
-  "rate-limited": ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
-  "error-status": ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
-  "unreadable-answer":
-    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
-}
-
-/** A web address takes no login, so a refusal counts as any other error of its server. */
-const WEB_ADDRESS_ERROR_CODES: ErrorCodesByKind = {
-  ...CONNECTOR_ERROR_CODES,
-  refused: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
-}
-
-/** Koofr has one address, so a failure that Koofr does not explain is a failure of Koofr, not of an address the user entered. */
-const KOOFR_ERROR_CODES: ErrorCodesByKind = {
-  "no-answer": ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
-  refused: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
-  "not-found": ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
-  "rate-limited": ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
-  "error-status": ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
-  "unreadable-answer": ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
-}
-
-/**
- * oboku runs the WebDAV server of the `server` source itself, at an address
- * that the user never enters, so a failure of that server is oboku's own.
- */
-const SERVER_SOURCE_ERROR_CODES: ErrorCodesByKind = {
-  "no-answer": undefined,
-  refused: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
-  "not-found": ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
-  "rate-limited": undefined,
-  "error-status": undefined,
-  "unreadable-answer": undefined,
-}
-
-const ACCOUNT_SOURCE_ERROR_CODES: ErrorCodesByKind = {
-  "no-answer": ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
-  refused: ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED,
-  "not-found": ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
-  "rate-limited": ObokuErrorCode.ERROR_DATASOURCE_RATE_LIMIT_EXCEEDED,
-  "error-status": ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
-  "unreadable-answer": ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
-}
-
-const NO_ERROR_CODES: ErrorCodesByKind = {
-  "no-answer": undefined,
-  refused: undefined,
-  "not-found": undefined,
-  "rate-limited": undefined,
-  "error-status": undefined,
-  "unreadable-answer": undefined,
-}
-
-const SOURCE_ERROR_CODES: Record<SourceType, ErrorCodesByKind> = {
-  webdav: CONNECTOR_ERROR_CODES,
-  "synology-drive": CONNECTOR_ERROR_CODES,
-  opds: CONNECTOR_ERROR_CODES,
-  URI: WEB_ADDRESS_ERROR_CODES,
-  koofr: KOOFR_ERROR_CODES,
-  server: SERVER_SOURCE_ERROR_CODES,
-  DRIVE: ACCOUNT_SOURCE_ERROR_CODES,
-  dropbox: ACCOUNT_SOURCE_ERROR_CODES,
-  "one-drive": ACCOUNT_SOURCE_ERROR_CODES,
-  file: NO_ERROR_CODES,
-}
 
 /** The code of each error that oboku raises about a request, whatever the source. */
 const CODES_BY_ERROR_CLASS: ReadonlyArray<
@@ -120,11 +46,11 @@ const listErrorCodes = (tables: ErrorCodesByKind[]) => [
  */
 export const listSourceErrorCodes = (...sourceTypes: SourceType[]) =>
   listErrorCodes(
-    sourceTypes.map((sourceType) => SOURCE_ERROR_CODES[sourceType]),
+    sourceTypes.map((sourceType) => plugins[sourceType].errorCodes),
   )
 
 export const ANY_SOURCE_ERROR_CODES = listErrorCodes(
-  Object.values(SOURCE_ERROR_CODES),
+  Object.values(plugins).map((plugin) => plugin.errorCodes),
 )
 
 /** The codes that `throwSignInError` gives the failure of a sign-in to a connector of one of `connectorTypes`. */
@@ -133,7 +59,7 @@ export const listSignInErrorCodes = (
 ) =>
   listErrorCodes(
     connectorTypes.map((connectorType) =>
-      toSignInErrorCodes(SOURCE_ERROR_CODES[connectorType]),
+      toSignInErrorCodes(plugins[connectorType].errorCodes),
     ),
   )
 
@@ -162,7 +88,7 @@ export const toSourceErrorCode = (
   sourceType: SourceType,
   error: unknown,
 ): ObokuErrorCode | undefined =>
-  toErrorCode(SOURCE_ERROR_CODES[sourceType], error)
+  toErrorCode(plugins[sourceType].errorCodes, error)
 
 const throwWithErrorCode = (
   toCode: (error: unknown) => ObokuErrorCode | undefined,
@@ -187,7 +113,7 @@ export const throwSourceError = (sourceType: SourceType) =>
 
 /** `throwSourceError`, for a sign-in to a connector of type `connectorType`. */
 export const throwSignInError = (connectorType: SettingsConnectorType) => {
-  const signInErrorCodes = toSignInErrorCodes(SOURCE_ERROR_CODES[connectorType])
+  const signInErrorCodes = toSignInErrorCodes(plugins[connectorType].errorCodes)
 
   return throwWithErrorCode(function toCodeOfSignInFailure(error) {
     return toErrorCode(signInErrorCodes, error)
@@ -209,16 +135,17 @@ const toSourceRequest = <TArgs extends unknown[], TAnswer>(
 /**
  * `plugin`, with each member that requests the source rejecting with an
  * `ObokuSharedError` that says why the source failed. An error the source did
- * not cause stays as it is. `toLinkIdentity` and
- * `toShelfIdentity` request nothing from the source, so they keep their
- * errors. Every member of `SourcePlugin` is listed, so a new required member
- * does not compile until it is listed.
+ * not cause stays as it is. `toLinkIdentity` and `toShelfIdentity` request
+ * nothing from the source, so they stay as they are. Every member of
+ * `SourcePlugin` is listed, so a new required member does not compile until
+ * it is listed.
  */
 export const withSourceErrorCodes = <T extends SourceType>(
   sourceType: T,
   plugin: SourcePlugin<T>,
 ): SourcePlugin<T> => ({
   type: plugin.type,
+  errorCodes: plugin.errorCodes,
   toLinkIdentity: plugin.toLinkIdentity,
   toShelfIdentity: plugin.toShelfIdentity,
   getFolderMetadata: toSourceRequest(sourceType, plugin.getFolderMetadata),
@@ -226,4 +153,7 @@ export const withSourceErrorCodes = <T extends SourceType>(
   download: toSourceRequest(sourceType, plugin.download),
   sync: toSourceRequest(sourceType, plugin.sync),
   findMovedLinks: toSourceRequest(sourceType, plugin.findMovedLinks),
+  streamProxiedFile:
+    plugin.streamProxiedFile &&
+    toSourceRequest(sourceType, plugin.streamProxiedFile),
 })

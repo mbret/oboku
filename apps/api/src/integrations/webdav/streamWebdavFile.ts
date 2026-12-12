@@ -6,7 +6,7 @@ import {
   limitToExpectedSize,
   toFileHeaders,
 } from "../plugins/sourceFile.js"
-import { createWebdavClient } from "./index.js"
+import { createWebdavClient } from "./client.js"
 import { downloadFromWebdav, getFileMetadataFromWebdav } from "./operations.js"
 
 /**

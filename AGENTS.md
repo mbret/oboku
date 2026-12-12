@@ -119,6 +119,12 @@ Use one word for each concept, in code, in the UI and in the docs. Stored names 
 - Never fill a pattern with `.replace` or a template string, and never hand-write a params type: both drift from the pattern without a type error.
 - A route whose path changes gets no redirect from its old path.
 
+### Integrations: one folder each
+
+- Adding, changing or removing an integration only adds or removes its entry in the lists that enumerate integrations. Generic code changes only to fix, improve or consolidate it.
+- An integration's code lives in its own folders: `apps/api/src/integrations/<source>/` (its source plugin, and the Nest module and routes that only it uses) and `apps/web/src/integrations/<source>/`. Code that several integrations share lives in `integrations/plugins/`.
+- Generic code reads a fact about a source from its plugin, through the registry, never from its own table, `switch` or route.
+
 ### Web source plugins: members named `use*` are hooks
 
 - A member named `use*` of `SourcePlugin` in `apps/web/src/integrations/plugins/types.ts` (`useLinkInfo`, `useLibrarySyncInfo`, `useRemoveResource`, `useSignOut`, `useSynchronize`, `useRefreshMetadata`) is a hook on purpose, even when no plugin calls a React hook in it and it returns a plain value. A hook can use any React context, so the plugin API stays open to a future plugin.

@@ -7,6 +7,7 @@ import {
   type KoofrCredentials,
   type KoofrLinkData,
   type KoofrLocation,
+  ObokuErrorCode,
   PLUGIN_KOOFR_TYPE,
   toKoofrLinkLocation,
   toKoofrModifiedAt,
@@ -20,7 +21,11 @@ import { isRecord } from "../../http/isRecord.js"
 import { RemoteRequestError } from "../../http/remoteRequestError.js"
 import { findConnector } from "../plugins/connectorHelpers.js"
 import { toConnectorIdentity } from "../plugins/helpers.js"
-import type { SourcePlugin } from "../plugins/types.js"
+import type {
+  ConnectableConnectorPlugin,
+  SourcePlugin,
+} from "../plugins/types.js"
+import { type ErrorCodesByKind } from "../plugins/sourceErrorCodes.js"
 import { findMovedKoofrLinks } from "./findMovedKoofrLinks.js"
 import { listKoofrPickedTree } from "./listKoofrPickedTree.js"
 
@@ -76,7 +81,7 @@ export const isKoofrConnector = (
   typeof value.passwordAsSecretId === "string"
 
 /** Lists the account's places, as the app's connection test does. */
-export const signInToKoofr = async ({
+const signInToKoofr = async ({
   connector,
   password,
   signal,
@@ -94,7 +99,7 @@ export const signInToKoofr = async ({
  *
  * @throws the `RemoteRequestError` of the request.
  */
-export const downloadFromKoofr = async (
+const downloadFromKoofr = async (
   credentials: KoofrCredentials,
   linkData: Pick<KoofrLinkData, "mountId" | "filePath">,
 ) => {
@@ -118,8 +123,20 @@ export const downloadFromKoofr = async (
   }
 }
 
-export const sourcePlugin: SourcePlugin<"koofr"> = {
+/** Koofr has one address, so a failure that Koofr does not explain is a failure of Koofr, not of an address the user entered. */
+const KOOFR_ERROR_CODES: ErrorCodesByKind = {
+  "no-answer": ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+  refused: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
+  "not-found": ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
+  "rate-limited": ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+  "error-status": ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+  "unreadable-answer": ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+}
+
+export const sourcePlugin: SourcePlugin<"koofr"> &
+  ConnectableConnectorPlugin<"koofr"> = {
   type: PLUGIN_KOOFR_TYPE,
+  errorCodes: KOOFR_ERROR_CODES,
   toLinkIdentity: (item, ctx) =>
     toConnectorIdentity(ctx, {
       type: PLUGIN_KOOFR_TYPE,
@@ -214,5 +231,14 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
       credentials,
       db,
     })
+  },
+  signInToConnector: signInToKoofr,
+  streamConnectorFile: async ({ connector, password, link }) => {
+    const { stream, size } = await downloadFromKoofr(
+      { username: connector.username, password },
+      link.data,
+    )
+
+    return { stream, size, expectedSize: size }
   },
 }

@@ -6,6 +6,7 @@ import { authorize } from "./helpers.js"
 import { google } from "googleapis"
 import { getDataFromLibrarySync, itemIdentityFields } from "@oboku/shared"
 import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../plugins/types.js"
+import { ACCOUNT_SOURCE_ERROR_CODES } from "../plugins/sourceErrorCodes.js"
 import { findNoMovedLinks, toSourceIdentity } from "../plugins/helpers.js"
 import { getSynchronizeAbleLibrarySyncFromItems } from "./sync.js"
 import { toDecodedContentLength } from "../../http/contentLength.js"
@@ -15,6 +16,7 @@ const DRIVE_TYPE = "DRIVE"
 
 export const sourcePlugin: SourcePlugin<"DRIVE"> = {
   type: DRIVE_TYPE,
+  errorCodes: ACCOUNT_SOURCE_ERROR_CODES,
   toLinkIdentity: (item) =>
     toSourceIdentity({
       type: DRIVE_TYPE,

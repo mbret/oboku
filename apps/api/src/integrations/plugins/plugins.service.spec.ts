@@ -7,10 +7,8 @@ import {
   type LinkDocType,
   ReadingStateState,
 } from "@oboku/shared"
-import {
-  FileDownloadSizeLimitExceededError,
-  PluginsService,
-} from "./plugins.service.js"
+import { PluginsService } from "./plugins.service.js"
+import { FileDownloadSizeLimitExceededError } from "./sourceFile.js"
 
 describe("PluginsService downloadLinkToTmp", () => {
   const createdDirectories: string[] = []
