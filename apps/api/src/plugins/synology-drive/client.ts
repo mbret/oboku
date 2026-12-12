@@ -112,12 +112,14 @@ const requestJson = async <T>({
   endpoint = "entry.cgi",
   params,
   parse,
+  signal,
 }: {
   allowSelfSigned?: boolean
   baseUrl: string
   endpoint?: "auth.cgi" | "entry.cgi"
   params: URLSearchParams
   parse: (payload: unknown) => T
+  signal?: AbortSignal
 }) => {
   const urls = buildApiUrls(baseUrl, endpoint)
   let lastError: Error | undefined
@@ -133,6 +135,7 @@ const requestJson = async <T>({
           Accept: "application/json",
         },
         ...getUserAddressRequestOptions({ allowSelfSigned }),
+        signal,
         validateStatus: () => true,
       })
     } catch (error) {
@@ -205,7 +208,7 @@ const isSignInRefusedAnswer = (error: unknown) =>
 
 export const signInSynologyDrive = async (
   auth: SynologyDriveSessionAuth,
-  options?: { allowSelfSigned?: boolean },
+  options?: { allowSelfSigned?: boolean; signal?: AbortSignal },
 ): Promise<SynologyDriveRequestSession> => {
   const { sid } = await requestJson({
     allowSelfSigned: options?.allowSelfSigned,
@@ -213,6 +216,7 @@ export const signInSynologyDrive = async (
     endpoint: "auth.cgi",
     params: buildSynologyDriveLoginParams(auth),
     parse: parseSynologyDriveLoginPayload,
+    signal: options?.signal,
   }).catch(function throwSignInRefusal(error: unknown): never {
     throw isSignInRefusedAnswer(error)
       ? new RemoteRequestError(

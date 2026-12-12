@@ -1,7 +1,7 @@
 import {
-  type ConnectableConnectorType,
   ObokuErrorCode,
   ObokuSharedError,
+  type SettingsConnectorType,
   type SourceType,
 } from "@oboku/shared"
 import { NonPublicAddressError } from "../http/publicAddress.js"
@@ -129,7 +129,7 @@ export const ANY_SOURCE_ERROR_CODES = listErrorCodes(
 
 /** The codes that `throwSignInError` gives the failure of a sign-in to a connector of one of `connectorTypes`. */
 export const listSignInErrorCodes = (
-  ...connectorTypes: ConnectableConnectorType[]
+  ...connectorTypes: SettingsConnectorType[]
 ) =>
   listErrorCodes(
     connectorTypes.map((connectorType) =>
@@ -186,7 +186,7 @@ export const throwSourceError = (sourceType: SourceType) =>
   })
 
 /** `throwSourceError`, for a sign-in to a connector of type `connectorType`. */
-export const throwSignInError = (connectorType: ConnectableConnectorType) => {
+export const throwSignInError = (connectorType: SettingsConnectorType) => {
   const signInErrorCodes = toSignInErrorCodes(SOURCE_ERROR_CODES[connectorType])
 
   return throwWithErrorCode(function toCodeOfSignInFailure(error) {

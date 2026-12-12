@@ -12,6 +12,7 @@ import {
 import { CouchService } from "../../couch/couch.service.js"
 import { fetchByIds, getSettings } from "../../couch/dbHelpers.js"
 import { isPasswordRefused } from "../../http/remoteRequestError.js"
+import { SIGN_IN_DEADLINE_MS } from "../../plugins/connectorHelpers.js"
 import { downloadFromKoofr, signInToKoofr } from "../../plugins/koofr/index.js"
 import { throwSignInError } from "../../plugins/toSourceErrorCode.js"
 import { signInToWebdav } from "../../plugins/webdav/index.js"
@@ -27,8 +28,6 @@ import type {
   ConnectorConnectionDto,
   ConnectorConnectionStatus,
 } from "./connector-connection.dto.js"
-
-const SIGN_IN_DEADLINE_MS = 10_000
 
 /** A book file of a connector type the API can sign in to. */
 type ConnectableConnectorLink = Extract<

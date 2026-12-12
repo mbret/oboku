@@ -532,11 +532,11 @@ export const zDownloadLinkDto = z.object({
 });
 
 export const zListWebdavDirectoryDto = z.object({
+    path: z.string(),
     url: z.string().regex(/^https?:\/\//),
     username: z.string(),
     providerCredentials: zConnectorCredentialsDto,
-    allowSelfSigned: z.boolean().optional(),
-    path: z.string()
+    allowSelfSigned: z.boolean().optional()
 });
 
 export const zWebdavDirectoryItemDto = z.object({
@@ -549,6 +549,13 @@ export const zWebdavDirectoryItemDto = z.object({
 
 export const zWebdavDirectoryResponseDto = z.object({
     items: z.array(zWebdavDirectoryItemDto)
+});
+
+export const zConnectorLoginDto = z.object({
+    url: z.string().regex(/^https?:\/\//),
+    username: z.string(),
+    providerCredentials: zConnectorCredentialsDto,
+    allowSelfSigned: z.boolean().optional()
 });
 
 export const zRefreshShelfMetadataDto = z.object({
@@ -848,6 +855,10 @@ export const zLinksDownloadResponse = z.string();
 export const zConnectorsListWebdavDirectoryBody = zListWebdavDirectoryDto;
 
 export const zConnectorsListWebdavDirectoryResponse = zWebdavDirectoryResponseDto;
+
+export const zConnectorsSignInToSynologyDriveBody = zConnectorLoginDto;
+
+export const zConnectorsSignInToSynologyDriveResponse = zOkResponseDto;
 
 export const zShelvesRefreshMetadataBody = zRefreshShelfMetadataDto;
 
