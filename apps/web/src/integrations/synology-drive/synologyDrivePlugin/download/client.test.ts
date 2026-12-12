@@ -40,14 +40,14 @@ const downloadBook = (download: Download) =>
     signal: new AbortController().signal,
   })
 
-const downloadBookThroughServer = () =>
+const downloadBookThroughServer = (signal = new AbortController().signal) =>
   downloadSynologyDriveBlob({
     download: vi.fn(),
     fileId: "42",
     httpClientApi: new HttpApiClientWeb(),
     onDownloadProgress: vi.fn(),
     session: proxiedSession,
-    signal: new AbortController().signal,
+    signal,
   })
 
 describe("downloadSynologyDriveBlob", () => {
@@ -99,6 +99,20 @@ describe("downloadSynologyDriveBlob", () => {
     )
     expect(proxiedMethods).toEqual(["get", "download"])
     expect(nas).not.toHaveBeenCalled()
+  })
+
+  it("stops the download through oboku's server once the download is cancelled", async () => {
+    const { api } = stubNasAndApi()
+    const cancellation = new AbortController()
+    cancellation.abort()
+
+    await expect(
+      downloadBookThroughServer(cancellation.signal),
+    ).rejects.toMatchObject({ originalError: { name: "AbortError" } })
+    const proxiedMethods = (await readProxiedUrls(api)).map((url) =>
+      url.searchParams.get("method"),
+    )
+    expect(proxiedMethods).toEqual(["get"])
   })
 
   it("reports the error code of a download Synology Drive refused through oboku's server", async () => {

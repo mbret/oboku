@@ -35,10 +35,7 @@ const throwDownloadError = async (blob: Blob) => {
 }
 
 type DownloadFromUrlParams = {
-  download: Download
-  httpClientApi: HttpApiClientWeb
   onDownloadProgress: (progress: number) => void
-  session: SynologyDriveSession
   signal: AbortSignal
   url: string
 }
@@ -48,7 +45,7 @@ const downloadFromBrowser = async ({
   onDownloadProgress,
   signal,
   url,
-}: DownloadFromUrlParams) => {
+}: DownloadFromUrlParams & { download: Download }) => {
   const response = await download({
     headers: {
       Accept: "application/octet-stream",
@@ -77,7 +74,10 @@ const downloadThroughServer = async ({
   session,
   signal,
   url,
-}: DownloadFromUrlParams) => {
+}: DownloadFromUrlParams & {
+  httpClientApi: HttpApiClientWeb
+  session: SynologyDriveSession
+}) => {
   const response = await getThroughServer({
     allowSelfSigned: session.allowSelfSigned,
     httpClientApi,
@@ -89,10 +89,19 @@ const downloadThroughServer = async ({
   return { data, contentType: data.type }
 }
 
-const downloadBlobFromUrl = async (params: DownloadFromUrlParams) => {
-  const { data, contentType } = params.session.proxyThroughServer
-    ? await downloadThroughServer(params)
-    : await downloadFromBrowser(params)
+const downloadBlobFromUrl = async ({
+  download,
+  httpClientApi,
+  session,
+  ...params
+}: DownloadFromUrlParams & {
+  download: Download
+  httpClientApi: HttpApiClientWeb
+  session: SynologyDriveSession
+}) => {
+  const { data, contentType } = session.proxyThroughServer
+    ? await downloadThroughServer({ ...params, httpClientApi, session })
+    : await downloadFromBrowser({ ...params, download })
 
   if (isSynologyDriveDownloadErrorContentType(contentType)) {
     await throwDownloadError(data)

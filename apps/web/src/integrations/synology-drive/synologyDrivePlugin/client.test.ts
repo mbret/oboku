@@ -4,6 +4,7 @@ import { HttpApiClientWeb } from "../../../http"
 import {
   browseSynologyDrive,
   getSynologyDriveBrowseItem,
+  SynologyDriveAuthenticationError,
   type SynologyDriveSession,
 } from "./client"
 import {
@@ -77,6 +78,31 @@ describe("with a connector that uses oboku's server as a proxy", () => {
       "/drive/webapi/entry.cgi",
       "/webapi/entry.cgi",
     ])
+  })
+
+  it("reports a NAS that refuses the session through oboku's server as it does without the setting", async () => {
+    stubNasAndApi({
+      answerNasThroughServer: function refuseSession() {
+        return Response.json(
+          {
+            errors: [
+              {
+                code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
+              },
+            ],
+          },
+          { status: 400 },
+        )
+      },
+    })
+
+    await expect(
+      browseSynologyDrive({
+        httpClientApi: new HttpApiClientWeb(),
+        nodeId: "folder:7",
+        session: proxiedSession,
+      }),
+    ).rejects.toBeInstanceOf(SynologyDriveAuthenticationError)
   })
 
   it("sends the request to the NAS from the browser without the setting", async () => {

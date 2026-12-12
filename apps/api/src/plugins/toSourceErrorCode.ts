@@ -119,7 +119,7 @@ export const toSourceErrorCode = (
   toErrorCode(SOURCE_ERROR_CODES[sourceType], error)
 
 const throwWithErrorCodes = (errorCodes: ErrorCodesByKind) =>
-  function throwWithSourceErrorCode(error: unknown): never {
+  function throwWithErrorCode(error: unknown): never {
     const sourceErrorCode = toErrorCode(errorCodes, error)
     const isSourceFailure = sourceErrorCode !== undefined
 

@@ -1,12 +1,10 @@
 import { Injectable } from "@nestjs/common"
 import type { FileStat } from "webdav"
-import { UNCOMPRESSED_ANSWER_HEADERS } from "../http/userAddressRequest.js"
-import { toAnswerFile } from "../plugins/sourceFile.js"
 import {
   throwConnectorError,
   throwSourceError,
 } from "../plugins/toSourceErrorCode.js"
-import { getFromWebAddress } from "../plugins/uri/client.js"
+import { streamUriFile } from "../plugins/uri/streamUriFile.js"
 import { listWebdavDirectory } from "../plugins/webdav/index.js"
 import type { ProxiedFile } from "../quotas/proxied-download-quota.service.js"
 import type {
@@ -48,29 +46,9 @@ export class ConnectorsService {
     return items.map(toWebdavDirectoryItem)
   }
 
-  /**
-   * The answer of a GET to `url`, with the server's headers that describe it.
-   * It fails past the length the answer states, or past
-   * `MAX_UNSTATED_ANSWER_BYTES` when the answer states none.
-   *
-   * @throws an `ObokuSharedError` that says why the request failed.
-   */
-  async requestThroughProxy({
-    url,
-    allowSelfSigned,
-  }: ProxyRequestDto): Promise<ProxiedFile> {
-    return getFromWebAddress({
-      url,
-      allowSelfSigned,
-      headers: UNCOMPRESSED_ANSWER_HEADERS,
-    })
-      .then(function limitToStatedSize({ stream, headers }) {
-        return toAnswerFile({
-          stream,
-          headers,
-          statedSize: MAX_UNSTATED_ANSWER_BYTES,
-        })
-      })
-      .catch(throwConnectorError)
+  async requestThroughProxy(body: ProxyRequestDto): Promise<ProxiedFile> {
+    return streamUriFile(body, MAX_UNSTATED_ANSWER_BYTES).catch(
+      throwConnectorError,
+    )
   }
 }

@@ -23,7 +23,6 @@ type SynologyDriveStoredSessionAuth = Omit<
   keyof SynologyDriveApiCredentials
 >
 
-/** How the app reaches a NAS: from the browser, or through oboku's server. */
 export type SynologyDriveConnection = Pick<
   ConnectionParams,
   "allowSelfSigned" | "proxyThroughServer"
@@ -60,7 +59,6 @@ const toSharedSynologyDriveSession = (
   sid: session.sid,
 })
 
-/** Sends a GET to `url` on the NAS through oboku's server. */
 export const getThroughServer = async ({
   allowSelfSigned,
   httpClientApi,
@@ -82,6 +80,23 @@ export const getThroughServer = async ({
   return response
 }
 
+export const isNotFoundThroughServer = (error: unknown) =>
+  hasApiErrorCode(error, ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND)
+
+const isRefusedThroughServer = (error: unknown) =>
+  hasApiErrorCode(
+    error,
+    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
+  )
+
+const toNasAnswer = (error: unknown) => {
+  if (isNotFoundThroughServer(error)) return new Response(null, { status: 404 })
+
+  if (isRefusedThroughServer(error)) return new Response(null, { status: 401 })
+
+  throw error
+}
+
 const getFromNas = ({
   connection,
   httpClientApi,
@@ -96,17 +111,13 @@ const getFromNas = ({
         allowSelfSigned: connection.allowSelfSigned,
         httpClientApi,
         url,
-      })
+      }).catch(toNasAnswer)
     : fetch(url, {
         credentials: "omit",
         headers: {
           Accept: "application/json",
         },
       })
-
-/** oboku's server answers with this code when the NAS answers 404. */
-export const isNotFoundThroughServer = (error: unknown) =>
-  hasApiErrorCode(error, ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND)
 
 const requestJson = async <T>({
   baseUrl,
@@ -125,7 +136,7 @@ const requestJson = async <T>({
 }) => {
   const urls = buildApiUrls(baseUrl, endpoint)
   let lastResponse: Response | undefined
-  let lastError: unknown
+  let lastError: Error | undefined
 
   for (const url of urls) {
     /**
@@ -168,11 +179,6 @@ const requestJson = async <T>({
         lastError = new Error(
           "The browser could not reach your Synology NAS directly. Check the NAS URL, HTTPS certificate trust, and CORS configuration.",
         )
-        continue
-      }
-
-      if (isNotFoundThroughServer(error)) {
-        lastError = error
         continue
       }
 
