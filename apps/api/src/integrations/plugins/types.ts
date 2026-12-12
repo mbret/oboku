@@ -1,4 +1,5 @@
 import {
+  type ConnectableConnectorType,
   type LinkDataForSource,
   type LinkMetadata,
   type LibrarySyncDocTypeFor,
@@ -6,6 +7,8 @@ import {
   type LinkDocType,
   type LinkDocTypeForSource,
   type LinkWithCredentials,
+  type SettingsConnectorDocType,
+  type SettingsConnectorType,
   type SourceApiCredentials,
   type SynchronizeAbleLibrarySync,
   type SynchronizeAbleItem,
@@ -13,6 +16,7 @@ import {
 import type createNano from "nano"
 import type { IncomingMessage } from "node:http"
 import { SyncReport } from "../../library-sync/sync/SyncReport.js"
+import type { ProxiedFile } from "../../quotas/proxied-download-quota.service.js"
 import type { ErrorCodesByKind } from "./sourceErrorCodes.js"
 
 /** Re-export from shared so sync item/library sync types are single source of truth. */
@@ -99,10 +103,12 @@ export type SourceModifiedAt = string | typeof MODIFIED_AT_UNSUPPORTED
  *
  * A member that requests the source rejects with a `RemoteRequestError` for
  * a failure of the source, and with a `NonPublicAddressError` for an address
- * that oboku refuses. Any other error is oboku's own and answers 500.
+ * that oboku refuses. `streamProxiedFile` also rejects with a
+ * `BadRequestException`, which answers 400. Any other error is oboku's own
+ * and answers 500.
  */
 export type SourcePlugin<TSourceType extends SourceType = SourceType> = {
-  type: string
+  type: TSourceType
   /** The code that `throwSourceError` gives each kind of `RemoteRequestError` from the source. */
   errorCodes: ErrorCodesByKind
   getFolderMetadata: (
@@ -153,4 +159,37 @@ export type SourcePlugin<TSourceType extends SourceType = SourceType> = {
     listing: SyncListing<TSourceType>,
     ctx: SyncContext<TSourceType>,
   ) => Promise<ReadonlyArray<MovedLink<TSourceType>>>
+  /**
+   * Streams the file of `link` through oboku's server, with the headers that
+   * describe it, for a server that refuses requests from the browser. The
+   * stream fails past the size the source states, which could be less than
+   * it sends.
+   *
+   * @throws a `BadRequestException` for a link whose file the API cannot
+   * stream, or that needs `providerCredentials` and has none.
+   */
+  streamProxiedFile?: (params: {
+    link: LinkDocTypeForSource<TSourceType>
+    providerCredentials: { password: string } | undefined
+    db: createNano.DocumentScope<unknown>
+  }) => Promise<ProxiedFile>
+}
+
+export type ConnectorOfType<T extends SettingsConnectorType> = Extract<
+  SettingsConnectorDocType,
+  { type: T }
+>
+
+export type ConnectableConnectorPlugin<T extends ConnectableConnectorType> = {
+  /** Signs in to the connector's server, as the app's connection test does. */
+  signInToConnector: (params: {
+    connector: ConnectorOfType<T>
+    password: string
+    signal: AbortSignal
+  }) => Promise<void>
+  streamConnectorFile: (params: {
+    connector: ConnectorOfType<T>
+    password: string
+    link: LinkDocTypeForSource<T>
+  }) => Promise<Omit<ProxiedFile, "headers">>
 }

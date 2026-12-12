@@ -135,10 +135,10 @@ const toSourceRequest = <TArgs extends unknown[], TAnswer>(
 /**
  * `plugin`, with each member that requests the source rejecting with an
  * `ObokuSharedError` that says why the source failed. An error the source did
- * not cause stays as it is. `errorCodes`, `toLinkIdentity` and
- * `toShelfIdentity` request nothing from the source, so they stay as they
- * are. Every member of `SourcePlugin` is listed, so a new required member
- * does not compile until it is listed.
+ * not cause stays as it is. `toLinkIdentity` and `toShelfIdentity` request
+ * nothing from the source, so they stay as they are. Every member of
+ * `SourcePlugin` is listed, so a new required member does not compile until
+ * it is listed.
  */
 export const withSourceErrorCodes = <T extends SourceType>(
   sourceType: T,
@@ -153,4 +153,7 @@ export const withSourceErrorCodes = <T extends SourceType>(
   download: toSourceRequest(sourceType, plugin.download),
   sync: toSourceRequest(sourceType, plugin.sync),
   findMovedLinks: toSourceRequest(sourceType, plugin.findMovedLinks),
+  streamProxiedFile:
+    plugin.streamProxiedFile &&
+    toSourceRequest(sourceType, plugin.streamProxiedFile),
 })

@@ -1,3 +1,4 @@
+import { BadRequestException } from "@nestjs/common"
 import {
   getDataFromLibrarySync,
   isOpdsBookLinkData,
@@ -9,12 +10,16 @@ import {
   itemIdentityFields,
 } from "@oboku/shared"
 import type createNano from "nano"
-import { findConnector } from "../plugins/connectorHelpers.js"
+import {
+  findConnector,
+  requireConnectorPassword,
+} from "../plugins/connectorHelpers.js"
 import { findNoMovedLinks, toConnectorIdentity } from "../plugins/helpers.js"
 import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../plugins/types.js"
 import { CONNECTOR_ERROR_CODES } from "../plugins/sourceErrorCodes.js"
 import { getFromCatalog, type OpdsConnector } from "./client.js"
 import { crawlOpdsFeed } from "./feed.js"
+import { streamOpdsFile } from "./streamOpdsFile.js"
 
 const toBookLinkData = (linkData: OpdsLinkData): OpdsBookLinkData => {
   if (!isOpdsBookLinkData(linkData)) {
@@ -33,7 +38,7 @@ const toFolderLinkData = (linkData: OpdsLinkData): OpdsFolderLinkData => {
 }
 
 /** @throws the errors of `findConnector`, and an `Error` without `password` or `db`. */
-export async function resolveOpdsConnector({
+async function resolveOpdsConnector({
   connectorId,
   password,
   db,
@@ -116,5 +121,17 @@ export const sourcePlugin: SourcePlugin<"opds"> = {
     })
 
     return crawlOpdsFeed(connector, new URL(feedUrl))
+  },
+  streamProxiedFile: async ({ link, providerCredentials, db }) => {
+    if (!isOpdsBookLinkData(link.data)) throw new BadRequestException()
+
+    const { connectorId, acquisition } = link.data
+    const connector = await resolveOpdsConnector({
+      connectorId,
+      password: requireConnectorPassword(providerCredentials),
+      db,
+    })
+
+    return streamOpdsFile({ connector, acquisition })
   },
 }

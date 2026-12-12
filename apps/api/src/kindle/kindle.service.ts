@@ -29,11 +29,11 @@ import { isRecord } from "../http/isRecord.js"
 import { RemoteRequestError } from "../http/remoteRequestError.js"
 import { toServedFile } from "../opds/opds-books.js"
 import { failOnceSourceStalls } from "../integrations/plugins/failOnceSourceStalls.js"
+import { PluginsService } from "../integrations/plugins/plugins.service.js"
 import {
   createByteLimitTransform,
   FileDownloadSizeLimitExceededError,
-  PluginsService,
-} from "../integrations/plugins/plugins.service.js"
+} from "../integrations/plugins/sourceFile.js"
 import { throwSourceError } from "../integrations/plugins/toSourceErrorCode.js"
 import { InMemoryTaskQueueService } from "../queue/in-memory-task-queue.service.js"
 import { ProxiedDownloadQuotaService } from "../quotas/proxied-download-quota.service.js"

@@ -21,7 +21,10 @@ import { isRecord } from "../../http/isRecord.js"
 import { RemoteRequestError } from "../../http/remoteRequestError.js"
 import { findConnector } from "../plugins/connectorHelpers.js"
 import { toConnectorIdentity } from "../plugins/helpers.js"
-import type { SourcePlugin } from "../plugins/types.js"
+import type {
+  ConnectableConnectorPlugin,
+  SourcePlugin,
+} from "../plugins/types.js"
 import { type ErrorCodesByKind } from "../plugins/sourceErrorCodes.js"
 import { findMovedKoofrLinks } from "./findMovedKoofrLinks.js"
 import { listKoofrPickedTree } from "./listKoofrPickedTree.js"
@@ -78,7 +81,7 @@ export const isKoofrConnector = (
   typeof value.passwordAsSecretId === "string"
 
 /** Lists the account's places, as the app's connection test does. */
-export const signInToKoofr = async ({
+const signInToKoofr = async ({
   connector,
   password,
   signal,
@@ -96,7 +99,7 @@ export const signInToKoofr = async ({
  *
  * @throws the `RemoteRequestError` of the request.
  */
-export const downloadFromKoofr = async (
+const downloadFromKoofr = async (
   credentials: KoofrCredentials,
   linkData: Pick<KoofrLinkData, "mountId" | "filePath">,
 ) => {
@@ -130,7 +133,8 @@ const KOOFR_ERROR_CODES: ErrorCodesByKind = {
   "unreadable-answer": ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
 }
 
-export const sourcePlugin: SourcePlugin<"koofr"> = {
+export const sourcePlugin: SourcePlugin<"koofr"> &
+  ConnectableConnectorPlugin<"koofr"> = {
   type: PLUGIN_KOOFR_TYPE,
   errorCodes: KOOFR_ERROR_CODES,
   toLinkIdentity: (item, ctx) =>
@@ -227,5 +231,14 @@ export const sourcePlugin: SourcePlugin<"koofr"> = {
       credentials,
       db,
     })
+  },
+  signInToConnector: signInToKoofr,
+  streamConnectorFile: async ({ connector, password, link }) => {
+    const { stream, size } = await downloadFromKoofr(
+      { username: connector.username, password },
+      link.data,
+    )
+
+    return { stream, size, expectedSize: size }
   },
 }

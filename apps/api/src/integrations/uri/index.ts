@@ -10,6 +10,7 @@ import {
 } from "../plugins/sourceErrorCodes.js"
 import { findNoMovedLinks, toSourceIdentity } from "../plugins/helpers.js"
 import { getFromWebAddress } from "./client.js"
+import { streamUriFile } from "./streamUriFile.js"
 
 const URI_TYPE = "URI"
 
@@ -68,4 +69,5 @@ export const sourcePlugin: SourcePlugin<"URI"> = {
   },
   findMovedLinks: findNoMovedLinks,
   sync: async () => ({ items: [], name: "" }),
+  streamProxiedFile: ({ link }) => streamUriFile(link.data),
 }

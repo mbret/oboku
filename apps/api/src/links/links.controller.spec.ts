@@ -40,10 +40,10 @@ const { getFileMetadata, download, createWebdavClient } = vi.hoisted(
 )
 
 vi.mock(
-  "../integrations/webdav/index.js",
+  "../integrations/webdav/client.js",
   async function spyOnWebdavClient(importOriginal) {
     const webdav =
-      await importOriginal<typeof import("../integrations/webdav/index.js")>()
+      await importOriginal<typeof import("../integrations/webdav/client.js")>()
     createWebdavClient.mockImplementation(webdav.createWebdavClient)
 
     return { ...webdav, createWebdavClient }

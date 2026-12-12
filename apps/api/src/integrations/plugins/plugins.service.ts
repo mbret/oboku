@@ -1,7 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common"
 import fs from "node:fs"
 import path from "node:path"
-import { pipeline, Transform } from "node:stream"
+import { pipeline } from "node:stream"
 import type createNano from "nano"
 import {
   type BookDocType,
@@ -13,38 +13,13 @@ import {
 } from "@oboku/shared"
 import { AppConfigService } from "../../config/AppConfigService.js"
 import { getPlugin } from "./plugins.js"
+import { createByteLimitTransform } from "./sourceFile.js"
 import type { PluginMetadataParams } from "./types.js"
 
 type DownloadParams<T extends SourceType = SourceType> = {
   link: LinkDocTypeForSource<T>
   providerCredentials: SourceApiCredentials<T>
   db?: createNano.DocumentScope<unknown>
-}
-
-export class FileDownloadSizeLimitExceededError extends Error {
-  constructor(maxSizeBytes: number) {
-    super(
-      `Download aborted: file exceeds the maximum allowed size of ${maxSizeBytes} bytes`,
-    )
-  }
-}
-
-/** Passes on at most `maxSizeBytes`, and fails the stream past them. */
-export const createByteLimitTransform = (maxSizeBytes: number) => {
-  let downloadedBytes = 0
-
-  return new Transform({
-    transform(chunk: Buffer, _encoding, callback) {
-      downloadedBytes += chunk.byteLength
-
-      if (downloadedBytes > maxSizeBytes) {
-        callback(new FileDownloadSizeLimitExceededError(maxSizeBytes))
-        return
-      }
-
-      callback(null, chunk)
-    },
-  })
 }
 
 const getRequiredPlugin = <T extends SourceType>(type: T) => {
