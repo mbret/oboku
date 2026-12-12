@@ -15,7 +15,6 @@ import { useEffectWithUnmount$ } from "../../../common/rxjs/useEffectWithUnmount
 import { scheduleDelayedEffect } from "../../../common/useDelayEffect"
 import type { DownloadBookComponentProps } from "../../plugins/types"
 import { useLiveRef, useMutation$ } from "reactjrx"
-import { useHttpClientApi } from "../../../http"
 import {
   clearSynologyDriveSession,
   useRequestSynologyDriveSession,
@@ -35,7 +34,6 @@ export const DownloadBook = memo(function DownloadBook({
   const requestSynologyDriveSession = useRequestSynologyDriveSession({
     meta: { suppressGlobalErrorToast: true },
   })
-  const httpClientApi = useHttpClientApi()
   const { mutateAsync: downloadBlob } = useDownload({
     meta: { suppressGlobalErrorToast: true },
   })
@@ -66,7 +64,6 @@ export const DownloadBook = memo(function DownloadBook({
           return await downloadSynologyDriveBlob({
             download: downloadBlob,
             fileId,
-            httpClientApi,
             onDownloadProgress,
             session,
             signal: abortController.signal,

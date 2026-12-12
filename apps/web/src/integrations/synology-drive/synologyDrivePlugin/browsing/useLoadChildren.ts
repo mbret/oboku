@@ -1,7 +1,6 @@
 import { useCallback } from "react"
 import type { SynologyDriveBrowseItem } from "@oboku/synology"
 import type { TreeNode } from "../../../../common/FileTreeView"
-import { useHttpClientApi } from "../../../../http"
 import { browseSynologyDrive, type SynologyDriveSession } from "../client"
 import { isSynologyDriveBrowseNodeId } from "./tree"
 
@@ -13,10 +12,8 @@ export const useLoadChildren = <TTreeNode extends TreeNode>({
   mapItems: (items: SynologyDriveBrowseItem[]) => TTreeNode[]
   onError?: (error: unknown) => void
   session: SynologyDriveSession | undefined
-}) => {
-  const httpClientApi = useHttpClientApi()
-
-  return useCallback(
+}) =>
+  useCallback(
     async (nodeId: string): Promise<TTreeNode[]> => {
       if (!session || !isSynologyDriveBrowseNodeId(nodeId)) {
         return []
@@ -24,7 +21,6 @@ export const useLoadChildren = <TTreeNode extends TreeNode>({
 
       try {
         const response = await browseSynologyDrive({
-          httpClientApi,
           nodeId,
           session,
         })
@@ -40,6 +36,5 @@ export const useLoadChildren = <TTreeNode extends TreeNode>({
         return []
       }
     },
-    [httpClientApi, mapItems, onError, session],
+    [mapItems, onError, session],
   )
-}

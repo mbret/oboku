@@ -15,7 +15,6 @@ import {
   updateTreeNodeChildren,
 } from "./tree"
 import { useLoadChildren } from "./useLoadChildren"
-import { useHttpClientApi } from "../../../../http"
 
 export const useSelectionTreeData = ({
   connectorId,
@@ -26,7 +25,6 @@ export const useSelectionTreeData = ({
   prefetchedLocationIds: string[]
   session: SynologyDriveSession | undefined
 }) => {
-  const httpClientApi = useHttpClientApi()
   const rootItemsQuery = useQuery({
     queryKey: [
       "synology-drive",
@@ -40,7 +38,6 @@ export const useSelectionTreeData = ({
       }
 
       return await browseSynologyDrive({
-        httpClientApi,
         session,
       })
     },
@@ -80,7 +77,6 @@ export const useSelectionTreeData = ({
         }
 
         const response = await browseSynologyDrive({
-          httpClientApi,
           nodeId,
           session,
         })
@@ -96,7 +92,6 @@ export const useSelectionTreeData = ({
         prefetchedLocationIds.map((fileId) =>
           getSynologyDriveBrowseItem({
             fileId,
-            httpClientApi,
             session,
           }).catch(() => undefined),
         ),

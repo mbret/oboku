@@ -1,10 +1,7 @@
 import { useCallback } from "react"
 import { signal, type UseMutation$Options } from "reactjrx"
-import type { SynologyDriveConnectorDocType } from "@oboku/shared"
 import { signInSynologyDrive, type SynologyDriveSession } from "../client"
-import { isProxiedThroughServer } from "../../../../connectors/connectorDetails"
 import { useExtractConnectorData } from "../../../../connectors/useExtractConnectorData"
-import { useHttpClientApi } from "../../../../http"
 
 type SynologyDriveRequest = {
   connectorId: string
@@ -28,13 +25,15 @@ const matchesSessionRequest = (
 
 const matchesSessionConnectorData = (
   session: SynologyDriveSession,
-  connectorData: SynologyDriveConnectorDocType,
+  connectorData: {
+    passwordAsSecretId: string
+    url: string
+    username: string
+  },
 ) =>
   session.auth.baseUrl === connectorData.url &&
   session.passwordAsSecretId === connectorData.passwordAsSecretId &&
-  session.auth.username === connectorData.username &&
-  !!session.allowSelfSigned === !!connectorData.allowSelfSigned &&
-  !!session.proxyThroughServer === isProxiedThroughServer(connectorData)
+  session.auth.username === connectorData.username
 
 export const isSynologyDriveSessionExpired = (
   session: SynologyDriveSession,
@@ -63,7 +62,6 @@ export const useRequestSynologyDriveSession = (
     { type: "synology-drive" },
     options,
   )
-  const httpClientApi = useHttpClientApi()
 
   return useCallback(
     async (request: SynologyDriveRequest) => {
@@ -84,14 +82,9 @@ export const useRequestSynologyDriveSession = (
 
       const signInWithConnector = async () => {
         const session = await signInSynologyDrive({
-          connection: {
-            url: data.url,
-            username: data.username,
-            password: data.password,
-            allowSelfSigned: data.allowSelfSigned,
-            proxyThroughServer: isProxiedThroughServer(data),
-          },
-          httpClientApi,
+          baseUrl: data.url,
+          password: data.password,
+          username: data.username,
         })
         const sessionWithConnector = {
           ...session,
@@ -113,6 +106,6 @@ export const useRequestSynologyDriveSession = (
         throw error
       }
     },
-    [extractConnectorData, httpClientApi],
+    [extractConnectorData],
   )
 }

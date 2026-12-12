@@ -3,7 +3,6 @@ import { API_URL } from "../../../config"
 
 export const NAS_URL = "https://nas.example.com"
 export const NAS_SID = "dsm-session-id"
-export const BOOK_BYTES = "epub bytes"
 
 type FetchArgs = Parameters<typeof fetch>
 
@@ -15,22 +14,10 @@ const readRequestJson = async ([input, init]: FetchArgs) =>
     input instanceof Request ? await input.clone().text() : String(init?.body),
   )
 
-export const answerAsNas = (url: URL) => {
-  if (url.pathname.endsWith("/webapi/auth.cgi")) {
-    return Response.json({ data: { sid: NAS_SID }, success: true })
-  }
-
-  switch (url.searchParams.get("method")) {
-    case "get":
-      return Response.json({ data: { name: "Dune.epub" }, success: true })
-    case "list":
-      return Response.json({ data: { items: [] }, success: true })
-    default:
-      return new Response(BOOK_BYTES, {
-        headers: { "Content-Type": "application/epub+zip" },
-      })
-  }
-}
+export const answerAsNas = (url: URL) =>
+  url.pathname.endsWith("/webapi/auth.cgi")
+    ? Response.json({ data: { sid: NAS_SID }, success: true })
+    : new Response(null, { status: 404 })
 
 export const stubNasAndApi = ({
   answerNasThroughServer = answerAsNas,
@@ -51,9 +38,7 @@ export const stubNasAndApi = ({
     return answerNasThroughServer(new URL(url))
   })
 
-  vi.stubGlobal("fetch", async function routeByOrigin(...args: FetchArgs) {
-    args[1]?.signal?.throwIfAborted()
-
+  vi.stubGlobal("fetch", function routeByOrigin(...args: FetchArgs) {
     const isApiRequest =
       toRequestUrl(args[0]).origin === new URL(API_URL).origin
 

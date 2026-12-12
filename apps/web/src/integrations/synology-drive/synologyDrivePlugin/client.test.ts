@@ -2,51 +2,29 @@ import { ObokuErrorCode } from "@oboku/shared"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { HttpApiClientWeb } from "../../../http"
 import {
-  browseSynologyDrive,
-  getSynologyDriveBrowseItem,
+  createGetFromNas,
   SynologyDriveAuthenticationError,
-  type SynologyDriveSession,
+  signInSynologyDrive,
 } from "./client"
 import {
   answerAsNas,
-  NAS_SID,
   NAS_URL,
-  readLastProxyRequest,
   readProxiedUrls,
   stubNasAndApi,
 } from "./nas.fixture"
 
-const proxiedSession: SynologyDriveSession = {
-  auth: { baseUrl: NAS_URL, username: "reader" },
-  sid: NAS_SID,
-  allowSelfSigned: true,
-  proxyThroughServer: true,
-}
+const signInThroughServer = (baseUrl: string) =>
+  signInSynologyDrive(
+    { baseUrl, username: "reader", password: "dsm-password" },
+    createGetFromNas({
+      httpClientApi: new HttpApiClientWeb(),
+      proxyThroughServer: true,
+    }),
+  )
 
-describe("with a connector that uses oboku's server as a proxy", () => {
+describe("signInSynologyDrive through oboku's server", () => {
   afterEach(function restoreFetch() {
     vi.unstubAllGlobals()
-  })
-
-  it("has oboku's server send the request the browser would send to the NAS", async () => {
-    const { api, nas } = stubNasAndApi()
-
-    const item = await getSynologyDriveBrowseItem({
-      fileId: "42",
-      httpClientApi: new HttpApiClientWeb(),
-      session: proxiedSession,
-    })
-
-    expect(item.name).toBe("Dune.epub")
-    const [proxiedUrl] = await readProxiedUrls(api)
-    expect(proxiedUrl?.origin).toBe(NAS_URL)
-    expect(proxiedUrl?.pathname).toBe("/webapi/entry.cgi")
-    expect(proxiedUrl?.searchParams.get("method")).toBe("get")
-    expect(proxiedUrl?.searchParams.get("_sid")).toBe(NAS_SID)
-    expect(await readLastProxyRequest(api)).toMatchObject({
-      allowSelfSigned: true,
-    })
-    expect(nas).not.toHaveBeenCalled()
   })
 
   it("tries the NAS's root address when oboku's server answers 404 for the address under the connector's path", async () => {
@@ -63,26 +41,15 @@ describe("with a connector that uses oboku's server as a proxy", () => {
       },
     })
 
-    const { items } = await browseSynologyDrive({
-      httpClientApi: new HttpApiClientWeb(),
-      nodeId: "folder:7",
-      session: {
-        ...proxiedSession,
-        auth: { ...proxiedSession.auth, baseUrl: `${NAS_URL}/drive` },
-      },
-    })
+    await signInThroughServer(`${NAS_URL}/drive`)
 
-    expect(items).toEqual([])
     const proxiedPaths = (await readProxiedUrls(api)).map((url) => url.pathname)
-    expect(proxiedPaths).toEqual([
-      "/drive/webapi/entry.cgi",
-      "/webapi/entry.cgi",
-    ])
+    expect(proxiedPaths).toEqual(["/drive/webapi/auth.cgi", "/webapi/auth.cgi"])
   })
 
-  it("reports a NAS that refuses the session through oboku's server as it does without the setting", async () => {
+  it("reports a NAS that refuses the sign-in as it does from the browser", async () => {
     stubNasAndApi({
-      answerNasThroughServer: function refuseSession() {
+      answerNasThroughServer: function refuseSignIn() {
         return Response.json(
           {
             errors: [
@@ -96,26 +63,8 @@ describe("with a connector that uses oboku's server as a proxy", () => {
       },
     })
 
-    await expect(
-      browseSynologyDrive({
-        httpClientApi: new HttpApiClientWeb(),
-        nodeId: "folder:7",
-        session: proxiedSession,
-      }),
-    ).rejects.toBeInstanceOf(SynologyDriveAuthenticationError)
-  })
-
-  it("sends the request to the NAS from the browser without the setting", async () => {
-    const { api, nas } = stubNasAndApi()
-
-    const { items } = await browseSynologyDrive({
-      httpClientApi: new HttpApiClientWeb(),
-      nodeId: "folder:7",
-      session: { ...proxiedSession, proxyThroughServer: false },
-    })
-
-    expect(items).toEqual([])
-    expect(nas).toHaveBeenCalledOnce()
-    expect(api).not.toHaveBeenCalled()
+    await expect(signInThroughServer(NAS_URL)).rejects.toBeInstanceOf(
+      SynologyDriveAuthenticationError,
+    )
   })
 })
