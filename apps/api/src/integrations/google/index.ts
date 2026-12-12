@@ -9,6 +9,7 @@ import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../plugins/types.js"
 import { ACCOUNT_SOURCE_ERROR_CODES } from "../plugins/sourceErrorCodes.js"
 import { findNoMovedLinks, toSourceIdentity } from "../plugins/helpers.js"
 import { getSynchronizeAbleLibrarySyncFromItems } from "./sync.js"
+import { GoogleIntegrationModule } from "./google-integration.module.js"
 import { toDecodedContentLength } from "../../http/contentLength.js"
 import { throwDriveFailure } from "../../http/googleApiFailure.js"
 
@@ -17,6 +18,7 @@ const DRIVE_TYPE = "DRIVE"
 export const sourcePlugin: SourcePlugin<"DRIVE"> = {
   type: DRIVE_TYPE,
   errorCodes: ACCOUNT_SOURCE_ERROR_CODES,
+  integrationModule: GoogleIntegrationModule,
   toLinkIdentity: (item) =>
     toSourceIdentity({
       type: DRIVE_TYPE,

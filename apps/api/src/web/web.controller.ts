@@ -4,7 +4,7 @@ import { AppConfigService } from "../config/AppConfigService.js"
 import { Public } from "../auth/auth.guard.js"
 import { InstanceConfigService } from "../admin/instance-config/instance-config.service.js"
 import { toSendToKindleConfig } from "../kindle/kindle-config.js"
-import { isGoogleConnectionConfigured } from "../source-connections/google/google-connection.service.js"
+import { isGoogleConnectionConfigured } from "../integrations/google/google-connection.service.js"
 import { PublicServerSourceDto, WebConfigResponseDto } from "./web.dto.js"
 
 @Controller("web")
