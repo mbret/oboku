@@ -146,10 +146,11 @@ const ITEMS_BY_ID = new Map(
 )
 
 const SID_NOT_FOUND = 119
+const UNKNOWN_ERROR = 100
 
 /** Starts a fake NAS, which knows none of the sessions of the earlier ones. */
 const serveSynologyDrive = (
-  toGetErrorCode: () => number | undefined = () => undefined,
+  toGetErrorCode: (path: string) => number | undefined = () => undefined,
 ) => {
   const sids = new Set<string>()
 
@@ -183,7 +184,7 @@ const serveSynologyDrive = (
       }
 
       if (method === "get") {
-        const errorCode = toGetErrorCode()
+        const errorCode = toGetErrorCode(path)
 
         if (errorCode) {
           return Response.json({ success: false, error: { code: errorCode } })
@@ -420,6 +421,49 @@ describe("LibrarySyncForm (Synology Drive)", () => {
     expect(
       sciFiItem && within(sciFiItem).getByRole("checkbox", { hidden: true }),
     ).toBeTruthy()
+  })
+
+  it("shows a location stored twice once, and removes both", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true)
+    const books = getSynologyDriveItemFileId(BOOKS)
+    const { onSubmit } = renderForm([books, books])
+
+    await connectWithSynologyDrive()
+    const booksItem = await findTreeViewItem(/^Books/)
+
+    expect(screen.getAllByRole("treeitem", { name: /^Books/ })).toHaveLength(1)
+    expect(screen.getByText("You picked 1 location(s)")).toBeTruthy()
+
+    fireEvent.click(within(booksItem).getByRole("checkbox", { hidden: true }))
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove the selected locations" }),
+    )
+    await save(onSubmit)
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data_v2: { connectorId: synologyDriveConnector.id, items: [] },
+      }),
+    )
+  })
+
+  it("shows a pick inside another pick only at the root when Synology Drive refuses to read it", async () => {
+    const sciFi = getSynologyDriveItemFileId(SCI_FI)
+    renderForm([getSynologyDriveItemFileId(BOOKS), sciFi])
+
+    answerConnectorData()
+    serveSynologyDrive(function refuseToReadSciFi(path) {
+      return path === `id:${sciFi}` ? UNKNOWN_ERROR : undefined
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }))
+    const booksItem = await findTreeViewItem(/^Books/)
+
+    expect(await findTreeViewItem(/^Not found: /)).toBeTruthy()
+
+    fireEvent.click(within(booksItem).getByText("Books"))
+
+    expect(await findTreeViewItem(/^Emma\.pdf/)).toBeTruthy()
+    expect(screen.queryAllByRole("treeitem", { name: /^Sci-Fi/ })).toEqual([])
   })
 
   it("shows a session error in place of the picks, and reads them again on Connect", async () => {

@@ -95,7 +95,7 @@ type SynologyDrivePick = {
 }
 
 /**
- * Reads the item of each location. A location whose item Synology Drive
+ * Reads the item of each location, once. A location whose item Synology Drive
  * refuses to read, such as a deleted one, comes without its item. A session
  * error fails the query.
  */
@@ -111,7 +111,7 @@ export const createSynologyDrivePicksQueryOptions = ({
     queryFn: session
       ? function fetchSynologyDrivePicks() {
           return Promise.all(
-            fileIds.map(function fetchPick(fileId) {
+            Array.from(new Set(fileIds), function fetchPick(fileId) {
               return getSynologyDriveBrowseItem({ fileId, session }).then(
                 function toPick(item): SynologyDrivePick {
                   return { fileId, item }
@@ -149,6 +149,23 @@ export const toPickNodes = (
     picks.filter((pick) => fileIds.includes(pick.fileId)),
     (pick) => pick.item?.path,
   ).map(toPickNode)
+
+/**
+ * Leaves the roots out of the folders that `loadFolder` loads, so that each
+ * node shows once. A location without its item has no path, so `toPickNodes`
+ * keeps it as a root even when another location holds it.
+ */
+export const toFolderLoaderWithoutRoots = (
+  loadFolder: LazyTreeViewProps["onLoadChildren"],
+  roots: ReadonlyArray<TreeNode>,
+): LazyTreeViewProps["onLoadChildren"] =>
+  async function loadFolderWithoutRoots(nodeId) {
+    const children = await loadFolder(nodeId)
+
+    return children.filter(function isNotARoot(child) {
+      return !roots.some((root) => root.id === child.id)
+    })
+  }
 
 export const toSynologyDriveFileIdOfTarget = (
   target: ItemIdentity,

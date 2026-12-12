@@ -12,6 +12,7 @@ import { useRequestSynologyDriveSession } from "./auth/auth"
 import {
   createSynologyDriveFolderLoader,
   createSynologyDrivePicksQueryOptions,
+  toFolderLoaderWithoutRoots,
   toPickNodes,
   toSynologyDriveFileIdOfTarget,
   toSynologyDriveNodes,
@@ -92,14 +93,16 @@ export function LibrarySyncLocations({
     connectMutation.error && !isCancelError(connectMutation.error)
       ? connectMutation.error
       : (picksQuery.error ?? undefined)
-  const roots = picksQuery.data && toPickNodes(picksQuery.data, locations)
+  const locationIds = Array.from(new Set(locations))
+  const roots = picksQuery.data && toPickNodes(picksQuery.data, locationIds)
+  const pickedLocations = locationIds.map(toPickedLocation)
   const toFileIdInTree = ({ target }: StoredDirectives) =>
     toSynologyDriveFileIdOfTarget(target, connectorId)
 
   return (
     <>
       <LibrarySyncLocationsSection
-        locationsCount={locations.length}
+        locationsCount={locationIds.length}
         onPick={function openPicker() {
           if (browser) {
             setIsPicking(true)
@@ -125,8 +128,8 @@ export function LibrarySyncLocations({
           loadFolder && roots
             ? {
                 roots,
-                onLoadChildren: loadFolder,
-                locationIds: locations,
+                onLoadChildren: toFolderLoaderWithoutRoots(loadFolder, roots),
+                locationIds,
                 directives: {
                   entries: directives.flatMap(function toEntry(stored) {
                     const fileId = toFileIdInTree(stored)
@@ -149,10 +152,10 @@ export function LibrarySyncLocations({
                     ])
                   },
                 },
-                onRemoveLocations: function removeLocations(locationIds) {
+                onRemoveLocations: function removeLocations(removedIds) {
                   onLocationsChange(
-                    locations.filter(function isKept(fileId) {
-                      return !locationIds.includes(fileId)
+                    locationIds.filter(function isKept(fileId) {
+                      return !removedIds.includes(fileId)
                     }),
                   )
                 },
@@ -164,7 +167,7 @@ export function LibrarySyncLocations({
         <PickLocationsDialog
           initialItems={browser.rootNodes}
           onLoadChildren={loadFolder}
-          picks={locations.map(toPickedLocation)}
+          picks={pickedLocations}
           onClose={function closePicker() {
             setIsPicking(false)
           }}
