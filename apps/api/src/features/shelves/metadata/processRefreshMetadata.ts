@@ -17,7 +17,7 @@ import { findOne } from "../../../couch/findOne.js"
 import { atomicUpdate, fetchByIds } from "../../../couch/dbHelpers.js"
 import { isShelfProtected } from "../../../couch/isShelfProtected.js"
 import { CoversService } from "../../../covers/covers.service.js"
-import { PluginsService } from "../../../plugins/plugins.service.js"
+import { PluginsService } from "../../../integrations/plugins/plugins.service.js"
 
 export const processRefreshMetadata = async (
   shelf: ShelfDocType,

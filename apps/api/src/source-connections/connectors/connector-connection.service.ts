@@ -12,11 +12,14 @@ import {
 import { CouchService } from "../../couch/couch.service.js"
 import { fetchByIds, getSettings } from "../../couch/dbHelpers.js"
 import { isPasswordRefused } from "../../http/remoteRequestError.js"
-import { SIGN_IN_DEADLINE_MS } from "../../plugins/connectorHelpers.js"
-import { downloadFromKoofr, signInToKoofr } from "../../plugins/koofr/index.js"
-import { throwSignInError } from "../../plugins/toSourceErrorCode.js"
-import { signInToWebdav } from "../../plugins/webdav/index.js"
-import { streamWebdavFile } from "../../plugins/webdav/streamWebdavFile.js"
+import { SIGN_IN_DEADLINE_MS } from "../../integrations/plugins/connectorHelpers.js"
+import {
+  downloadFromKoofr,
+  signInToKoofr,
+} from "../../integrations/koofr/index.js"
+import { throwSignInError } from "../../integrations/plugins/toSourceErrorCode.js"
+import { signInToWebdav } from "../../integrations/webdav/index.js"
+import { streamWebdavFile } from "../../integrations/webdav/streamWebdavFile.js"
 import {
   type ConnectableConnector,
   type ConnectorCredentials,

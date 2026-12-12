@@ -24,7 +24,7 @@ import { InstanceConfigService } from "../admin/instance-config/instance-config.
 import { AppConfigService } from "../config/AppConfigService.js"
 import { CouchService } from "../couch/couch.service.js"
 import { CoversService } from "../covers/covers.service.js"
-import { PluginsService } from "../plugins/plugins.service.js"
+import { PluginsService } from "../integrations/plugins/plugins.service.js"
 import { BooksMetadataService } from "./books-metadata.service.js"
 
 type MetadataFetcher = typeof import("@prose-reader/metadata-fetcher")

@@ -4,7 +4,7 @@ import { OkResponseDto } from "../openapi/ok-response.dto.js"
 import {
   listSignInErrorCodes,
   listSourceErrorCodes,
-} from "../plugins/toSourceErrorCode.js"
+} from "../integrations/plugins/toSourceErrorCode.js"
 import {
   ConnectorLoginDto,
   ListWebdavDirectoryDto,

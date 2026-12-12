@@ -27,7 +27,7 @@ import {
   toRemoteRequestKind,
 } from "../http/remoteRequestError.js"
 import type { UserPostgresEntity } from "../features/postgres/entities.js"
-import { PluginsService } from "../plugins/plugins.service.js"
+import { PluginsService } from "../integrations/plugins/plugins.service.js"
 import {
   ConnectorConnectionService,
   ConnectorServerError,

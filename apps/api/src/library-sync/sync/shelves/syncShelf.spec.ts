@@ -1,6 +1,6 @@
 import type { ShelfDocType } from "@oboku/shared"
 import { describe, expect, it, onTestFinished, vi } from "vitest"
-import type { SynchronizeAbleItem } from "../../../plugins/types.js"
+import type { SynchronizeAbleItem } from "../../../integrations/plugins/types.js"
 import { readCandidates, type SyncCandidates } from "../candidates.js"
 import { SyncReport } from "../SyncReport.js"
 import type { Context } from "../types.js"

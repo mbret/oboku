@@ -20,13 +20,13 @@ import {
 } from "../events.js"
 import { SyncReportPostgresService } from "../features/postgres/SyncReportPostgresService.js"
 import { NotificationsService } from "../notifications/notifications.service.js"
-import { getPlugin } from "../plugins/plugins.js"
-import { withSourceErrorCodes } from "../plugins/toSourceErrorCode.js"
+import { getPlugin } from "../integrations/plugins/plugins.js"
+import { withSourceErrorCodes } from "../integrations/plugins/toSourceErrorCode.js"
 import { InMemoryTaskQueueService } from "../queue/in-memory-task-queue.service.js"
 import type {
   SynchronizeAbleLibrarySync,
   SynchronizeAbleItem,
-} from "../plugins/types.js"
+} from "../integrations/plugins/types.js"
 import { SyncReport } from "./sync/SyncReport.js"
 import { synchronizeFromLibrarySync } from "./sync/synchronizeFromLibrarySync.js"
 

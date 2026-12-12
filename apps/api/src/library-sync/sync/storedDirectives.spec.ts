@@ -1,6 +1,6 @@
 import type { SourceType, StoredDirectives } from "@oboku/shared"
 import { describe, expect, it } from "vitest"
-import type { SynchronizeAbleItem } from "../../plugins/types.js"
+import type { SynchronizeAbleItem } from "../../integrations/plugins/types.js"
 import { createStoredDirectivesFinder } from "./storedDirectives.js"
 
 const MOUNT_ID = "4c1b5a3e-0000-4000-8000-000000000001"

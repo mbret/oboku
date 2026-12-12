@@ -1,12 +1,12 @@
 import { Injectable } from "@nestjs/common"
 import type { FileStat } from "webdav"
-import { SIGN_IN_DEADLINE_MS } from "../plugins/connectorHelpers.js"
-import { signInSynologyDrive } from "../plugins/synology-drive/client.js"
-import { listWebdavDirectory } from "../plugins/webdav/index.js"
+import { SIGN_IN_DEADLINE_MS } from "../integrations/plugins/connectorHelpers.js"
+import { signInSynologyDrive } from "../integrations/synology-drive/client.js"
+import { listWebdavDirectory } from "../integrations/webdav/index.js"
 import {
   throwSignInError,
   throwSourceError,
-} from "../plugins/toSourceErrorCode.js"
+} from "../integrations/plugins/toSourceErrorCode.js"
 import type {
   ConnectorLoginDto,
   ListWebdavDirectoryDto,
