@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from "@nestjs/common"
-import { ObokuErrorCode } from "@oboku/shared"
+import { ObokuErrorCode, ObokuSharedError } from "@oboku/shared"
 import type { KoreaderSyncConnectionPostgresEntity } from "../../features/postgres/entities.js"
 import { KoreaderSyncConnectionPostgresService } from "../../features/postgres/koreader-sync-connection-postgres.service.js"
 import {
@@ -12,7 +12,6 @@ import {
   toSyncPercentage,
   toSyncProgress,
 } from "../protocol.js"
-import { createObokuBadRequest } from "../../http/obokuBadRequest.js"
 import { isNonPublicAddressError } from "../../http/publicAddress.js"
 import {
   AtRestCipher,
@@ -37,11 +36,11 @@ const OBOKU_DEVICE_NAME = "oboku"
 
 const toConnectionError = (error: unknown) => {
   if (isNonPublicAddressError(error)) {
-    return createObokuBadRequest(ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED)
+    return new ObokuSharedError(ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED)
   }
 
   if (error instanceof KoreaderSyncServerUnreachableError) {
-    return createObokuBadRequest(
+    return new ObokuSharedError(
       ObokuErrorCode.ERROR_KOREADER_SYNC_SERVER_UNREACHABLE,
     )
   }
@@ -196,7 +195,7 @@ export class KoreaderSyncConnectionService {
     const canSignIn = key !== null
 
     if (!canSignIn) {
-      throw createObokuBadRequest(
+      throw new ObokuSharedError(
         ObokuErrorCode.ERROR_KOREADER_SYNC_SERVER_UNAUTHORIZED,
       )
     }
@@ -223,7 +222,7 @@ export class KoreaderSyncConnectionService {
     const isCredentialRefused = UNAUTHORIZED_STATUSES.includes(response.status)
 
     if (isCredentialRefused) {
-      throw createObokuBadRequest(
+      throw new ObokuSharedError(
         ObokuErrorCode.ERROR_KOREADER_SYNC_SERVER_UNAUTHORIZED,
       )
     }
@@ -231,7 +230,7 @@ export class KoreaderSyncConnectionService {
     const didSucceed = response.status === HTTP_OK
 
     if (!didSucceed) {
-      throw createObokuBadRequest(
+      throw new ObokuSharedError(
         ObokuErrorCode.ERROR_KOREADER_SYNC_SERVER_UNREACHABLE,
       )
     }

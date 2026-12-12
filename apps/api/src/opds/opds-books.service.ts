@@ -5,12 +5,12 @@ import {
   getBookCoverKey,
   isBookProtected,
   type LinkDocTypeForSource,
+  ObokuSharedError,
   OPDS_SERVED_CONNECTOR_TYPES,
   type OpdsServedConnectorType,
 } from "@oboku/shared"
 import {
   BadGatewayException,
-  BadRequestException,
   Injectable,
   Logger,
   NotFoundException,
@@ -648,7 +648,7 @@ export class OpdsBooksService {
 
       return accessToken
     } catch (error) {
-      const isConnectionUnusable = error instanceof BadRequestException
+      const isConnectionUnusable = error instanceof ObokuSharedError
 
       if (isConnectionUnusable) throw new NotFoundException()
 

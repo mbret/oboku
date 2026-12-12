@@ -125,6 +125,20 @@ export const toSourceErrorCode = (
   return undefined
 }
 
+/**
+ * Throws an `ObokuSharedError` that says why a request to a source of type
+ * `sourceType` failed. An error the source did not cause stays as it is.
+ */
+export const throwSourceError = (sourceType: SourceType) =>
+  function throwWithSourceErrorCode(error: unknown): never {
+    const sourceErrorCode = toSourceErrorCode(sourceType, error)
+    const isSourceFailure = sourceErrorCode !== undefined
+
+    if (!isSourceFailure) throw error
+
+    throw new ObokuSharedError(sourceErrorCode, error)
+  }
+
 const toSourceRequest = <TArgs extends unknown[], TAnswer>(
   sourceType: SourceType,
   request: (...args: TArgs) => Promise<TAnswer>,
@@ -133,12 +147,7 @@ const toSourceRequest = <TArgs extends unknown[], TAnswer>(
     try {
       return await request(...args)
     } catch (error) {
-      const sourceErrorCode = toSourceErrorCode(sourceType, error)
-      const isSourceFailure = sourceErrorCode !== undefined
-
-      if (!isSourceFailure) throw error
-
-      throw new ObokuSharedError(sourceErrorCode, error)
+      return throwSourceError(sourceType)(error)
     }
   }
 

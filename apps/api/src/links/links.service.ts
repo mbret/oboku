@@ -1,33 +1,24 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common"
+import { BadRequestException, Injectable } from "@nestjs/common"
 import {
   isOpdsBookLinkData,
   type LinkDocTypeForSource,
   ObokuErrorCode,
+  ObokuSharedError,
   type OpdsBookLinkData,
 } from "@oboku/shared"
 import type createNano from "nano"
 import type { ConnectorCredentialsDto } from "../connectors/connector-credentials.dto.js"
 import { CouchService } from "../couch/couch.service.js"
 import { findOne } from "../couch/dbHelpers.js"
-import { toObokuErrorBody } from "../http/obokuBadRequest.js"
 import { findConnector } from "../plugins/connectorHelpers.js"
 import { resolveOpdsConnector } from "../plugins/opds/index.js"
 import { streamOpdsFile } from "../plugins/opds/streamOpdsFile.js"
-import { throwSourceHttpException } from "../plugins/toSourceHttpException.js"
+import { throwSourceError } from "../plugins/toSourceErrorCode.js"
 import { streamUriFile } from "../plugins/uri/streamUriFile.js"
 import { streamWebdavFile } from "../plugins/webdav/streamWebdavFile.js"
 import type { ProxiedFile } from "../quotas/proxied-download-quota.service.js"
 
 type UserDb = createNano.DocumentScope<unknown>
-
-const createResourceNotFound = () =>
-  new NotFoundException(
-    toObokuErrorBody(ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND),
-  )
 
 const requireConnectorPassword = (
   providerCredentials: ConnectorCredentialsDto | undefined,
@@ -83,12 +74,11 @@ export class LinksService {
    * describe it. The stream fails past the size the server states, which
    * could be less than it sends.
    *
-   * @throws a 400 for a link of another type or an OPDS link to a folder, a
-   * WebDAV or OPDS link without `providerCredentials`, a link that names no
-   * connector or one the user's settings do not hold, or an address the
-   * instance does not reach, a 404 when the library has no such link or the
-   * server no such file, and a 502 when the server refuses the password or
-   * the file, cannot be reached, or states no size for the file.
+   * @throws a `BadRequestException` for a link of another type, an OPDS link
+   * to a folder, or a WebDAV or OPDS link without `providerCredentials`.
+   * @throws an `ObokuSharedError` when the library has no such link, when the
+   * link names no connector or one the user's settings do not hold, and when
+   * the request to the server fails, with the code `toSourceErrorCode` gives.
    */
   async streamLinkFile({
     email,
@@ -102,7 +92,9 @@ export class LinksService {
     const db = await this.couchService.createNanoInstanceForUser({ email })
     const link = await findOne("link", { selector: { _id: linkId } }, { db })
 
-    if (!link) throw createResourceNotFound()
+    if (!link) {
+      throw new ObokuSharedError(ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND)
+    }
 
     switch (link.type) {
       case "webdav":
@@ -110,7 +102,7 @@ export class LinksService {
           db,
           link,
           password: requireConnectorPassword(providerCredentials),
-        }).catch(throwSourceHttpException(link.type))
+        }).catch(throwSourceError(link.type))
       case "opds":
         if (!isOpdsBookLinkData(link.data)) throw new BadRequestException()
 
@@ -118,11 +110,9 @@ export class LinksService {
           db,
           bookLinkData: link.data,
           password: requireConnectorPassword(providerCredentials),
-        }).catch(throwSourceHttpException(link.type))
+        }).catch(throwSourceError(link.type))
       case "URI":
-        return streamUriFile(link.data).catch(
-          throwSourceHttpException(link.type),
-        )
+        return streamUriFile(link.data).catch(throwSourceError(link.type))
       default:
         throw new BadRequestException()
     }

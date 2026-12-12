@@ -2,20 +2,16 @@ import { extname } from "node:path"
 import { Readable } from "node:stream"
 import { pipeline } from "node:stream/promises"
 import {
-  BadGatewayException,
   BadRequestException,
-  HttpException,
-  HttpStatus,
   Injectable,
   Logger,
-  NotFoundException,
   type OnModuleInit,
-  PayloadTooLargeException,
 } from "@nestjs/common"
 import {
   isKindleEmail,
   type LinkDocType,
   ObokuErrorCode,
+  ObokuSharedError,
   parseSourceApiCredentials,
   type SourceApiCredentials,
   type SourceType,
@@ -30,10 +26,6 @@ import { findOne } from "../couch/findOne.js"
 import { EmailService } from "../email/EmailService.js"
 import { toByteCount } from "../http/contentLength.js"
 import { isRecord } from "../http/isRecord.js"
-import {
-  createObokuBadRequest,
-  toObokuErrorBody,
-} from "../http/obokuBadRequest.js"
 import { RemoteRequestError } from "../http/remoteRequestError.js"
 import { toServedFile } from "../opds/opds-books.js"
 import { failOnceSourceStalls } from "../plugins/failOnceSourceStalls.js"
@@ -42,7 +34,7 @@ import {
   FileDownloadSizeLimitExceededError,
   PluginsService,
 } from "../plugins/plugins.service.js"
-import { throwSourceHttpException } from "../plugins/toSourceHttpException.js"
+import { throwSourceError } from "../plugins/toSourceErrorCode.js"
 import { InMemoryTaskQueueService } from "../queue/in-memory-task-queue.service.js"
 import {
   createProxiedDownloadQuotaReached,
@@ -121,9 +113,7 @@ const toFileFailure = (error: Error) =>
   )
 
 const createFileTooLarge = () =>
-  new PayloadTooLargeException(
-    toObokuErrorBody(ObokuErrorCode.ERROR_SEND_TO_KINDLE_FILE_TOO_LARGE),
-  )
+  new ObokuSharedError(ObokuErrorCode.ERROR_SEND_TO_KINDLE_FILE_TOO_LARGE)
 
 /** nodemailer's message repeats the SMTP server's reply, which can hold the recipient. */
 const toSmtpFailureSummary = (error: unknown) =>
@@ -179,7 +169,7 @@ export class KindleService implements OnModuleInit {
     const config = toSendToKindleConfig(this.appConfigService)
 
     if (!config) {
-      throw createObokuBadRequest(
+      throw new ObokuSharedError(
         ObokuErrorCode.ERROR_SEND_TO_KINDLE_NOT_AVAILABLE,
       )
     }
@@ -198,15 +188,13 @@ export class KindleService implements OnModuleInit {
     const kindleEmail = settings?.kindleEmail
 
     if (!kindleEmail || !isKindleEmail(kindleEmail)) {
-      throw createObokuBadRequest(
+      throw new ObokuSharedError(
         ObokuErrorCode.ERROR_SEND_TO_KINDLE_ADDRESS_INVALID,
       )
     }
 
     if (!book || !link) {
-      throw new NotFoundException(
-        toObokuErrorBody(ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND),
-      )
+      throw new ObokuSharedError(ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND)
     }
 
     const isDeviceFile = link.type === "file"
@@ -221,7 +209,7 @@ export class KindleService implements OnModuleInit {
     const contentType = toKindleContentType(fileName)
 
     if (!contentType) {
-      throw createObokuBadRequest(
+      throw new ObokuSharedError(
         ObokuErrorCode.ERROR_SEND_TO_KINDLE_FILE_TYPE_NOT_ACCEPTED,
       )
     }
@@ -230,11 +218,8 @@ export class KindleService implements OnModuleInit {
     const giveBackSend = this.kindleDailySendsService.reserve(userId)
 
     if (!giveBackSend) {
-      throw new HttpException(
-        toObokuErrorBody(
-          ObokuErrorCode.ERROR_SEND_TO_KINDLE_DAILY_LIMIT_REACHED,
-        ),
-        HttpStatus.TOO_MANY_REQUESTS,
+      throw new ObokuSharedError(
+        ObokuErrorCode.ERROR_SEND_TO_KINDLE_DAILY_LIMIT_REACHED,
       )
     }
 
@@ -330,15 +315,15 @@ export class KindleService implements OnModuleInit {
       }
 
       if (fileError) {
-        return throwSourceHttpException(link.type)(toFileFailure(fileError))
+        return throwSourceError(link.type)(toFileFailure(fileError))
       }
 
       this.logger.warn(
         `The SMTP server refused book ${bookId}: ${toSmtpFailureSummary(emailError)}`,
       )
 
-      throw new BadGatewayException(
-        toObokuErrorBody(ObokuErrorCode.ERROR_SEND_TO_KINDLE_EMAIL_REFUSED),
+      throw new ObokuSharedError(
+        ObokuErrorCode.ERROR_SEND_TO_KINDLE_EMAIL_REFUSED,
       )
     }
 
@@ -357,7 +342,7 @@ export class KindleService implements OnModuleInit {
     { db, link, providerCredentials, maxFileSizeBytes }: LinkFile,
     deadline: AbortSignal,
   ) {
-    const throwSourceFailure = throwSourceHttpException(link.type)
+    const throwSourceFailure = throwSourceError(link.type)
 
     const { bookMetadata } = await settleUnlessAborted(
       this.pluginsService.getFileMetadata({ link, providerCredentials, db }),

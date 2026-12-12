@@ -1,6 +1,6 @@
 import { PassThrough, Readable } from "node:stream"
 import { type INestApplication, Logger } from "@nestjs/common"
-import { APP_GUARD } from "@nestjs/core"
+import { APP_FILTER, APP_GUARD } from "@nestjs/core"
 import { JwtService } from "@nestjs/jwt"
 import { Test } from "@nestjs/testing"
 import { ObokuErrorCode } from "@oboku/shared"
@@ -22,6 +22,7 @@ import { ProxiedDownloadQuotaService } from "../quotas/proxied-download-quota.se
 import { KindleDailySendsService } from "./kindle-daily-sends.service.js"
 import { KindleController } from "./kindle.controller.js"
 import { KindleService } from "./kindle.service.js"
+import { ObokuErrorFilter } from "../http/obokuErrorFilter.js"
 
 const READER_SESSION = "reader-session"
 
@@ -245,6 +246,7 @@ describe("KindleController", () => {
           },
         },
         { provide: APP_GUARD, useClass: AuthGuard },
+        { provide: APP_FILTER, useClass: ObokuErrorFilter },
         {
           provide: JwtService,
           useValue: {
@@ -569,7 +571,7 @@ describe("KindleController", () => {
 
     const response = await sendBook(DUNE_BOOK._id)
 
-    expect(response.status).toBe(502)
+    expect(response.status).toBe(400)
     expect(response.body).toEqual({
       errors: [{ code: ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED }],
     })
@@ -586,7 +588,7 @@ describe("KindleController", () => {
       password: "koofr-app-password",
     })
 
-    expect(response.status).toBe(502)
+    expect(response.status).toBe(400)
     expect(response.body).toEqual({
       errors: [
         { code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED },
