@@ -99,8 +99,6 @@ export type ConnectorFormConfig = {
   onSubmitSuccess: () => void
   /** Rendered below the form's actions, in a `PageContainer` with `disableGutters`. */
   children?: ReactNode
-  /** Shows the "Use oboku's server as a proxy" checkbox with this caption, and saves its value. */
-  proxyThroughServerCaption?: string
   urlHelperText?: ReactNode
   topAlert: ReactNode
   usernameFieldLabel?: string
@@ -115,7 +113,6 @@ export const ConnectorForm = memo(function ConnectorForm({
   connectorId,
   onSubmitSuccess,
   children,
-  proxyThroughServerCaption,
   urlHelperText,
   topAlert,
   usernameFieldLabel = "Username",
@@ -132,8 +129,7 @@ export const ConnectorForm = memo(function ConnectorForm({
     type: connectorType,
   })
   const isEditing = !!connectorId
-  const { hasUrl } = CONNECTOR_DETAILS[connectorType]
-  const isProxyThroughServerShown = proxyThroughServerCaption !== undefined
+  const { hasUrl, canProxyThroughServer } = CONNECTOR_DETAILS[connectorType]
   const {
     control,
     formState: { isValid, disabled, errors },
@@ -172,7 +168,7 @@ export const ConnectorForm = memo(function ConnectorForm({
           url: data.urlValue,
           allowSelfSigned: data.allowSelfSigned,
         }),
-        ...(isProxyThroughServerShown && {
+        ...(canProxyThroughServer && {
           proxyThroughServer: data.proxyThroughServer,
         }),
       }
@@ -231,12 +227,12 @@ export const ConnectorForm = memo(function ConnectorForm({
                 caption="Used by API sync, metadata, and download requests. Browser connection tests may still require trusting the certificate in your browser."
               />
             )}
-            {isProxyThroughServerShown && (
+            {canProxyThroughServer && (
               <ControlledCheckboxField
                 control={control}
                 name="proxyThroughServer"
                 label="Use oboku's server as a proxy"
-                caption={proxyThroughServerCaption}
+                caption="For a server that refuses requests from the browser (CORS). Downloads through oboku's server count towards your monthly download quota."
               />
             )}
             {!!errors.root && <ErrorAlert error={errors.root.message} />}
