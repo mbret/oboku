@@ -12,6 +12,7 @@ import type createNano from "nano"
 import { findConnector } from "../plugins/connectorHelpers.js"
 import { findNoMovedLinks, toConnectorIdentity } from "../plugins/helpers.js"
 import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../plugins/types.js"
+import { CONNECTOR_ERROR_CODES } from "../plugins/sourceErrorCodes.js"
 import { getFromCatalog, type OpdsConnector } from "./client.js"
 import { crawlOpdsFeed } from "./feed.js"
 
@@ -57,6 +58,7 @@ export async function resolveOpdsConnector({
 
 export const sourcePlugin: SourcePlugin<"opds"> = {
   type: PLUGIN_OPDS_TYPE,
+  errorCodes: CONNECTOR_ERROR_CODES,
   toLinkIdentity: ({ linkData }, ctx) =>
     toConnectorIdentity(ctx, {
       type: PLUGIN_OPDS_TYPE,

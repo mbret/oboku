@@ -2,6 +2,7 @@
  * @see https://github.com/dropbox/dropbox-sdk-js/tree/main/examples/javascript/download
  */
 import type { SourcePlugin, SyncContext } from "../plugins/types.js"
+import { CONNECTOR_ERROR_CODES } from "../plugins/sourceErrorCodes.js"
 import {
   getDataFromLibrarySync,
   type WebDAVLibrarySyncDocType,
@@ -143,6 +144,7 @@ const resolveLibrarySyncClient = async ({
 
 export const sourcePlugin: SourcePlugin<"webdav"> = {
   type: WEBDAV_TYPE,
+  errorCodes: CONNECTOR_ERROR_CODES,
   toLinkIdentity: (item, ctx) =>
     toConnectorIdentity(ctx, {
       type: WEBDAV_TYPE,

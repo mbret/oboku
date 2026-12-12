@@ -7,6 +7,7 @@ import {
   type KoofrCredentials,
   type KoofrLinkData,
   type KoofrLocation,
+  ObokuErrorCode,
   PLUGIN_KOOFR_TYPE,
   toKoofrLinkLocation,
   toKoofrModifiedAt,
@@ -21,6 +22,7 @@ import { RemoteRequestError } from "../../http/remoteRequestError.js"
 import { findConnector } from "../plugins/connectorHelpers.js"
 import { toConnectorIdentity } from "../plugins/helpers.js"
 import type { SourcePlugin } from "../plugins/types.js"
+import { type ErrorCodesByKind } from "../plugins/sourceErrorCodes.js"
 import { findMovedKoofrLinks } from "./findMovedKoofrLinks.js"
 import { listKoofrPickedTree } from "./listKoofrPickedTree.js"
 
@@ -118,8 +120,19 @@ export const downloadFromKoofr = async (
   }
 }
 
+/** Koofr has one address, so a failure that Koofr does not explain is a failure of Koofr, not of an address the user entered. */
+const KOOFR_ERROR_CODES: ErrorCodesByKind = {
+  "no-answer": ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+  refused: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
+  "not-found": ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
+  "rate-limited": ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+  "error-status": ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+  "unreadable-answer": ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+}
+
 export const sourcePlugin: SourcePlugin<"koofr"> = {
   type: PLUGIN_KOOFR_TYPE,
+  errorCodes: KOOFR_ERROR_CODES,
   toLinkIdentity: (item, ctx) =>
     toConnectorIdentity(ctx, {
       type: PLUGIN_KOOFR_TYPE,

@@ -1,4 +1,5 @@
 import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../plugins/types.js"
+import { NO_ERROR_CODES } from "../plugins/sourceErrorCodes.js"
 import { findNoMovedLinks, toSourceIdentity } from "../plugins/helpers.js"
 import {
   getFileLinkData,
@@ -8,6 +9,7 @@ import {
 
 export const sourcePlugin: SourcePlugin<"file"> = {
   type: PLUGIN_FILE_TYPE,
+  errorCodes: NO_ERROR_CODES,
   toLinkIdentity: (item) =>
     toSourceIdentity({
       type: PLUGIN_FILE_TYPE,

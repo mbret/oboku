@@ -13,6 +13,7 @@ import {
 import type createNano from "nano"
 import type { IncomingMessage } from "node:http"
 import { SyncReport } from "../../library-sync/sync/SyncReport.js"
+import type { ErrorCodesByKind } from "./sourceErrorCodes.js"
 
 /** Re-export from shared so sync item/library sync types are single source of truth. */
 export type {
@@ -102,6 +103,8 @@ export type SourceModifiedAt = string | typeof MODIFIED_AT_UNSUPPORTED
  */
 export type SourcePlugin<TSourceType extends SourceType = SourceType> = {
   type: string
+  /** The code that `throwSourceError` gives each kind of `RemoteRequestError` from the source. */
+  errorCodes: ErrorCodesByKind
   getFolderMetadata: (
     data: PluginMetadataParams<TSourceType>,
   ) => Promise<{ name?: string; modifiedAt?: string }>

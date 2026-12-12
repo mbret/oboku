@@ -19,6 +19,7 @@ import {
   type SynchronizeAbleItem,
   MODIFIED_AT_UNSUPPORTED,
 } from "../plugins/types.js"
+import { ACCOUNT_SOURCE_ERROR_CODES } from "../plugins/sourceErrorCodes.js"
 import { createThrottler } from "../plugins/createThrottler.js"
 import { findNoMovedLinks, toSourceIdentity } from "../plugins/helpers.js"
 
@@ -46,6 +47,7 @@ function throwDropboxFailure(error: unknown): never {
 
 export const sourcePlugin: SourcePlugin<"dropbox"> = {
   type: DROPBOX_TYPE,
+  errorCodes: ACCOUNT_SOURCE_ERROR_CODES,
   toLinkIdentity: (item) =>
     toSourceIdentity({
       type: DROPBOX_TYPE,
