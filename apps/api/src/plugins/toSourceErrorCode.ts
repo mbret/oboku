@@ -84,6 +84,27 @@ const SOURCE_ERROR_CODES: Record<SourceType, ErrorCodesByKind> = {
   file: NO_ERROR_CODES,
 }
 
+const listErrorCodes = (tables: ErrorCodesByKind[]) => [
+  ...new Set([
+    ...tables
+      .flatMap((codesByKind) => Object.values(codesByKind))
+      .filter((code) => code !== undefined),
+    ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED,
+    ObokuErrorCode.ERROR_PROXIED_DOWNLOAD_SIZE_UNKNOWN,
+  ]),
+]
+
+/** The codes that `throwSourceError` gives a failure of a source of one of `sourceTypes`. */
+export const listSourceErrorCodes = (...sourceTypes: SourceType[]) =>
+  listErrorCodes(
+    sourceTypes.map((sourceType) => SOURCE_ERROR_CODES[sourceType]),
+  )
+
+/** The codes that `throwSourceError` gives a failure of any source. */
+export const ANY_SOURCE_ERROR_CODES = listErrorCodes(
+  Object.values(SOURCE_ERROR_CODES),
+)
+
 /**
  * Why a request to a source of type `sourceType` failed. An
  * `ObokuSharedError` keeps its code. An address that oboku refuses to

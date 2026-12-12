@@ -1,15 +1,9 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from "@nestjs/common"
-import {
-  ApiBadGatewayResponse,
-  ApiNotFoundResponse,
-  ApiPayloadTooLargeResponse,
-  ApiServiceUnavailableResponse,
-  ApiTooManyRequestsResponse,
-} from "@nestjs/swagger"
+import { ObokuErrorCode } from "@oboku/shared"
 import { type AuthUser, WithAuthUser } from "../auth/auth.guard.js"
 import { ApiObokuErrors } from "../openapi/api-oboku-errors.decorator.js"
 import { EmptyResponseDto } from "../openapi/empty-response.dto.js"
-import { ObokuErrorResponseDto } from "../openapi/error-response.dto.js"
+import { ANY_SOURCE_ERROR_CODES } from "../plugins/toSourceErrorCode.js"
 import { SendBookToKindleDto } from "./kindle.dto.js"
 import { KindleService } from "./kindle.service.js"
 
@@ -25,12 +19,19 @@ export class KindleController {
    */
   @Post("send")
   @HttpCode(HttpStatus.OK)
-  @ApiObokuErrors()
-  @ApiNotFoundResponse({ type: ObokuErrorResponseDto })
-  @ApiPayloadTooLargeResponse({ type: ObokuErrorResponseDto })
-  @ApiTooManyRequestsResponse({ type: ObokuErrorResponseDto })
-  @ApiBadGatewayResponse({ type: ObokuErrorResponseDto })
-  @ApiServiceUnavailableResponse({ type: ObokuErrorResponseDto })
+  @ApiObokuErrors(
+    ...ANY_SOURCE_ERROR_CODES,
+    ObokuErrorCode.ERROR_SEND_TO_KINDLE_NOT_AVAILABLE,
+    ObokuErrorCode.ERROR_SEND_TO_KINDLE_ADDRESS_INVALID,
+    ObokuErrorCode.ERROR_SEND_TO_KINDLE_FILE_TYPE_NOT_ACCEPTED,
+    ObokuErrorCode.ERROR_SEND_TO_KINDLE_FILE_TOO_LARGE,
+    ObokuErrorCode.ERROR_SEND_TO_KINDLE_DAILY_LIMIT_REACHED,
+    ObokuErrorCode.ERROR_SEND_TO_KINDLE_EMAIL_REFUSED,
+    ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
+    ObokuErrorCode.ERROR_PROXIED_DOWNLOAD_QUOTA_REACHED,
+    ObokuErrorCode.ERROR_CONNECTOR_NOT_CONFIGURED,
+    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_CONNECTOR_NOT_FOUND,
+  )
   async send(
     @Body() { bookId, providerCredentials }: SendBookToKindleDto,
     @WithAuthUser() user: AuthUser,

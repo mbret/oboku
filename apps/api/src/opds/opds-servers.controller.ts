@@ -8,6 +8,7 @@ import {
   Patch,
   Post,
 } from "@nestjs/common"
+import { ObokuErrorCode } from "@oboku/shared"
 import { type AuthUser, WithAuthUser } from "../auth/auth.guard.js"
 import type { OpdsServerPostgresEntity } from "../features/postgres/entities.js"
 import { ApiObokuErrors } from "../openapi/api-oboku-errors.decorator.js"
@@ -45,7 +46,7 @@ export class OpdsServersController {
     return servers.map((server) => toOpdsServerDto({ server, user }))
   }
 
-  @ApiObokuErrors()
+  @ApiObokuErrors(ObokuErrorCode.ERROR_OPDS_SERVER_LIMIT_REACHED)
   @Post()
   async create(
     @WithAuthUser() user: AuthUser,
