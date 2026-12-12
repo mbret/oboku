@@ -32,7 +32,7 @@ import {
   ConnectorConnectionService,
   ConnectorServerError,
 } from "../source-connections/connectors/connector-connection.service.js"
-import { GoogleConnectionService } from "../source-connections/google/google-connection.service.js"
+import { GoogleConnectionService } from "../integrations/google/google-connection.service.js"
 import { toByteCount } from "../http/contentLength.js"
 import {
   compareByTitle,

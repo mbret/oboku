@@ -14,7 +14,7 @@ import { isRecord } from "../../http/isRecord.js"
 import {
   type ConnectionSource,
   SourceConnectionsService,
-} from "../source-connections.service.js"
+} from "../../source-connections/source-connections.service.js"
 import type {
   GoogleAccessTokenResponseDto,
   GoogleConnectionDto,

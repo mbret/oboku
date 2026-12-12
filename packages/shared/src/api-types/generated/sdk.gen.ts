@@ -289,6 +289,21 @@ export const linksDownload = <ThrowOnError extends boolean = true>(options: Opti
     }
 });
 
+export const googleConnectionDisconnect = <ThrowOnError extends boolean = true>(options: Options<GoogleConnectionDisconnectData, ThrowOnError>): RequestResult<GoogleConnectionDisconnectResponses, GoogleConnectionDisconnectErrors, ThrowOnError> => options.client.delete<GoogleConnectionDisconnectResponses, GoogleConnectionDisconnectErrors, ThrowOnError>({ url: '/provider-connections/google', ...options });
+
+export const googleConnectionGet = <ThrowOnError extends boolean = true>(options: Options<GoogleConnectionGetData, ThrowOnError>): RequestResult<GoogleConnectionGetResponses, GoogleConnectionGetErrors, ThrowOnError> => options.client.get<GoogleConnectionGetResponses, GoogleConnectionGetErrors, ThrowOnError>({ url: '/provider-connections/google', ...options });
+
+export const googleConnectionConnect = <ThrowOnError extends boolean = true>(options: Options<GoogleConnectionConnectData, ThrowOnError>): RequestResult<GoogleConnectionConnectResponses, GoogleConnectionConnectErrors, ThrowOnError> => options.client.put<GoogleConnectionConnectResponses, GoogleConnectionConnectErrors, ThrowOnError>({
+    url: '/provider-connections/google',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const googleConnectionMintAccessToken = <ThrowOnError extends boolean = true>(options: Options<GoogleConnectionMintAccessTokenData, ThrowOnError>): RequestResult<GoogleConnectionMintAccessTokenResponses, GoogleConnectionMintAccessTokenErrors, ThrowOnError> => options.client.post<GoogleConnectionMintAccessTokenResponses, GoogleConnectionMintAccessTokenErrors, ThrowOnError>({ url: '/provider-connections/google/access-token', ...options });
+
 /**
  * The items of a folder on a WebDAV server, read by the API, for a server
  * that refuses requests from the browser.
@@ -370,21 +385,6 @@ export const opdsServersRename = <ThrowOnError extends boolean = true>(options: 
 });
 
 export const opdsServersRegeneratePassword = <ThrowOnError extends boolean = true>(options: Options<OpdsServersRegeneratePasswordData, ThrowOnError>): RequestResult<OpdsServersRegeneratePasswordResponses, OpdsServersRegeneratePasswordErrors, ThrowOnError> => options.client.post<OpdsServersRegeneratePasswordResponses, OpdsServersRegeneratePasswordErrors, ThrowOnError>({ url: '/opds-servers/{id}/password', ...options });
-
-export const googleConnectionDisconnect = <ThrowOnError extends boolean = true>(options: Options<GoogleConnectionDisconnectData, ThrowOnError>): RequestResult<GoogleConnectionDisconnectResponses, GoogleConnectionDisconnectErrors, ThrowOnError> => options.client.delete<GoogleConnectionDisconnectResponses, GoogleConnectionDisconnectErrors, ThrowOnError>({ url: '/provider-connections/google', ...options });
-
-export const googleConnectionGet = <ThrowOnError extends boolean = true>(options: Options<GoogleConnectionGetData, ThrowOnError>): RequestResult<GoogleConnectionGetResponses, GoogleConnectionGetErrors, ThrowOnError> => options.client.get<GoogleConnectionGetResponses, GoogleConnectionGetErrors, ThrowOnError>({ url: '/provider-connections/google', ...options });
-
-export const googleConnectionConnect = <ThrowOnError extends boolean = true>(options: Options<GoogleConnectionConnectData, ThrowOnError>): RequestResult<GoogleConnectionConnectResponses, GoogleConnectionConnectErrors, ThrowOnError> => options.client.put<GoogleConnectionConnectResponses, GoogleConnectionConnectErrors, ThrowOnError>({
-    url: '/provider-connections/google',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-export const googleConnectionMintAccessToken = <ThrowOnError extends boolean = true>(options: Options<GoogleConnectionMintAccessTokenData, ThrowOnError>): RequestResult<GoogleConnectionMintAccessTokenResponses, GoogleConnectionMintAccessTokenErrors, ThrowOnError> => options.client.post<GoogleConnectionMintAccessTokenResponses, GoogleConnectionMintAccessTokenErrors, ThrowOnError>({ url: '/provider-connections/google/access-token', ...options });
 
 export const connectorConnectionList = <ThrowOnError extends boolean = true>(options: Options<ConnectorConnectionListData, ThrowOnError>): RequestResult<ConnectorConnectionListResponses, ConnectorConnectionListErrors, ThrowOnError> => options.client.get<ConnectorConnectionListResponses, ConnectorConnectionListErrors, ThrowOnError>({ url: '/provider-connections/connectors', ...options });
 

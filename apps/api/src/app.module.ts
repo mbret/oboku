@@ -33,7 +33,7 @@ import { KoreaderSyncServerModule } from "./koreader/sync-server/koreader-sync-s
 import { KoreaderSyncConnectionModule } from "./koreader/sync-connection/koreader-sync-connection.module.js"
 import { OpdsModule } from "./opds/opds.module.js"
 import { KindleModule } from "./kindle/kindle.module.js"
-import { SourceConnectionsModule } from "./source-connections/source-connections.module.js"
+import { ConnectorConnectionModule } from "./source-connections/connectors/connector-connection.module.js"
 import { ObokuErrorFilter } from "./http/obokuErrorFilter.js"
 
 @Module({
@@ -132,7 +132,7 @@ import { ObokuErrorFilter } from "./http/obokuErrorFilter.js"
     KoreaderSyncConnectionModule,
     OpdsModule,
     KindleModule,
-    SourceConnectionsModule,
+    ConnectorConnectionModule,
   ],
   providers: [
     AppService,

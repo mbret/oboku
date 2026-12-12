@@ -498,6 +498,43 @@ export type DownloadLinkDto = {
     providerCredentials?: ConnectorCredentialsDto;
 };
 
+export type GoogleConnectionDto = {
+    /**
+     * The Google account's email.
+     */
+    accountName: string;
+    /**
+     * When the user last connected the account.
+     */
+    connectedAt: string;
+};
+
+export type GoogleConnectionResponseDto = {
+    /**
+     * `null` while no Google account is connected.
+     */
+    connection: GoogleConnectionDto | null;
+};
+
+export type ConnectGoogleAccountDto = {
+    /**
+     * The authorization code Google's code flow popup gives the web app.
+     */
+    code: string;
+};
+
+export type GoogleAccessTokenResponseDto = {
+    /**
+     * Reaches the connected account's Drive within `scopes`, for `expiresIn` seconds.
+     */
+    accessToken: string;
+    /**
+     * Seconds the token stays valid from this answer, like OAuth's `expires_in`.
+     */
+    expiresIn: number;
+    scopes: Array<string>;
+};
+
 export type ListWebdavDirectoryDto = {
     /**
      * Relative to `url`, like `/Books`.
@@ -662,43 +699,6 @@ export type OpdsServerPasswordResponseDto = {
 
 export type RenameOpdsServerDto = {
     name: string;
-};
-
-export type GoogleConnectionDto = {
-    /**
-     * The Google account's email.
-     */
-    accountName: string;
-    /**
-     * When the user last connected the account.
-     */
-    connectedAt: string;
-};
-
-export type GoogleConnectionResponseDto = {
-    /**
-     * `null` while no Google account is connected.
-     */
-    connection: GoogleConnectionDto | null;
-};
-
-export type ConnectGoogleAccountDto = {
-    /**
-     * The authorization code Google's code flow popup gives the web app.
-     */
-    code: string;
-};
-
-export type GoogleAccessTokenResponseDto = {
-    /**
-     * Reaches the connected account's Drive within `scopes`, for `expiresIn` seconds.
-     */
-    accessToken: string;
-    /**
-     * Seconds the token stays valid from this answer, like OAuth's `expires_in`.
-     */
-    expiresIn: number;
-    scopes: Array<string>;
 };
 
 export type ConnectorConnectionDto = {
@@ -1941,6 +1941,96 @@ export type LinksDownloadResponses = {
 
 export type LinksDownloadResponse = LinksDownloadResponses[keyof LinksDownloadResponses];
 
+export type GoogleConnectionDisconnectData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/provider-connections/google';
+};
+
+export type GoogleConnectionDisconnectErrors = {
+    /**
+     * The request failed
+     */
+    default: HttpErrorResponseDto;
+};
+
+export type GoogleConnectionDisconnectError = GoogleConnectionDisconnectErrors[keyof GoogleConnectionDisconnectErrors];
+
+export type GoogleConnectionDisconnectResponses = {
+    200: OkResponseDto;
+};
+
+export type GoogleConnectionDisconnectResponse = GoogleConnectionDisconnectResponses[keyof GoogleConnectionDisconnectResponses];
+
+export type GoogleConnectionGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/provider-connections/google';
+};
+
+export type GoogleConnectionGetErrors = {
+    /**
+     * The request failed
+     */
+    default: HttpErrorResponseDto;
+};
+
+export type GoogleConnectionGetError = GoogleConnectionGetErrors[keyof GoogleConnectionGetErrors];
+
+export type GoogleConnectionGetResponses = {
+    200: GoogleConnectionResponseDto;
+};
+
+export type GoogleConnectionGetResponse = GoogleConnectionGetResponses[keyof GoogleConnectionGetResponses];
+
+export type GoogleConnectionConnectData = {
+    body: ConnectGoogleAccountDto;
+    path?: never;
+    query?: never;
+    url: '/provider-connections/google';
+};
+
+export type GoogleConnectionConnectErrors = {
+    400: ObokuErrorResponseDto | HttpErrorResponseDto;
+    /**
+     * The request failed
+     */
+    default: HttpErrorResponseDto;
+};
+
+export type GoogleConnectionConnectError = GoogleConnectionConnectErrors[keyof GoogleConnectionConnectErrors];
+
+export type GoogleConnectionConnectResponses = {
+    200: GoogleConnectionResponseDto;
+};
+
+export type GoogleConnectionConnectResponse = GoogleConnectionConnectResponses[keyof GoogleConnectionConnectResponses];
+
+export type GoogleConnectionMintAccessTokenData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/provider-connections/google/access-token';
+};
+
+export type GoogleConnectionMintAccessTokenErrors = {
+    400: ObokuErrorResponseDto | HttpErrorResponseDto;
+    /**
+     * The request failed
+     */
+    default: HttpErrorResponseDto;
+};
+
+export type GoogleConnectionMintAccessTokenError = GoogleConnectionMintAccessTokenErrors[keyof GoogleConnectionMintAccessTokenErrors];
+
+export type GoogleConnectionMintAccessTokenResponses = {
+    201: GoogleAccessTokenResponseDto;
+};
+
+export type GoogleConnectionMintAccessTokenResponse = GoogleConnectionMintAccessTokenResponses[keyof GoogleConnectionMintAccessTokenResponses];
+
 export type WebdavListDirectoryData = {
     body: ListWebdavDirectoryDto;
     path?: never;
@@ -2312,96 +2402,6 @@ export type OpdsServersRegeneratePasswordResponses = {
 };
 
 export type OpdsServersRegeneratePasswordResponse = OpdsServersRegeneratePasswordResponses[keyof OpdsServersRegeneratePasswordResponses];
-
-export type GoogleConnectionDisconnectData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/provider-connections/google';
-};
-
-export type GoogleConnectionDisconnectErrors = {
-    /**
-     * The request failed
-     */
-    default: HttpErrorResponseDto;
-};
-
-export type GoogleConnectionDisconnectError = GoogleConnectionDisconnectErrors[keyof GoogleConnectionDisconnectErrors];
-
-export type GoogleConnectionDisconnectResponses = {
-    200: OkResponseDto;
-};
-
-export type GoogleConnectionDisconnectResponse = GoogleConnectionDisconnectResponses[keyof GoogleConnectionDisconnectResponses];
-
-export type GoogleConnectionGetData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/provider-connections/google';
-};
-
-export type GoogleConnectionGetErrors = {
-    /**
-     * The request failed
-     */
-    default: HttpErrorResponseDto;
-};
-
-export type GoogleConnectionGetError = GoogleConnectionGetErrors[keyof GoogleConnectionGetErrors];
-
-export type GoogleConnectionGetResponses = {
-    200: GoogleConnectionResponseDto;
-};
-
-export type GoogleConnectionGetResponse = GoogleConnectionGetResponses[keyof GoogleConnectionGetResponses];
-
-export type GoogleConnectionConnectData = {
-    body: ConnectGoogleAccountDto;
-    path?: never;
-    query?: never;
-    url: '/provider-connections/google';
-};
-
-export type GoogleConnectionConnectErrors = {
-    400: ObokuErrorResponseDto | HttpErrorResponseDto;
-    /**
-     * The request failed
-     */
-    default: HttpErrorResponseDto;
-};
-
-export type GoogleConnectionConnectError = GoogleConnectionConnectErrors[keyof GoogleConnectionConnectErrors];
-
-export type GoogleConnectionConnectResponses = {
-    200: GoogleConnectionResponseDto;
-};
-
-export type GoogleConnectionConnectResponse = GoogleConnectionConnectResponses[keyof GoogleConnectionConnectResponses];
-
-export type GoogleConnectionMintAccessTokenData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/provider-connections/google/access-token';
-};
-
-export type GoogleConnectionMintAccessTokenErrors = {
-    400: ObokuErrorResponseDto | HttpErrorResponseDto;
-    /**
-     * The request failed
-     */
-    default: HttpErrorResponseDto;
-};
-
-export type GoogleConnectionMintAccessTokenError = GoogleConnectionMintAccessTokenErrors[keyof GoogleConnectionMintAccessTokenErrors];
-
-export type GoogleConnectionMintAccessTokenResponses = {
-    201: GoogleAccessTokenResponseDto;
-};
-
-export type GoogleConnectionMintAccessTokenResponse = GoogleConnectionMintAccessTokenResponses[keyof GoogleConnectionMintAccessTokenResponses];
 
 export type ConnectorConnectionListData = {
     body?: never;
