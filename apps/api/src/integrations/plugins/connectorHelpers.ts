@@ -1,16 +1,12 @@
+import { BadRequestException } from "@nestjs/common"
 import {
   ObokuErrorCode,
   ObokuSharedError,
-  type SettingsConnectorDocType,
   type SettingsConnectorType,
 } from "@oboku/shared"
 import type createNano from "nano"
 import { getSettings } from "../../couch/dbHelpers.js"
-
-type ConnectorOfType<T extends SettingsConnectorType> = Extract<
-  SettingsConnectorDocType,
-  { type: T }
->
+import type { ConnectorOfType } from "./types.js"
 
 /**
  * Fetches a single connector by id and type from the user's settings.
@@ -66,4 +62,12 @@ export const findConnector = async <T extends SettingsConnectorType>({
   }
 
   return connector
+}
+
+export const requireConnectorPassword = (
+  providerCredentials: { password: string } | undefined,
+) => {
+  if (!providerCredentials) throw new BadRequestException()
+
+  return providerCredentials.password
 }

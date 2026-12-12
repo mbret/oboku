@@ -27,7 +27,7 @@ import { WebDavModule } from "./webdav/webdav.module.js"
 import { NotificationsModule } from "./notifications/notifications.module.js"
 import { BooksModule } from "./books/books.module.js"
 import { LinksModule } from "./links/links.module.js"
-import { ConnectorsModule } from "./connectors/connectors.module.js"
+import { IntegrationsModule } from "./integrations/plugins/integrations.module.js"
 import { PluginsModule } from "./integrations/plugins/plugins.module.js"
 import { KoreaderSyncServerModule } from "./koreader/sync-server/koreader-sync-server.module.js"
 import { KoreaderSyncConnectionModule } from "./koreader/sync-connection/koreader-sync-connection.module.js"
@@ -125,7 +125,7 @@ import { ObokuErrorFilter } from "./http/obokuErrorFilter.js"
     WebDavModule,
     BooksModule,
     LinksModule,
-    ConnectorsModule,
+    IntegrationsModule,
     ShelvesModule,
     PluginsModule,
     KoreaderSyncServerModule,

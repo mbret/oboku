@@ -2115,5 +2115,30 @@ describe("OpdsCatalogController", () => {
       expect(response.status).toBe(502)
       expect(connectionRows.has(toRowKey())).toBe(true)
     })
+
+    it("serves no file of a WebDAV link that names the Koofr connector, contacting no server", async () => {
+      const webdavLinkOfKoofrConnector = {
+        ...NAS_LINK,
+        data: { ...NAS_LINK.data, connectorId: KOOFR_CONNECTOR.id },
+      }
+      createNanoInstanceForUser.mockResolvedValue(
+        createLibraryDb({
+          ...LIBRARY,
+          links: LIBRARY.links.map((link) =>
+            link === NAS_LINK ? webdavLinkOfKoofrConnector : link,
+          ),
+        }),
+      )
+      const koofrFetch = serveKoofr()
+      await connectKoofr()
+
+      const response = await getCatalog(
+        `/opds/${SERVER.slug}/books/book-hyperion/Hyperion.epub`,
+        OWNER_AUTHORIZATION,
+      ).responseType("blob")
+
+      expect(response.status).toBe(404)
+      expect(koofrFetch).not.toHaveBeenCalled()
+    })
   })
 })

@@ -10,7 +10,7 @@ import type createNano from "nano"
 import type { Mock } from "vitest"
 import { isRefused, toAnsweredStatus } from "../../http/remoteRequestError.js"
 import { SyncReport } from "../../library-sync/sync/SyncReport.js"
-import { toSourceErrorCode } from "../plugins/toSourceErrorCode.js"
+import { readSourceErrorCode } from "../plugins/throwSourceError.fixture.js"
 import { sourcePlugin as koofrSourcePlugin } from "./index.js"
 
 const MOUNT_ID = "4c1b5a3e-0000-4000-8000-000000000001"
@@ -221,13 +221,12 @@ describe("Koofr source plugin", () => {
   it("fails a download that Koofr answers with no content, as an unknown source error", async () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
 
-    const error = await koofrSourcePlugin
-      .download(bookLink, providerCredentials, db)
-      .catch((error: unknown) => error)
-
-    expect(toSourceErrorCode("koofr", error)).toBe(
-      ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
-    )
+    await expect(
+      readSourceErrorCode(
+        "koofr",
+        koofrSourcePlugin.download(bookLink, providerCredentials, db),
+      ),
+    ).resolves.toBe(ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN)
   })
 
   it("reports a refused app password as a refused sign-in", async () => {
@@ -331,9 +330,9 @@ describe("Koofr source plugin", () => {
     }).catch((error: unknown) => error)
 
     expect(error).toHaveProperty("cause", expect.any(KoofrApiError))
-    expect(toSourceErrorCode("koofr", error)).toBe(
-      ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
-    )
+    await expect(
+      readSourceErrorCode("koofr", Promise.reject(error)),
+    ).resolves.toBe(ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN)
   })
 
   it("syncs each pick under the folders that lead to it, and everything under a picked folder", async () => {
@@ -607,9 +606,9 @@ describe("Koofr source plugin", () => {
     }).catch((error: unknown) => error)
 
     expect(error).toHaveProperty("message", "Access denied")
-    expect(toSourceErrorCode("koofr", error)).toBe(
-      ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
-    )
+    await expect(
+      readSourceErrorCode("koofr", Promise.reject(error)),
+    ).resolves.toBe(ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN)
   })
 
   it("fails a sync as an unknown source error when oboku's server cannot reach Koofr", async () => {
@@ -621,14 +620,12 @@ describe("Koofr source plugin", () => {
       new TypeError("fetch failed", { cause: lookupFailure }),
     )
 
-    const error = await syncLibrary({
-      connectorId: "connector",
-      everything: true,
-    }).catch((error: unknown) => error)
-
-    expect(toSourceErrorCode("koofr", error)).toBe(
-      ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
-    )
+    await expect(
+      readSourceErrorCode(
+        "koofr",
+        syncLibrary({ connectorId: "connector", everything: true }),
+      ),
+    ).resolves.toBe(ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN)
   })
 
   it("fails a sync as an unknown source error when Koofr answers a payload it does not know", async () => {
@@ -636,14 +633,12 @@ describe("Koofr source plugin", () => {
       places: () => Response.json({ unexpected: true }),
     })
 
-    const error = await syncLibrary({
-      connectorId: "connector",
-      everything: true,
-    }).catch((error: unknown) => error)
-
-    expect(toSourceErrorCode("koofr", error)).toBe(
-      ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
-    )
+    await expect(
+      readSourceErrorCode(
+        "koofr",
+        syncLibrary({ connectorId: "connector", everything: true }),
+      ),
+    ).resolves.toBe(ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN)
   })
 
   it("stops the other listings of a sync once one of them fails", async () => {

@@ -1,30 +1,37 @@
 /**
  * @see https://github.com/dropbox/dropbox-sdk-js/tree/main/examples/javascript/download
  */
-import type { SourcePlugin, SyncContext } from "../plugins/types.js"
+import type {
+  ConnectableConnectorPlugin,
+  SourcePlugin,
+  SyncContext,
+} from "../plugins/types.js"
+import { CONNECTOR_ERROR_CODES } from "../plugins/sourceErrorCodes.js"
 import {
   getDataFromLibrarySync,
   type WebDAVLibrarySyncDocType,
   type WebdavConnectorDocType,
   itemIdentityFields,
 } from "@oboku/shared"
-import { AuthType, createClient } from "webdav"
 import { isRecord } from "../../http/isRecord.js"
-import { getUserAddressRequestOptions } from "../../http/userAddressAgents.js"
+import { createWebdavClient } from "./client.js"
 import {
   findConnector,
   type getConnectorById,
+  requireConnectorPassword,
 } from "../plugins/connectorHelpers.js"
 import {
   getFileMetadataFromWebdav,
   getFolderMetadataFromWebdav,
   downloadFromWebdav,
-  throwWebdavFailure,
   toStatedFileFacts,
   walkDirectoryContents,
 } from "./operations.js"
 import { toConnectorIdentity } from "../plugins/helpers.js"
 import { findMovedWebdavLinks } from "./findMovedWebdavLinks.js"
+import { listWebdavDirectory } from "./listWebdavDirectory.js"
+import { streamWebdavFile } from "./streamWebdavFile.js"
+import { WebdavIntegrationModule } from "./webdav-integration.module.js"
 
 const WEBDAV_TYPE = "webdav" satisfies WebDAVLibrarySyncDocType["type"]
 
@@ -66,21 +73,6 @@ const createConnectorClient = async ({
   return createWebdavClient({ ...connector, password })
 }
 
-export const createWebdavClient = (connector: {
-  allowSelfSigned?: boolean
-  password: string
-  url: string
-  username: string
-}) =>
-  createClient(connector.url, {
-    username: connector.username,
-    password: connector.password,
-    authType: AuthType.Auto,
-    ...getUserAddressRequestOptions({
-      allowSelfSigned: connector.allowSelfSigned,
-    }),
-  })
-
 export const isWebdavConnector = (
   value: unknown,
 ): value is WebdavConnectorDocType =>
@@ -95,20 +87,8 @@ export const isWebdavConnector = (
   (value.proxyThroughServer === undefined ||
     typeof value.proxyThroughServer === "boolean")
 
-export const listWebdavDirectory = ({
-  path,
-  signal,
-  ...connection
-}: Parameters<typeof createWebdavClient>[0] & {
-  path: string
-  signal: AbortSignal
-}) =>
-  createWebdavClient(connection)
-    .getDirectoryContents(path, { signal })
-    .catch(throwWebdavFailure)
-
 /** Lists the connector's root, as the app's connection test does. */
-export const signInToWebdav = async ({
+const signInToWebdav = async ({
   connector,
   password,
   signal,
@@ -141,8 +121,11 @@ const resolveLibrarySyncClient = async ({
   return { client, connectorId, rootDirectory: `/${directory ?? ""}` }
 }
 
-export const sourcePlugin: SourcePlugin<"webdav"> = {
+export const sourcePlugin: SourcePlugin<"webdav"> &
+  ConnectableConnectorPlugin<"webdav"> = {
   type: WEBDAV_TYPE,
+  errorCodes: CONNECTOR_ERROR_CODES,
+  integrationModule: WebdavIntegrationModule,
   toLinkIdentity: (item, ctx) =>
     toConnectorIdentity(ctx, {
       type: WEBDAV_TYPE,
@@ -208,4 +191,21 @@ export const sourcePlugin: SourcePlugin<"webdav"> = {
       items,
     }
   },
+  streamProxiedFile: async ({ link, providerCredentials, db }) => {
+    const password = requireConnectorPassword(providerCredentials)
+    const connector = await findConnector({
+      db,
+      connectorId: link.data.connectorId,
+      type: WEBDAV_TYPE,
+    })
+
+    return streamWebdavFile({
+      connector,
+      password,
+      filePath: link.data.filePath,
+    })
+  },
+  signInToConnector: signInToWebdav,
+  streamConnectorFile: ({ connector, password, link }) =>
+    streamWebdavFile({ connector, password, filePath: link.data.filePath }),
 }

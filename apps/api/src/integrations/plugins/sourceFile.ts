@@ -1,11 +1,36 @@
-import { pipeline, type Readable } from "node:stream"
+import { pipeline, type Readable, Transform } from "node:stream"
 import { toByteCount } from "../../http/contentLength.js"
 import {
   type AnswerHeaders,
   toHeaderText,
 } from "../../http/userAddressRequest.js"
 import type { FileHeaders } from "../../quotas/proxied-download-quota.service.js"
-import { createByteLimitTransform } from "./plugins.service.js"
+
+export class FileDownloadSizeLimitExceededError extends Error {
+  constructor(maxSizeBytes: number) {
+    super(
+      `Download aborted: file exceeds the maximum allowed size of ${maxSizeBytes} bytes`,
+    )
+  }
+}
+
+/** Passes on at most `maxSizeBytes`, and fails the stream past them. */
+export const createByteLimitTransform = (maxSizeBytes: number) => {
+  let downloadedBytes = 0
+
+  return new Transform({
+    transform(chunk: Buffer, _encoding, callback) {
+      downloadedBytes += chunk.byteLength
+
+      if (downloadedBytes > maxSizeBytes) {
+        callback(new FileDownloadSizeLimitExceededError(maxSizeBytes))
+        return
+      }
+
+      callback(null, chunk)
+    },
+  })
+}
 
 export class FileSizeUnstatedError extends Error {
   constructor() {

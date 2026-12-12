@@ -1,4 +1,4 @@
-import { connectorsSignInToSynologyDrive } from "@oboku/shared"
+import { synologyDriveSignIn } from "@oboku/shared"
 import type { TestConnectionFn } from "../../../connectors/TestConnection"
 import { useHttpClientApi } from "../../../http"
 import { signInSynologyDrive } from "./client"
@@ -15,7 +15,7 @@ export const useTestSynologyDriveConnection = (): TestConnectionFn => {
   }) {
     try {
       if (proxyThroughServer) {
-        await connectorsSignInToSynologyDrive({
+        await synologyDriveSignIn({
           client: httpClientApi.sdkClient,
           body: {
             url,

@@ -20,15 +20,24 @@ const { readSource, findMovedFiles } = vi.hoisted(function createPluginSpies() {
   }
 })
 
-vi.mock("../integrations/plugins/plugins.js", function mockPlugins() {
-  return {
-    getPlugin: () => ({
-      type: "URI",
-      sync: readSource,
-      findMovedLinks: findMovedFiles,
-    }),
-  }
-})
+vi.mock(
+  "../integrations/plugins/plugins.js",
+  async function mockPlugins(importOriginal) {
+    const registry =
+      await importOriginal<
+        typeof import("../integrations/plugins/plugins.js")
+      >()
+
+    return {
+      ...registry,
+      getPlugin: () => ({
+        type: "URI",
+        sync: readSource,
+        findMovedLinks: findMovedFiles,
+      }),
+    }
+  },
+)
 
 import { LibrarySyncService } from "./library-sync.service.js"
 import { createStatusFailure } from "../http/remoteRequestError.js"

@@ -22,11 +22,9 @@ import { setPrivateNetworkAllowedHosts } from "../../http/userAddressAgents.js"
 import { SyncReport } from "../../library-sync/sync/SyncReport.js"
 import { buildMultiStatusXml } from "../../webdav/webdav.xml.js"
 import { isRefused } from "../../http/remoteRequestError.js"
-import { readSourceErrorCode } from "../plugins/toSourceErrorCode.fixture.js"
-import {
-  listWebdavDirectory,
-  sourcePlugin as webdavSourcePlugin,
-} from "./index.js"
+import { readSourceErrorCode } from "../plugins/throwSourceError.fixture.js"
+import { sourcePlugin as webdavSourcePlugin } from "./index.js"
+import { listWebdavDirectory } from "./listWebdavDirectory.js"
 
 const username = "reader"
 const password = "webdav-password-1234"

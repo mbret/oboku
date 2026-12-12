@@ -8,6 +8,7 @@ import {
 import { Logger } from "@nestjs/common"
 import type createNano from "nano"
 import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../plugins/types.js"
+import { CONNECTOR_ERROR_CODES } from "../plugins/sourceErrorCodes.js"
 import { findNoMovedLinks, toConnectorIdentity } from "../plugins/helpers.js"
 import { findConnector } from "../plugins/connectorHelpers.js"
 import {
@@ -16,6 +17,7 @@ import {
   getSynologyDriveItemMetadata,
   getSynologyDriveSession,
 } from "./client.js"
+import { SynologyDriveIntegrationModule } from "./synology-drive-integration.module.js"
 
 const logger = new Logger("SynologyDrivePlugin")
 
@@ -53,6 +55,8 @@ const openSynologyDriveSessionForLink = async ({
 
 export const sourcePlugin: SourcePlugin<"synology-drive"> = {
   type: PLUGIN_SYNOLOGY_DRIVE_TYPE,
+  errorCodes: CONNECTOR_ERROR_CODES,
+  integrationModule: SynologyDriveIntegrationModule,
   toLinkIdentity: (item, ctx) =>
     toConnectorIdentity(ctx, {
       type: PLUGIN_SYNOLOGY_DRIVE_TYPE,

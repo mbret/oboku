@@ -13,13 +13,8 @@ import { CouchService } from "../../couch/couch.service.js"
 import { fetchByIds, getSettings } from "../../couch/dbHelpers.js"
 import { isPasswordRefused } from "../../http/remoteRequestError.js"
 import { SIGN_IN_DEADLINE_MS } from "../../integrations/plugins/connectorHelpers.js"
-import {
-  downloadFromKoofr,
-  signInToKoofr,
-} from "../../integrations/koofr/index.js"
-import { throwSignInError } from "../../integrations/plugins/toSourceErrorCode.js"
-import { signInToWebdav } from "../../integrations/webdav/index.js"
-import { streamWebdavFile } from "../../integrations/webdav/streamWebdavFile.js"
+import { getConnectablePlugin } from "../../integrations/plugins/plugins.js"
+import { throwSignInError } from "../../integrations/plugins/throwSourceError.js"
 import {
   type ConnectableConnector,
   type ConnectorCredentials,
@@ -70,62 +65,23 @@ const isConnectableConnector = (
 ): connector is ConnectableConnector =>
   isConnectableConnectorType(connector.type)
 
-/** Signs in to the connector's server, as the app's connection test does. */
-const signInToConnector = ({
-  connector,
-  password,
-  signal,
-}: {
-  connector: ConnectableConnector
-  password: string
-  signal: AbortSignal
-}) => {
-  switch (connector.type) {
-    case "webdav":
-      return signInToWebdav({ connector, password, signal })
-    case "koofr":
-      return signInToKoofr({ connector, password, signal })
-    default:
-      return connector satisfies never
-  }
-}
-
-/**
- * Streams the file of `link` from the server of `connector`. A WebDAV
- * server is the user's, so its stream fails past the size it states; Koofr's
- * comes as Koofr sends it. None for a link of another type than `connector`.
- */
 const streamConnectorFile = async (
   { connector, password }: ConnectorCredentials,
   link: ConnectableConnectorLink,
 ) => {
-  switch (link.type) {
-    case "webdav": {
-      if (connector.type !== "webdav") return null
+  const isConnectorOfLink = connector.type === link.type
 
-      return streamWebdavFile({
-        connector,
-        password,
-        filePath: link.data.filePath,
-      })
-    }
-    case "koofr": {
-      if (connector.type !== "koofr") return null
+  if (!isConnectorOfLink) return null
 
-      const { stream, size } = await downloadFromKoofr(
-        { username: connector.username, password },
-        link.data,
-      )
-
-      return { stream, size, expectedSize: size }
-    }
-    default:
-      return link satisfies never
-  }
+  return getConnectablePlugin(link.type).streamConnectorFile({
+    connector,
+    password,
+    link,
+  })
 }
 
 const withoutProxyThroughServer = (connector: SettingsConnectorDocType) => {
-  if (connector.type !== "webdav") return connector
+  if (!("proxyThroughServer" in connector)) return connector
 
   const { proxyThroughServer: _proxyThroughServer, ...rest } = connector
 
@@ -213,11 +169,13 @@ export class ConnectorConnectionService {
       )
     }
 
-    await signInToConnector({
-      connector,
-      password,
-      signal: AbortSignal.timeout(SIGN_IN_DEADLINE_MS),
-    }).catch(throwSignInError(connector.type))
+    await getConnectablePlugin(connector.type)
+      .signInToConnector({
+        connector,
+        password,
+        signal: AbortSignal.timeout(SIGN_IN_DEADLINE_MS),
+      })
+      .catch(throwSignInError(connector.type))
 
     const hasFixedAddress = !("url" in connector)
 

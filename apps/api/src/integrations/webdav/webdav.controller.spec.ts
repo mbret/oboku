@@ -7,48 +7,20 @@ import request from "supertest"
 import type { App } from "supertest/types.js"
 import type { FileStat } from "webdav"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { AuthGuard, type TokenPayload } from "../auth/auth.guard.js"
-import { SecretsService } from "../config/SecretsService.js"
-import { createNonPublicAddressError } from "../http/publicAddress.js"
-import {
-  createStatusFailure,
-  RemoteRequestError,
-} from "../http/remoteRequestError.js"
-import { ConnectorsController } from "./connectors.controller.js"
-import { ConnectorsService } from "./connectors.service.js"
-import { ObokuErrorFilter } from "../http/obokuErrorFilter.js"
+import { AuthGuard, type TokenPayload } from "../../auth/auth.guard.js"
+import { SecretsService } from "../../config/SecretsService.js"
+import { ObokuErrorFilter } from "../../http/obokuErrorFilter.js"
+import { createNonPublicAddressError } from "../../http/publicAddress.js"
+import { createStatusFailure } from "../../http/remoteRequestError.js"
+import { WebdavController } from "./webdav.controller.js"
 
 const { listWebdavDirectory } = vi.hoisted(function createWebdavSpies() {
   return { listWebdavDirectory: vi.fn() }
 })
 
-const { signInSynologyDrive } = vi.hoisted(function createSynologySpies() {
-  return { signInSynologyDrive: vi.fn() }
+vi.mock("./listWebdavDirectory.js", function mockWebdavListing() {
+  return { listWebdavDirectory }
 })
-
-vi.mock(
-  "../integrations/synology-drive/client.js",
-  async function mockSynologySignIn(importOriginal) {
-    return {
-      ...(await importOriginal<
-        typeof import("../integrations/synology-drive/client.js")
-      >()),
-      signInSynologyDrive,
-    }
-  },
-)
-
-vi.mock(
-  "../integrations/webdav/index.js",
-  async function mockWebdavListing(importOriginal) {
-    return {
-      ...(await importOriginal<
-        typeof import("../integrations/webdav/index.js")
-      >()),
-      listWebdavDirectory,
-    }
-  },
-)
 
 const READER_SESSION = "reader-session"
 
@@ -109,40 +81,7 @@ const SERVER_FAILURES: ReadonlyArray<[string, Error, number, ObokuErrorCode]> =
     ],
   ]
 
-const NAS_CONNECTION = {
-  url: "https://nas.example.com:5001",
-  username: "reader",
-  providerCredentials: { password: "dsm-password" },
-  allowSelfSigned: true,
-}
-
-const NAS_SIGN_IN_FAILURES: ReadonlyArray<
-  [string, Error, number, ObokuErrorCode]
-> = [
-  [
-    "a refused password with 400",
-    new RemoteRequestError("refused", "Synology Drive refused the sign-in"),
-    400,
-    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
-  ],
-  [
-    "an address with no Synology API with 502",
-    new RemoteRequestError(
-      "unreadable-answer",
-      "Synology Drive answered 404 at every API address",
-    ),
-    502,
-    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
-  ],
-  [
-    "an address the instance does not reach with 400",
-    createNonPublicAddressError("nas.local"),
-    400,
-    ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED,
-  ],
-]
-
-describe("ConnectorsController", () => {
+describe("WebdavController", () => {
   let app: INestApplication<App>
 
   const listDirectory = (body: Record<string, unknown>) =>
@@ -154,20 +93,12 @@ describe("ConnectorsController", () => {
   const listBooksDirectory = () =>
     listDirectory({ ...KOOFR_CONNECTION, path: "/Books" })
 
-  const signInToNas = (body: Record<string, unknown>) =>
-    request(app.getHttpServer())
-      .post("/connectors/synology-drive/sign-in")
-      .set("Authorization", `Bearer ${READER_SESSION}`)
-      .send(body)
-
   beforeEach(async () => {
     listWebdavDirectory.mockResolvedValue([BOOKS_DIRECTORY, DUNE_FILE])
-    signInSynologyDrive.mockResolvedValue({ sid: "dsm-session-id" })
 
     const module = await Test.createTestingModule({
-      controllers: [ConnectorsController],
+      controllers: [WebdavController],
       providers: [
-        ConnectorsService,
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_FILTER, useClass: ObokuErrorFilter },
         {
@@ -283,43 +214,6 @@ describe("ConnectorsController", () => {
       listWebdavDirectory.mockRejectedValue(serverFailure)
 
       const response = await listBooksDirectory()
-
-      expect(response.status).toBe(routeStatus)
-      expect(response.body).toEqual({ errors: [{ code }] })
-    },
-  )
-
-  it("signs in to the NAS of the connector the app sends", async () => {
-    const response = await signInToNas(NAS_CONNECTION)
-
-    expect(response.status).toBe(200)
-    expect(response.body).toEqual({ ok: true })
-    expect(signInSynologyDrive).toHaveBeenCalledWith(
-      {
-        baseUrl: NAS_CONNECTION.url,
-        username: NAS_CONNECTION.username,
-        password: "dsm-password",
-      },
-      { allowSelfSigned: true, signal: expect.any(AbortSignal) },
-    )
-  })
-
-  it("answers 400 to a sign-in without a password, reaching no NAS", async () => {
-    const response = await signInToNas({
-      ...NAS_CONNECTION,
-      providerCredentials: {},
-    })
-
-    expect(response.status).toBe(400)
-    expect(signInSynologyDrive).not.toHaveBeenCalled()
-  })
-
-  it.each(NAS_SIGN_IN_FAILURES)(
-    "answers %s when the NAS signs in",
-    async (_, nasFailure, routeStatus, code) => {
-      signInSynologyDrive.mockRejectedValue(nasFailure)
-
-      const response = await signInToNas(NAS_CONNECTION)
 
       expect(response.status).toBe(routeStatus)
       expect(response.body).toEqual({ errors: [{ code }] })

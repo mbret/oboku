@@ -1,9 +1,11 @@
 import {
   getDataFromLibrarySync,
+  ObokuErrorCode,
   PLUGIN_SERVER_TYPE,
   itemIdentityFields,
 } from "@oboku/shared"
 import type { SourcePlugin, PluginMetadataParams } from "../plugins/types.js"
+import { type ErrorCodesByKind } from "../plugins/sourceErrorCodes.js"
 import { createClient, type WebDAVClient } from "webdav"
 import { findConnector } from "../plugins/connectorHelpers.js"
 import {
@@ -56,8 +58,22 @@ async function resolveClientAndPath(
   return { client, filePath }
 }
 
+/**
+ * oboku runs the WebDAV server of the `server` source itself, at an address
+ * that the user never enters, so a failure of that server is oboku's own.
+ */
+const SERVER_SOURCE_ERROR_CODES: ErrorCodesByKind = {
+  "no-answer": undefined,
+  refused: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
+  "not-found": ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
+  "rate-limited": undefined,
+  "error-status": undefined,
+  "unreadable-answer": undefined,
+}
+
 export const sourcePlugin: SourcePlugin<"server"> = {
   type: PLUGIN_SERVER_TYPE,
+  errorCodes: SERVER_SOURCE_ERROR_CODES,
   toLinkIdentity: (item, ctx) =>
     toConnectorIdentity(ctx, {
       type: PLUGIN_SERVER_TYPE,

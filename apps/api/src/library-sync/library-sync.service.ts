@@ -21,7 +21,7 @@ import {
 import { SyncReportPostgresService } from "../features/postgres/SyncReportPostgresService.js"
 import { NotificationsService } from "../notifications/notifications.service.js"
 import { getPlugin } from "../integrations/plugins/plugins.js"
-import { withSourceErrorCodes } from "../integrations/plugins/toSourceErrorCode.js"
+import { withSourceErrorCodes } from "../integrations/plugins/throwSourceError.js"
 import { InMemoryTaskQueueService } from "../queue/in-memory-task-queue.service.js"
 import type {
   SynchronizeAbleLibrarySync,
