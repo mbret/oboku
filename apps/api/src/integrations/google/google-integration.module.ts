@@ -3,11 +3,12 @@ import { InstanceConfigModule } from "../../admin/instance-config/instance-confi
 import { SourceConnectionsModule } from "../../source-connections/source-connections.module.js"
 import { GoogleConnectionController } from "./google-connection.controller.js"
 import { GoogleConnectionService } from "./google-connection.service.js"
+import { GoogleDriveFilesService } from "./google-drive-files.service.js"
 
 @Module({
   imports: [InstanceConfigModule, SourceConnectionsModule],
   controllers: [GoogleConnectionController],
-  providers: [GoogleConnectionService],
-  exports: [GoogleConnectionService],
+  providers: [GoogleConnectionService, GoogleDriveFilesService],
+  exports: [GoogleConnectionService, GoogleDriveFilesService],
 })
 export class GoogleIntegrationModule {}
