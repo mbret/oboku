@@ -581,7 +581,7 @@ export const zSynologyDriveSignInResponseDto = z.object({
     sid: z.string()
 });
 
-export const zListSynologyDriveDirectoryDto = z.object({
+export const zListSynologyDriveFilesDto = z.object({
     nodeId: z.string().regex(/^(root:(my-drive|team-folders)|folder:\S+)$/).optional(),
     url: z.string().regex(/^https?:\/\//),
     sid: z.string(),
@@ -597,7 +597,7 @@ export const zSynologyDriveBrowseItemDto = z.object({
     path: z.string().optional()
 });
 
-export const zSynologyDriveDirectoryResponseDto = z.object({
+export const zSynologyDriveFilesResponseDto = z.object({
     items: z.array(zSynologyDriveBrowseItemDto)
 });
 
@@ -901,17 +901,17 @@ export const zSynologyDriveSignInBody = zConnectorLoginDto;
 
 export const zSynologyDriveSignInResponse = zSynologyDriveSignInResponseDto;
 
-export const zSynologyDriveListDirectoryBody = zListSynologyDriveDirectoryDto;
+export const zSynologyDriveListFilesBody = zListSynologyDriveFilesDto;
 
-export const zSynologyDriveListDirectoryResponse = zSynologyDriveDirectoryResponseDto;
+export const zSynologyDriveListFilesResponse = zSynologyDriveFilesResponseDto;
 
-export const zSynologyDriveGetItemBody = zSynologyDriveFileDto;
+export const zSynologyDriveGetFileBody = zSynologyDriveFileDto;
 
-export const zSynologyDriveGetItemResponse = zSynologyDriveBrowseItemDto;
+export const zSynologyDriveGetFileResponse = zSynologyDriveBrowseItemDto;
 
-export const zSynologyDriveDownloadBody = zSynologyDriveFileDto;
+export const zSynologyDriveDownloadFileBody = zSynologyDriveFileDto;
 
-export const zSynologyDriveDownloadResponse = z.string();
+export const zSynologyDriveDownloadFileResponse = z.string();
 
 export const zShelvesRefreshMetadataBody = zRefreshShelfMetadataDto;
 

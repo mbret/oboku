@@ -581,7 +581,7 @@ export type SynologyDriveSignInResponseDto = {
     sid: string;
 };
 
-export type ListSynologyDriveDirectoryDto = {
+export type ListSynologyDriveFilesDto = {
     /**
      * The folder to list: `root:my-drive`, `root:team-folders` or
      * `folder:<file id>`. Without it, the route lists the roots.
@@ -610,7 +610,7 @@ export type SynologyDriveBrowseItemDto = {
     path?: string;
 };
 
-export type SynologyDriveDirectoryResponseDto = {
+export type SynologyDriveFilesResponseDto = {
     items: Array<SynologyDriveBrowseItemDto>;
 };
 
@@ -2130,14 +2130,14 @@ export type SynologyDriveSignInResponses = {
 
 export type SynologyDriveSignInResponse = SynologyDriveSignInResponses[keyof SynologyDriveSignInResponses];
 
-export type SynologyDriveListDirectoryData = {
-    body: ListSynologyDriveDirectoryDto;
+export type SynologyDriveListFilesData = {
+    body: ListSynologyDriveFilesDto;
     path?: never;
     query?: never;
-    url: '/connectors/synology-drive/directory';
+    url: '/connectors/synology-drive/files/list';
 };
 
-export type SynologyDriveListDirectoryErrors = {
+export type SynologyDriveListFilesErrors = {
     400: ObokuErrorResponseDto | HttpErrorResponseDto;
     404: ObokuErrorResponseDto;
     502: ObokuErrorResponseDto;
@@ -2147,22 +2147,22 @@ export type SynologyDriveListDirectoryErrors = {
     default: HttpErrorResponseDto;
 };
 
-export type SynologyDriveListDirectoryError = SynologyDriveListDirectoryErrors[keyof SynologyDriveListDirectoryErrors];
+export type SynologyDriveListFilesError = SynologyDriveListFilesErrors[keyof SynologyDriveListFilesErrors];
 
-export type SynologyDriveListDirectoryResponses = {
-    200: SynologyDriveDirectoryResponseDto;
+export type SynologyDriveListFilesResponses = {
+    200: SynologyDriveFilesResponseDto;
 };
 
-export type SynologyDriveListDirectoryResponse = SynologyDriveListDirectoryResponses[keyof SynologyDriveListDirectoryResponses];
+export type SynologyDriveListFilesResponse = SynologyDriveListFilesResponses[keyof SynologyDriveListFilesResponses];
 
-export type SynologyDriveGetItemData = {
+export type SynologyDriveGetFileData = {
     body: SynologyDriveFileDto;
     path?: never;
     query?: never;
-    url: '/connectors/synology-drive/item';
+    url: '/connectors/synology-drive/files/get';
 };
 
-export type SynologyDriveGetItemErrors = {
+export type SynologyDriveGetFileErrors = {
     400: ObokuErrorResponseDto | HttpErrorResponseDto;
     404: ObokuErrorResponseDto;
     502: ObokuErrorResponseDto;
@@ -2172,22 +2172,22 @@ export type SynologyDriveGetItemErrors = {
     default: HttpErrorResponseDto;
 };
 
-export type SynologyDriveGetItemError = SynologyDriveGetItemErrors[keyof SynologyDriveGetItemErrors];
+export type SynologyDriveGetFileError = SynologyDriveGetFileErrors[keyof SynologyDriveGetFileErrors];
 
-export type SynologyDriveGetItemResponses = {
+export type SynologyDriveGetFileResponses = {
     200: SynologyDriveBrowseItemDto;
 };
 
-export type SynologyDriveGetItemResponse = SynologyDriveGetItemResponses[keyof SynologyDriveGetItemResponses];
+export type SynologyDriveGetFileResponse = SynologyDriveGetFileResponses[keyof SynologyDriveGetFileResponses];
 
-export type SynologyDriveDownloadData = {
+export type SynologyDriveDownloadFileData = {
     body: SynologyDriveFileDto;
     path?: never;
     query?: never;
-    url: '/connectors/synology-drive/download';
+    url: '/connectors/synology-drive/files/download';
 };
 
-export type SynologyDriveDownloadErrors = {
+export type SynologyDriveDownloadFileErrors = {
     400: ObokuErrorResponseDto | HttpErrorResponseDto;
     404: ObokuErrorResponseDto;
     429: ObokuErrorResponseDto;
@@ -2198,13 +2198,13 @@ export type SynologyDriveDownloadErrors = {
     default: HttpErrorResponseDto;
 };
 
-export type SynologyDriveDownloadError = SynologyDriveDownloadErrors[keyof SynologyDriveDownloadErrors];
+export type SynologyDriveDownloadFileError = SynologyDriveDownloadFileErrors[keyof SynologyDriveDownloadFileErrors];
 
-export type SynologyDriveDownloadResponses = {
+export type SynologyDriveDownloadFileResponses = {
     200: Blob | File;
 };
 
-export type SynologyDriveDownloadResponse = SynologyDriveDownloadResponses[keyof SynologyDriveDownloadResponses];
+export type SynologyDriveDownloadFileResponse = SynologyDriveDownloadFileResponses[keyof SynologyDriveDownloadFileResponses];
 
 export type ShelvesRefreshMetadataData = {
     body: RefreshShelfMetadataDto;

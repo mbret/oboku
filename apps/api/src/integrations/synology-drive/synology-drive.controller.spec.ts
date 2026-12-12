@@ -311,7 +311,7 @@ describe("SynologyDriveController", () => {
     it("lists a folder of the NAS with the session the app sends", async () => {
       const nas = await startNasWithBook()
 
-      const response = await postToRoute("directory", {
+      const response = await postToRoute("files/list", {
         ...toSessionBody(nas.url),
         nodeId: "folder:7",
       })
@@ -330,7 +330,7 @@ describe("SynologyDriveController", () => {
     it("reads one file of the NAS with the session the app sends", async () => {
       const nas = await startNasWithBook()
 
-      const response = await postToRoute("item", {
+      const response = await postToRoute("files/get", {
         ...toSessionBody(nas.url),
         fileId: "8",
       })
@@ -348,7 +348,7 @@ describe("SynologyDriveController", () => {
         filesAnswer: { success: false, error: { code: 119 } },
       })
 
-      const response = await postToRoute("directory", {
+      const response = await postToRoute("files/list", {
         ...toSessionBody(nas.url),
         nodeId: "root:my-drive",
       })
@@ -364,7 +364,7 @@ describe("SynologyDriveController", () => {
     it("answers 400 to a node that is no folder, reaching no NAS", async () => {
       const nas = await startNasWithBook()
 
-      const response = await postToRoute("directory", {
+      const response = await postToRoute("files/list", {
         ...toSessionBody(nas.url),
         nodeId: "file:8",
       })
@@ -376,7 +376,7 @@ describe("SynologyDriveController", () => {
     it("answers 400 to a request without a session, reaching no NAS", async () => {
       const nas = await startNasWithBook()
 
-      const response = await postToRoute("item", {
+      const response = await postToRoute("files/get", {
         url: nas.url,
         fileId: "8",
       })
@@ -388,7 +388,7 @@ describe("SynologyDriveController", () => {
     it("downloads a file of the NAS with the session the app sends, reserving the size the NAS states on the reader's quota", async () => {
       const nas = await startNasWithBook()
 
-      const response = await postToRoute("download", {
+      const response = await postToRoute("files/download", {
         ...toSessionBody(nas.url),
         fileId: "8",
       }).responseType("blob")
@@ -412,7 +412,7 @@ describe("SynologyDriveController", () => {
         item: { ...BOOK_ITEM, type: "dir" },
       })
 
-      const response = await postToRoute("download", {
+      const response = await postToRoute("files/download", {
         ...toSessionBody(nas.url),
         fileId: "8",
       })
@@ -428,7 +428,7 @@ describe("SynologyDriveController", () => {
     it("reserves the size the item states when the NAS's download states no length", async () => {
       const nas = await startNasWithBook({ statesDownloadLength: false })
 
-      const response = await postToRoute("download", {
+      const response = await postToRoute("files/download", {
         ...toSessionBody(nas.url),
         fileId: "8",
       }).responseType("blob")
@@ -446,7 +446,7 @@ describe("SynologyDriveController", () => {
         statesDownloadLength: false,
       })
 
-      const response = await postToRoute("download", {
+      const response = await postToRoute("files/download", {
         ...toSessionBody(nas.url),
         fileId: "8",
       })
@@ -465,7 +465,7 @@ describe("SynologyDriveController", () => {
         statesDownloadLength: false,
       })
 
-      const response = await postToRoute("download", {
+      const response = await postToRoute("files/download", {
         ...toSessionBody(nas.url),
         fileId: "8",
       })
@@ -481,7 +481,7 @@ describe("SynologyDriveController", () => {
       reserveWithinQuotas.mockResolvedValue("quota-reached")
       const nas = await startNasWithBook()
 
-      const response = await postToRoute("download", {
+      const response = await postToRoute("files/download", {
         ...toSessionBody(nas.url),
         fileId: "8",
       })

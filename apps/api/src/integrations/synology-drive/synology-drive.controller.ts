@@ -32,9 +32,9 @@ import {
 } from "./client.js"
 import { streamSynologyDriveFile } from "./streamSynologyDriveFile.js"
 import {
-  ListSynologyDriveDirectoryDto,
+  ListSynologyDriveFilesDto,
   SynologyDriveBrowseItemDto,
-  SynologyDriveDirectoryResponseDto,
+  SynologyDriveFilesResponseDto,
   SynologyDriveFileDto,
   type SynologyDriveSessionDto,
   SynologyDriveSignInResponseDto,
@@ -91,12 +91,12 @@ export class SynologyDriveController {
    * The items of a folder on the NAS. Without `nodeId`, the items are the
    * roots: My Drive and Team Folders.
    */
-  @Post("directory")
+  @Post("files/list")
   @HttpCode(HttpStatus.OK)
   @ApiObokuErrors(...listErrorCodes(CONNECTOR_ERROR_CODES))
-  async listDirectory(
-    @Body() { nodeId, ...session }: ListSynologyDriveDirectoryDto,
-  ): Promise<SynologyDriveDirectoryResponseDto> {
+  async listFiles(
+    @Body() { nodeId, ...session }: ListSynologyDriveFilesDto,
+  ): Promise<SynologyDriveFilesResponseDto> {
     const items = await listSynologyDriveBrowseItems({
       nodeId,
       session: toRequestSession(session),
@@ -107,10 +107,10 @@ export class SynologyDriveController {
   }
 
   /** One file or folder on the NAS. */
-  @Post("item")
+  @Post("files/get")
   @HttpCode(HttpStatus.OK)
   @ApiObokuErrors(...listErrorCodes(CONNECTOR_ERROR_CODES))
-  async getItem(
+  async getFile(
     @Body() { fileId, ...session }: SynologyDriveFileDto,
   ): Promise<SynologyDriveBrowseItemDto> {
     return getSynologyDriveBrowseItem({
@@ -124,7 +124,7 @@ export class SynologyDriveController {
    * One file of the NAS. It counts towards the monthly proxied download
    * quotas, and answers 429 until the next month once it would pass one.
    */
-  @Post("download")
+  @Post("files/download")
   @HttpCode(HttpStatus.OK)
   @ApiProduces("application/octet-stream")
   @ApiOkResponse({ schema: { type: "string", format: "binary" } })
@@ -132,7 +132,7 @@ export class SynologyDriveController {
     ...listErrorCodes(CONNECTOR_ERROR_CODES),
     ObokuErrorCode.ERROR_PROXIED_DOWNLOAD_QUOTA_REACHED,
   )
-  async download(
+  async downloadFile(
     @Body() { fileId, ...session }: SynologyDriveFileDto,
     @WithAuthUser() user: AuthUser,
     @Res({ passthrough: true }) response: Response,

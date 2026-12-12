@@ -37,7 +37,7 @@ export class SynologyDriveSessionDto {
   allowSelfSigned?: boolean
 }
 
-export class ListSynologyDriveDirectoryDto extends SynologyDriveSessionDto {
+export class ListSynologyDriveFilesDto extends SynologyDriveSessionDto {
   /**
    * The folder to list: `root:my-drive`, `root:team-folders` or
    * `folder:<file id>`. Without it, the route lists the roots.
@@ -70,6 +70,6 @@ export class SynologyDriveBrowseItemDto {
   type!: SynologyDriveBrowseItem["type"]
 }
 
-export class SynologyDriveDirectoryResponseDto {
+export class SynologyDriveFilesResponseDto {
   items!: SynologyDriveBrowseItemDto[]
 }
