@@ -2,13 +2,21 @@ import { i18n } from "@lingui/core"
 import { I18nProvider } from "@lingui/react"
 import { createBookDefaults } from "@oboku/shared"
 import type { CSSProperties } from "react"
-import { cleanup, render, screen } from "@testing-library/react"
-import { BrowserRouter, generatePath, Route, Routes } from "react-router"
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react"
+import { BrowserRouter, generatePath, Link, Route, Routes } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { DialogProvider } from "../../../common/dialogs/DialogProvider"
+import { HttpClientApiProvider } from "../../../http/HttpClientApiProvider"
 import { activateLocale } from "../../../i18n/activateLocale"
-import { ModalHistoryProvider } from "../../../navigation/modalHistory"
 import { ROUTES } from "../../../navigation/routes"
 import { openAppTestDatabase } from "../../../rxdb/appDatabase.fixture"
+import { ShelfActionsDrawer } from "../../../shelves/ShelfActionsDrawer/ShelfActionsDrawer"
 import { ThemeProvider } from "../../../theme/ThemeProvider"
 import { ShelfDetailsScreen } from "./ShelfDetailsScreen"
 
@@ -23,6 +31,8 @@ const phoneSizedScreenStyle = {
   flexDirection: "column",
   height: 800,
 } satisfies CSSProperties
+
+const pageBeforeShelf = "/start"
 
 async function renderShelfWithDuneAndEmma() {
   await activateLocale("en")
@@ -45,37 +55,53 @@ async function renderShelfWithDuneAndEmma() {
     modifiedAt: null,
   })
 
-  window.history.replaceState(
-    null,
-    "",
-    generatePath(ROUTES.SHELF_DETAILS, { id: shelf._id }),
-  )
+  const shelfPath = generatePath(ROUTES.SHELF_DETAILS, { id: shelf._id })
+  window.history.replaceState(null, "", pageBeforeShelf)
 
   render(
     <DatabaseWrapper>
-      <I18nProvider i18n={i18n}>
-        <ThemeProvider>
-          <BrowserRouter>
-            <ModalHistoryProvider>
-              <div style={phoneSizedScreenStyle}>
-                <Routes>
-                  <Route
-                    path={ROUTES.SHELF_DETAILS}
-                    element={<ShelfDetailsScreen />}
-                  />
-                </Routes>
-              </div>
-            </ModalHistoryProvider>
-          </BrowserRouter>
-        </ThemeProvider>
-      </I18nProvider>
+      <HttpClientApiProvider>
+        <I18nProvider i18n={i18n}>
+          <ThemeProvider>
+            <DialogProvider>
+              <BrowserRouter>
+                <div style={phoneSizedScreenStyle}>
+                  <Routes>
+                    <Route
+                      path={pageBeforeShelf}
+                      element={<Link to={shelfPath}>Open the shelf</Link>}
+                    />
+                    <Route
+                      path={ROUTES.SHELF_DETAILS}
+                      element={<ShelfDetailsScreen />}
+                    />
+                  </Routes>
+                </div>
+                <ShelfActionsDrawer />
+              </BrowserRouter>
+            </DialogProvider>
+          </ThemeProvider>
+        </I18nProvider>
+      </HttpClientApiProvider>
     </DatabaseWrapper>,
   )
 
+  fireEvent.click(screen.getByRole("link", { name: "Open the shelf" }))
   await screen.findByText("Dune")
   await screen.findByText("Emma")
 
   return { emma, ulysses, shelf }
+}
+
+async function openShelfActions() {
+  fireEvent.click(screen.getByRole("button", { name: "More actions" }))
+  await screen.findByText("Rename")
+}
+
+async function expectPathname(pathname: string) {
+  await vi.waitFor(function expectPathnameShown() {
+    expect(window.location.pathname).toBe(pathname)
+  })
 }
 
 describe("ShelfDetailsScreen", () => {
@@ -101,5 +127,36 @@ describe("ShelfDetailsScreen", () => {
       expect(screen.queryByText("Emma")).toBeNull()
     })
     expect(duneTitle.isConnected).toBe(true)
+  })
+
+  it("shows the shelf's actions again when the user goes back from renaming it", async () => {
+    await renderShelfWithDuneAndEmma()
+    await openShelfActions()
+
+    fireEvent.click(screen.getByText("Rename"))
+    await screen.findByRole("textbox", { name: "Name" })
+    await vi.waitFor(function expectActionsHidden() {
+      expect(screen.queryByText("Rename")).toBeNull()
+    })
+    window.history.back()
+
+    await screen.findByText("Rename")
+    expect(screen.queryByRole("textbox", { name: "Name" })).toBeNull()
+  })
+
+  it("goes back to the page before the shelf when the user removes it", async () => {
+    await renderShelfWithDuneAndEmma()
+    await openShelfActions()
+
+    fireEvent.click(screen.getByText("Remove"))
+    const removalDialog = await screen.findByRole("dialog", { name: /^Remove/ })
+    fireEvent.click(
+      within(removalDialog).getByRole("button", { name: "Remove" }),
+    )
+
+    await expectPathname(pageBeforeShelf)
+    await vi.waitFor(function expectActionsClosed() {
+      expect(screen.queryByText("Rename")).toBeNull()
+    })
   })
 })

@@ -16,14 +16,18 @@ import {
   SyncRounded,
   CheckRounded,
 } from "@mui/icons-material"
-import { useSignalValue } from "reactjrx"
-import { generatePath, useNavigate } from "react-router"
+import { generatePath } from "react-router"
+import { z } from "zod"
 import {
-  shelfActionDrawerChangesState,
-  shelfActionDrawerState,
-} from "./useShelfActionsDrawer"
-import { RenameShelfDialog } from "./RenameShelfDialog"
-import { useDismissibleOverlay } from "../../navigation/modalHistory"
+  RenameShelfDialog,
+  renameShelfDialogOverlay,
+} from "./RenameShelfDialog"
+import {
+  defineHistoryOverlay,
+  useCloseWhenRemoved,
+  useHistoryOverlay,
+  useLeaveScreen,
+} from "../../navigation/historyOverlays"
 import { ROUTES } from "../../navigation/routes"
 import { useRefreshShelfMetadata } from "../useRefreshShelfMetadata"
 import { useIsShelfMetadataRefreshing } from "../useIsShelfMetadataRefreshing"
@@ -35,26 +39,33 @@ import { useShelfReadingProgress } from "../useShelfReadingProgress"
 import { useMarkBooksAsFinished } from "../../books/useMarkBookAs"
 import { useResolvedMetadataFetchEnabled } from "../../metadata/useResolvedMetadataFetchEnabled"
 
+export const shelfActionsDrawerOverlay = defineHistoryOverlay(
+  "shelf-actions",
+  z.object({ shelfId: z.string() }),
+)
+
 export const ShelfActionsDrawer = memo(function ShelfActionsDrawer() {
-  const { openedWith, lastId: shelfId } = useSignalValue(shelfActionDrawerState)
-  const [isEditShelfDialogOpenedWithId, setIsEditShelfDialogOpenedWithId] =
-    useState<string | undefined>(undefined)
-  const navigate = useNavigate()
+  const {
+    value,
+    isOpen,
+    close: closeDrawer,
+  } = useHistoryOverlay(shelfActionsDrawerOverlay)
+  const { isOpen: isRenameDialogOpen, open: openRenameDialog } =
+    useHistoryOverlay(renameShelfDialogOverlay)
+  const { leaveScreen } = useLeaveScreen()
+  const [shelfIdShownWhileClosing, setShelfIdShownWhileClosing] =
+    useState<string>()
+  const openedShelfId = value?.shelfId
+
+  if (openedShelfId && openedShelfId !== shelfIdShownWhileClosing) {
+    setShelfIdShownWhileClosing(openedShelfId)
+  }
+
+  const shelfId = openedShelfId ?? shelfIdShownWhileClosing
+  const { mutate: removeShelf } = useRemoveShelfHandler()
   const { mutate: refreshShelfMetadata } = useRefreshShelfMetadata()
-  const subActionOpened = !!isEditShelfDialogOpenedWithId
   const { mutate: updateShelfBooks } = useUpdateShelfBooks()
   const { mutate: markBooksAsFinished } = useMarkBooksAsFinished()
-  const { close: closeModalWithNavigation } = useDismissibleOverlay({
-    open: !!openedWith,
-    onClose: () => {
-      shelfActionDrawerState.update({
-        openedWith: undefined,
-        lastId: shelfId,
-      })
-
-      setIsEditShelfDialogOpenedWithId(undefined)
-    },
-  })
   const { data: config } = useConfig()
   const { data: shelf } = useShelf({ id: shelfId })
   const shelfReadingProgress = useShelfReadingProgress({
@@ -68,13 +79,7 @@ export const ShelfActionsDrawer = memo(function ShelfActionsDrawer() {
   })
   const metadataFetchDisabled = metadataFetchResolved === false
 
-  const { mutate: removeShelf } = useRemoveShelfHandler({
-    onSuccess: function closeDrawerOnShelfRemoved(removedShelfId) {
-      closeModalWithNavigation(function notifyShelfRemoved() {
-        shelfActionDrawerChangesState.update([removedShelfId, `delete`])
-      })
-    },
-  })
+  useCloseWhenRemoved(shelfActionsDrawerOverlay, shelf)
 
   const isRefreshingMetadata = useIsShelfMetadataRefreshing(shelf)
 
@@ -82,13 +87,13 @@ export const ShelfActionsDrawer = memo(function ShelfActionsDrawer() {
     <>
       <Drawer
         anchor="bottom"
-        open={!!openedWith && !subActionOpened}
-        onClose={() => closeModalWithNavigation()}
+        open={isOpen && !isRenameDialogOpen}
+        onClose={closeDrawer}
       >
         <List>
           <ListItemButton
-            onClick={() => {
-              setIsEditShelfDialogOpenedWithId(shelfId)
+            onClick={function renameShelf() {
+              if (shelfId) openRenameDialog({ shelfId })
             }}
           >
             <ListItemIcon>
@@ -99,14 +104,12 @@ export const ShelfActionsDrawer = memo(function ShelfActionsDrawer() {
 
           {shelf && shelf._id !== config?.SHELF_EMPTY_ID && (
             <ListItemButton
-              onClick={() => {
-                closeModalWithNavigation(() => {
-                  navigate(
-                    generatePath(ROUTES.SHELF_BOOKS, {
-                      id: shelfId ?? `-1`,
-                    }),
-                  )
-                })
+              onClick={function manageShelfBooks() {
+                leaveScreen(
+                  generatePath(ROUTES.SHELF_BOOKS, {
+                    id: shelfId ?? `-1`,
+                  }),
+                )
               }}
             >
               <ListItemIcon>
@@ -144,8 +147,8 @@ export const ShelfActionsDrawer = memo(function ShelfActionsDrawer() {
         <List>
           {isShelfFinished !== undefined && !isShelfFinished && (
             <ListItemButton
-              onClick={() => {
-                closeModalWithNavigation()
+              onClick={function markShelfBooksAsFinished() {
+                closeDrawer()
                 markBooksAsFinished({
                   bookIds: shelf?.books ?? [],
                 })
@@ -158,8 +161,8 @@ export const ShelfActionsDrawer = memo(function ShelfActionsDrawer() {
             </ListItemButton>
           )}
           <ListItemButton
-            onClick={() => {
-              closeModalWithNavigation()
+            onClick={function markShelfBooksAsNotInterested() {
+              closeDrawer()
               updateShelfBooks({
                 id: shelfId ?? ``,
                 updateObj: {
@@ -176,8 +179,8 @@ export const ShelfActionsDrawer = memo(function ShelfActionsDrawer() {
             <ListItemText primary="Mark all books as not interested" />
           </ListItemButton>
           <ListItemButton
-            onClick={() => {
-              closeModalWithNavigation()
+            onClick={function markShelfBooksAsInterested() {
+              closeDrawer()
               updateShelfBooks({
                 id: shelfId ?? ``,
                 updateObj: {
@@ -209,12 +212,7 @@ export const ShelfActionsDrawer = memo(function ShelfActionsDrawer() {
           </ListItemButton>
         </List>
       </Drawer>
-      <RenameShelfDialog
-        openWith={isEditShelfDialogOpenedWithId}
-        onClose={() => {
-          setIsEditShelfDialogOpenedWithId(undefined)
-        }}
-      />
+      <RenameShelfDialog />
     </>
   )
 })

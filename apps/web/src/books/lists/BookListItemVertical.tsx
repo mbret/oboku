@@ -7,7 +7,8 @@ import {
 } from "../../common/selection"
 import { useDefaultListItemClickHandler } from "./useDefaultListItemClickHandler"
 import { BookCoverCard } from "../BookCoverCard"
-import { bookActionDrawerSignal } from "../drawer/BookActionsDrawer"
+import { bookActionsDrawerOverlay } from "../drawer/BookActionsDrawer"
+import { useHistoryOverlay } from "../../navigation/historyOverlays"
 import { getMetadataFromBook } from "../metadata"
 import { useBook } from "../states"
 
@@ -56,6 +57,9 @@ export const BookListItemVertical = memo(function BookListItemVertical({
   const { data: book } = useBook({ id: bookId })
   const metadata = getMetadataFromBook(book)
   const onDefaultItemClick = useDefaultListItemClickHandler()
+  const { open: openBookActionsDrawer } = useHistoryOverlay(
+    bookActionsDrawerOverlay,
+  )
 
   const onCardClick = useCallback(() => {
     if (onItemClick) return onItemClick(bookId)
@@ -122,7 +126,7 @@ export const BookListItemVertical = memo(function BookListItemVertical({
           }
 
           event.stopPropagation()
-          book?._id && bookActionDrawerSignal.update({ openedWith: book._id })
+          book?._id && openBookActionsDrawer({ bookId: book._id })
         }}
       >
         <div style={{ width: "100%", overflow: "hidden" }}>

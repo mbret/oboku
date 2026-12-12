@@ -54,7 +54,7 @@ describe("AddConnectorScreen", () => {
       screen.getByRole("button", { name: "Save connector" }),
     )
 
-    expect(screen.getByText("Synology Drive page")).toBeDefined()
+    expect(await screen.findByText("Synology Drive page")).toBeDefined()
   })
 
   it("renders nothing for a plugin without connectors", () => {

@@ -1,4 +1,4 @@
-import { memo, useState } from "react"
+import { memo } from "react"
 import { TopBarNavigation } from "../../navigation/TopBarNavigation"
 import {
   Alert,
@@ -16,7 +16,11 @@ import { useSecrets } from "../../secrets/useSecrets"
 import { useDecryptedSecret } from "../../secrets/useDecryptedSecret"
 import { useSecret } from "../../secrets/useSecret"
 import { KeyRounded } from "@mui/icons-material"
-import { SecretActionDrawer } from "../../secrets/SecretActionDrawer"
+import {
+  SecretActionDrawer,
+  secretActionDrawerOverlay,
+} from "../../secrets/SecretActionDrawer"
+import { useHistoryOverlay } from "../../navigation/historyOverlays"
 import { useUnlockMasterKey } from "../../secrets/useUnlockMasterKey"
 import { PageContainer } from "../../common/PageContainer"
 import { PageSection } from "../../common/PageSection"
@@ -57,8 +61,8 @@ export const SecretsScreen = memo(function SecretsScreen() {
   const { data: secrets } = useSecrets()
   const { masterKey, unlockMasterKey } = useUnlockMasterKey()
   const hasMasterPassword = !!accountSettings?.masterEncryptionKey
-  const [drawerOpenWith, setDrawerOpenWith] = useState<string | undefined>(
-    undefined,
+  const { open: openSecretActionDrawer } = useHistoryOverlay(
+    secretActionDrawerOverlay,
   )
 
   const handleAddSecret = () => {
@@ -121,17 +125,15 @@ export const SecretsScreen = memo(function SecretsScreen() {
                 key={secret._id}
                 id={secret._id}
                 masterKey={masterKey}
-                onClick={() => setDrawerOpenWith(secret._id)}
+                onClick={function openSecretActions() {
+                  openSecretActionDrawer({ secretId: secret._id })
+                }}
               />
             ))}
           </PageSection>
         </PageContainer>
       </Page>
-      <SecretActionDrawer
-        openWidth={drawerOpenWith}
-        onClose={() => setDrawerOpenWith(undefined)}
-        masterKey={masterKey}
-      />
+      <SecretActionDrawer masterKey={masterKey} />
     </>
   )
 })

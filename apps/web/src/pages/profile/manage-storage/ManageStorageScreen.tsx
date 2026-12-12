@@ -17,7 +17,8 @@ import {
 } from "@mui/icons-material"
 import { useStorageUse } from "../../../settings/useStorageUse"
 import { BookList } from "../../../books/lists"
-import { bookActionDrawerSignal } from "../../../books/drawer/BookActionsDrawer"
+import { bookActionsDrawerOverlay } from "../../../books/drawer/BookActionsDrawer"
+import { useHistoryOverlay } from "../../../navigation/historyOverlays"
 import { useStoredDownloads } from "../../../download/useStoredDownloads"
 import { useRemoveDownloadFile } from "../../../download/useRemoveDownloadFile"
 import { difference, formatBytes } from "@oboku/shared"
@@ -64,14 +65,13 @@ export const ManageStorageScreen = () => {
     ).catch(Logger.error)
   }, [extraDownloadFilesIds, removeDownloadFile])
 
-  const onItemClick = useCallback(
-    (id: string) =>
-      bookActionDrawerSignal.update({
-        openedWith: id,
-        actions: ["removeDownload"],
-      }),
-    [],
+  const { open: openBookActionsDrawer } = useHistoryOverlay(
+    bookActionsDrawerOverlay,
   )
+
+  function onItemClick(id: string) {
+    openBookActionsDrawer({ bookId: id, actions: ["removeDownload"] })
+  }
 
   useEffect(() => {
     void books
