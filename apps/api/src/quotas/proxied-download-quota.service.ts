@@ -4,16 +4,10 @@ import {
   Transform,
   type TransformCallback,
 } from "node:stream"
-import {
-  HttpException,
-  HttpStatus,
-  Injectable,
-  Logger,
-  StreamableFile,
-} from "@nestjs/common"
-import { ObokuErrorCode } from "@oboku/shared"
+import { HttpStatus, Injectable, Logger, StreamableFile } from "@nestjs/common"
+import { ObokuErrorCode, ObokuSharedError } from "@oboku/shared"
 import type { Response } from "express"
-import { toObokuErrorBody } from "../http/obokuBadRequest.js"
+import { toObokuErrorBody } from "../http/obokuErrorFilter.js"
 import {
   type InstanceConfig,
   InstanceConfigService,
@@ -63,13 +57,6 @@ const toUserQuotaBytes = ({
       )
   }
 }
-
-/** What a route answers once a download would pass a proxied download quota. */
-export const createProxiedDownloadQuotaReached = () =>
-  new HttpException(
-    toObokuErrorBody(ObokuErrorCode.ERROR_PROXIED_DOWNLOAD_QUOTA_REACHED),
-    HttpStatus.TOO_MANY_REQUESTS,
-  )
 
 export type MeteredStream =
   | { status: "metered"; stream: Readable }
@@ -235,9 +222,9 @@ export class ProxiedDownloadQuotaService {
   /**
    * Answers a route with `file`, metered by {@link meter}.
    *
-   * @throws a 429 with `Retry-After` set to the start of the next month, UTC,
-   * and `ERROR_PROXIED_DOWNLOAD_QUOTA_REACHED`, when the download would pass
-   * either quota.
+   * @throws an `ObokuSharedError` with `ERROR_PROXIED_DOWNLOAD_QUOTA_REACHED`,
+   * after it sets `Retry-After` to the start of the next month, UTC, when the
+   * download would pass either quota.
    * @returns a file that answers 502 with
    * `ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE` when the source's stream
    * fails before its first byte.
@@ -267,7 +254,9 @@ export class ProxiedDownloadQuotaService {
     if (meteredFile.status === "quota-reached") {
       response.setHeader("Retry-After", meteredFile.resetsAt.toUTCString())
 
-      throw createProxiedDownloadQuotaReached()
+      throw new ObokuSharedError(
+        ObokuErrorCode.ERROR_PROXIED_DOWNLOAD_QUOTA_REACHED,
+      )
     }
 
     const answerHeaders = { ...file.headers, ...UNTRUSTED_FILE_HEADERS }

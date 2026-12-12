@@ -1,5 +1,5 @@
 import { type INestApplication, ValidationPipe } from "@nestjs/common"
-import { APP_GUARD } from "@nestjs/core"
+import { APP_FILTER, APP_GUARD } from "@nestjs/core"
 import { JwtService } from "@nestjs/jwt"
 import { Test } from "@nestjs/testing"
 import { ObokuErrorCode } from "@oboku/shared"
@@ -13,6 +13,7 @@ import { createNonPublicAddressError } from "../http/publicAddress.js"
 import { createStatusFailure } from "../http/remoteRequestError.js"
 import { ConnectorsController } from "./connectors.controller.js"
 import { ConnectorsService } from "./connectors.service.js"
+import { ObokuErrorFilter } from "../http/obokuErrorFilter.js"
 
 const { listWebdavDirectory } = vi.hoisted(function createWebdavSpies() {
   return { listWebdavDirectory: vi.fn() }
@@ -74,9 +75,9 @@ const SERVER_FAILURES: ReadonlyArray<[string, Error, number, ObokuErrorCode]> =
       ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
     ],
     [
-      "a refused password with 502",
+      "a refused password with 400",
       createStatusFailure("Invalid response: 401", 401),
-      502,
+      400,
       ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
     ],
     [
@@ -107,6 +108,7 @@ describe("ConnectorsController", () => {
       providers: [
         ConnectorsService,
         { provide: APP_GUARD, useClass: AuthGuard },
+        { provide: APP_FILTER, useClass: ObokuErrorFilter },
         {
           provide: JwtService,
           useValue: {

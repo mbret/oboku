@@ -8,10 +8,6 @@ import {
   RemoteRequestError,
   type RemoteRequestKind,
 } from "../http/remoteRequestError.js"
-import {
-  ConnectorNotConfiguredError,
-  ConnectorNotFoundError,
-} from "./connectorHelpers.js"
 import { FileSizeUnstatedError } from "./sourceFile.js"
 import type { SourcePlugin } from "./types.js"
 
@@ -90,25 +86,16 @@ const SOURCE_ERROR_CODES: Record<SourceType, ErrorCodesByKind> = {
 
 /**
  * Why a request to a source of type `sourceType` failed. An
- * `ObokuSharedError` keeps its code. A connector that is not set or not
- * found, an address that oboku refuses to request, and a file whose size the
- * source does not state, get their code. A `RemoteRequestError` gets the
- * code of its kind for the source type. Any other error, such as a failed
- * CouchDB read or a bug, has no code.
+ * `ObokuSharedError` keeps its code. An address that oboku refuses to
+ * request, and a file whose size the source does not state, get their code.
+ * A `RemoteRequestError` gets the code of its kind for the source type. Any
+ * other error, such as a failed CouchDB read or a bug, has no code.
  */
 export const toSourceErrorCode = (
   sourceType: SourceType,
   error: unknown,
 ): ObokuErrorCode | undefined => {
   if (error instanceof ObokuSharedError) return error.code
-
-  if (error instanceof ConnectorNotConfiguredError) {
-    return ObokuErrorCode.ERROR_CONNECTOR_NOT_CONFIGURED
-  }
-
-  if (error instanceof ConnectorNotFoundError) {
-    return ObokuErrorCode.ERROR_PROVIDER_CONNECTION_CONNECTOR_NOT_FOUND
-  }
 
   if (error instanceof NonPublicAddressError) {
     return ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED
@@ -125,6 +112,20 @@ export const toSourceErrorCode = (
   return undefined
 }
 
+/**
+ * Throws an `ObokuSharedError` that says why a request to a source of type
+ * `sourceType` failed. An error the source did not cause stays as it is.
+ */
+export const throwSourceError = (sourceType: SourceType) =>
+  function throwWithSourceErrorCode(error: unknown): never {
+    const sourceErrorCode = toSourceErrorCode(sourceType, error)
+    const isSourceFailure = sourceErrorCode !== undefined
+
+    if (!isSourceFailure) throw error
+
+    throw new ObokuSharedError(sourceErrorCode, error)
+  }
+
 const toSourceRequest = <TArgs extends unknown[], TAnswer>(
   sourceType: SourceType,
   request: (...args: TArgs) => Promise<TAnswer>,
@@ -133,12 +134,7 @@ const toSourceRequest = <TArgs extends unknown[], TAnswer>(
     try {
       return await request(...args)
     } catch (error) {
-      const sourceErrorCode = toSourceErrorCode(sourceType, error)
-      const isSourceFailure = sourceErrorCode !== undefined
-
-      if (!isSourceFailure) throw error
-
-      throw new ObokuSharedError(sourceErrorCode, error)
+      return throwSourceError(sourceType)(error)
     }
   }
 

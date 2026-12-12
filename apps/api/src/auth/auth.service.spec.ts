@@ -2,7 +2,7 @@ import type { Mock } from "vitest"
 import { BadRequestException } from "@nestjs/common"
 import { JwtService, TokenExpiredError } from "@nestjs/jwt"
 import { Test, TestingModule } from "@nestjs/testing"
-import { ObokuErrorCode } from "@oboku/shared"
+import { ObokuErrorCode, ObokuSharedError } from "@oboku/shared"
 import bcrypt from "bcrypt"
 import type createNano from "nano"
 import { BehaviorSubject } from "rxjs"
@@ -224,24 +224,11 @@ describe("AuthService", () => {
       password: "hashed-password",
     })
 
-    let error: unknown
-
-    try {
-      await service.generateSignUpLink({
-        email: "reader@example.com",
-      })
-    } catch (caughtError) {
-      error = caughtError
-    }
-
-    expect(error).toBeInstanceOf(BadRequestException)
-    if (!(error instanceof BadRequestException)) {
-      throw error
-    }
-
-    expect(error.getResponse()).toEqual({
-      errors: [{ code: ObokuErrorCode.ERROR_ACCOUNT_ALREADY_EXISTS }],
-    })
+    await expect(
+      service.generateSignUpLink({ email: "reader@example.com" }),
+    ).rejects.toEqual(
+      new ObokuSharedError(ObokuErrorCode.ERROR_ACCOUNT_ALREADY_EXISTS),
+    )
 
     expect(jwtService.signAsync).not.toHaveBeenCalled()
     expect(emailService.getSignUpLink).not.toHaveBeenCalled()
@@ -311,7 +298,7 @@ describe("AuthService", () => {
       })
 
       await expect(service[method]("email-link-token")).rejects.toEqual(
-        new BadRequestException({ errors: [{ code: invalidErrorCode }] }),
+        new ObokuSharedError(invalidErrorCode),
       )
     })
 
@@ -321,7 +308,7 @@ describe("AuthService", () => {
       )
 
       await expect(service[method]("email-link-token")).rejects.toEqual(
-        new BadRequestException({ errors: [{ code: invalidErrorCode }] }),
+        new ObokuSharedError(invalidErrorCode),
       )
     })
   })

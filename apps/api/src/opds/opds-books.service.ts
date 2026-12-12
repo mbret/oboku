@@ -5,12 +5,13 @@ import {
   getBookCoverKey,
   isBookProtected,
   type LinkDocTypeForSource,
+  ObokuErrorCode,
+  ObokuSharedError,
   OPDS_SERVED_CONNECTOR_TYPES,
   type OpdsServedConnectorType,
 } from "@oboku/shared"
 import {
   BadGatewayException,
-  BadRequestException,
   Injectable,
   Logger,
   NotFoundException,
@@ -47,6 +48,13 @@ import {
   toServedTitle,
   toShelfTitle,
 } from "./opds-books.js"
+
+/** The codes of a Google connection that cannot mint a Drive token. */
+const UNUSABLE_CONNECTION_CODES: ReadonlyArray<ObokuErrorCode> = [
+  ObokuErrorCode.ERROR_PROVIDER_CONNECTION_NOT_CONFIGURED,
+  ObokuErrorCode.ERROR_PROVIDER_CONNECTION_NOT_FOUND,
+  ObokuErrorCode.ERROR_PROVIDER_CONNECTION_LOST,
+]
 
 /** Drive's answer to an access token that is no longer valid, such as one revoked. */
 const isAccessTokenRefusal = (error: unknown) => toAnsweredStatus(error) === 401
@@ -648,7 +656,9 @@ export class OpdsBooksService {
 
       return accessToken
     } catch (error) {
-      const isConnectionUnusable = error instanceof BadRequestException
+      const isConnectionUnusable =
+        error instanceof ObokuSharedError &&
+        UNUSABLE_CONNECTION_CODES.includes(error.code)
 
       if (isConnectionUnusable) throw new NotFoundException()
 

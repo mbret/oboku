@@ -1,7 +1,9 @@
 import { Body, Controller, Delete, Get, Param, Put } from "@nestjs/common"
+import { ApiBadGatewayResponse } from "@nestjs/swagger"
 import { type AuthUser, WithAuthUser } from "../../auth/auth.guard.js"
 import { OkResponseDto } from "../../openapi/ok-response.dto.js"
 import { ApiObokuErrors } from "../../openapi/api-oboku-errors.decorator.js"
+import { ObokuErrorResponseDto } from "../../openapi/error-response.dto.js"
 import {
   ConnectKoreaderSyncServerDto,
   KoreaderSyncConnectionResponseDto,
@@ -27,6 +29,7 @@ export class KoreaderSyncConnectionController {
   }
 
   @ApiObokuErrors()
+  @ApiBadGatewayResponse({ type: ObokuErrorResponseDto })
   @Put()
   async connect(
     @WithAuthUser() user: AuthUser,
@@ -50,6 +53,7 @@ export class KoreaderSyncConnectionController {
   }
 
   @ApiObokuErrors()
+  @ApiBadGatewayResponse({ type: ObokuErrorResponseDto })
   @Put("progress")
   async pushPosition(
     @WithAuthUser() user: AuthUser,
@@ -64,6 +68,7 @@ export class KoreaderSyncConnectionController {
   }
 
   @ApiObokuErrors()
+  @ApiBadGatewayResponse({ type: ObokuErrorResponseDto })
   @Get("progress/:document")
   async pullPosition(
     @WithAuthUser() user: AuthUser,

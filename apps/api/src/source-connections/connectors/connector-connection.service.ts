@@ -6,11 +6,11 @@ import {
   isConnectableConnectorType,
   type LinkDocType,
   ObokuErrorCode,
+  ObokuSharedError,
   type SettingsConnectorDocType,
 } from "@oboku/shared"
 import { CouchService } from "../../couch/couch.service.js"
 import { fetchByIds, getSettings } from "../../couch/dbHelpers.js"
-import { createObokuBadRequest } from "../../http/obokuBadRequest.js"
 import { NonPublicAddressError } from "../../http/publicAddress.js"
 import {
   isPasswordRefused,
@@ -58,18 +58,18 @@ const toSignInError = (
   { hasFixedAddress }: { hasFixedAddress: boolean },
 ) => {
   if (error instanceof NonPublicAddressError) {
-    return createObokuBadRequest(ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED)
+    return new ObokuSharedError(ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED)
   }
 
   if (isRefused(error)) {
-    return createObokuBadRequest(
+    return new ObokuSharedError(
       ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
     )
   }
 
   if (!(error instanceof RemoteRequestError)) return error
 
-  return createObokuBadRequest(
+  return new ObokuSharedError(
     hasFixedAddress
       ? ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN
       : ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
@@ -233,7 +233,7 @@ export class ConnectorConnectionService {
     const isPasswordSecretStored = passwordSecretValue !== undefined
 
     if (!connector || !isPasswordSecretStored) {
-      throw createObokuBadRequest(
+      throw new ObokuSharedError(
         ObokuErrorCode.ERROR_PROVIDER_CONNECTION_CONNECTOR_NOT_FOUND,
       )
     }
