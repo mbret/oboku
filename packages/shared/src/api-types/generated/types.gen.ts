@@ -493,7 +493,7 @@ export type ConnectorCredentialsDto = {
 export type DownloadLinkDto = {
     linkId: string;
     /**
-     * The connector's password, for a WebDAV, Synology Drive or OPDS link.
+     * The connector's password, for a link from a connector.
      */
     providerCredentials?: ConnectorCredentialsDto;
 };
