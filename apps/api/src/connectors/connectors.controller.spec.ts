@@ -11,6 +11,18 @@ import { AuthGuard, type TokenPayload } from "../auth/auth.guard.js"
 import { SecretsService } from "../config/SecretsService.js"
 import { createNonPublicAddressError } from "../http/publicAddress.js"
 import { createStatusFailure } from "../http/remoteRequestError.js"
+import {
+  allowServers,
+  forgetAllowedServers,
+} from "../plugins/opds/catalog.fixture.js"
+import {
+  NAS_BOOKS_FOLDER,
+  NAS_DUNE_FILE,
+  NAS_PASSWORD,
+  NAS_SID,
+  NAS_USERNAME,
+  startNas,
+} from "../plugins/synology-drive/nas.fixture.js"
 import { ConnectorsController } from "./connectors.controller.js"
 import { ConnectorsService } from "./connectors.service.js"
 
@@ -225,4 +237,161 @@ describe("ConnectorsController", () => {
       expect(response.body).toEqual({ errors: [{ code }] })
     },
   )
+
+  describe("Synology Drive", () => {
+    afterEach(forgetAllowedServers)
+
+    const post = (path: string, body: Record<string, unknown>) =>
+      request(app.getHttpServer())
+        .post(`/connectors/synology-drive/${path}`)
+        .set("Authorization", `Bearer ${READER_SESSION}`)
+        .send(body)
+
+    const startAllowedNas = async () => {
+      const nas = await startNas()
+      allowServers(nas)
+
+      return nas
+    }
+
+    const signIn = (url: string, password = NAS_PASSWORD) =>
+      post("sign-in", {
+        url,
+        username: NAS_USERNAME,
+        providerCredentials: { password },
+      })
+
+    const duneItem = {
+      fileId: NAS_DUNE_FILE.file_id,
+      hasChildren: false,
+      id: `file:${NAS_DUNE_FILE.file_id}`,
+      name: NAS_DUNE_FILE.name,
+      path: NAS_DUNE_FILE.display_path,
+      type: "file",
+    }
+
+    it("signs in to the NAS and answers the session it opened", async () => {
+      const nas = await startAllowedNas()
+
+      const response = await signIn(nas.origin)
+
+      expect(response.status).toBe(200)
+      expect(response.body).toEqual({ sid: NAS_SID })
+    })
+
+    it("answers 502 when the NAS refuses the password", async () => {
+      const nas = await startAllowedNas()
+
+      const response = await signIn(nas.origin, "wrong-password")
+
+      expect(response.status).toBe(502)
+      expect(response.body).toEqual({
+        errors: [
+          { code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED },
+        ],
+      })
+    })
+
+    it("answers 400 for a NAS the instance does not reach, requesting nothing", async () => {
+      const nas = await startNas()
+
+      const response = await signIn(nas.origin)
+
+      expect(response.status).toBe(400)
+      expect(response.body).toEqual({
+        errors: [{ code: ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED }],
+      })
+      expect(nas.onRequest).not.toHaveBeenCalled()
+    })
+
+    it("lists a folder with the session the app sends", async () => {
+      const nas = await startAllowedNas()
+
+      const response = await post("items", {
+        url: nas.origin,
+        sid: NAS_SID,
+        nodeId: `folder:${NAS_BOOKS_FOLDER.file_id}`,
+      })
+
+      expect(response.status).toBe(200)
+      expect(response.body).toEqual({ items: [duneItem] })
+      expect(nas.onRequest).toHaveBeenCalledWith(
+        expect.objectContaining({
+          _sid: NAS_SID,
+          method: "list",
+          path: `id:${NAS_BOOKS_FOLDER.file_id}`,
+        }),
+      )
+    })
+
+    it("lists the roots without a node", async () => {
+      const nas = await startAllowedNas()
+
+      const response = await post("items", { url: nas.origin, sid: NAS_SID })
+
+      expect(response.status).toBe(200)
+      expect(response.body).toEqual({
+        items: [
+          {
+            hasChildren: true,
+            id: "root:my-drive",
+            name: "My Drive",
+            type: "folder",
+          },
+        ],
+      })
+    })
+
+    it("answers 400 for a node that is not a folder of the NAS, requesting nothing", async () => {
+      const nas = await startAllowedNas()
+
+      const response = await post("items", {
+        url: nas.origin,
+        sid: NAS_SID,
+        nodeId: NAS_BOOKS_FOLDER.name,
+      })
+
+      expect(response.status).toBe(400)
+      expect(nas.onRequest).not.toHaveBeenCalled()
+    })
+
+    it("answers 502 for a session the NAS does not know", async () => {
+      const nas = await startAllowedNas()
+
+      const response = await post("items", {
+        url: nas.origin,
+        sid: "expired-session",
+        nodeId: "root:my-drive",
+      })
+
+      expect(response.status).toBe(502)
+      expect(response.body).toEqual({
+        errors: [
+          {
+            code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+          },
+        ],
+      })
+    })
+
+    it("reads an item with the session the app sends", async () => {
+      const nas = await startAllowedNas()
+
+      const response = await post("item", {
+        url: nas.origin,
+        sid: NAS_SID,
+        fileId: NAS_DUNE_FILE.file_id,
+      })
+
+      expect(response.status).toBe(200)
+      expect(response.body).toEqual(duneItem)
+      expect(nas.onRequest).toHaveBeenCalledWith(
+        expect.objectContaining({
+          _sid: NAS_SID,
+          method: "get",
+          path: `id:${NAS_DUNE_FILE.file_id}`,
+        }),
+      )
+    })
+  })
 })

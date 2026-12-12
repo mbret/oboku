@@ -14,10 +14,10 @@ import { isCancelError } from "../../../errors/errors.shared"
 import type { SynologyDriveLibrarySyncDocType } from "@oboku/shared"
 import type { SynologyDriveSession } from "./client"
 import { useRequestSynologyDriveSession } from "./auth/auth"
+import { isSynologyDriveBrowseNodeId } from "@oboku/synology"
 import {
   collectSelectedNodes,
   countSelectedNodesByType,
-  isSynologyDriveBrowseNodeId,
   toSelectedTreeItemIds,
   type SynologyTreeNode,
 } from "./browsing/tree"

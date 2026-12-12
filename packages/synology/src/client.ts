@@ -48,6 +48,12 @@ export type SynologyDriveSession = {
   sid: string
 }
 
+/** The part of a session that the requests after the sign-in read. */
+export type SynologyDriveSignedInSession = {
+  auth: Pick<SynologyDriveSessionAuth, "baseUrl">
+  sid: string
+}
+
 export const SYNOLOGY_DRIVE_AUTH_VERSION = "6"
 export const SYNOLOGY_DRIVE_FILES_LIST_VERSION = "2"
 export const SYNOLOGY_DRIVE_FILES_GET_VERSION = "3"
@@ -216,7 +222,7 @@ export const buildSynologyDriveLoginParams = (
 }
 
 const withSessionParams = (
-  session: SynologyDriveSession,
+  session: SynologyDriveSignedInSession,
   params: Record<string, string>,
 ) =>
   /**
@@ -243,7 +249,7 @@ export const buildSynologyDriveListFolderParams = ({
   limit?: number
   offset?: number
   path: string
-  session: SynologyDriveSession
+  session: SynologyDriveSignedInSession
 }) =>
   withSessionParams(session, {
     api: "SYNO.SynologyDrive.Files",
@@ -263,7 +269,7 @@ export const buildSynologyDriveListTeamFoldersParams = ({
 }: {
   limit?: number
   offset?: number
-  session: SynologyDriveSession
+  session: SynologyDriveSignedInSession
 }) =>
   withSessionParams(session, {
     api: "SYNO.SynologyDrive.TeamFolders",
@@ -274,6 +280,14 @@ export const buildSynologyDriveListTeamFoldersParams = ({
     sort_direction: "ASC",
     version: SYNOLOGY_DRIVE_TEAM_FOLDERS_VERSION,
   })
+
+export const isSynologyDriveBrowseNodeId = (
+  nodeId: string,
+): nodeId is SynologyDriveBrowseNodeId =>
+  nodeId === "root:my-drive" ||
+  nodeId === "root:team-folders" ||
+  nodeId.startsWith("folder:") ||
+  nodeId.startsWith("file:")
 
 export const normalizeSynologyDriveFileId = (fileId: string) => {
   const value = fileId.replace(/^id:/, "")
@@ -290,7 +304,7 @@ export const buildSynologyDriveGetItemParams = ({
   session,
 }: {
   fileId: string
-  session: SynologyDriveSession
+  session: SynologyDriveSignedInSession
 }) =>
   withSessionParams(session, {
     api: "SYNO.SynologyDrive.Files",
@@ -304,7 +318,7 @@ export const getSynologyDriveDownloadUrls = ({
   session,
 }: {
   fileId: string
-  session: SynologyDriveSession
+  session: SynologyDriveSignedInSession
 }) => {
   const normalizedFileId = normalizeSynologyDriveFileId(fileId)
 
@@ -351,10 +365,10 @@ export const listAllSynologyDriveItems = async ({
   buildParams: (pagination: {
     limit: number
     offset: number
-    session: SynologyDriveSession
+    session: SynologyDriveSignedInSession
   }) => URLSearchParams
   requestPage: SynologyDriveListPageRequest
-  session: SynologyDriveSession
+  session: SynologyDriveSignedInSession
 }) => {
   const items: SynologyDriveItem[] = []
   let offset = 0
@@ -389,7 +403,7 @@ export const listAllSynologyDriveFolderItems = async ({
 }: {
   path: string
   requestPage: SynologyDriveListPageRequest
-  session: SynologyDriveSession
+  session: SynologyDriveSignedInSession
 }) =>
   listAllSynologyDriveItems({
     buildParams: ({ limit, offset, session }) =>
@@ -408,7 +422,7 @@ export const listAllSynologyDriveTeamFolderItems = async ({
   session,
 }: {
   requestPage: SynologyDriveListPageRequest
-  session: SynologyDriveSession
+  session: SynologyDriveSignedInSession
 }) =>
   listAllSynologyDriveItems({
     buildParams: ({ limit, offset, session }) =>
@@ -428,7 +442,7 @@ export const browseSynologyDriveItems = async ({
 }: {
   nodeId?: SynologyDriveBrowseNodeId
   requestPage: SynologyDriveListPageRequest
-  session: SynologyDriveSession
+  session: SynologyDriveSignedInSession
 }): Promise<SynologyDriveBrowseItem[]> => {
   if (!nodeId) {
     const teamFolders = await listAllSynologyDriveTeamFolderItems({

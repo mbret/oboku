@@ -6,7 +6,7 @@ export class DownloadLinkDto {
   @IsString()
   linkId!: string
 
-  /** The connector's password, for a WebDAV or OPDS link. */
+  /** The connector's password, for a WebDAV, Synology Drive or OPDS link. */
   @IsOptional()
   @IsObject()
   @ValidateNested()

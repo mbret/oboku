@@ -3,6 +3,7 @@ import { Logger } from "@nestjs/common"
 import {
   buildApiUrls,
   buildSynologyDriveGetItemParams,
+  browseSynologyDriveItems,
   buildSynologyDriveLoginParams,
   getSynologyDriveDownloadUrls,
   getSynologyDriveItemFileId,
@@ -17,9 +18,10 @@ import {
   parseSynologyDriveLoginPayload,
   SynologyDriveApiError,
   type SynologyDriveApiCredentials,
+  type SynologyDriveBrowseNodeId,
   type SynologyDriveItem,
-  type SynologyDriveSession,
   type SynologyDriveSessionAuth,
+  type SynologyDriveSignedInSession,
 } from "@oboku/synology"
 import axios, { type AxiosError, AxiosResponse } from "axios"
 import type { Readable } from "node:stream"
@@ -32,10 +34,13 @@ import {
   RemoteRequestError,
 } from "../../http/remoteRequestError.js"
 import { getUserAddressRequestOptions } from "../../http/userAddressAgents.js"
-import { withRequestFailures } from "../../http/userAddressRequest.js"
+import {
+  UNCOMPRESSED_ANSWER_HEADERS,
+  withRequestFailures,
+} from "../../http/userAddressRequest.js"
 import { toAxiosRequestFailure } from "../../http/requestFailure.js"
 
-type SynologyDriveRequestSession = SynologyDriveSession & {
+export type SynologyDriveRequestSession = SynologyDriveSignedInSession & {
   allowSelfSigned?: boolean
 }
 
@@ -243,6 +248,16 @@ export const getSynologyDriveSession = async ({
     allowSelfSigned: connector.allowSelfSigned,
   })
 
+const createListPageRequest = (session: SynologyDriveRequestSession) =>
+  function requestListPage(params: URLSearchParams) {
+    return requestJson({
+      allowSelfSigned: session.allowSelfSigned,
+      baseUrl: session.auth.baseUrl,
+      params,
+      parse: parseSynologyDriveListPagePayload,
+    })
+  }
+
 const listFolderItems = async ({
   path,
   session,
@@ -252,17 +267,25 @@ const listFolderItems = async ({
 }) =>
   listAllSynologyDriveFolderItems({
     path,
-    requestPage: (params) =>
-      requestJson({
-        allowSelfSigned: session.allowSelfSigned,
-        baseUrl: session.auth.baseUrl,
-        params,
-        parse: parseSynologyDriveListPagePayload,
-      }),
+    requestPage: createListPageRequest(session),
     session,
   })
 
-const getSynologyDriveItem = async ({
+/** The items of a browse node, or the roots without `nodeId`. */
+export const browseSynologyDrive = ({
+  nodeId,
+  session,
+}: {
+  nodeId?: SynologyDriveBrowseNodeId
+  session: SynologyDriveRequestSession
+}) =>
+  browseSynologyDriveItems({
+    nodeId,
+    requestPage: createListPageRequest(session),
+    session,
+  })
+
+export const getSynologyDriveItem = async ({
   fileId,
   session,
 }: {
@@ -322,6 +345,7 @@ export const downloadSynologyDriveStream = async ({
       response = await axios.get<Readable>(url.toString(), {
         headers: {
           Accept: "application/octet-stream",
+          ...UNCOMPRESSED_ANSWER_HEADERS,
         },
         ...getUserAddressRequestOptions({
           allowSelfSigned: session.allowSelfSigned,
@@ -386,7 +410,7 @@ export const downloadSynologyDriveStream = async ({
       )
     }
 
-    return { stream }
+    return { stream, headers: response.headers }
   }
 
   if (lastError) {

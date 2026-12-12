@@ -71,11 +71,7 @@ describe("Synology package helpers", () => {
         offset: 500,
         path: "/mydrive/",
         session: {
-          auth: {
-            baseUrl: "https://nas.example.com",
-            password: "secret",
-            username: "max",
-          },
+          auth: { baseUrl: "https://nas.example.com" },
           sid: "sid",
         },
       }).toString(),
@@ -87,11 +83,7 @@ describe("Synology package helpers", () => {
         offset: 500,
         path: "/mydrive/",
         session: {
-          auth: {
-            baseUrl: "https://nas.example.com",
-            password: "secret",
-            username: "max",
-          },
+          auth: { baseUrl: "https://nas.example.com" },
           sid: "sid",
         },
       }).toString(),
@@ -101,11 +93,7 @@ describe("Synology package helpers", () => {
   it("loads every page when a folder has more than one page", async () => {
     const requestedOffsets: string[] = []
     const session = {
-      auth: {
-        baseUrl: "https://nas.example.com",
-        password: "secret",
-        username: "max",
-      },
+      auth: { baseUrl: "https://nas.example.com" },
       sid: "sid",
     }
 
@@ -139,11 +127,7 @@ describe("Synology package helpers", () => {
 
   it("builds root browse items from team folder availability", async () => {
     const session = {
-      auth: {
-        baseUrl: "https://nas.example.com",
-        password: "secret",
-        username: "max",
-      },
+      auth: { baseUrl: "https://nas.example.com" },
       sid: "sid",
     }
 

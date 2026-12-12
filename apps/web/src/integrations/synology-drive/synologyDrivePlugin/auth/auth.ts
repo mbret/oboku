@@ -1,11 +1,18 @@
 import { useCallback } from "react"
 import { signal, type UseMutation$Options } from "reactjrx"
+import type { SynologyDriveConnectorDocType } from "@oboku/shared"
 import { signInSynologyDrive, type SynologyDriveSession } from "../client"
+import { isProxiedThroughServer } from "../../../../connectors/connectorDetails"
 import { useExtractConnectorData } from "../../../../connectors/useExtractConnectorData"
+import { type HttpApiClientWeb, useHttpClientApi } from "../../../../http"
 
 type SynologyDriveRequest = {
   connectorId: string
   forceRefresh?: boolean
+}
+
+type SynologyDriveConnectorData = SynologyDriveConnectorDocType & {
+  password: string
 }
 
 export const synologyDriveSessionSignal = signal<
@@ -25,15 +32,13 @@ const matchesSessionRequest = (
 
 const matchesSessionConnectorData = (
   session: SynologyDriveSession,
-  connectorData: {
-    passwordAsSecretId: string
-    url: string
-    username: string
-  },
+  connectorData: SynologyDriveConnectorData,
 ) =>
   session.auth.baseUrl === connectorData.url &&
   session.passwordAsSecretId === connectorData.passwordAsSecretId &&
-  session.auth.username === connectorData.username
+  session.auth.username === connectorData.username &&
+  !!session.allowSelfSigned === !!connectorData.allowSelfSigned &&
+  !!session.proxyThroughServer === isProxiedThroughServer(connectorData)
 
 export const isSynologyDriveSessionExpired = (
   session: SynologyDriveSession,
@@ -55,6 +60,59 @@ export const clearSynologyDriveSession = () => {
   synologyDriveSessionSignal.update(undefined)
 }
 
+/**
+ * The session of the connector `data` was read from: the one kept from its
+ * last sign-in while it is recent and `data` is unchanged, else a new one.
+ */
+export const requestSynologyDriveSessionForConnectorData = async ({
+  data,
+  httpClientApi,
+  request,
+}: {
+  data: SynologyDriveConnectorData
+  httpClientApi: HttpApiClientWeb
+  request: SynologyDriveRequest
+}) => {
+  const existingSession = synologyDriveSessionSignal.getValue()
+
+  if (
+    existingSession &&
+    matchesSessionRequest(existingSession, request) &&
+    matchesSessionConnectorData(existingSession, data) &&
+    !isSynologyDriveSessionExpired(existingSession) &&
+    !request.forceRefresh
+  ) {
+    return existingSession
+  }
+
+  try {
+    const session = await signInSynologyDrive({
+      connection: {
+        url: data.url,
+        username: data.username,
+        password: data.password,
+        allowSelfSigned: data.allowSelfSigned,
+        proxyThroughServer: isProxiedThroughServer(data),
+      },
+      httpClientApi,
+    })
+    const sessionWithConnector = {
+      ...session,
+      connectorId: request.connectorId,
+      createdAt: new Date().toISOString(),
+      passwordAsSecretId: data.passwordAsSecretId,
+    }
+
+    synologyDriveSessionSignal.update(sessionWithConnector)
+
+    return sessionWithConnector
+  } catch (error) {
+    clearSynologyDriveSession()
+
+    throw error
+  }
+}
+
 export const useRequestSynologyDriveSession = (
   options?: Pick<UseMutation$Options<unknown>, "meta">,
 ) => {
@@ -62,50 +120,20 @@ export const useRequestSynologyDriveSession = (
     { type: "synology-drive" },
     options,
   )
+  const httpClientApi = useHttpClientApi()
 
   return useCallback(
     async (request: SynologyDriveRequest) => {
-      const existingSession = synologyDriveSessionSignal.getValue()
       const { data } = await extractConnectorData({
         connectorId: request.connectorId,
       })
 
-      if (
-        existingSession &&
-        matchesSessionRequest(existingSession, request) &&
-        matchesSessionConnectorData(existingSession, data) &&
-        !isSynologyDriveSessionExpired(existingSession) &&
-        !request.forceRefresh
-      ) {
-        return existingSession
-      }
-
-      const signInWithConnector = async () => {
-        const session = await signInSynologyDrive({
-          baseUrl: data.url,
-          password: data.password,
-          username: data.username,
-        })
-        const sessionWithConnector = {
-          ...session,
-          connectorId: request.connectorId,
-          createdAt: new Date().toISOString(),
-          passwordAsSecretId: data.passwordAsSecretId,
-        }
-
-        synologyDriveSessionSignal.update(sessionWithConnector)
-
-        return sessionWithConnector
-      }
-
-      try {
-        return await signInWithConnector()
-      } catch (error) {
-        clearSynologyDriveSession()
-
-        throw error
-      }
+      return requestSynologyDriveSessionForConnectorData({
+        data,
+        httpClientApi,
+        request,
+      })
     },
-    [extractConnectorData],
+    [extractConnectorData, httpClientApi],
   )
 }

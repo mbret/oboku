@@ -1,9 +1,23 @@
-import { Injectable } from "@nestjs/common"
+import { BadRequestException, Injectable } from "@nestjs/common"
+import {
+  isSynologyDriveBrowseNodeId,
+  mapSynologyDriveItemToBrowseItem,
+} from "@oboku/synology"
 import type { FileStat } from "webdav"
+import {
+  browseSynologyDrive,
+  getSynologyDriveItem,
+  getSynologyDriveSession,
+} from "../plugins/synology-drive/client.js"
 import { listWebdavDirectory } from "../plugins/webdav/index.js"
 import { throwSourceHttpException } from "../plugins/toSourceHttpException.js"
 import type {
+  GetSynologyDriveItemDto,
+  ListSynologyDriveItemsDto,
   ListWebdavDirectoryDto,
+  SignInSynologyDriveDto,
+  SynologyDriveItemDto,
+  SynologyDriveSignInResponseDto,
   WebdavDirectoryItemDto,
 } from "./connectors.dto.js"
 
@@ -16,6 +30,16 @@ const toWebdavDirectoryItem = (item: FileStat): WebdavDirectoryItemDto => ({
   mime: item.mime,
   etag: item.etag ?? undefined,
 })
+
+const toSynologyDriveRequestSession = ({
+  url,
+  sid,
+  allowSelfSigned,
+}: {
+  url: string
+  sid: string
+  allowSelfSigned?: boolean
+}) => ({ auth: { baseUrl: url }, sid, allowSelfSigned })
 
 @Injectable()
 export class ConnectorsService {
@@ -36,5 +60,46 @@ export class ConnectorsService {
     }).catch(throwSourceHttpException("webdav"))
 
     return items.map(toWebdavDirectoryItem)
+  }
+
+  async signInSynologyDrive({
+    url,
+    username,
+    providerCredentials,
+    allowSelfSigned,
+  }: SignInSynologyDriveDto): Promise<SynologyDriveSignInResponseDto> {
+    const { sid } = await getSynologyDriveSession({
+      connector: { url, username, allowSelfSigned },
+      providerCredentials: { password: providerCredentials.password },
+    }).catch(throwSourceHttpException("synology-drive"))
+
+    return { sid }
+  }
+
+  async listSynologyDriveItems({
+    nodeId,
+    ...session
+  }: ListSynologyDriveItemsDto): Promise<SynologyDriveItemDto[]> {
+    const isNodeIdValid =
+      nodeId === undefined || isSynologyDriveBrowseNodeId(nodeId)
+
+    if (!isNodeIdValid) throw new BadRequestException()
+
+    return browseSynologyDrive({
+      nodeId,
+      session: toSynologyDriveRequestSession(session),
+    }).catch(throwSourceHttpException("synology-drive"))
+  }
+
+  async getSynologyDriveItem({
+    fileId,
+    ...session
+  }: GetSynologyDriveItemDto): Promise<SynologyDriveItemDto> {
+    const item = await getSynologyDriveItem({
+      fileId,
+      session: toSynologyDriveRequestSession(session),
+    }).catch(throwSourceHttpException("synology-drive"))
+
+    return mapSynologyDriveItemToBrowseItem(item)
   }
 }

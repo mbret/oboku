@@ -37,7 +37,7 @@ const readBlobReportingProgress = ({
   return new Response(body, { headers: response.headers }).blob()
 }
 
-/** @param password the connector's, for a WebDAV or OPDS link. */
+/** @param password the connector's, for a WebDAV, Synology Drive or OPDS link. */
 export const downloadThroughServerProxy = async ({
   httpClientApi,
   linkId,
