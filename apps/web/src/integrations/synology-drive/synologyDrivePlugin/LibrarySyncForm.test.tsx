@@ -453,6 +453,35 @@ describe("LibrarySyncForm (Synology Drive)", () => {
     expect(await findTreeViewItem(/^Books/)).toBeTruthy()
   })
 
+  it("shows Connect again when the NAS ends the session while the tree shows", async () => {
+    renderForm([getSynologyDriveItemFileId(BOOKS)])
+    await connectWithSynologyDrive()
+    const booksItem = await findTreeViewItem(/^Books/)
+
+    serveSynologyDrive()
+    fireEvent.click(within(booksItem).getByText("Books"))
+    fireEvent.click(await screen.findByRole("button", { name: "Connect" }))
+    fireEvent.click(within(await findTreeViewItem(/^Books/)).getByText("Books"))
+
+    expect(await findTreeViewItem(/^Sci-Fi/)).toBeTruthy()
+  })
+
+  it("closes the picker and shows Connect when the NAS ends the session while it is open", async () => {
+    renderForm()
+    await connectWithSynologyDrive()
+
+    serveSynologyDrive()
+    fireEvent.click(
+      screen.getByRole("button", { name: "Pick folders and files" }),
+    )
+    const dialog = await screen.findByRole("dialog")
+    fireEvent.click(await within(dialog).findByText("My Drive"))
+    fireEvent.click(await screen.findByRole("button", { name: "Connect" }))
+    await screen.findByRole("tree")
+
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
   it("leaves the picker closed when the connector changes while Pick connects", async () => {
     const heldConnection = Promise.withResolvers<{
       data: SynologyDriveConnectorDocType & { password: string }

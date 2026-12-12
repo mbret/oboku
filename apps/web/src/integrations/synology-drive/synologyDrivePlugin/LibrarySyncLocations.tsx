@@ -56,11 +56,7 @@ export function LibrarySyncLocations({
       })
       const { items } = await browseSynologyDrive({ session })
 
-      return {
-        session,
-        rootNodes: toSynologyDriveNodes(items),
-        loadFolder: createSynologyDriveFolderLoader(session),
-      }
+      return { session, rootNodes: toSynologyDriveNodes(items) }
     },
     meta: suppressGlobalErrorToast,
   })
@@ -73,6 +69,15 @@ export function LibrarySyncLocations({
     placeholderData: keepPreviousData,
   })
   const [isPicking, setIsPicking] = useState(false)
+  const loadFolder =
+    browser &&
+    createSynologyDriveFolderLoader(
+      browser.session,
+      function disconnectOnSessionError() {
+        setIsPicking(false)
+        connectMutation.reset()
+      },
+    )
 
   useEffect(
     function connectWhenMasterKeyIsRemembered() {
@@ -117,10 +122,10 @@ export function LibrarySyncLocations({
           ...(connectError ? { error: connectError.message } : {}),
         }}
         tree={
-          browser && roots
+          loadFolder && roots
             ? {
                 roots,
-                onLoadChildren: browser.loadFolder,
+                onLoadChildren: loadFolder,
                 locationIds: locations,
                 directives: {
                   entries: directives.flatMap(function toEntry(stored) {
@@ -155,10 +160,10 @@ export function LibrarySyncLocations({
             : undefined
         }
       />
-      {isPicking && browser ? (
+      {isPicking && browser && loadFolder ? (
         <PickLocationsDialog
           initialItems={browser.rootNodes}
-          onLoadChildren={browser.loadFolder}
+          onLoadChildren={loadFolder}
           picks={locations.map(toPickedLocation)}
           onClose={function closePicker() {
             setIsPicking(false)

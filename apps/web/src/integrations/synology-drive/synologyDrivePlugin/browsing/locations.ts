@@ -14,6 +14,7 @@ import { notifyError } from "../../../../notifications/toasts"
 import {
   browseSynologyDrive,
   getSynologyDriveBrowseItem,
+  SynologyDriveAuthenticationError,
   type SynologyDriveSession,
 } from "../client"
 import { isSynologyDriveFolderOrSupportedFile } from "./tree"
@@ -51,8 +52,27 @@ export const toSynologyDriveNodes = (
 const toBrowseNodeId = (nodeId: string): SynologyDriveBrowseNodeId =>
   isSynologyDriveRootNodeId(nodeId) ? nodeId : `folder:${nodeId}`
 
+/**
+ * The session errors among the common error codes of the DSM Web API: no
+ * permission (105), session timeout (106), session interrupted by a duplicate
+ * sign-in (107) and SID not found (119).
+ */
+const SESSION_API_ERROR_CODES = [105, 106, 107, 119]
+
+const isSessionApiError = (error: unknown) =>
+  error instanceof SynologyDriveApiError &&
+  SESSION_API_ERROR_CODES.some((code) => code === error.apiErrorCode)
+
+const isSessionError = (error: unknown) =>
+  isSessionApiError(error) || error instanceof SynologyDriveAuthenticationError
+
+const isItemNotReadableError = (error: unknown) =>
+  error instanceof SynologyDriveApiError && !isSessionApiError(error)
+
+/** Calls `onSessionError` when a folder fails to load because of the session. */
 export const createSynologyDriveFolderLoader = (
   session: SynologyDriveSession,
+  onSessionError: () => void,
 ): LazyTreeViewProps["onLoadChildren"] =>
   async function loadSynologyDriveFolder(nodeId) {
     try {
@@ -64,6 +84,7 @@ export const createSynologyDriveFolderLoader = (
       return toSynologyDriveNodes(items)
     } catch (error) {
       notifyError(error)
+      if (isSessionError(error)) onSessionError()
       return []
     }
   }
@@ -72,17 +93,6 @@ type SynologyDrivePick = {
   fileId: string
   item: SynologyDriveBrowseItem | undefined
 }
-
-/**
- * The session errors among the common error codes of the DSM Web API: no
- * permission (105), session timeout (106), session interrupted by a duplicate
- * sign-in (107) and SID not found (119).
- */
-const SESSION_API_ERROR_CODES = [105, 106, 107, 119]
-
-const isItemNotReadableError = (error: unknown) =>
-  error instanceof SynologyDriveApiError &&
-  !SESSION_API_ERROR_CODES.some((code) => code === error.apiErrorCode)
 
 /**
  * Reads the item of each location. A location whose item Synology Drive
