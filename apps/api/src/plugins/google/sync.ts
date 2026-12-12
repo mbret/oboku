@@ -5,6 +5,7 @@
 import { type drive_v3 } from "googleapis"
 import type { SynchronizeAbleItem } from "../types.js"
 import { createThrottler } from "../createThrottler.js"
+import { throwDriveFailure } from "../../http/googleApiFailure.js"
 import { isDefined } from "class-validator"
 
 const isFolder = (
@@ -71,11 +72,13 @@ export const getSynchronizeAbleLibrarySyncFromItems = async ({
   const throttle = createThrottler(50)
 
   const getFileMetadata = throttle(async (fileId: string) => {
-    const response = await drive.files.get({
-      fileId,
-      fields: "id, kind, name, mimeType, modifiedTime, parents, trashed",
-      supportsAllDrives: true,
-    })
+    const response = await drive.files
+      .get({
+        fileId,
+        fields: "id, kind, name, mimeType, modifiedTime, parents, trashed",
+        supportsAllDrives: true,
+      })
+      .catch(throwDriveFailure)
 
     const file = response.data
 

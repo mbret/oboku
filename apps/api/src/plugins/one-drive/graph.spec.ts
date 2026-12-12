@@ -119,6 +119,47 @@ describe("OneDrive Graph helpers", () => {
 
   it.each([
     {
+      failure: "an item request OneDrive refuses",
+      answerItemRequest: async () =>
+        new Response(
+          JSON.stringify({ error: { message: "Access token has expired" } }),
+          { status: 401 },
+        ),
+      expected: ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED,
+    },
+    {
+      failure: "an item answer that is not JSON",
+      answerItemRequest: async () => new Response("<html></html>"),
+      expected: ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+    },
+    {
+      failure: "OneDrive out of reach",
+      answerItemRequest: async () => {
+        throw new TypeError("fetch failed", {
+          cause: new Error("getaddrinfo ENOTFOUND graph.microsoft.com"),
+        })
+      },
+      expected: ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+    },
+  ])(
+    "reads $failure as a failure of OneDrive",
+    async ({ answerItemRequest, expected }) => {
+      fetchMock.mockImplementationOnce(answerItemRequest)
+
+      const reading = getOneDriveDriveItem({
+        accessToken: "graph-token",
+        driveId: "drive-id",
+        fileId: "file-id",
+      })
+
+      await expect(readSourceErrorCode("one-drive", reading)).resolves.toBe(
+        expected,
+      )
+    },
+  )
+
+  it.each([
+    {
       failure: "an item without a download address",
       item: { name: "Book.epub" },
       download: new Response(null),

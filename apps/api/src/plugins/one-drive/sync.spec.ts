@@ -117,4 +117,21 @@ describe("OneDrive sync", () => {
       ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
     )
   })
+
+  it("reads an item OneDrive refuses as a refused source", async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: { message: "Access denied" } }), {
+        status: 403,
+      }),
+    )
+
+    const synchronizing = getSynchronizeAbleLibrarySyncFromItems({
+      accessToken: "graph-token",
+      items: [{ driveId: "drive-id", fileId: "file-id" }],
+    })
+
+    await expect(readSourceErrorCode("one-drive", synchronizing)).resolves.toBe(
+      ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED,
+    )
+  })
 })
