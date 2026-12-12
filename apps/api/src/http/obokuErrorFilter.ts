@@ -16,9 +16,9 @@ export const toObokuErrorBody = (
 })
 
 /**
- * The status of an answer that carries each code. A password or an access
- * that a server refuses answers 400: the user can fix it. A server that fails
- * or does not answer answers 502.
+ * The codes of a password or an access that a server refuses get 400: the
+ * user can fix it. They never get 401, on which the web app refreshes the
+ * session. The codes of a server that fails or does not answer get 502.
  */
 const ERROR_CODE_STATUSES: Record<ObokuErrorCode, HttpStatus> = {
   [ObokuErrorCode.UNKNOWN]: HttpStatus.INTERNAL_SERVER_ERROR,
@@ -79,10 +79,6 @@ const ERROR_CODE_STATUSES: Record<ObokuErrorCode, HttpStatus> = {
   [ObokuErrorCode.ERROR_SEND_TO_KINDLE_EMAIL_REFUSED]: HttpStatus.BAD_GATEWAY,
 }
 
-/**
- * Answers an `ObokuSharedError` that reaches a route with its code, and the
- * status of its code. Any other error keeps NestJS's answer.
- */
 @Catch(ObokuSharedError)
 export class ObokuErrorFilter extends BaseExceptionFilter {
   override catch(error: ObokuSharedError, host: ArgumentsHost) {
@@ -90,7 +86,6 @@ export class ObokuErrorFilter extends BaseExceptionFilter {
       new HttpException(
         toObokuErrorBody(error.code),
         ERROR_CODE_STATUSES[error.code],
-        { cause: error },
       ),
       host,
     )

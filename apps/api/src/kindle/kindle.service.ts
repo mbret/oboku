@@ -36,10 +36,7 @@ import {
 } from "../plugins/plugins.service.js"
 import { throwSourceError } from "../plugins/toSourceErrorCode.js"
 import { InMemoryTaskQueueService } from "../queue/in-memory-task-queue.service.js"
-import {
-  createProxiedDownloadQuotaReached,
-  ProxiedDownloadQuotaService,
-} from "../quotas/proxied-download-quota.service.js"
+import { ProxiedDownloadQuotaService } from "../quotas/proxied-download-quota.service.js"
 import { toSendToKindleConfig } from "./kindle-config.js"
 import { KindleDailySendsService } from "./kindle-daily-sends.service.js"
 
@@ -111,9 +108,6 @@ const toFileFailure = (error: Error) =>
     `The source's file failed: ${error.message}`,
     { cause: error },
   )
-
-const createFileTooLarge = () =>
-  new ObokuSharedError(ObokuErrorCode.ERROR_SEND_TO_KINDLE_FILE_TOO_LARGE)
 
 /** nodemailer's message repeats the SMTP server's reply, which can hold the recipient. */
 const toSmtpFailureSummary = (error: unknown) =>
@@ -273,7 +267,9 @@ export class KindleService implements OnModuleInit {
     })
 
     if (meteredFile.status === "quota-reached") {
-      throw createProxiedDownloadQuotaReached()
+      throw new ObokuSharedError(
+        ObokuErrorCode.ERROR_PROXIED_DOWNLOAD_QUOTA_REACHED,
+      )
     }
 
     const maxSourceIdleMs =
@@ -311,7 +307,9 @@ export class KindleService implements OnModuleInit {
       attachment.destroy()
 
       if (fileError instanceof FileDownloadSizeLimitExceededError) {
-        throw createFileTooLarge()
+        throw new ObokuSharedError(
+          ObokuErrorCode.ERROR_SEND_TO_KINDLE_FILE_TOO_LARGE,
+        )
       }
 
       if (fileError) {
@@ -352,7 +350,10 @@ export class KindleService implements OnModuleInit {
     const isStatedSizeOverLimit =
       statedSize !== undefined && statedSize > maxFileSizeBytes
 
-    if (isStatedSizeOverLimit) throw createFileTooLarge()
+    if (isStatedSizeOverLimit)
+      throw new ObokuSharedError(
+        ObokuErrorCode.ERROR_SEND_TO_KINDLE_FILE_TOO_LARGE,
+      )
 
     const pendingDownload = this.pluginsService.download({
       link,
@@ -378,7 +379,9 @@ export class KindleService implements OnModuleInit {
     if (isDownloadSizeOverLimit) {
       stream.destroy()
 
-      throw createFileTooLarge()
+      throw new ObokuSharedError(
+        ObokuErrorCode.ERROR_SEND_TO_KINDLE_FILE_TOO_LARGE,
+      )
     }
 
     return { stream, expectedSize: download.size ?? statedSize }

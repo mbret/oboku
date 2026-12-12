@@ -58,10 +58,6 @@ const toUserQuotaBytes = ({
   }
 }
 
-/** The error of a download that would pass a proxied download quota. */
-export const createProxiedDownloadQuotaReached = () =>
-  new ObokuSharedError(ObokuErrorCode.ERROR_PROXIED_DOWNLOAD_QUOTA_REACHED)
-
 export type MeteredStream =
   | { status: "metered"; stream: Readable }
   | { status: "quota-reached"; resetsAt: Date }
@@ -258,7 +254,9 @@ export class ProxiedDownloadQuotaService {
     if (meteredFile.status === "quota-reached") {
       response.setHeader("Retry-After", meteredFile.resetsAt.toUTCString())
 
-      throw createProxiedDownloadQuotaReached()
+      throw new ObokuSharedError(
+        ObokuErrorCode.ERROR_PROXIED_DOWNLOAD_QUOTA_REACHED,
+      )
     }
 
     const answerHeaders = { ...file.headers, ...UNTRUSTED_FILE_HEADERS }
