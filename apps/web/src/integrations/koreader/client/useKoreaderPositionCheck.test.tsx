@@ -151,8 +151,8 @@ const createRefusal = ({ status, data }: { status: number; data: unknown }) =>
     undefined,
   )
 
-const createApiError = (code: ObokuErrorCode) =>
-  createRefusal({ status: 400, data: { errors: [{ code }] } })
+const createApiError = (code: ObokuErrorCode, status: number) =>
+  createRefusal({ status, data: { errors: [{ code }] } })
 
 const createCheckHarness = ({
   connection = CONNECTION,
@@ -660,7 +660,10 @@ describe("useKoreaderPositionCheck", () => {
   it("says the server refused the password, and lets the book open once the user continues", async () => {
     const { openBook, pullPosition } = createCheckHarness()
     pullPosition.mockRejectedValueOnce(
-      createApiError(ObokuErrorCode.ERROR_KOREADER_SYNC_SERVER_UNAUTHORIZED),
+      createApiError(
+        ObokuErrorCode.ERROR_KOREADER_SYNC_SERVER_UNAUTHORIZED,
+        400,
+      ),
     )
     const { result } = openBook()
 
@@ -680,7 +683,10 @@ describe("useKoreaderPositionCheck", () => {
   it("says the check failed, and asks again when the user tries again", async () => {
     const { openBook, pullPosition } = createCheckHarness()
     pullPosition.mockRejectedValueOnce(
-      createApiError(ObokuErrorCode.ERROR_KOREADER_SYNC_SERVER_UNREACHABLE),
+      createApiError(
+        ObokuErrorCode.ERROR_KOREADER_SYNC_SERVER_UNREACHABLE,
+        502,
+      ),
     )
     const answerSecondPull = holdNextPull(pullPosition)
     const { result } = openBook()

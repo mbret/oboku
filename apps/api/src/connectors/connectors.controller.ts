@@ -1,8 +1,12 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from "@nestjs/common"
-import { ApiBadGatewayResponse, ApiNotFoundResponse } from "@nestjs/swagger"
 import { ApiObokuErrors } from "../openapi/api-oboku-errors.decorator.js"
-import { ObokuErrorResponseDto } from "../openapi/error-response.dto.js"
+import { OkResponseDto } from "../openapi/ok-response.dto.js"
 import {
+  listSignInErrorCodes,
+  listSourceErrorCodes,
+} from "../integrations/plugins/toSourceErrorCode.js"
+import {
+  ConnectorLoginDto,
   ListWebdavDirectoryDto,
   WebdavDirectoryResponseDto,
 } from "./connectors.dto.js"
@@ -18,12 +22,25 @@ export class ConnectorsController {
    */
   @Post("webdav/directory")
   @HttpCode(HttpStatus.OK)
-  @ApiObokuErrors()
-  @ApiNotFoundResponse({ type: ObokuErrorResponseDto })
-  @ApiBadGatewayResponse({ type: ObokuErrorResponseDto })
+  @ApiObokuErrors(...listSourceErrorCodes("webdav"))
   async listWebdavDirectory(
     @Body() body: ListWebdavDirectoryDto,
   ): Promise<WebdavDirectoryResponseDto> {
     return { items: await this.connectorsService.listWebdavDirectory(body) }
+  }
+
+  /**
+   * Signs in to the NAS of a Synology Drive connector from the API, for a NAS
+   * that refuses requests from the browser.
+   */
+  @Post("synology-drive/sign-in")
+  @HttpCode(HttpStatus.OK)
+  @ApiObokuErrors(...listSignInErrorCodes("synology-drive"))
+  async signInToSynologyDrive(
+    @Body() body: ConnectorLoginDto,
+  ): Promise<OkResponseDto> {
+    await this.connectorsService.signInToSynologyDrive(body)
+
+    return { ok: true }
   }
 }

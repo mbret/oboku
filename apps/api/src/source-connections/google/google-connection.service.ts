@@ -1,5 +1,9 @@
 import { Injectable } from "@nestjs/common"
-import { GOOGLE_DRIVE_FILE_SCOPE, ObokuErrorCode } from "@oboku/shared"
+import {
+  GOOGLE_DRIVE_FILE_SCOPE,
+  ObokuErrorCode,
+  ObokuSharedError,
+} from "@oboku/shared"
 import { OAuth2Client } from "google-auth-library"
 import {
   type InstanceConfig,
@@ -7,7 +11,6 @@ import {
 } from "../../admin/instance-config/instance-config.service.js"
 import { toGoogleApiFailure } from "../../http/googleApiFailure.js"
 import { isRecord } from "../../http/isRecord.js"
-import { createObokuBadRequest } from "../../http/obokuBadRequest.js"
 import {
   type ConnectionSource,
   SourceConnectionsService,
@@ -99,7 +102,7 @@ const exchangeCode = async (client: OAuth2Client, code: string) => {
     const isCodeRefused = oauthError === INVALID_GRANT_ERROR
 
     if (isCodeRefused) {
-      throw createObokuBadRequest(
+      throw new ObokuSharedError(
         ObokuErrorCode.ERROR_PROVIDER_CONNECTION_CODE_REFUSED,
       )
     }
@@ -241,7 +244,7 @@ export class GoogleConnectionService {
     )
 
     if (!clientOptions) {
-      throw createObokuBadRequest(
+      throw new ObokuSharedError(
         ObokuErrorCode.ERROR_PROVIDER_CONNECTION_NOT_CONFIGURED,
       )
     }
@@ -256,7 +259,7 @@ export class GoogleConnectionService {
     const openIdToken = tokens.id_token
 
     if (!isDriveGranted || !openIdToken) {
-      throw createObokuBadRequest(
+      throw new ObokuSharedError(
         ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SCOPE_NOT_GRANTED,
       )
     }
@@ -269,7 +272,7 @@ export class GoogleConnectionService {
     const grantedEmail = account?.email
 
     if (!account || !grantedEmail) {
-      throw createObokuBadRequest(
+      throw new ObokuSharedError(
         ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SCOPE_NOT_GRANTED,
       )
     }
@@ -277,7 +280,7 @@ export class GoogleConnectionService {
     // Google issues a refresh token only with a user's first grant to oboku,
     // until it is revoked: the popup code flow cannot ask for consent again.
     if (!tokens.refresh_token) {
-      throw createObokuBadRequest(
+      throw new ObokuSharedError(
         ObokuErrorCode.ERROR_PROVIDER_CONNECTION_NO_REFRESH_TOKEN,
       )
     }
@@ -383,7 +386,7 @@ export class GoogleConnectionService {
     )
 
     if (!clientOptions) {
-      throw createObokuBadRequest(
+      throw new ObokuSharedError(
         ObokuErrorCode.ERROR_PROVIDER_CONNECTION_NOT_CONFIGURED,
       )
     }
@@ -391,7 +394,7 @@ export class GoogleConnectionService {
     const connection = await this.findConnection(userId)
 
     if (!connection) {
-      throw createObokuBadRequest(
+      throw new ObokuSharedError(
         ObokuErrorCode.ERROR_PROVIDER_CONNECTION_NOT_FOUND,
       )
     }
@@ -410,7 +413,7 @@ export class GoogleConnectionService {
         await this.sourceConnectionsService.disconnectIfUnchanged(connection)
 
       if (isRefusedConnectionDeleted) {
-        throw createObokuBadRequest(
+        throw new ObokuSharedError(
           ObokuErrorCode.ERROR_PROVIDER_CONNECTION_LOST,
         )
       }
@@ -418,7 +421,7 @@ export class GoogleConnectionService {
       const latestConnection = await this.findConnection(userId)
 
       if (!latestConnection) {
-        throw createObokuBadRequest(
+        throw new ObokuSharedError(
           ObokuErrorCode.ERROR_PROVIDER_CONNECTION_NOT_FOUND,
         )
       }
@@ -428,7 +431,7 @@ export class GoogleConnectionService {
 
       if (isConnectedAgainSince) return this.mintFromStoredRefreshToken(userId)
 
-      throw createObokuBadRequest(ObokuErrorCode.ERROR_PROVIDER_CONNECTION_LOST)
+      throw new ObokuSharedError(ObokuErrorCode.ERROR_PROVIDER_CONNECTION_LOST)
     }
 
     const { access_token: accessToken, expiry_date: expiryDate, scope } = tokens

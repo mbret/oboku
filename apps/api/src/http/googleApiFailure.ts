@@ -1,4 +1,9 @@
+import { Common } from "googleapis"
 import { isRecord } from "./isRecord.js"
+import {
+  createStatusFailure,
+  RemoteRequestError,
+} from "./remoteRequestError.js"
 
 /**
  * The answer a failed Google API request got, as gaxios attaches it to its
@@ -24,16 +29,37 @@ const DRIVE_RATE_LIMIT_REASONS: ReadonlyArray<string> = [
   "userRateLimitExceeded",
 ]
 
-/** The status Drive answered a refused request with, and its first error's reason. */
-export const toDriveRefusal = (error: unknown) => {
-  const { status, body } = toGoogleApiFailure(error)
+/** The reason of the first error in the body of Drive's answer. */
+const toDriveErrorReason = (body: unknown) => {
   const driveError = isRecord(body) ? body.error : undefined
   const errors = isRecord(driveError) ? driveError.errors : undefined
   const firstError: unknown = Array.isArray(errors) ? errors[0] : undefined
   const reason = isRecord(firstError) ? firstError.reason : undefined
 
-  return { status, reason: typeof reason === "string" ? reason : undefined }
+  return typeof reason === "string" ? reason : undefined
 }
 
-export const isDriveRateLimitReason = (reason: string | undefined) =>
+const isDriveRateLimitReason = (reason: string | undefined) =>
   reason !== undefined && DRIVE_RATE_LIMIT_REASONS.includes(reason)
+
+/**
+ * Throws the failure of a request to Drive, for `.catch`. gaxios wraps each
+ * failure of the request in a `GaxiosError`, with a `response` only when
+ * Drive answered. The failure keeps only the error's message: the error
+ * holds the request, and only gaxios's redactor keeps the access token out
+ * of it.
+ */
+export function throwDriveFailure(error: unknown): never {
+  if (!(error instanceof Common.GaxiosError)) throw error
+
+  const message = `Drive request failed: ${error.message}`
+  const { status } = error
+
+  if (status === undefined) throw new RemoteRequestError("no-answer", message)
+
+  if (isDriveRateLimitReason(toDriveErrorReason(error.response?.data))) {
+    throw new RemoteRequestError("rate-limited", message, { status })
+  }
+
+  throw createStatusFailure(message, status)
+}

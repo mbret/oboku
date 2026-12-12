@@ -10,7 +10,7 @@ import { CouchService } from "../couch/couch.service.js"
 import { CoversService } from "../covers/covers.service.js"
 import { SyncReportPostgresService } from "../features/postgres/SyncReportPostgresService.js"
 import { NotificationsService } from "../notifications/notifications.service.js"
-import type { SynchronizeAbleItem } from "../plugins/types.js"
+import type { SynchronizeAbleItem } from "../integrations/plugins/types.js"
 import { InMemoryTaskQueueService } from "../queue/in-memory-task-queue.service.js"
 
 const { readSource, findMovedFiles } = vi.hoisted(function createPluginSpies() {
@@ -20,7 +20,7 @@ const { readSource, findMovedFiles } = vi.hoisted(function createPluginSpies() {
   }
 })
 
-vi.mock("../plugins/plugins.js", function mockPlugins() {
+vi.mock("../integrations/plugins/plugins.js", function mockPlugins() {
   return {
     getPlugin: () => ({
       type: "URI",
@@ -31,6 +31,7 @@ vi.mock("../plugins/plugins.js", function mockPlugins() {
 })
 
 import { LibrarySyncService } from "./library-sync.service.js"
+import { createStatusFailure } from "../http/remoteRequestError.js"
 
 const READER: AuthUser = {
   name: "reader@example.com",
@@ -254,9 +255,9 @@ describe("LibrarySyncService", () => {
   })
 
   it("records why the source of a library sync failed, with the source's error as the cause", async () => {
-    const refusedPassword = Object.assign(
-      new Error("Invalid response: 401 Unauthorized"),
-      { status: 401 },
+    const refusedPassword = createStatusFailure(
+      "Invalid response: 401 Unauthorized",
+      401,
     )
     readSource.mockRejectedValue(refusedPassword)
     findDocuments.mockResolvedValueOnce({
@@ -286,9 +287,7 @@ describe("LibrarySyncService", () => {
 
   it("records why the source failed while the sync looked for moved files", async () => {
     findMovedFiles.mockRejectedValue(
-      Object.assign(new Error("Invalid response: 404 Not Found"), {
-        status: 404,
-      }),
+      createStatusFailure("Invalid response: 404 Not Found", 404),
     )
     const service = await createService()
     const ignoreFailure = () => {}

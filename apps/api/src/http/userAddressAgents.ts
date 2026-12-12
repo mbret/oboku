@@ -9,9 +9,9 @@ import {
   toComparableHostname,
 } from "./allowedHosts.js"
 import {
+  createNonPublicAddressError,
   isPublicAddress,
   lookupPublicAddress,
-  NonPublicAddressError,
 } from "./publicAddress.js"
 
 type CreateConnectionCallback = (error: Error | null, stream: Duplex) => void
@@ -36,7 +36,7 @@ function refuseNonPublicAddressLiteral(
 
   if (!refusedAddress) return false
 
-  const refusal = new NonPublicAddressError(refusedAddress)
+  const refusal = createNonPublicAddressError(refusedAddress)
 
   if (!callback) throw refusal
 

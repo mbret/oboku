@@ -92,7 +92,7 @@ describe("useTestWebdavConnection", () => {
     const api = vi.fn<typeof fetch>(async function refuseDirectory() {
       return Response.json(
         { errors: [{ code: "ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED" }] },
-        { status: 502 },
+        { status: 400 },
       )
     })
     const { result } = renderTestWebdavConnection(api)

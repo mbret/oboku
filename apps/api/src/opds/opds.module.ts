@@ -3,7 +3,7 @@ import { InstanceConfigModule } from "../admin/instance-config/instance-config.m
 import { CouchModule } from "../couch/couch.module.js"
 import { CoversModule } from "../covers/covers.module.js"
 import { PostgresModule } from "../features/postgres/postgres.module.js"
-import { PluginsModule } from "../plugins/plugins.module.js"
+import { PluginsModule } from "../integrations/plugins/plugins.module.js"
 import { SourceConnectionsModule } from "../source-connections/source-connections.module.js"
 import { QuotasModule } from "../quotas/quotas.module.js"
 import { OpdsAuthenticationController } from "./opds-authentication.controller.js"

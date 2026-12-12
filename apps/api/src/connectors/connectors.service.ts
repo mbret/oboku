@@ -1,8 +1,14 @@
 import { Injectable } from "@nestjs/common"
 import type { FileStat } from "webdav"
-import { listWebdavDirectory } from "../plugins/webdav/index.js"
-import { throwSourceHttpException } from "../plugins/toSourceHttpException.js"
+import { SIGN_IN_DEADLINE_MS } from "../integrations/plugins/connectorHelpers.js"
+import { signInSynologyDrive } from "../integrations/synology-drive/client.js"
+import { listWebdavDirectory } from "../integrations/webdav/index.js"
+import {
+  throwSignInError,
+  throwSourceError,
+} from "../integrations/plugins/toSourceErrorCode.js"
 import type {
+  ConnectorLoginDto,
   ListWebdavDirectoryDto,
   WebdavDirectoryItemDto,
 } from "./connectors.dto.js"
@@ -33,8 +39,20 @@ export class ConnectorsService {
       allowSelfSigned,
       path,
       signal: AbortSignal.timeout(LIST_DIRECTORY_DEADLINE_MS),
-    }).catch(throwSourceHttpException("webdav"))
+    }).catch(throwSourceError("webdav"))
 
     return items.map(toWebdavDirectoryItem)
+  }
+
+  async signInToSynologyDrive({
+    url,
+    username,
+    providerCredentials,
+    allowSelfSigned,
+  }: ConnectorLoginDto) {
+    await signInSynologyDrive(
+      { baseUrl: url, username, password: providerCredentials.password },
+      { allowSelfSigned, signal: AbortSignal.timeout(SIGN_IN_DEADLINE_MS) },
+    ).catch(throwSignInError("synology-drive"))
   }
 }

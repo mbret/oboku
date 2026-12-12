@@ -1,7 +1,8 @@
 import type { LookupAddress } from "node:dns"
 import type { NetworkInterfaceInfo } from "node:os"
 import {
-  isNonPublicAddressError,
+  createNonPublicAddressError,
+  findNonPublicAddressError,
   isPublicAddress,
   lookupPublicAddress,
   NonPublicAddressError,
@@ -161,37 +162,43 @@ describe("lookupPublicAddress", () => {
   })
 })
 
-describe("isNonPublicAddressError", () => {
-  it("recognizes the refusal itself", () => {
-    expect(isNonPublicAddressError(new NonPublicAddressError("10.0.0.5"))).toBe(
-      true,
-    )
+describe("findNonPublicAddressError", () => {
+  it("finds the refusal itself", () => {
+    const refusal = createNonPublicAddressError("10.0.0.5")
+
+    expect(findNonPublicAddressError(refusal)).toBe(refusal)
   })
 
-  it("recognizes it as the cause of another error", () => {
-    const wrapped = new Error("request failed", {
-      cause: new Error("connection failed", {
-        cause: new NonPublicAddressError("10.0.0.5"),
+  it("finds the refusal that axios keeps as cause, under an error that copied its code", () => {
+    const refusal = createNonPublicAddressError("10.0.0.5")
+    const wrapped = Object.assign(
+      new Error("request failed", {
+        cause: new Error("connection failed", { cause: refusal }),
       }),
-    })
+      { code: refusal.code },
+    )
 
-    expect(isNonPublicAddressError(wrapped)).toBe(true)
+    expect(findNonPublicAddressError(wrapped)).toBe(refusal)
   })
 
-  it("recognizes an error that only copied its code", () => {
-    const copied = Object.assign(new Error("request failed"), {
-      code: new NonPublicAddressError("10.0.0.5").code,
-    })
+  it("rebuilds the refusal of an error that only copied its code, as node-fetch does", () => {
+    const copied = Object.assign(
+      new Error("request to https://10.0.0.5/ failed"),
+      { code: createNonPublicAddressError("10.0.0.5").code },
+    )
 
-    expect(isNonPublicAddressError(copied)).toBe(true)
+    const refusal = findNonPublicAddressError(copied)
+
+    expect(refusal).toBeInstanceOf(NonPublicAddressError)
+    expect(refusal?.message).toBe("request to https://10.0.0.5/ failed")
   })
 
-  it("does not recognize other errors", () => {
+  it("finds nothing in other errors", () => {
     const refusedConnection = Object.assign(new Error("connect failed"), {
       code: "ECONNREFUSED",
     })
 
-    expect(isNonPublicAddressError(refusedConnection)).toBe(false)
-    expect(isNonPublicAddressError("ERR_NON_PUBLIC_ADDRESS")).toBe(false)
+    expect(findNonPublicAddressError(refusedConnection)).toBeUndefined()
+    expect(findNonPublicAddressError("ERR_NON_PUBLIC_ADDRESS")).toBeUndefined()
   })
 })

@@ -1,5 +1,5 @@
 import { type INestApplication, ValidationPipe } from "@nestjs/common"
-import { APP_GUARD } from "@nestjs/core"
+import { APP_FILTER, APP_GUARD } from "@nestjs/core"
 import { JwtService } from "@nestjs/jwt"
 import { Test } from "@nestjs/testing"
 import { ObokuErrorCode } from "@oboku/shared"
@@ -36,6 +36,7 @@ import {
 } from "../../crypto/at-rest-cipher.js"
 import { KoreaderSyncConnectionController } from "./koreader-sync-connection.controller.js"
 import { KoreaderSyncConnectionService } from "./koreader-sync-connection.service.js"
+import { ObokuErrorFilter } from "../../http/obokuErrorFilter.js"
 
 const READER: UserPostgresEntity = {
   id: 1,
@@ -232,6 +233,7 @@ describe("KoreaderSyncConnectionController", () => {
           useValue: connectionStore.store,
         },
         { provide: APP_GUARD, useClass: AuthGuard },
+        { provide: APP_FILTER, useClass: ObokuErrorFilter },
         {
           provide: JwtService,
           useValue: {
@@ -402,7 +404,7 @@ describe("KoreaderSyncConnectionController", () => {
       password: "secret",
     })
 
-    expect(response.status).toBe(400)
+    expect(response.status).toBe(502)
     expect(response.body.errors).toEqual([
       { code: ObokuErrorCode.ERROR_KOREADER_SYNC_SERVER_UNREACHABLE },
     ])
@@ -692,7 +694,7 @@ describe("KoreaderSyncConnectionController", () => {
 
     const response = await pushPosition(POSITION)
 
-    expect(response.status).toBe(400)
+    expect(response.status).toBe(502)
     expect(response.body.errors).toEqual([
       { code: ObokuErrorCode.ERROR_KOREADER_SYNC_SERVER_UNREACHABLE },
     ])

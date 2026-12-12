@@ -1,7 +1,10 @@
 import type { LinkDataForSource, SourceType } from "@oboku/shared"
 import { describe, expect, it, vi } from "vitest"
-import { getPlugin } from "../../plugins/plugins.js"
-import type { SyncContext, SyncItemIdentity } from "../../plugins/types.js"
+import { getPlugin } from "../../integrations/plugins/plugins.js"
+import type {
+  SyncContext,
+  SyncItemIdentity,
+} from "../../integrations/plugins/types.js"
 import { readCandidates, type SyncCandidates } from "./candidates.js"
 
 type StoredDocument = { _id: string; _rev: string; rx_model: string }

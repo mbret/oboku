@@ -2,7 +2,7 @@ import { createBookDefaults } from "@oboku/shared"
 import { of } from "rxjs"
 import { describe, expect, it, vi } from "vitest"
 import type { CoversService } from "../../../covers/covers.service.js"
-import type { SynchronizeAbleItem } from "../../../plugins/types.js"
+import type { SynchronizeAbleItem } from "../../../integrations/plugins/types.js"
 import {
   type LinkMatch,
   readCandidates,

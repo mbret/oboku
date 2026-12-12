@@ -130,33 +130,57 @@ const MAX_ERROR_CAUSE_DEPTH = 8
 export class NonPublicAddressError extends Error {
   readonly code = NON_PUBLIC_ADDRESS_ERROR_CODE
 
-  constructor(public readonly host: string) {
-    super(`${host} does not resolve to a public address only`)
+  constructor(message: string) {
+    super(message)
     this.name = "NonPublicAddressError"
   }
 }
 
-/**
- * Whether `error` comes from a refused non-public address, however an HTTP
- * client wrapped it: axios keeps the original error as `cause`, node-fetch
- * (under `webdav`) only copies its `code`.
- */
-export function isNonPublicAddressError(error: unknown) {
+export const createNonPublicAddressError = (host: string) =>
+  new NonPublicAddressError(`${host} does not resolve to a public address only`)
+
+const toCauseChain = (error: unknown) => {
+  const chain: object[] = []
   let current = error
 
-  for (let depth = 0; depth < MAX_ERROR_CAUSE_DEPTH; depth++) {
-    if (typeof current !== "object" || current === null) return false
-
-    const isRefusalCode =
-      "code" in current && current.code === NON_PUBLIC_ADDRESS_ERROR_CODE
-
-    if (current instanceof NonPublicAddressError || isRefusalCode) return true
-
+  while (
+    typeof current === "object" &&
+    current !== null &&
+    chain.length < MAX_ERROR_CAUSE_DEPTH
+  ) {
+    chain.push(current)
     current = "cause" in current ? current.cause : undefined
   }
 
-  return false
+  return chain
 }
+
+const isRefusal = (error: object) => error instanceof NonPublicAddressError
+
+const hasRefusalCode = (error: object): error is Error =>
+  error instanceof Error &&
+  "code" in error &&
+  error.code === NON_PUBLIC_ADDRESS_ERROR_CODE
+
+/**
+ * The refusal of a non-public address behind `error`, however an HTTP client
+ * wrapped it, or undefined. axios keeps the refusal as `cause`. node-fetch
+ * (under `webdav`) only copies its `code`, so its refusal is a new one with
+ * the message of the node-fetch error.
+ */
+export function findNonPublicAddressError(error: unknown) {
+  const chain = toCauseChain(error)
+  const refusal = chain.find(isRefusal)
+
+  if (refusal) return refusal
+
+  const refusalCopy = chain.find(hasRefusalCode)
+
+  return refusalCopy && new NonPublicAddressError(refusalCopy.message)
+}
+
+export const isNonPublicAddressError = (error: unknown) =>
+  findNonPublicAddressError(error) !== undefined
 
 /**
  * A `lookup` for outbound requests that refuses a host when any address it
@@ -179,7 +203,7 @@ export const lookupPublicAddress: LookupFunction = function lookupPublicAddress(
       const isEveryAddressPublic = addresses.every(isPublicLookupAddress)
 
       if (!firstAddress || !isEveryAddressPublic) {
-        return callback(new NonPublicAddressError(hostname), "")
+        return callback(createNonPublicAddressError(hostname), "")
       }
 
       if (options.all) return callback(null, addresses)

@@ -8,7 +8,7 @@ import {
 import { UsersService } from "../users/users.service.js"
 import { OAuth2Client } from "google-auth-library"
 import { AppConfigService } from "../config/AppConfigService.js"
-import { ObokuErrorCode } from "@oboku/shared"
+import { ObokuErrorCode, ObokuSharedError } from "@oboku/shared"
 import {
   CouchService,
   emailToNameHex,
@@ -124,15 +124,11 @@ export class AuthService {
     const { email: rawEmail, email_verified } = payload
 
     if (!rawEmail) {
-      throw new BadRequestException({
-        errors: [{ code: ObokuErrorCode.ERROR_SIGNIN_NO_EMAIL }],
-      })
+      throw new ObokuSharedError(ObokuErrorCode.ERROR_SIGNIN_NO_EMAIL)
     }
 
     if (!email_verified) {
-      throw new BadRequestException({
-        errors: [{ code: ObokuErrorCode.ERROR_SIGNIN_EMAIL_NO_VERIFIED }],
-      })
+      throw new ObokuSharedError(ObokuErrorCode.ERROR_SIGNIN_EMAIL_NO_VERIFIED)
     }
 
     const email = normalizeEmail(rawEmail)
@@ -170,9 +166,9 @@ export class AuthService {
     if (typeof userWithEmail?.password === "string") {
       if (await this.comparePassword(password, userWithEmail.password)) {
         if (!userWithEmail.emailVerified) {
-          throw new BadRequestException({
-            errors: [{ code: ObokuErrorCode.ERROR_SIGNIN_EMAIL_NO_VERIFIED }],
-          })
+          throw new ObokuSharedError(
+            ObokuErrorCode.ERROR_SIGNIN_EMAIL_NO_VERIFIED,
+          )
         }
 
         return userWithEmail
@@ -354,31 +350,24 @@ export class AuthService {
     type: EmailLinkTokenPayload["type"]
     invalidErrorCode: ObokuErrorCode
   }) {
-    try {
-      const payload = await this.jwtService.verifyAsync<EmailLinkTokenPayload>(
-        token,
-        {
-          publicKey: await this.secretService.getJwtPublicKey(),
+    const { jwtService } = this
+    const payload = await this.secretService
+      .getJwtPublicKey()
+      .then(function verifyTokenSignature(publicKey) {
+        return jwtService.verifyAsync<EmailLinkTokenPayload>(token, {
+          publicKey,
           algorithms: ["RS256"],
-        },
-      )
-
-      if (payload.type !== type || !payload.sub) {
-        throw new BadRequestException({
-          errors: [{ code: invalidErrorCode }],
         })
-      }
-
-      return payload.sub
-    } catch (error) {
-      if (error instanceof BadRequestException) {
-        throw error
-      }
-
-      throw new BadRequestException({
-        errors: [{ code: invalidErrorCode }],
       })
+      .catch(function refuseUnverifiedToken() {
+        throw new ObokuSharedError(invalidErrorCode)
+      })
+
+    if (payload.type !== type || !payload.sub) {
+      throw new ObokuSharedError(invalidErrorCode)
     }
+
+    return payload.sub
   }
 
   async verifySignUpToken(token: string) {
@@ -401,9 +390,7 @@ export class AuthService {
     const user = await this.usersService.findUserByEmail(email)
 
     if (typeof user?.password === "string") {
-      throw new BadRequestException({
-        errors: [{ code: ObokuErrorCode.ERROR_ACCOUNT_ALREADY_EXISTS }],
-      })
+      throw new ObokuSharedError(ObokuErrorCode.ERROR_ACCOUNT_ALREADY_EXISTS)
     }
   }
 
@@ -425,10 +412,6 @@ export class AuthService {
       })
     } catch (error) {
       this.logger.error(error)
-
-      if (error instanceof BadRequestException) {
-        throw error
-      }
 
       throw new InternalServerErrorException(failureMessage)
     }
@@ -522,9 +505,7 @@ export class AuthService {
     const user = await this.usersService.findUserByEmail(email)
 
     if (typeof user?.password === "string") {
-      throw new BadRequestException({
-        errors: [{ code: ObokuErrorCode.ERROR_ACCOUNT_ALREADY_EXISTS }],
-      })
+      throw new ObokuSharedError(ObokuErrorCode.ERROR_ACCOUNT_ALREADY_EXISTS)
     }
 
     const hashedPassword = await this.hashPassword(password)
@@ -559,9 +540,7 @@ export class AuthService {
       typeof user.password !== "string" ||
       user.emailVerified === true
     ) {
-      throw new BadRequestException({
-        errors: [{ code: ObokuErrorCode.ERROR_MAGIC_LINK_INVALID }],
-      })
+      throw new ObokuSharedError(ObokuErrorCode.ERROR_MAGIC_LINK_INVALID)
     }
 
     user.emailVerified = true

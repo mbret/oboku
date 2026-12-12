@@ -1,14 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common"
 import { type Observable, Subject, throwError } from "rxjs"
-
-/**
- * The stack of `error`, then the stack of each error that caused it. Only the
- * stacks: the other fields of an error can hold a request's credentials.
- */
-const toStacks = (error: unknown): string[] =>
-  error instanceof Error
-    ? [error.stack ?? error.message, ...toStacks(error.cause)]
-    : []
+import { toStackWithCauses } from "../http/stackWithCauses.js"
 
 export class TaskRejectionError extends Error {
   constructor(message: string) {
@@ -35,6 +27,13 @@ export interface QueueOptions {
    * If true, when a new task with the same id is added, the old one is removed
    */
   deduplicate?: boolean
+
+  /**
+   * Whether the caller of `enqueue` waits for each task and handles its
+   * failure, as an API request does through its error filter. The queue then
+   * logs no failed task.
+   */
+  isFailureLoggedByCaller?: boolean
 }
 
 export interface TaskOptions {
@@ -269,10 +268,12 @@ export class InMemoryTaskQueueService {
             nextTask.subject.next(result)
           },
           error: (error) => {
-            this.logger.error(
-              `Task ${nextTask.id || "unknown"} error: ${error.message}`,
-              toStacks(error).join("\nCaused by: "),
-            )
+            if (!options.isFailureLoggedByCaller) {
+              this.logger.error(
+                `Task ${nextTask.id || "unknown"} failed`,
+                toStackWithCauses(error),
+              )
+            }
             nextTask.subject.error(error)
 
             // Remove from active queue
@@ -309,7 +310,10 @@ export class InMemoryTaskQueueService {
           },
         })
       } catch (error: any) {
-        this.logger.error(`Error executing task: ${error.message}`)
+        this.logger.error(
+          `Task ${nextTask.id || "unknown"} could not start`,
+          toStackWithCauses(error),
+        )
         nextTask.subject.error(error)
 
         // Remove from active queue

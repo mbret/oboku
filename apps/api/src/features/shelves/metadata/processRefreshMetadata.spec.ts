@@ -4,7 +4,7 @@ import { of } from "rxjs"
 import { describe, expect, it, vi } from "vitest"
 import type { CoversService } from "../../../covers/covers.service.js"
 import { shelfNamed } from "../../../library-sync/sync/shelves/shelvesDb.fixture.js"
-import type { PluginsService } from "../../../plugins/plugins.service.js"
+import type { PluginsService } from "../../../integrations/plugins/plugins.service.js"
 
 const mocks = vi.hoisted(function createRefreshMocks() {
   return {
