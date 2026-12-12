@@ -1,7 +1,13 @@
+import type { SynologyDriveConnectorDocType } from "@oboku/shared"
 import { useCallback } from "react"
 import { signal, type UseMutation$Options } from "reactjrx"
 import { signInSynologyDrive, type SynologyDriveSession } from "../client"
+import {
+  isProxiedThroughServer,
+  isSelfSignedAllowed,
+} from "../../../../connectors/connectorDetails"
 import { useExtractConnectorData } from "../../../../connectors/useExtractConnectorData"
+import { useHttpClientApi } from "../../../../http"
 
 type SynologyDriveRequest = {
   connectorId: string
@@ -25,15 +31,13 @@ const matchesSessionRequest = (
 
 const matchesSessionConnectorData = (
   session: SynologyDriveSession,
-  connectorData: {
-    passwordAsSecretId: string
-    url: string
-    username: string
-  },
+  connectorData: SynologyDriveConnectorDocType,
 ) =>
   session.auth.baseUrl === connectorData.url &&
   session.passwordAsSecretId === connectorData.passwordAsSecretId &&
-  session.auth.username === connectorData.username
+  session.auth.username === connectorData.username &&
+  session.proxyThroughServer === isProxiedThroughServer(connectorData) &&
+  !!session.allowSelfSigned === isSelfSignedAllowed(connectorData)
 
 export const isSynologyDriveSessionExpired = (
   session: SynologyDriveSession,
@@ -62,6 +66,7 @@ export const useRequestSynologyDriveSession = (
     { type: "synology-drive" },
     options,
   )
+  const httpClientApi = useHttpClientApi()
 
   return useCallback(
     async (request: SynologyDriveRequest) => {
@@ -82,9 +87,8 @@ export const useRequestSynologyDriveSession = (
 
       const signInWithConnector = async () => {
         const session = await signInSynologyDrive({
-          baseUrl: data.url,
-          password: data.password,
-          username: data.username,
+          connection: data,
+          httpClientApi,
         })
         const sessionWithConnector = {
           ...session,
@@ -106,6 +110,6 @@ export const useRequestSynologyDriveSession = (
         throw error
       }
     },
-    [extractConnectorData],
+    [extractConnectorData, httpClientApi],
   )
 }

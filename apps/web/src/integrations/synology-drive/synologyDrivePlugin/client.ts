@@ -1,4 +1,10 @@
 import {
+  synologyDriveGetFile,
+  synologyDriveListFiles,
+  synologyDriveSignIn,
+  type SynologyDriveBrowseItemDto,
+} from "@oboku/shared"
+import {
   type SynologyDriveApiCredentials,
   browseSynologyDriveItems as browseSynologyDriveItemsShared,
   buildApiUrls,
@@ -9,18 +15,28 @@ import {
   parseSynologyDriveGetItemPayload,
   parseSynologyDriveListPagePayload,
   parseSynologyDriveLoginPayload,
+  type SynologyDriveBrowseItem,
   type SynologyDriveBrowseNodeId,
-  type SynologyDriveSession as SharedSynologyDriveSession,
   type SynologyDriveSessionAuth as SharedSynologyDriveSessionAuth,
 } from "@oboku/synology"
+import type { ConnectionParams } from "../../../connectors/TestConnection"
+import type { HttpApiClientWeb } from "../../../http"
+import { isSynologyDriveBrowseNodeId } from "./browsing/tree"
 
 type SynologyDriveStoredSessionAuth = Omit<
   SharedSynologyDriveSessionAuth,
   keyof SynologyDriveApiCredentials
 >
 
-export type SynologyDriveSession = Omit<SharedSynologyDriveSession, "auth"> & {
+export type SynologyDriveSession = {
   auth: SynologyDriveStoredSessionAuth
+  sid: string
+  /**
+   * True when oboku's server opened the session. DSM can tie a session to the
+   * address that signed in, so it then works only through the server.
+   */
+  proxyThroughServer: boolean
+  allowSelfSigned?: boolean
   connectorId?: string
   createdAt?: string
   passwordAsSecretId?: string
@@ -38,12 +54,24 @@ export const isSynologyDriveAuthenticationError = (
 ): error is SynologyDriveAuthenticationError =>
   error instanceof SynologyDriveAuthenticationError
 
-const toSharedSynologyDriveSession = (
-  session: SynologyDriveSession,
-): SharedSynologyDriveSession => ({
-  auth: { baseUrl: session.auth.baseUrl },
-  sid: session.sid,
-})
+/** The session as the Synology Drive routes of oboku's server take it. */
+export const toServerSession = ({
+  auth,
+  sid,
+  allowSelfSigned,
+}: SynologyDriveSession) => ({ url: auth.baseUrl, sid, allowSelfSigned })
+
+const toSynologyDriveBrowseItem = (
+  item: SynologyDriveBrowseItemDto,
+): SynologyDriveBrowseItem => {
+  const { id } = item
+
+  if (!isSynologyDriveBrowseNodeId(id)) {
+    throw new Error(`Synology Drive item ${id} has an unknown id`)
+  }
+
+  return { ...item, id }
+}
 
 const requestJson = async <T>({
   baseUrl,
@@ -124,22 +152,31 @@ const requestJson = async <T>({
 
 export const getSynologyDriveBrowseItem = async ({
   fileId,
+  httpClientApi,
   session,
 }: {
   fileId: string
+  httpClientApi: HttpApiClientWeb
   session: SynologyDriveSession
-}) =>
-  requestJson({
+}) => {
+  if (session.proxyThroughServer) {
+    const { data } = await synologyDriveGetFile({
+      client: httpClientApi.sdkClient,
+      body: { ...toServerSession(session), fileId },
+    })
+
+    return toSynologyDriveBrowseItem(data)
+  }
+
+  return requestJson({
     baseUrl: session.auth.baseUrl,
-    params: buildSynologyDriveGetItemParamsShared({
-      fileId,
-      session: toSharedSynologyDriveSession(session),
-    }),
+    params: buildSynologyDriveGetItemParamsShared({ fileId, session }),
     parse: (payload) =>
       mapSynologyDriveItemToBrowseItem(
         parseSynologyDriveGetItemPayload(payload),
       ),
   })
+}
 
 export const getSynologyDriveDownloadUrls = ({
   fileId,
@@ -147,46 +184,84 @@ export const getSynologyDriveDownloadUrls = ({
 }: {
   fileId: string
   session: SynologyDriveSession
-}) =>
-  getSynologyDriveDownloadUrlsShared({
-    fileId,
-    session: toSharedSynologyDriveSession(session),
-  })
+}) => getSynologyDriveDownloadUrlsShared({ fileId, session })
 
-export const signInSynologyDrive = async (
-  auth: SharedSynologyDriveSessionAuth,
-): Promise<SynologyDriveSession> => {
-  const { sid } = await requestJson({
-    baseUrl: auth.baseUrl,
-    endpoint: "auth.cgi",
-    params: buildSynologyDriveLoginParams(auth),
-    parse: parseSynologyDriveLoginPayload,
-  })
+/**
+ * Signs in to the NAS of `connection`: from oboku's server when the
+ * connection uses it as a proxy, else from the browser.
+ */
+export const signInSynologyDrive = async ({
+  connection: {
+    url,
+    username,
+    password,
+    allowSelfSigned,
+    proxyThroughServer = false,
+  },
+  httpClientApi,
+}: {
+  connection: ConnectionParams
+  httpClientApi: HttpApiClientWeb
+}): Promise<SynologyDriveSession> => {
+  const { sid } = proxyThroughServer
+    ? (
+        await synologyDriveSignIn({
+          client: httpClientApi.sdkClient,
+          body: {
+            url,
+            username,
+            providerCredentials: { password },
+            allowSelfSigned,
+          },
+        })
+      ).data
+    : await requestJson({
+        baseUrl: url,
+        endpoint: "auth.cgi",
+        params: buildSynologyDriveLoginParams({
+          baseUrl: url,
+          password,
+          username,
+        }),
+        parse: parseSynologyDriveLoginPayload,
+      })
 
   return {
-    auth: {
-      baseUrl: auth.baseUrl,
-      username: auth.username,
-    },
+    auth: { baseUrl: url, username },
     sid,
+    proxyThroughServer,
+    allowSelfSigned,
   }
 }
 
 export const browseSynologyDrive = async ({
+  httpClientApi,
   nodeId,
   session,
 }: {
+  httpClientApi: HttpApiClientWeb
   nodeId?: SynologyDriveBrowseNodeId
   session: SynologyDriveSession
-}) => ({
-  items: await browseSynologyDriveItemsShared({
-    nodeId,
-    requestPage: (params: URLSearchParams) =>
-      requestJson({
-        baseUrl: session.auth.baseUrl,
-        params,
-        parse: parseSynologyDriveListPagePayload,
-      }),
-    session: toSharedSynologyDriveSession(session),
-  }),
-})
+}) => {
+  if (session.proxyThroughServer) {
+    const { data } = await synologyDriveListFiles({
+      client: httpClientApi.sdkClient,
+      body: { ...toServerSession(session), nodeId },
+    })
+
+    return { items: data.items.map(toSynologyDriveBrowseItem) }
+  }
+
+  return {
+    items: await browseSynologyDriveItemsShared({
+      nodeId,
+      requestPage: (params: URLSearchParams) =>
+        requestJson({
+          baseUrl: session.auth.baseUrl,
+          params,
+          parse: parseSynologyDriveListPagePayload,
+        }),
+      session,
+    }),
+  }
+}

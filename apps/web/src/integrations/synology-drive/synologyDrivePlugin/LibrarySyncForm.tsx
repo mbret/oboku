@@ -1,15 +1,10 @@
-import {
-  Alert,
-  Button,
-  CircularProgress,
-  Stack,
-  Typography,
-} from "@mui/material"
+import { Button, CircularProgress, Stack, Typography } from "@mui/material"
 import { memo, useCallback, useMemo, useState } from "react"
 import { useController, useForm } from "react-hook-form"
 import { LazyTreeView, type TreeNode } from "../../../common/FileTreeView"
 import { errorToHelperText } from "../../../common/forms/errorToHelperText"
 import { ConnectorSelector } from "../../../connectors/ConnectorSelector"
+import { ErrorAlert } from "../../../errors/ErrorMessage"
 import { isCancelError } from "../../../errors/errors.shared"
 import type { SynologyDriveLibrarySyncDocType } from "@oboku/shared"
 import type { SynologyDriveSession } from "./client"
@@ -201,7 +196,7 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
           : `${locationIds.length} selected`}
       </Typography>
       {browserError ? (
-        <Alert severity="error">{String(browserError)}</Alert>
+        <ErrorAlert error={browserError} />
       ) : session && (isTreeLoading || isLocationsPrefetchLoading) ? (
         <Stack
           sx={{

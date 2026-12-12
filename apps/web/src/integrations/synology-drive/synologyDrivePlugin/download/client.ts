@@ -1,13 +1,17 @@
+import { synologyDriveDownloadFile } from "@oboku/shared"
 import {
   isSynologyDriveDownloadErrorContentType,
   parseSynologyDriveDownloadErrorPayload,
 } from "@oboku/synology"
+import { readBlobReportingProgress } from "../../../../download/downloadThroughServerProxy"
+import type { HttpApiClientWeb } from "../../../../http"
 import { isXMLHttpResponseError } from "../../../../http/httpClient.web"
 import type { Download } from "../../../../http/useDownload"
 import {
   getSynologyDriveBrowseItem,
   getSynologyDriveDownloadUrls,
   type SynologyDriveSession,
+  toServerSession,
 } from "../client"
 
 const tryParseDownloadErrorPayload = (payload: unknown) => {
@@ -71,27 +75,45 @@ const downloadBlobFromUrl = async ({
 export const downloadSynologyDriveBlob = async ({
   download,
   fileId,
+  httpClientApi,
   onDownloadProgress,
   session,
   signal,
 }: {
   download: Download
   fileId: string
+  httpClientApi: HttpApiClientWeb
   onDownloadProgress: (progress: number) => void
   session: SynologyDriveSession
   signal: AbortSignal
 }) => {
-  const urls = getSynologyDriveDownloadUrls({
-    fileId,
-    session,
-  })
   const fileName =
     (
       await getSynologyDriveBrowseItem({
         fileId,
+        httpClientApi,
         session,
       })
     ).name.trim() || fileId
+
+  if (session.proxyThroughServer) {
+    const { response } = await synologyDriveDownloadFile({
+      client: httpClientApi.sdkClient,
+      body: { ...toServerSession(session), fileId },
+      parseAs: "stream",
+      signal,
+    })
+
+    return {
+      data: await readBlobReportingProgress({ response, onDownloadProgress }),
+      fileName,
+    }
+  }
+
+  const urls = getSynologyDriveDownloadUrls({
+    fileId,
+    session,
+  })
 
   let lastError: unknown
 
