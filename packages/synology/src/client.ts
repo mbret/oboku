@@ -44,7 +44,7 @@ export const normalizeSynologyDriveBaseUrl = (baseUrl: string) => {
 }
 
 export type SynologyDriveSession = {
-  auth: SynologyDriveSessionAuth
+  auth: Pick<SynologyDriveSessionAuth, "baseUrl">
   sid: string
 }
 

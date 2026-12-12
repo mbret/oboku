@@ -574,6 +574,56 @@ export type ConnectorLoginDto = {
     allowSelfSigned?: boolean;
 };
 
+export type SynologyDriveSignInResponseDto = {
+    /**
+     * The id of the session that the API opened on the NAS.
+     */
+    sid: string;
+};
+
+export type ListSynologyDriveDirectoryDto = {
+    /**
+     * The folder to list: `root:my-drive`, `root:team-folders` or
+     * `folder:<file id>`. Without it, the route lists the roots.
+     */
+    nodeId?: string;
+    /**
+     * The http or https URL of the NAS that the session signed in to.
+     */
+    url: string;
+    sid: string;
+    allowSelfSigned?: boolean;
+};
+
+export type SynologyDriveBrowseItemDto = {
+    /**
+     * `root:<name>`, `folder:<file id>` or `file:<file id>`.
+     */
+    id: string;
+    type: 'file' | 'folder';
+    fileId?: string;
+    hasChildren: boolean;
+    name: string;
+    /**
+     * The item's path on the NAS, like `/mydrive/Books/Book.epub`.
+     */
+    path?: string;
+};
+
+export type SynologyDriveDirectoryResponseDto = {
+    items: Array<SynologyDriveBrowseItemDto>;
+};
+
+export type SynologyDriveFileDto = {
+    fileId: string;
+    /**
+     * The http or https URL of the NAS that the session signed in to.
+     */
+    url: string;
+    sid: string;
+    allowSelfSigned?: boolean;
+};
+
 export type RefreshShelfMetadataDto = {
     collectionId: string;
     soft?: boolean;
@@ -2075,10 +2125,86 @@ export type SynologyDriveSignInErrors = {
 export type SynologyDriveSignInError = SynologyDriveSignInErrors[keyof SynologyDriveSignInErrors];
 
 export type SynologyDriveSignInResponses = {
-    200: OkResponseDto;
+    200: SynologyDriveSignInResponseDto;
 };
 
 export type SynologyDriveSignInResponse = SynologyDriveSignInResponses[keyof SynologyDriveSignInResponses];
+
+export type SynologyDriveListDirectoryData = {
+    body: ListSynologyDriveDirectoryDto;
+    path?: never;
+    query?: never;
+    url: '/connectors/synology-drive/directory';
+};
+
+export type SynologyDriveListDirectoryErrors = {
+    400: ObokuErrorResponseDto | HttpErrorResponseDto;
+    404: ObokuErrorResponseDto;
+    502: ObokuErrorResponseDto;
+    /**
+     * The request failed
+     */
+    default: HttpErrorResponseDto;
+};
+
+export type SynologyDriveListDirectoryError = SynologyDriveListDirectoryErrors[keyof SynologyDriveListDirectoryErrors];
+
+export type SynologyDriveListDirectoryResponses = {
+    200: SynologyDriveDirectoryResponseDto;
+};
+
+export type SynologyDriveListDirectoryResponse = SynologyDriveListDirectoryResponses[keyof SynologyDriveListDirectoryResponses];
+
+export type SynologyDriveGetItemData = {
+    body: SynologyDriveFileDto;
+    path?: never;
+    query?: never;
+    url: '/connectors/synology-drive/item';
+};
+
+export type SynologyDriveGetItemErrors = {
+    400: ObokuErrorResponseDto | HttpErrorResponseDto;
+    404: ObokuErrorResponseDto;
+    502: ObokuErrorResponseDto;
+    /**
+     * The request failed
+     */
+    default: HttpErrorResponseDto;
+};
+
+export type SynologyDriveGetItemError = SynologyDriveGetItemErrors[keyof SynologyDriveGetItemErrors];
+
+export type SynologyDriveGetItemResponses = {
+    200: SynologyDriveBrowseItemDto;
+};
+
+export type SynologyDriveGetItemResponse = SynologyDriveGetItemResponses[keyof SynologyDriveGetItemResponses];
+
+export type SynologyDriveDownloadData = {
+    body: SynologyDriveFileDto;
+    path?: never;
+    query?: never;
+    url: '/connectors/synology-drive/download';
+};
+
+export type SynologyDriveDownloadErrors = {
+    400: ObokuErrorResponseDto | HttpErrorResponseDto;
+    404: ObokuErrorResponseDto;
+    429: ObokuErrorResponseDto;
+    502: ObokuErrorResponseDto;
+    /**
+     * The request failed
+     */
+    default: HttpErrorResponseDto;
+};
+
+export type SynologyDriveDownloadError = SynologyDriveDownloadErrors[keyof SynologyDriveDownloadErrors];
+
+export type SynologyDriveDownloadResponses = {
+    200: Blob | File;
+};
+
+export type SynologyDriveDownloadResponse = SynologyDriveDownloadResponses[keyof SynologyDriveDownloadResponses];
 
 export type ShelvesRefreshMetadataData = {
     body: RefreshShelfMetadataDto;

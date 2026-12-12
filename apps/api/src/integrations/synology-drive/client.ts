@@ -1,6 +1,7 @@
 import { isFileSupported } from "@oboku/shared"
 import { Logger } from "@nestjs/common"
 import {
+  browseSynologyDriveItems,
   buildApiUrls,
   buildSynologyDriveGetItemParams,
   buildSynologyDriveLoginParams,
@@ -10,6 +11,7 @@ import {
   getSynologyDriveItemType,
   isSynologyDriveDownloadErrorContentType,
   listAllSynologyDriveFolderItems,
+  mapSynologyDriveItemToBrowseItem,
   mapSynologyDriveItemToMetadata,
   parseSynologyDriveDownloadErrorPayload,
   parseSynologyDriveGetItemPayload,
@@ -17,12 +19,12 @@ import {
   parseSynologyDriveLoginPayload,
   SynologyDriveApiError,
   type SynologyDriveApiCredentials,
+  type SynologyDriveBrowseNodeId,
   type SynologyDriveItem,
   type SynologyDriveSession,
   type SynologyDriveSessionAuth,
 } from "@oboku/synology"
 import axios, { type AxiosError, AxiosResponse } from "axios"
-import type { Readable } from "node:stream"
 import { text as readText } from "node:stream/consumers"
 import type { SynchronizeAbleItem } from "../plugins/types.js"
 import {
@@ -32,10 +34,14 @@ import {
   RemoteRequestError,
 } from "../../http/remoteRequestError.js"
 import { getUserAddressRequestOptions } from "../../http/userAddressAgents.js"
-import { withRequestFailures } from "../../http/userAddressRequest.js"
+import {
+  requestUserAddress,
+  toHeaderText,
+  UNCOMPRESSED_ANSWER_HEADERS,
+} from "../../http/userAddressRequest.js"
 import { toAxiosRequestFailure } from "../../http/requestFailure.js"
 
-type SynologyDriveRequestSession = SynologyDriveSession & {
+export type SynologyDriveRequestSession = SynologyDriveSession & {
   allowSelfSigned?: boolean
 }
 
@@ -269,9 +275,11 @@ const listFolderItems = async ({
 const getSynologyDriveItem = async ({
   fileId,
   session,
+  signal,
 }: {
   fileId: string
   session: SynologyDriveRequestSession
+  signal?: AbortSignal
 }) =>
   requestJson({
     allowSelfSigned: session.allowSelfSigned,
@@ -281,21 +289,44 @@ const getSynologyDriveItem = async ({
       session,
     }),
     parse: parseSynologyDriveGetItemPayload,
+    signal,
   })
 
-export const getSynologyDriveItemMetadata = async ({
-  fileId,
-  session,
-}: {
+export const getSynologyDriveBrowseItem = async (params: {
   fileId: string
   session: SynologyDriveRequestSession
+  signal?: AbortSignal
+}) => mapSynologyDriveItemToBrowseItem(await getSynologyDriveItem(params))
+
+/** The children of `nodeId`, or the roots without it. */
+export const listSynologyDriveBrowseItems = async ({
+  nodeId,
+  session,
+  signal,
+}: {
+  nodeId?: SynologyDriveBrowseNodeId
+  session: SynologyDriveRequestSession
+  signal?: AbortSignal
 }) =>
-  mapSynologyDriveItemToMetadata(
-    await getSynologyDriveItem({
-      fileId,
-      session,
-    }),
-  )
+  browseSynologyDriveItems({
+    nodeId,
+    requestPage: function requestListPage(params) {
+      return requestJson({
+        allowSelfSigned: session.allowSelfSigned,
+        baseUrl: session.auth.baseUrl,
+        params,
+        parse: parseSynologyDriveListPagePayload,
+        signal,
+      })
+    },
+    session,
+  })
+
+export const getSynologyDriveItemMetadata = async (params: {
+  fileId: string
+  session: SynologyDriveRequestSession
+  signal?: AbortSignal
+}) => mapSynologyDriveItemToMetadata(await getSynologyDriveItem(params))
 
 const parseDownloadErrorCode = (payloadText: string) => {
   const payload = parseSynologyDriveDownloadErrorPayload(
@@ -319,63 +350,48 @@ export const downloadSynologyDriveStream = async ({
 
   let lastError: Error | undefined
 
-  for (const url of urls) {
-    let response: AxiosResponse<Readable>
+  for (const url of urls.map((url) => new URL(url))) {
+    let answer: Awaited<ReturnType<typeof requestUserAddress>>
 
     try {
-      response = await axios.get<Readable>(url.toString(), {
+      answer = await requestUserAddress({
+        url,
+        request: `Synology Drive download from ${url.origin}`,
         headers: {
           Accept: "application/octet-stream",
+          ...UNCOMPRESSED_ANSWER_HEADERS,
         },
-        ...getUserAddressRequestOptions({
-          allowSelfSigned: session.allowSelfSigned,
-        }),
-        responseType: "stream",
-        validateStatus: () => true,
+        allowSelfSigned: session.allowSelfSigned,
       })
     } catch (error) {
-      if (!axios.isAxiosError(error)) {
-        throw error
-      }
+      const isUnanswered =
+        error instanceof RemoteRequestError && error.kind === "no-answer"
 
-      const downloadFailure = toAxiosRequestFailure(
-        `Synology Drive download failed for ${new URL(url).origin}`,
-        error,
-      )
+      if (!isUnanswered) throw error
 
-      if (isAxiosNetworkError(error)) {
-        lastError = downloadFailure
-        continue
-      }
-
-      throw downloadFailure
+      lastError = error
+      continue
     }
 
-    if (!isSuccessStatus(response.status)) {
-      if (response.status === 404) {
+    if (!isSuccessStatus(answer.status)) {
+      answer.stream.destroy()
+
+      if (answer.status === 404) {
         continue
       }
 
       throw createStatusFailure(
-        `Synology Drive download failed with status ${response.status}`,
-        response.status,
+        `Synology Drive download failed with status ${answer.status}`,
+        answer.status,
       )
     }
 
-    const contentTypeHeader = response.headers["content-type"]
-    const rawContentType = Array.isArray(contentTypeHeader)
-      ? contentTypeHeader[0]
-      : contentTypeHeader
-    const contentType =
-      typeof rawContentType === "string" ? rawContentType : undefined
-
-    const stream = withRequestFailures(
-      "Synology Drive download failed",
-      response.data,
-    )
-
-    if (isSynologyDriveDownloadErrorContentType(contentType)) {
-      const downloadErrorPayload = await readText(stream)
+    if (
+      isSynologyDriveDownloadErrorContentType(
+        toHeaderText(answer.headers["content-type"]),
+      )
+    ) {
+      const downloadErrorPayload = await readText(answer.stream)
       const downloadErrorCode = readAnswer(
         UNUSABLE_ANSWER,
         parseDownloadErrorCode,
@@ -390,7 +406,7 @@ export const downloadSynologyDriveStream = async ({
       )
     }
 
-    return { stream }
+    return { stream: answer.stream, headers: answer.headers }
   }
 
   if (lastError) {

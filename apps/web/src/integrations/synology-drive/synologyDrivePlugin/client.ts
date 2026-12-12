@@ -41,11 +41,7 @@ export const isSynologyDriveAuthenticationError = (
 const toSharedSynologyDriveSession = (
   session: SynologyDriveSession,
 ): SharedSynologyDriveSession => ({
-  // The shared helpers only use baseUrl + sid after login; keep password redacted.
-  auth: {
-    ...session.auth,
-    password: "",
-  },
+  auth: { baseUrl: session.auth.baseUrl },
   sid: session.sid,
 })
 

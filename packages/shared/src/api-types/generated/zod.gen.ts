@@ -577,6 +577,37 @@ export const zConnectorLoginDto = z.object({
     allowSelfSigned: z.boolean().optional()
 });
 
+export const zSynologyDriveSignInResponseDto = z.object({
+    sid: z.string()
+});
+
+export const zListSynologyDriveDirectoryDto = z.object({
+    nodeId: z.string().regex(/^(root:(my-drive|team-folders)|folder:\S+)$/).optional(),
+    url: z.string().regex(/^https?:\/\//),
+    sid: z.string(),
+    allowSelfSigned: z.boolean().optional()
+});
+
+export const zSynologyDriveBrowseItemDto = z.object({
+    id: z.string(),
+    type: z.enum(['file', 'folder']),
+    fileId: z.string().optional(),
+    hasChildren: z.boolean(),
+    name: z.string(),
+    path: z.string().optional()
+});
+
+export const zSynologyDriveDirectoryResponseDto = z.object({
+    items: z.array(zSynologyDriveBrowseItemDto)
+});
+
+export const zSynologyDriveFileDto = z.object({
+    fileId: z.string(),
+    url: z.string().regex(/^https?:\/\//),
+    sid: z.string(),
+    allowSelfSigned: z.boolean().optional()
+});
+
 export const zRefreshShelfMetadataDto = z.object({
     collectionId: z.string(),
     soft: z.boolean().optional(),
@@ -868,7 +899,19 @@ export const zWebdavListDirectoryResponse = zWebdavDirectoryResponseDto;
 
 export const zSynologyDriveSignInBody = zConnectorLoginDto;
 
-export const zSynologyDriveSignInResponse = zOkResponseDto;
+export const zSynologyDriveSignInResponse = zSynologyDriveSignInResponseDto;
+
+export const zSynologyDriveListDirectoryBody = zListSynologyDriveDirectoryDto;
+
+export const zSynologyDriveListDirectoryResponse = zSynologyDriveDirectoryResponseDto;
+
+export const zSynologyDriveGetItemBody = zSynologyDriveFileDto;
+
+export const zSynologyDriveGetItemResponse = zSynologyDriveBrowseItemDto;
+
+export const zSynologyDriveDownloadBody = zSynologyDriveFileDto;
+
+export const zSynologyDriveDownloadResponse = z.string();
 
 export const zShelvesRefreshMetadataBody = zRefreshShelfMetadataDto;
 
