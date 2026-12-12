@@ -16,6 +16,7 @@ import { EmailService } from "../email/EmailService.js"
 import { readAttachment, startSmtpServer } from "../email/smtpServer.fixture.js"
 import { ProxiedDownloadUsagePostgresService } from "../features/postgres/proxied-download-usage-postgres.service.js"
 import { PluginsService } from "../plugins/plugins.service.js"
+import { createStatusFailure } from "../http/remoteRequestError.js"
 import { InMemoryTaskQueueService } from "../queue/in-memory-task-queue.service.js"
 import { ProxiedDownloadQuotaService } from "../quotas/proxied-download-quota.service.js"
 import { KindleDailySendsService } from "./kindle-daily-sends.service.js"
@@ -578,7 +579,7 @@ describe("KindleController", () => {
   it("answers a connector's failure as the other routes of a connector do", async () => {
     await startApp()
     download.mockRejectedValue(
-      Object.assign(new Error("Invalid response: 401"), { status: 401 }),
+      createStatusFailure("Invalid response: 401", 401),
     )
 
     const response = await sendBook(WEBDAV_BOOK._id, {

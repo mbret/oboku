@@ -21,7 +21,10 @@ import { CoversService } from "../covers/covers.service.js"
 import { fetchByIds, find } from "../couch/dbHelpers.js"
 import { findOne } from "../couch/findOne.js"
 import { findProtectedTagIds } from "../couch/findProtectedTagIds.js"
-import { toAnsweredStatus } from "../http/answeredStatus.js"
+import {
+  toAnsweredStatus,
+  toRemoteRequestKind,
+} from "../http/remoteRequestError.js"
 import type { UserPostgresEntity } from "../features/postgres/entities.js"
 import { PluginsService } from "../plugins/plugins.service.js"
 import {
@@ -96,10 +99,10 @@ const toDriveFailure = ({
 
 /** What a reading app gets for a file its connector's server would not send. */
 const toConnectorFailure = (error: unknown) => {
-  const answeredStatus = toAnsweredStatus(error)
-  const isRateLimited = answeredStatus === 429
+  const failureKind = toRemoteRequestKind(error)
+  const isRateLimited = failureKind === "rate-limited"
   const isFileUnreachable =
-    answeredStatus === 401 || answeredStatus === 403 || answeredStatus === 404
+    failureKind === "refused" || failureKind === "not-found"
 
   return toSourceFailure({ isRateLimited, isFileUnreachable })
 }

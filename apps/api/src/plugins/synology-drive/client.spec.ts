@@ -137,7 +137,7 @@ describe("with a NAS on a private network", () => {
 
         expect(printedError).not.toContain(password)
         expect(printedError).not.toContain(otpCode)
-        expect(error).toHaveProperty("code", code)
+        expect(error).toHaveProperty("cause.code", code)
       },
     )
 
@@ -221,7 +221,7 @@ describe("with a NAS on a private network", () => {
         )
 
         expect(printInFull(error)).not.toContain(sid)
-        expect(error).toHaveProperty("code", code)
+        expect(error).toHaveProperty("cause.code", code)
       },
     )
 

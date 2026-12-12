@@ -34,6 +34,7 @@ import {
   createObokuBadRequest,
   toObokuErrorBody,
 } from "../http/obokuBadRequest.js"
+import { RemoteRequestError } from "../http/remoteRequestError.js"
 import { toServedFile } from "../opds/opds-books.js"
 import { failOnceSourceStalls } from "../plugins/failOnceSourceStalls.js"
 import {
@@ -82,22 +83,42 @@ const toReadable = (stream: NodeJS.ReadableStream) =>
   stream instanceof Readable ? stream : Readable.from(stream)
 
 /**
- * Settles as `pending` does, unless `signal` aborts first: it then rejects
- * with the signal's reason. It stops listening to the signal once `pending`
- * settles, so the signal does not keep what `pending` resolved with.
+ * Settles as the request to a source `pending` does, unless `signal` aborts
+ * first: it then rejects with a `no-answer`. It stops listening to the signal
+ * once `pending` settles, so the signal does not keep what `pending` resolved
+ * with.
  */
 const settleUnlessAborted = <TValue>(
   pending: Promise<TValue>,
   signal: AbortSignal,
 ) =>
   new Promise<TValue>(function raceWithAbort(resolve, reject) {
-    const rejectWithAbortReason = () => reject(signal.reason)
+    const rejectWithAbortReason = () =>
+      reject(
+        new RemoteRequestError(
+          "no-answer",
+          "The source did not answer before the deadline",
+          { cause: signal.reason },
+        ),
+      )
 
     signal.addEventListener("abort", rejectWithAbortReason, { once: true })
     pending.then(resolve, reject).finally(function stopListeningToAbort() {
       signal.removeEventListener("abort", rejectWithAbortReason)
     })
   })
+
+/**
+ * The failure of a file that streams from its source: a deadline, a stall or
+ * an error of its stream. The file comes from the source, so its failure is
+ * the source's.
+ */
+const toFileFailure = (error: Error) =>
+  new RemoteRequestError(
+    "no-answer",
+    `The source's file failed: ${error.message}`,
+    { cause: error },
+  )
 
 const createFileTooLarge = () =>
   new PayloadTooLargeException(
@@ -308,7 +329,9 @@ export class KindleService implements OnModuleInit {
         throw createFileTooLarge()
       }
 
-      if (fileError) return throwSourceHttpException(link.type)(fileError)
+      if (fileError) {
+        return throwSourceHttpException(link.type)(toFileFailure(fileError))
+      }
 
       this.logger.warn(
         `The SMTP server refused book ${bookId}: ${toSmtpFailureSummary(emailError)}`,

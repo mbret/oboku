@@ -1,31 +1,48 @@
 import { Readable } from "node:stream"
 import { isFileSupported, type WebdavLinkData } from "@oboku/shared"
 import type { FileStat, WebDAVClient } from "webdav"
-import {
-  toAnsweredStatus,
-  UnusableAnswerError,
-} from "../../http/answeredStatus.js"
 import { toDecodedContentLength } from "../../http/contentLength.js"
-import { isUnansweredRequest } from "../../http/requestFailure.js"
+import { isRecord } from "../../http/isRecord.js"
+import { findNonPublicAddressError } from "../../http/publicAddress.js"
+import {
+  createStatusFailure,
+  RemoteRequestError,
+} from "../../http/remoteRequestError.js"
+
+const UNANSWERED_REQUEST_ERROR_NAMES = ["FetchError", "AbortError"]
 
 /**
- * `request` to a WebDAV server, rejecting with an `UnusableAnswerError` when
- * the client cannot read the answer, such as a page that is not WebDAV. The
- * client puts the `status` on an error answer, and its request failures keep
- * their code or name, so any other error comes from reading the answer.
+ * Throws the failure of a request of the webdav client, for `.catch`.
+ *
+ * - webdav puts the `status` of an error answer on its error (webdav 5.11
+ *   `createErrorFromResponse` and `parseStat`).
+ * - node-fetch, under webdav, names a request that got no answer
+ *   `FetchError`, and one whose signal aborted `AbortError`.
+ * - webdav throws a plain `Error` for an answer it cannot read, such as a
+ *   page that is not WebDAV, so any other error of the request is such an
+ *   answer.
  */
-export const readWebdavAnswer = <TAnswer>(request: Promise<TAnswer>) =>
-  request.catch(function markUnusableAnswer(error: unknown): never {
-    const isRequestFailure =
-      isUnansweredRequest(error) || toAnsweredStatus(error) !== null
+export function throwWebdavFailure(error: unknown): never {
+  const refusal = findNonPublicAddressError(error)
 
-    if (isRequestFailure) throw error
+  if (refusal) throw refusal
 
-    throw new UnusableAnswerError(
-      "The WebDAV server answered with something the WebDAV client cannot read",
-      { cause: error },
-    )
-  })
+  const message = error instanceof Error ? error.message : String(error)
+
+  if (isRecord(error) && typeof error.status === "number") {
+    throw createStatusFailure(message, error.status, error)
+  }
+
+  const gotNoAnswer =
+    error instanceof Error &&
+    UNANSWERED_REQUEST_ERROR_NAMES.includes(error.name)
+
+  throw new RemoteRequestError(
+    gotNoAnswer ? "no-answer" : "unreadable-answer",
+    message,
+    { cause: error },
+  )
+}
 
 /**
  * Webdav's `lastmod` is an HTTP-date (RFC 1123, e.g.
@@ -77,7 +94,9 @@ export async function walkDirectoryContents(
   connectorId: string,
   toFileFacts: (file: FileStat) => FileFacts,
 ): Promise<DirectoryWalkItem[]> {
-  const files = await readWebdavAnswer(client.getDirectoryContents(directory))
+  const files = await client
+    .getDirectoryContents(directory)
+    .catch(throwWebdavFailure)
 
   if (!Array.isArray(files)) {
     return []
@@ -133,9 +152,9 @@ export async function getFileMetadataFromWebdav(
   client: WebDAVClient,
   filePath: string,
 ) {
-  const response = await readWebdavAnswer(
-    client.stat(filePath, { details: true }),
-  )
+  const response = await client
+    .stat(filePath, { details: true })
+    .catch(throwWebdavFailure)
 
   if ("data" in response) {
     return {
@@ -157,9 +176,9 @@ export async function getFolderMetadataFromWebdav(
   client: WebDAVClient,
   filePath: string,
 ) {
-  const response = await readWebdavAnswer(
-    client.stat(filePath, { details: true }),
-  )
+  const response = await client
+    .stat(filePath, { details: true })
+    .catch(throwWebdavFailure)
 
   if ("data" in response) {
     return {
@@ -178,7 +197,9 @@ export async function downloadFromWebdav(
   // Not createReadStream: webdav 5.11 pipes the response into the stream it
   // returns, which then neither fails when the server drops the connection
   // nor closes the request when destroyed.
-  const response = await client.customRequest(filePath, { method: "GET" })
+  const response = await client
+    .customRequest(filePath, { method: "GET" })
+    .catch(throwWebdavFailure)
   const body = "body" in response ? response.body : undefined
 
   if (!(body instanceof Readable)) {
@@ -188,9 +209,9 @@ export async function downloadFromWebdav(
   if (!response.ok) {
     body.destroy()
 
-    throw Object.assign(
-      new Error(`Invalid response: ${response.status} ${response.statusText}`),
-      { status: response.status },
+    throw createStatusFailure(
+      `Invalid response: ${response.status} ${response.statusText}`,
+      response.status,
     )
   }
 

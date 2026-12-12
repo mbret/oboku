@@ -1,24 +1,23 @@
 import { Readable } from "node:stream"
 import type { ReadableStream as NodeReadableStream } from "node:stream/web"
 import {
-  fetchKoofrFile,
   getDataFromLibrarySync,
-  getKoofrFileInfo,
   type KoofrApiCredentials,
   type KoofrConnectorDocType,
   type KoofrCredentials,
   type KoofrLinkData,
   type KoofrLocation,
-  listKoofrPlaces,
   PLUGIN_KOOFR_TYPE,
   toKoofrLinkLocation,
   toKoofrModifiedAt,
   toKoofrPickedTree,
   itemIdentityFields,
 } from "@oboku/shared"
+import { fetchKoofrFile, getKoofrFileInfo, listKoofrPlaces } from "./client.js"
 import type createNano from "nano"
 import { toDecodedContentLength } from "../../http/contentLength.js"
 import { isRecord } from "../../http/isRecord.js"
+import { RemoteRequestError } from "../../http/remoteRequestError.js"
 import { findConnector } from "../connectorHelpers.js"
 import { toConnectorIdentity } from "../helpers.js"
 import type { SourcePlugin } from "../types.js"
@@ -93,8 +92,7 @@ export const signInToKoofr = async ({
  * Streams the file `linkData` names, as Koofr sends it. `size` is the length
  * Koofr states, none when it compresses the file.
  *
- * @throws `KoofrApiError` when Koofr refuses the request, and fetch's errors
- * as they come.
+ * @throws the `RemoteRequestError` of the request.
  */
 export const downloadFromKoofr = async (
   credentials: KoofrCredentials,
@@ -105,7 +103,12 @@ export const downloadFromKoofr = async (
     toKoofrLinkLocation(linkData),
   )
 
-  if (!response.body) throw new Error("Koofr sent no file content")
+  if (!response.body) {
+    throw new RemoteRequestError(
+      "unreadable-answer",
+      "Koofr sent no file content",
+    )
+  }
 
   return {
     // Node's Readable.fromWeb expects the `node:stream/web` stream type, while

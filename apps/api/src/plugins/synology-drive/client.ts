@@ -26,14 +26,14 @@ import type { Readable } from "node:stream"
 import { text as readText } from "node:stream/consumers"
 import type { SynchronizeAbleItem } from "../types.js"
 import {
-  createAnsweredStatusError,
+  createStatusFailure,
   isSuccessStatus,
   readAnswer,
-  SignInRefusedError,
-  UnusableAnswerError,
-} from "../../http/answeredStatus.js"
+  RemoteRequestError,
+} from "../../http/remoteRequestError.js"
 import { getUserAddressRequestOptions } from "../../http/userAddressAgents.js"
-import { toRequestFailure } from "../../http/requestFailure.js"
+import { withRequestFailures } from "../../http/userAddressRequest.js"
+import { toAxiosRequestFailure } from "../../http/requestFailure.js"
 
 type SynologyDriveRequestSession = SynologyDriveSession & {
   allowSelfSigned?: boolean
@@ -140,7 +140,7 @@ const requestJson = async <T>({
         throw error
       }
 
-      const requestFailure = toRequestFailure(
+      const requestFailure = toAxiosRequestFailure(
         `Synology Drive request failed for ${url.origin}`,
         error,
       )
@@ -158,7 +158,10 @@ const requestJson = async <T>({
     }
 
     if (response.status !== 404) {
-      throw createAnsweredStatusError("Synology Drive request", response.status)
+      throw createStatusFailure(
+        `Synology Drive request failed with status ${response.status}`,
+        response.status,
+      )
     }
   }
 
@@ -166,7 +169,8 @@ const requestJson = async <T>({
     throw lastError
   }
 
-  throw new UnusableAnswerError(
+  throw new RemoteRequestError(
+    "unreadable-answer",
     "Synology Drive answered 404 at every API address",
   )
 }
@@ -193,7 +197,8 @@ const SIGN_IN_REFUSED_API_ERROR_CODES = [
 ]
 
 const isSignInRefusedAnswer = (error: unknown) =>
-  error instanceof UnusableAnswerError &&
+  error instanceof RemoteRequestError &&
+  error.kind === "unreadable-answer" &&
   error.cause instanceof SynologyDriveApiError &&
   error.cause.apiErrorCode !== undefined &&
   SIGN_IN_REFUSED_API_ERROR_CODES.includes(error.cause.apiErrorCode)
@@ -210,9 +215,13 @@ export const signInSynologyDrive = async (
     parse: parseSynologyDriveLoginPayload,
   }).catch(function throwSignInRefusal(error: unknown): never {
     throw isSignInRefusedAnswer(error)
-      ? new SignInRefusedError("Synology Drive refused the sign-in", {
-          cause: error,
-        })
+      ? new RemoteRequestError(
+          "refused",
+          "Synology Drive refused the sign-in",
+          {
+            cause: error,
+          },
+        )
       : error
   })
 
@@ -325,7 +334,7 @@ export const downloadSynologyDriveStream = async ({
         throw error
       }
 
-      const downloadFailure = toRequestFailure(
+      const downloadFailure = toAxiosRequestFailure(
         `Synology Drive download failed for ${new URL(url).origin}`,
         error,
       )
@@ -343,8 +352,8 @@ export const downloadSynologyDriveStream = async ({
         continue
       }
 
-      throw createAnsweredStatusError(
-        "Synology Drive download",
+      throw createStatusFailure(
+        `Synology Drive download failed with status ${response.status}`,
         response.status,
       )
     }
@@ -356,30 +365,36 @@ export const downloadSynologyDriveStream = async ({
     const contentType =
       typeof rawContentType === "string" ? rawContentType : undefined
 
+    const stream = withRequestFailures(
+      "Synology Drive download failed",
+      response.data,
+    )
+
     if (isSynologyDriveDownloadErrorContentType(contentType)) {
+      const downloadErrorPayload = await readText(stream)
       const downloadErrorCode = readAnswer(
         UNUSABLE_ANSWER,
         parseDownloadErrorCode,
-        await readText(response.data),
+        downloadErrorPayload,
       )
 
-      throw new UnusableAnswerError(
+      throw new RemoteRequestError(
+        "unreadable-answer",
         downloadErrorCode
           ? `synology_drive_download_failed:${downloadErrorCode}`
           : "synology_drive_download_failed",
       )
     }
 
-    return {
-      stream: response.data,
-    }
+    return { stream }
   }
 
   if (lastError) {
     throw lastError
   }
 
-  throw new UnusableAnswerError(
+  throw new RemoteRequestError(
+    "unreadable-answer",
     "Synology Drive answered 404 at every download address",
   )
 }

@@ -95,6 +95,10 @@ export type SourceModifiedAt = string | typeof MODIFIED_AT_UNSUPPORTED
  * Source plugin, generic in the source type. Each method receives
  * strongly-typed params for that source (e.g. DRIVE plugin gets
  * LinkWithCredentials<"DRIVE"> and DriveApiCredentials).
+ *
+ * A member that requests the source rejects with a `RemoteRequestError` for
+ * a failure of the source, and with a `NonPublicAddressError` for an address
+ * that oboku refuses. Any other error is oboku's own and answers 500.
  */
 export type SourcePlugin<TSourceType extends SourceType = SourceType> = {
   type: string

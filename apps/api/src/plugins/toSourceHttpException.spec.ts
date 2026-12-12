@@ -1,15 +1,21 @@
 import { HttpException } from "@nestjs/common"
 import {
-  KoofrApiError,
   ObokuErrorCode,
   ObokuSharedError,
   type SourceType,
 } from "@oboku/shared"
 import { DropboxResponseError } from "dropbox"
 import { describe, expect, it } from "vitest"
-import { UnusableAnswerError } from "../http/answeredStatus.js"
-import { NonPublicAddressError } from "../http/publicAddress.js"
-import { SourceStalledError } from "./failOnceSourceStalls.js"
+import { createNonPublicAddressError } from "../http/publicAddress.js"
+import {
+  createStatusFailure,
+  RemoteRequestError,
+} from "../http/remoteRequestError.js"
+import {
+  ConnectorNotConfiguredError,
+  ConnectorNotFoundError,
+} from "./connectorHelpers.js"
+import { FileSizeUnstatedError } from "./sourceFile.js"
 import { throwSourceHttpException } from "./toSourceHttpException.js"
 
 const toAnswer = (sourceType: SourceType, error: unknown) => {
@@ -21,6 +27,9 @@ const toAnswer = (sourceType: SourceType, error: unknown) => {
     return { status: thrown.getStatus(), body: thrown.getResponse() }
   }
 }
+
+const createAnsweredFailure = (status: number) =>
+  createStatusFailure(`Invalid response: ${status}`, status)
 
 const SOURCE_FAILURES: ReadonlyArray<
   [string, SourceType, unknown, number, ObokuErrorCode]
@@ -106,16 +115,23 @@ const SOURCE_FAILURES: ReadonlyArray<
   [
     "a web address the instance does not reach with 400",
     "URI",
-    new NonPublicAddressError("nas.local"),
+    createNonPublicAddressError("10.0.0.5"),
     400,
     ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED,
   ],
   [
     "a web address that refuses the request with 502",
     "URI",
-    Object.assign(new Error("Invalid response: 403"), { status: 403 }),
+    createAnsweredFailure(403),
     502,
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+  ],
+  [
+    "a file a web address does not find with 404",
+    "URI",
+    createAnsweredFailure(404),
+    404,
+    ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
   ],
   [
     "Dropbox out of reach, behind the TypeError of Node's fetch, with 502",
@@ -141,60 +157,103 @@ const SOURCE_FAILURES: ReadonlyArray<
   [
     "a OneDrive answer without the item's id with 502",
     "one-drive",
-    new UnusableAnswerError("OneDrive item is missing an id."),
+    new RemoteRequestError(
+      "unreadable-answer",
+      "OneDrive item is missing an id.",
+    ),
     502,
     ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
   ],
   [
     "a password a connector's server refuses with 502",
     "webdav",
-    Object.assign(new Error("Invalid response: 401"), { status: 401 }),
+    createAnsweredFailure(401),
     502,
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
   ],
   [
-    "an app password Koofr refuses with 502",
-    "koofr",
-    new KoofrApiError(401, ""),
-    502,
-    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
-  ],
-  [
-    "a failure of Koofr, whose address the user does not enter, with 502",
-    "koofr",
-    new KoofrApiError(500, "Internal Server Error"),
-    502,
-    ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
-  ],
-  [
-    "a connector's server it cannot reach with 502",
-    "opds",
-    Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" }),
-    502,
-    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
-  ],
-  [
-    "a book file that the WebDAV server of the server source does not find with 404",
-    "server",
-    Object.assign(new Error("Invalid response: 404 Not Found"), {
-      status: 404,
-    }),
+    "a file a connector's server does not find with 404",
+    "synology-drive",
+    createAnsweredFailure(404),
     404,
     ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
   ],
   [
-    "a connector's server that does not answer before the deadline with 502",
-    "webdav",
-    new DOMException("The operation timed out.", "TimeoutError"),
+    "a rate limit of a connector's server with 502",
+    "opds",
+    createAnsweredFailure(429),
     502,
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
   ],
   [
-    "a connector's server that stops sending with 502",
+    "a connector's server it cannot reach with 502",
     "opds",
-    new SourceStalledError(30_000),
+    new RemoteRequestError("no-answer", "connect ECONNREFUSED"),
     502,
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+  ],
+  [
+    "a connector's server that answers what the client cannot read with 502",
+    "webdav",
+    new RemoteRequestError("unreadable-answer", "No root multistatus found"),
+    502,
+    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+  ],
+  [
+    "an app password Koofr refuses with 502",
+    "koofr",
+    createAnsweredFailure(401),
+    502,
+    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
+  ],
+  [
+    "a file Koofr does not find with 404",
+    "koofr",
+    createAnsweredFailure(404),
+    404,
+    ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
+  ],
+  [
+    "a failure of Koofr, whose address the user does not enter, with 502",
+    "koofr",
+    createAnsweredFailure(500),
+    502,
+    ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+  ],
+  [
+    "Koofr out of reach with 502",
+    "koofr",
+    new RemoteRequestError("no-answer", "fetch failed"),
+    502,
+    ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+  ],
+  [
+    "a book file that the WebDAV server of the server source does not find with 404",
+    "server",
+    createAnsweredFailure(404),
+    404,
+    ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
+  ],
+  [
+    "a library sync without its connector with 400",
+    "webdav",
+    new ConnectorNotConfiguredError(),
+    400,
+    ObokuErrorCode.ERROR_CONNECTOR_NOT_CONFIGURED,
+  ],
+  [
+    "a connector the settings no longer hold with 400",
+    "koofr",
+    new ConnectorNotFoundError(),
+    400,
+    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_CONNECTOR_NOT_FOUND,
+  ],
+  [
+    "a file whose size the connector's server does not state with 502",
+    "webdav",
+    new FileSizeUnstatedError(),
+    502,
+    ObokuErrorCode.ERROR_PROXIED_DOWNLOAD_SIZE_UNKNOWN,
   ],
 ]
 
@@ -212,9 +271,29 @@ const FAILURES_NOT_CAUSED_BY_THE_SOURCE: ReadonlyArray<
   [
     "a failure of the WebDAV server that oboku runs for the server source",
     "server",
-    Object.assign(new Error("Invalid response: 500 Internal Server Error"), {
-      status: 500,
+    createAnsweredFailure(500),
+  ],
+  [
+    "the WebDAV server that oboku runs for the server source out of reach",
+    "server",
+    new RemoteRequestError("no-answer", "connect ECONNREFUSED"),
+  ],
+  [
+    "a Node programmer error with a string code during a connector's request",
+    "webdav",
+    Object.assign(new TypeError("The argument must be a string"), {
+      code: "ERR_INVALID_ARG_TYPE",
     }),
+  ],
+  [
+    "an error with a status that no source request reported",
+    "opds",
+    Object.assign(new Error("Invalid response: 401"), { status: 401 }),
+  ],
+  [
+    "a failure of a book file that only the device holds",
+    "file",
+    new RemoteRequestError("no-answer", "The device is out of reach"),
   ],
   [
     "a bug in the source plugin of a web address",

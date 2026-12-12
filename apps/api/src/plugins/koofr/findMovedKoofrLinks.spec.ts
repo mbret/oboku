@@ -1,7 +1,7 @@
 import type { LinkDocTypeForSource } from "@oboku/shared"
 import type createNano from "nano"
 import type { Mock } from "vitest"
-import { toAnsweredStatus } from "../../http/answeredStatus.js"
+import { toAnsweredStatus } from "../../http/remoteRequestError.js"
 import type { SynchronizeAbleItem } from "../types.js"
 import { findMovedKoofrLinks } from "./findMovedKoofrLinks.js"
 
