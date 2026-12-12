@@ -1,3 +1,4 @@
+import { connectorsProxy, ObokuErrorCode } from "@oboku/shared"
 import {
   type SynologyDriveApiCredentials,
   browseSynologyDriveItems as browseSynologyDriveItemsShared,
@@ -13,6 +14,8 @@ import {
   type SynologyDriveSession as SharedSynologyDriveSession,
   type SynologyDriveSessionAuth as SharedSynologyDriveSessionAuth,
 } from "@oboku/synology"
+import { hasApiErrorCode } from "../../../errors/errors.shared"
+import type { HttpApiClientWeb } from "../../../http"
 
 type SynologyDriveStoredSessionAuth = Omit<
   SharedSynologyDriveSessionAuth,
@@ -49,14 +52,59 @@ const toSharedSynologyDriveSession = (
   sid: session.sid,
 })
 
+type GetFromNas = (url: URL) => Promise<Response>
+
+const getFromBrowser: GetFromNas = (url) =>
+  fetch(url, {
+    credentials: "omit",
+    headers: {
+      Accept: "application/json",
+    },
+  })
+
+export const createGetFromNas = ({
+  allowSelfSigned,
+  httpClientApi,
+  proxyThroughServer,
+}: {
+  allowSelfSigned?: boolean
+  httpClientApi: HttpApiClientWeb
+  proxyThroughServer?: boolean
+}): GetFromNas => {
+  if (!proxyThroughServer) return getFromBrowser
+
+  return async function getThroughServer(url) {
+    try {
+      const { response } = await connectorsProxy({
+        client: httpClientApi.sdkClient,
+        body: { url: url.toString(), allowSelfSigned },
+        parseAs: "stream",
+      })
+
+      return response
+    } catch (error) {
+      const isNotFoundOnNas = hasApiErrorCode(
+        error,
+        ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
+      )
+
+      if (isNotFoundOnNas) return new Response(null, { status: 404 })
+
+      throw error
+    }
+  }
+}
+
 const requestJson = async <T>({
   baseUrl,
   endpoint = "entry.cgi",
+  getFromNas,
   params,
   parse,
 }: {
   baseUrl: string
   endpoint?: "auth.cgi" | "entry.cgi"
+  getFromNas: GetFromNas
   params: URLSearchParams
   parse: (payload: unknown) => T
 }) => {
@@ -83,12 +131,7 @@ const requestJson = async <T>({
     url.search = params.toString()
 
     try {
-      const response = await fetch(url, {
-        credentials: "omit",
-        headers: {
-          Accept: "application/json",
-        },
-      })
+      const response = await getFromNas(url)
 
       lastResponse = response
 
@@ -135,6 +178,7 @@ export const getSynologyDriveBrowseItem = async ({
 }) =>
   requestJson({
     baseUrl: session.auth.baseUrl,
+    getFromNas: getFromBrowser,
     params: buildSynologyDriveGetItemParamsShared({
       fileId,
       session: toSharedSynologyDriveSession(session),
@@ -159,10 +203,12 @@ export const getSynologyDriveDownloadUrls = ({
 
 export const signInSynologyDrive = async (
   auth: SharedSynologyDriveSessionAuth,
+  getFromNas = getFromBrowser,
 ): Promise<SynologyDriveSession> => {
   const { sid } = await requestJson({
     baseUrl: auth.baseUrl,
     endpoint: "auth.cgi",
+    getFromNas,
     params: buildSynologyDriveLoginParams(auth),
     parse: parseSynologyDriveLoginPayload,
   })
@@ -188,6 +234,7 @@ export const browseSynologyDrive = async ({
     requestPage: (params: URLSearchParams) =>
       requestJson({
         baseUrl: session.auth.baseUrl,
+        getFromNas: getFromBrowser,
         params,
         parse: parseSynologyDriveListPagePayload,
       }),

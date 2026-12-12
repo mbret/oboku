@@ -185,6 +185,22 @@ export const throwSourceError = (sourceType: SourceType) =>
     return toSourceErrorCode(sourceType, error)
   })
 
+/** The codes that `throwConnectorError` gives the failure of a request to the server of a connector. */
+export const CONNECTOR_REQUEST_ERROR_CODES = listErrorCodes([
+  CONNECTOR_ERROR_CODES,
+])
+
+/**
+ * Throws an `ObokuSharedError` that says why a request to the server of a
+ * connector failed, whatever its source. An error the server did not cause
+ * stays as it is.
+ */
+export const throwConnectorError = throwWithErrorCode(
+  function toCodeOfConnectorFailure(error) {
+    return toErrorCode(CONNECTOR_ERROR_CODES, error)
+  },
+)
+
 /** `throwSourceError`, for a sign-in to a connector of type `connectorType`. */
 export const throwSignInError = (connectorType: ConnectableConnectorType) => {
   const signInErrorCodes = toSignInErrorCodes(SOURCE_ERROR_CODES[connectorType])

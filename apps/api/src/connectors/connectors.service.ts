@@ -1,13 +1,21 @@
 import { Injectable } from "@nestjs/common"
 import type { FileStat } from "webdav"
+import {
+  throwConnectorError,
+  throwSourceError,
+} from "../plugins/toSourceErrorCode.js"
+import { streamUriFile } from "../plugins/uri/streamUriFile.js"
 import { listWebdavDirectory } from "../plugins/webdav/index.js"
-import { throwSourceError } from "../plugins/toSourceErrorCode.js"
+import type { ProxiedFile } from "../quotas/proxied-download-quota.service.js"
 import type {
   ListWebdavDirectoryDto,
+  ProxyRequestDto,
   WebdavDirectoryItemDto,
 } from "./connectors.dto.js"
 
 const LIST_DIRECTORY_DEADLINE_MS = 30_000
+
+const MAX_UNSTATED_ANSWER_BYTES = 5 * 1024 * 1024
 
 const toWebdavDirectoryItem = (item: FileStat): WebdavDirectoryItemDto => ({
   filename: item.filename,
@@ -36,5 +44,11 @@ export class ConnectorsService {
     }).catch(throwSourceError("webdav"))
 
     return items.map(toWebdavDirectoryItem)
+  }
+
+  async requestThroughProxy(body: ProxyRequestDto): Promise<ProxiedFile> {
+    return streamUriFile(body, MAX_UNSTATED_ANSWER_BYTES).catch(
+      throwConnectorError,
+    )
   }
 }

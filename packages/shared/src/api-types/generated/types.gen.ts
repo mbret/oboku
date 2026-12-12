@@ -492,9 +492,6 @@ export type ConnectorCredentialsDto = {
 
 export type DownloadLinkDto = {
     linkId: string;
-    /**
-     * The connector's password, for a WebDAV or OPDS link.
-     */
     providerCredentials?: ConnectorCredentialsDto;
 };
 
@@ -525,6 +522,14 @@ export type WebdavDirectoryItemDto = {
 
 export type WebdavDirectoryResponseDto = {
     items: Array<WebdavDirectoryItemDto>;
+};
+
+export type ProxyRequestDto = {
+    /**
+     * An http or https URL.
+     */
+    url: string;
+    allowSelfSigned?: boolean;
 };
 
 export type RefreshShelfMetadataDto = {
@@ -1955,6 +1960,32 @@ export type ConnectorsListWebdavDirectoryResponses = {
 };
 
 export type ConnectorsListWebdavDirectoryResponse = ConnectorsListWebdavDirectoryResponses[keyof ConnectorsListWebdavDirectoryResponses];
+
+export type ConnectorsProxyData = {
+    body: ProxyRequestDto;
+    path?: never;
+    query?: never;
+    url: '/connectors/proxy';
+};
+
+export type ConnectorsProxyErrors = {
+    400: ObokuErrorResponseDto | HttpErrorResponseDto;
+    404: ObokuErrorResponseDto;
+    429: ObokuErrorResponseDto;
+    502: ObokuErrorResponseDto;
+    /**
+     * The request failed
+     */
+    default: HttpErrorResponseDto;
+};
+
+export type ConnectorsProxyError = ConnectorsProxyErrors[keyof ConnectorsProxyErrors];
+
+export type ConnectorsProxyResponses = {
+    200: Blob | File;
+};
+
+export type ConnectorsProxyResponse = ConnectorsProxyResponses[keyof ConnectorsProxyResponses];
 
 export type ShelvesRefreshMetadataData = {
     body: RefreshShelfMetadataDto;

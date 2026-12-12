@@ -551,6 +551,11 @@ export const zWebdavDirectoryResponseDto = z.object({
     items: z.array(zWebdavDirectoryItemDto)
 });
 
+export const zProxyRequestDto = z.object({
+    url: z.string().regex(/^https?:\/\//),
+    allowSelfSigned: z.boolean().optional()
+});
+
 export const zRefreshShelfMetadataDto = z.object({
     collectionId: z.string(),
     soft: z.boolean().optional(),
@@ -848,6 +853,10 @@ export const zLinksDownloadResponse = z.string();
 export const zConnectorsListWebdavDirectoryBody = zListWebdavDirectoryDto;
 
 export const zConnectorsListWebdavDirectoryResponse = zWebdavDirectoryResponseDto;
+
+export const zConnectorsProxyBody = zProxyRequestDto;
+
+export const zConnectorsProxyResponse = z.string();
 
 export const zShelvesRefreshMetadataBody = zRefreshShelfMetadataDto;
 

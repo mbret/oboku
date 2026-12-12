@@ -51,3 +51,14 @@ export class WebdavDirectoryItemDto {
 export class WebdavDirectoryResponseDto {
   items!: WebdavDirectoryItemDto[]
 }
+
+export class ProxyRequestDto {
+  /** An http or https URL. */
+  @IsString()
+  @Matches(/^https?:\/\//i)
+  url!: string
+
+  @IsOptional()
+  @IsBoolean()
+  allowSelfSigned?: boolean
+}

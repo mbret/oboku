@@ -11,32 +11,38 @@ export const CONNECTOR_DETAILS: Record<
     integrationRoute: string
     /** False for a connector type whose server address is fixed: its connectors store no URL. */
     hasUrl: boolean
+    canProxyThroughServer: boolean
   }
 > = {
   "synology-drive": {
     label: "Synology",
     integrationRoute: ROUTES.INTEGRATION_SYNOLOGY_DRIVE,
     hasUrl: true,
+    canProxyThroughServer: true,
   },
   koofr: {
     label: "Koofr",
     integrationRoute: ROUTES.INTEGRATION_KOOFR,
     hasUrl: false,
+    canProxyThroughServer: false,
   },
   webdav: {
     label: "WebDAV",
     integrationRoute: ROUTES.INTEGRATION_WEBDAV,
     hasUrl: true,
+    canProxyThroughServer: true,
   },
   server: {
     label: "Server",
     integrationRoute: ROUTES.INTEGRATION_SERVER,
     hasUrl: false,
+    canProxyThroughServer: false,
   },
   opds: {
     label: "OPDS",
     integrationRoute: ROUTES.OPDS_CATALOGS,
     hasUrl: true,
+    canProxyThroughServer: true,
   },
 }
 
@@ -65,5 +71,6 @@ export const isSelfSignedAllowed = (
 export const isProxiedThroughServer = (
   connector: SettingsConnectorDocType | undefined,
 ) =>
-  (connector?.type === "webdav" || connector?.type === "opds") &&
+  !!connector &&
+  "proxyThroughServer" in connector &&
   !!connector.proxyThroughServer
