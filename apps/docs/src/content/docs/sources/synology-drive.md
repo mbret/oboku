@@ -14,7 +14,7 @@ Some NAS refuse requests from the browser, and you cannot change their CORS answ
 
 The app then sends each of its requests to your NAS through oboku's server: the sign-in, the lists of folders and the downloads of your books. oboku's server passes the answers of the NAS on to you as the NAS sends them. If the NAS does not state the size of an answer, oboku's server stops the answer at 5 MiB.
 
-Everything that oboku's server passes on counts towards your [monthly download quota](/guides/opds-servers#monthly-download-quota) and towards the quota of all users. Once either quota is reached, the connector stops working until the next month (UTC), the sign-in and the lists of folders included. **Profile > Quotas** shows how much of each is used this month.
+Everything that oboku's server passes on counts towards your [monthly download quota](/guides/opds-servers#monthly-download-quota) and towards the quota of all users. Once either quota is reached, the app cannot reach your NAS through oboku's server until the next month (UTC), the sign-in and the lists of folders included. Library syncs keep working. **Profile > Quotas** shows how much of each is used this month.
 
 Without the setting, your browser signs in to the NAS and downloads books from it, and they do not count towards the quota.
 

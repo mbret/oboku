@@ -77,10 +77,9 @@ export function QuotasScreen() {
                   <Link component={RouterLink} to={ROUTES.OPDS_SERVERS}>
                     OPDS servers
                   </Link>{" "}
-                  pass through oboku's server, and so does everything a
-                  connector or web address requests through it as a proxy. They
-                  count towards your monthly quota and towards the quota of all
-                  users.
+                  pass through oboku's server, and so do books whose connector
+                  or web address uses it as a proxy. They count towards your
+                  monthly quota and towards the quota of all users.
                 </>
               }
             />

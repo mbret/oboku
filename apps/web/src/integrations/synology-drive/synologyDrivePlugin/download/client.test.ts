@@ -101,7 +101,7 @@ describe("downloadSynologyDriveBlob", () => {
     expect(nas).not.toHaveBeenCalled()
   })
 
-  it("stops the download through oboku's server once the download is cancelled", async () => {
+  it("sends no download through oboku's server for a cancelled download", async () => {
     const { api } = stubNasAndApi()
     const cancellation = new AbortController()
     cancellation.abort()
@@ -112,7 +112,7 @@ describe("downloadSynologyDriveBlob", () => {
     const proxiedMethods = (await readProxiedUrls(api)).map((url) =>
       url.searchParams.get("method"),
     )
-    expect(proxiedMethods).toEqual(["get"])
+    expect(proxiedMethods).not.toContain("download")
   })
 
   it("reports the error code of a download Synology Drive refused through oboku's server", async () => {

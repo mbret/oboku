@@ -120,12 +120,12 @@ export const toSourceErrorCode = (
 
 const throwWithErrorCodes = (errorCodes: ErrorCodesByKind) =>
   function throwWithErrorCode(error: unknown): never {
-    const sourceErrorCode = toErrorCode(errorCodes, error)
-    const isSourceFailure = sourceErrorCode !== undefined
+    const errorCode = toErrorCode(errorCodes, error)
+    const isServerFailure = errorCode !== undefined
 
-    if (!isSourceFailure) throw error
+    if (!isServerFailure) throw error
 
-    throw new ObokuSharedError(sourceErrorCode, error)
+    throw new ObokuSharedError(errorCode, error)
   }
 
 /**
