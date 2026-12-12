@@ -4,7 +4,7 @@ import type { ConnectorCredentialsDto } from "../integrations/plugins/connector-
 import { CouchService } from "../couch/couch.service.js"
 import { findOne } from "../couch/dbHelpers.js"
 import { getPlugin } from "../integrations/plugins/plugins.js"
-import { throwSourceError } from "../integrations/plugins/toSourceErrorCode.js"
+import { throwSourceError } from "../integrations/plugins/throwSourceError.js"
 import type { ProxiedFile } from "../quotas/proxied-download-quota.service.js"
 
 @Injectable()
@@ -19,7 +19,7 @@ export class LinksService {
    * `streamProxiedFile`, and the ones that `streamProxiedFile` throws.
    * @throws an `ObokuSharedError` with `ERROR_RESOURCE_NOT_FOUND` when the
    * library has no such link.
-   * @throws an `ObokuSharedError` with the code `toSourceErrorCode` gives when
+   * @throws an `ObokuSharedError` with the code `throwSourceError` gives when
    * the user's settings hold no connector for the link, or when the request to
    * the server fails.
    */

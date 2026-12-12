@@ -34,7 +34,7 @@ import {
   createByteLimitTransform,
   FileDownloadSizeLimitExceededError,
 } from "../integrations/plugins/sourceFile.js"
-import { throwSourceError } from "../integrations/plugins/toSourceErrorCode.js"
+import { throwSourceError } from "../integrations/plugins/throwSourceError.js"
 import { InMemoryTaskQueueService } from "../queue/in-memory-task-queue.service.js"
 import { ProxiedDownloadQuotaService } from "../quotas/proxied-download-quota.service.js"
 import { toSendToKindleConfig } from "./kindle-config.js"

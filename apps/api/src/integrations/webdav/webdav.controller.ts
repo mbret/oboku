@@ -2,15 +2,16 @@ import { Body, Controller, HttpCode, HttpStatus, Post } from "@nestjs/common"
 import type { FileStat } from "webdav"
 import { ApiObokuErrors } from "../../openapi/api-oboku-errors.decorator.js"
 import {
-  listSourceErrorCodes,
-  throwSourceError,
-} from "../plugins/toSourceErrorCode.js"
+  CONNECTOR_ERROR_CODES,
+  listErrorCodes,
+  throwWithErrorCode,
+} from "../plugins/sourceErrorCodes.js"
 import {
   ListWebdavDirectoryDto,
   type WebdavDirectoryItemDto,
   WebdavDirectoryResponseDto,
 } from "./webdav-directory.dto.js"
-import { listWebdavDirectory } from "./index.js"
+import { listWebdavDirectory } from "./listWebdavDirectory.js"
 
 const LIST_DIRECTORY_DEADLINE_MS = 30_000
 
@@ -30,7 +31,7 @@ export class WebdavController {
    */
   @Post("directory")
   @HttpCode(HttpStatus.OK)
-  @ApiObokuErrors(...listSourceErrorCodes("webdav"))
+  @ApiObokuErrors(...listErrorCodes(CONNECTOR_ERROR_CODES))
   async listDirectory(
     @Body()
     {
@@ -48,7 +49,7 @@ export class WebdavController {
       allowSelfSigned,
       path,
       signal: AbortSignal.timeout(LIST_DIRECTORY_DEADLINE_MS),
-    }).catch(throwSourceError("webdav"))
+    }).catch(throwWithErrorCode(CONNECTOR_ERROR_CODES))
 
     return { items: items.map(toWebdavDirectoryItem) }
   }

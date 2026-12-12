@@ -4,7 +4,7 @@ import { type AuthUser, WithAuthUser } from "../auth/auth.guard.js"
 import { ApiObokuErrors } from "../openapi/api-oboku-errors.decorator.js"
 import { FIND_CONNECTOR_ERROR_CODES } from "../integrations/plugins/connectorHelpers.js"
 import { EmptyResponseDto } from "../openapi/empty-response.dto.js"
-import { ANY_SOURCE_ERROR_CODES } from "../integrations/plugins/toSourceErrorCode.js"
+import { ANY_SOURCE_ERROR_CODES } from "../integrations/plugins/throwSourceError.js"
 import { SendBookToKindleDto } from "./kindle.dto.js"
 import { KindleService } from "./kindle.service.js"
 

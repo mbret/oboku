@@ -13,7 +13,7 @@ import { inspect } from "node:util"
 import { ObokuErrorCode } from "@oboku/shared"
 import { isNonPublicAddressError } from "../../http/publicAddress.js"
 import { setPrivateNetworkRequestsAllowed } from "../../http/userAddressAgents.js"
-import { readSourceErrorCode } from "../plugins/toSourceErrorCode.fixture.js"
+import { readSourceErrorCode } from "../plugins/throwSourceError.fixture.js"
 import { downloadSynologyDriveStream, signInSynologyDrive } from "./client.js"
 
 const password = "dsm-password-1234"

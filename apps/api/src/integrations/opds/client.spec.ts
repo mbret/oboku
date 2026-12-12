@@ -11,7 +11,7 @@ import {
   forgetAllowedServers,
   startServer,
 } from "./catalog.fixture.js"
-import { readSourceErrorCode } from "../plugins/toSourceErrorCode.fixture.js"
+import { readSourceErrorCode } from "../plugins/throwSourceError.fixture.js"
 import { getFromCatalog } from "./client.js"
 
 vi.mock(

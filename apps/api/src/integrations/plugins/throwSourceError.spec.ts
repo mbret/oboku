@@ -10,7 +10,7 @@ import {
   RemoteRequestError,
 } from "../../http/remoteRequestError.js"
 import { FileSizeUnstatedError } from "./sourceFile.js"
-import { throwSourceError } from "./toSourceErrorCode.js"
+import { throwSourceError } from "./throwSourceError.js"
 
 const createAnsweredFailure = (status: number) =>
   createStatusFailure(`Invalid response: ${status}`, status)

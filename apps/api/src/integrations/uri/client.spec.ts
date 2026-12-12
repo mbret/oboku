@@ -1,5 +1,5 @@
 import { ObokuErrorCode } from "@oboku/shared"
-import { readSourceErrorCode } from "../plugins/toSourceErrorCode.fixture.js"
+import { readSourceErrorCode } from "../plugins/throwSourceError.fixture.js"
 import { getFromWebAddress } from "./client.js"
 
 describe("getFromWebAddress", () => {

@@ -9,7 +9,7 @@ import {
   type Mock,
   vi,
 } from "vitest"
-import { readSourceErrorCode } from "../plugins/toSourceErrorCode.fixture.js"
+import { readSourceErrorCode } from "../plugins/throwSourceError.fixture.js"
 import { authorize } from "./helpers.js"
 import { sourcePlugin as driveSourcePlugin } from "./index.js"
 import { getSynchronizeAbleLibrarySyncFromItems } from "./sync.js"

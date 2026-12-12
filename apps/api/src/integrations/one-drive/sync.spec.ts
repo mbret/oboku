@@ -1,6 +1,6 @@
 import type { Mock } from "vitest"
 import { buildDriveItemUrl, ObokuErrorCode } from "@oboku/shared"
-import { readSourceErrorCode } from "../plugins/toSourceErrorCode.fixture.js"
+import { readSourceErrorCode } from "../plugins/throwSourceError.fixture.js"
 import { getSynchronizeAbleLibrarySyncFromItems } from "./sync.js"
 
 describe("OneDrive sync", () => {

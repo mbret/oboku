@@ -2,10 +2,10 @@ import type { ConnectableConnectorType, SourceType } from "@oboku/shared"
 import { sourcePlugin as googleSourcePlugin } from "../google/index.js"
 import { sourcePlugin as dropboxSourcePlugin } from "../dropbox/index.js"
 import { sourcePlugin as oneDriveSourcePlugin } from "../one-drive/index.js"
-import { sourcePlugin as synologyDriveSourcePlugin } from "../synology-drive/index.js"
 import { sourcePlugin as koofrSourcePlugin } from "../koofr/index.js"
 import { sourcePlugin as urlSourcePlugin } from "../uri/index.js"
 import { sourcePlugin as webdavSourcePlugin } from "../webdav/index.js"
+import { sourcePlugin as synologyDriveSourcePlugin } from "../synology-drive/index.js"
 import { sourcePlugin as fileSourcePlugin } from "../file/index.js"
 import { sourcePlugin as serverSourcePlugin } from "../server/index.js"
 import { sourcePlugin as opdsSourcePlugin } from "../opds/index.js"
@@ -25,10 +25,10 @@ export const plugins: SourcePlugins & ConnectablePlugins = {
   DRIVE: googleSourcePlugin,
   dropbox: dropboxSourcePlugin,
   "one-drive": oneDriveSourcePlugin,
-  "synology-drive": synologyDriveSourcePlugin,
   koofr: koofrSourcePlugin,
   URI: urlSourcePlugin,
   webdav: webdavSourcePlugin,
+  "synology-drive": synologyDriveSourcePlugin,
   file: fileSourcePlugin,
   server: serverSourcePlugin,
   opds: opdsSourcePlugin,
@@ -48,6 +48,10 @@ export function getPlugin<T extends SourceType>(
 export const getConnectablePlugin = <T extends ConnectableConnectorType>(
   type: T,
 ): ConnectableConnectorPlugin<T> => connectablePlugins[type]
+
+export const INTEGRATION_MODULES = Object.values(sourcePlugins)
+  .map(({ integrationModule }) => integrationModule)
+  .filter((integrationModule) => integrationModule !== undefined)
 
 export const PROXIED_FILE_SOURCE_TYPES = Object.values(sourcePlugins)
   .filter(function hasProxiedFile(plugin) {
