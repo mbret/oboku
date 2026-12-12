@@ -1,11 +1,7 @@
 import { ObokuErrorCode } from "@oboku/shared"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { HttpApiClientWeb } from "../../../http"
-import {
-  createGetFromNas,
-  SynologyDriveAuthenticationError,
-  signInSynologyDrive,
-} from "./client"
+import { createGetFromNas, signInSynologyDrive } from "./client"
 import {
   answerAsNas,
   NAS_URL,
@@ -45,26 +41,5 @@ describe("signInSynologyDrive through oboku's server", () => {
 
     const proxiedPaths = (await readProxiedUrls(api)).map((url) => url.pathname)
     expect(proxiedPaths).toEqual(["/drive/webapi/auth.cgi", "/webapi/auth.cgi"])
-  })
-
-  it("reports a NAS that refuses the sign-in as it does from the browser", async () => {
-    stubNasAndApi({
-      answerNasThroughServer: function refuseSignIn() {
-        return Response.json(
-          {
-            errors: [
-              {
-                code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
-              },
-            ],
-          },
-          { status: 400 },
-        )
-      },
-    })
-
-    await expect(signInThroughServer(NAS_URL)).rejects.toBeInstanceOf(
-      SynologyDriveAuthenticationError,
-    )
   })
 })

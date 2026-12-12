@@ -62,23 +62,6 @@ const getFromBrowser: GetFromNas = (url) =>
     },
   })
 
-const toNasAnswer = (error: unknown) => {
-  if (hasApiErrorCode(error, ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND)) {
-    return new Response(null, { status: 404 })
-  }
-
-  if (
-    hasApiErrorCode(
-      error,
-      ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
-    )
-  ) {
-    return new Response(null, { status: 401 })
-  }
-
-  throw error
-}
-
 export const createGetFromNas = ({
   allowSelfSigned,
   httpClientApi,
@@ -100,7 +83,14 @@ export const createGetFromNas = ({
 
       return response
     } catch (error) {
-      return toNasAnswer(error)
+      const isNotFoundOnNas = hasApiErrorCode(
+        error,
+        ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
+      )
+
+      if (isNotFoundOnNas) return new Response(null, { status: 404 })
+
+      throw error
     }
   }
 }
