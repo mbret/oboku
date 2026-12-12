@@ -20,8 +20,8 @@ export type SynologyDriveConnectorDocType = {
   passwordAsSecretId: string
   allowSelfSigned?: boolean
   /**
-   * oboku's server signs in, lists the folders and downloads the books, for a
-   * NAS that refuses requests from the browser (CORS).
+   * The app sends its requests to the NAS through oboku's server, for a NAS
+   * that refuses requests from the browser (CORS).
    */
   proxyThroughServer?: boolean
 }

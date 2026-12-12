@@ -15,19 +15,15 @@ import { useEffectWithUnmount$ } from "../../../common/rxjs/useEffectWithUnmount
 import { scheduleDelayedEffect } from "../../../common/useDelayEffect"
 import type { DownloadBookComponentProps } from "../../plugins/types"
 import { useLiveRef, useMutation$ } from "reactjrx"
-import { isProxiedThroughServer } from "../../../connectors/connectorDetails"
-import { useExtractConnectorData } from "../../../connectors/useExtractConnectorData"
 import { useHttpClientApi } from "../../../http"
 import {
   clearSynologyDriveSession,
-  requestSynologyDriveSessionForConnectorData,
+  useRequestSynologyDriveSession,
 } from "./auth/auth"
+import type { SynologyDriveSession } from "./client"
 import { isXMLHttpResponseError } from "../../../http/httpClient.web"
 import { useDownload } from "../../../http/useDownload"
-import {
-  downloadSynologyDriveBlob,
-  downloadSynologyDriveFileThroughServer,
-} from "./download/client"
+import { downloadSynologyDriveBlob } from "./download/client"
 
 export const DownloadBook = memo(function DownloadBook({
   link,
@@ -36,10 +32,9 @@ export const DownloadBook = memo(function DownloadBook({
   onResolve,
   signal,
 }: DownloadBookComponentProps<"synology-drive">) {
-  const { mutateAsync: extractConnectorData } = useExtractConnectorData(
-    { type: "synology-drive" },
-    { meta: { suppressGlobalErrorToast: true } },
-  )
+  const requestSynologyDriveSession = useRequestSynologyDriveSession({
+    meta: { suppressGlobalErrorToast: true },
+  })
   const httpClientApi = useHttpClientApi()
   const { mutateAsync: downloadBlob } = useDownload({
     meta: { suppressGlobalErrorToast: true },
@@ -62,27 +57,16 @@ export const DownloadBook = memo(function DownloadBook({
         tap(() => abortController.abort()),
       )
 
-      return from(extractConnectorData({ connectorId: connectorIdParam })).pipe(
-        mergeMap(async function downloadWithConnector({ data }) {
-          if (isProxiedThroughServer(data)) {
-            return downloadSynologyDriveFileThroughServer({
-              fileId,
-              httpClientApi,
-              linkId: link._id,
-              password: data.password,
-              onDownloadProgress,
-              signal: abortController.signal,
-            })
-          }
-
-          const session = await requestSynologyDriveSessionForConnectorData({
-            data,
-            httpClientApi,
-          })
-
-          return downloadSynologyDriveBlob({
+      return from(
+        requestSynologyDriveSession({
+          connectorId: connectorIdParam,
+        }),
+      ).pipe(
+        mergeMap(async (session: SynologyDriveSession) => {
+          return await downloadSynologyDriveBlob({
             download: downloadBlob,
             fileId,
+            httpClientApi,
             onDownloadProgress,
             session,
             signal: abortController.signal,

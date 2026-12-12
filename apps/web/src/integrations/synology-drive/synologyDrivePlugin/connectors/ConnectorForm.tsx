@@ -18,7 +18,7 @@ export const ConnectorForm = memo(function ConnectorForm({
     <GenericConnectorForm
       connectorId={connectorId}
       connectorType="synology-drive"
-      proxyThroughServerCaption="For a NAS that refuses requests from the browser (CORS). oboku's server signs in, lists your folders, tests the connection and downloads your books, then passes them on to you. The downloads count towards your monthly download quota."
+      proxyThroughServerCaption="For a NAS that refuses requests from the browser (CORS). oboku's server sends the app's requests to your NAS and passes its answers on to you. They count towards your monthly download quota."
       onSubmitSuccess={onSubmitSuccess}
       testConnection={testConnection}
       topAlert={

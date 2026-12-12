@@ -1,15 +1,16 @@
-import { getFileNameFromContentDisposition } from "@oboku/shared"
 import {
-  getSynologyDriveDownloadUrls,
   isSynologyDriveDownloadErrorContentType,
   parseSynologyDriveDownloadErrorPayload,
 } from "@oboku/synology"
-import { downloadThroughServerProxy } from "../../../../download/downloadThroughServerProxy"
+import { readBlobReportingProgress } from "../../../../download/downloadThroughServerProxy"
 import type { HttpApiClientWeb } from "../../../../http"
 import { isXMLHttpResponseError } from "../../../../http/httpClient.web"
 import type { Download } from "../../../../http/useDownload"
 import {
-  getSynologyDriveBrowseItemFromBrowser,
+  getSynologyDriveBrowseItem,
+  getSynologyDriveDownloadUrls,
+  getThroughServer,
+  isNotFoundThroughServer,
   type SynologyDriveSession,
 } from "../client"
 
@@ -33,17 +34,21 @@ const throwDownloadError = async (blob: Blob) => {
   throw new Error("Synology Drive returned JSON instead of file data.")
 }
 
-const downloadBlobFromUrl = async ({
+type DownloadFromUrlParams = {
+  download: Download
+  httpClientApi: HttpApiClientWeb
+  onDownloadProgress: (progress: number) => void
+  session: SynologyDriveSession
+  signal: AbortSignal
+  url: string
+}
+
+const downloadFromBrowser = async ({
   download,
   onDownloadProgress,
   signal,
   url,
-}: {
-  download: Download
-  onDownloadProgress: (progress: number) => void
-  signal: AbortSignal
-  url: string
-}) => {
+}: DownloadFromUrlParams) => {
   const response = await download({
     headers: {
       Accept: "application/octet-stream",
@@ -60,26 +65,53 @@ const downloadBlobFromUrl = async ({
     url,
   })
 
-  const contentType = response.headers["content-type"] ?? response.data.type
-
-  if (isSynologyDriveDownloadErrorContentType(contentType)) {
-    await throwDownloadError(response.data)
-  }
-
   return {
     data: response.data,
+    contentType: response.headers["content-type"] ?? response.data.type,
   }
+}
+
+const downloadThroughServer = async ({
+  httpClientApi,
+  onDownloadProgress,
+  session,
+  signal,
+  url,
+}: DownloadFromUrlParams) => {
+  const response = await getThroughServer({
+    allowSelfSigned: session.allowSelfSigned,
+    httpClientApi,
+    signal,
+    url,
+  })
+  const data = await readBlobReportingProgress({ response, onDownloadProgress })
+
+  return { data, contentType: data.type }
+}
+
+const downloadBlobFromUrl = async (params: DownloadFromUrlParams) => {
+  const { data, contentType } = params.session.proxyThroughServer
+    ? await downloadThroughServer(params)
+    : await downloadFromBrowser(params)
+
+  if (isSynologyDriveDownloadErrorContentType(contentType)) {
+    await throwDownloadError(data)
+  }
+
+  return { data }
 }
 
 export const downloadSynologyDriveBlob = async ({
   download,
   fileId,
+  httpClientApi,
   onDownloadProgress,
   session,
   signal,
 }: {
   download: Download
   fileId: string
+  httpClientApi: HttpApiClientWeb
   onDownloadProgress: (progress: number) => void
   session: SynologyDriveSession
   signal: AbortSignal
@@ -90,8 +122,9 @@ export const downloadSynologyDriveBlob = async ({
   })
   const fileName =
     (
-      await getSynologyDriveBrowseItemFromBrowser({
+      await getSynologyDriveBrowseItem({
         fileId,
+        httpClientApi,
         session,
       })
     ).name.trim() || fileId
@@ -102,7 +135,9 @@ export const downloadSynologyDriveBlob = async ({
     try {
       const result = await downloadBlobFromUrl({
         download,
+        httpClientApi,
         onDownloadProgress,
+        session,
         signal,
         url,
       })
@@ -114,7 +149,11 @@ export const downloadSynologyDriveBlob = async ({
     } catch (error) {
       lastError = error
 
-      if (isXMLHttpResponseError(error) && error.status === 404) {
+      const isNotFoundOnNas =
+        (isXMLHttpResponseError(error) && error.status === 404) ||
+        isNotFoundThroughServer(error)
+
+      if (isNotFoundOnNas) {
         continue
       }
 
@@ -123,36 +162,4 @@ export const downloadSynologyDriveBlob = async ({
   }
 
   throw lastError ?? new Error("Synology Drive download failed.")
-}
-
-export const downloadSynologyDriveFileThroughServer = async ({
-  fileId,
-  httpClientApi,
-  linkId,
-  password,
-  onDownloadProgress,
-  signal,
-}: {
-  fileId: string
-  httpClientApi: HttpApiClientWeb
-  linkId: string
-  password: string
-  onDownloadProgress: (progress: number) => void
-  signal: AbortSignal
-}) => {
-  const { data, headers } = await downloadThroughServerProxy({
-    httpClientApi,
-    linkId,
-    password,
-    onDownloadProgress,
-    signal,
-  })
-
-  return {
-    data,
-    fileName:
-      getFileNameFromContentDisposition(
-        headers.get("Content-Disposition") ?? undefined,
-      ) ?? fileId,
-  }
 }

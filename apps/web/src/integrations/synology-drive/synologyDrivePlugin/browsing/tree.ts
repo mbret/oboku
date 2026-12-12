@@ -103,6 +103,13 @@ export const getAncestorPaths = (
   })
 }
 
+export const isSynologyDriveBrowseNodeId = (
+  nodeId: string,
+): nodeId is SynologyDriveBrowseNodeId =>
+  nodeId.startsWith("root:") ||
+  nodeId.startsWith("folder:") ||
+  nodeId.startsWith("file:")
+
 export const updateTreeNodeChildren = (
   items: SynologyTreeNode[],
   nodeId: string,

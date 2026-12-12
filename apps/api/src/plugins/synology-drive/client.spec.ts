@@ -214,7 +214,10 @@ describe("with a NAS on a private network", () => {
         const baseUrl = await serve(handler)
 
         const error = await getError(
-          readDownloadedFile({ auth: { baseUrl }, sid }),
+          readDownloadedFile({
+            auth: { baseUrl, username: "alice", password },
+            sid,
+          }),
         )
 
         expect(printInFull(error)).not.toContain(sid)
@@ -237,7 +240,10 @@ describe("with a NAS on a private network", () => {
         await expect(
           readSourceErrorCode(
             "synology-drive",
-            readDownloadedFile({ auth: { baseUrl }, sid }),
+            readDownloadedFile({
+              auth: { baseUrl, username: "alice", password },
+              sid,
+            }),
           ),
         ).resolves.toBe(
           ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,

@@ -43,9 +43,8 @@ export const normalizeSynologyDriveBaseUrl = (baseUrl: string) => {
   return url.toString().replace(/\/+$/, "")
 }
 
-/** The part of a session that the requests after the sign-in read. */
 export type SynologyDriveSession = {
-  auth: Pick<SynologyDriveSessionAuth, "baseUrl">
+  auth: SynologyDriveSessionAuth
   sid: string
 }
 
@@ -275,14 +274,6 @@ export const buildSynologyDriveListTeamFoldersParams = ({
     sort_direction: "ASC",
     version: SYNOLOGY_DRIVE_TEAM_FOLDERS_VERSION,
   })
-
-export const isSynologyDriveBrowseNodeId = (
-  nodeId: string,
-): nodeId is SynologyDriveBrowseNodeId =>
-  nodeId === "root:my-drive" ||
-  nodeId === "root:team-folders" ||
-  nodeId.startsWith("folder:") ||
-  nodeId.startsWith("file:")
 
 export const normalizeSynologyDriveFileId = (fileId: string) => {
   const value = fileId.replace(/^id:/, "")

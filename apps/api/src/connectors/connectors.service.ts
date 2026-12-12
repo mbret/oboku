@@ -1,28 +1,23 @@
-import { BadRequestException, Injectable } from "@nestjs/common"
-import {
-  isSynologyDriveBrowseNodeId,
-  mapSynologyDriveItemToBrowseItem,
-} from "@oboku/synology"
+import { Injectable } from "@nestjs/common"
 import type { FileStat } from "webdav"
+import { UNCOMPRESSED_ANSWER_HEADERS } from "../http/userAddressRequest.js"
+import { toAnswerFile } from "../plugins/sourceFile.js"
 import {
-  browseSynologyDrive,
-  getSynologyDriveItem,
-  getSynologyDriveSession,
-  type SynologyDriveRequestSession,
-} from "../plugins/synology-drive/client.js"
+  throwConnectorError,
+  throwSourceError,
+} from "../plugins/toSourceErrorCode.js"
+import { getFromWebAddress } from "../plugins/uri/client.js"
 import { listWebdavDirectory } from "../plugins/webdav/index.js"
-import { throwSourceError } from "../plugins/toSourceErrorCode.js"
+import type { ProxiedFile } from "../quotas/proxied-download-quota.service.js"
 import type {
-  GetSynologyDriveItemDto,
-  ListSynologyDriveItemsDto,
   ListWebdavDirectoryDto,
-  SignInSynologyDriveDto,
-  SynologyDriveItemDto,
-  SynologyDriveSignInResponseDto,
+  ProxyRequestDto,
   WebdavDirectoryItemDto,
 } from "./connectors.dto.js"
 
 const LIST_DIRECTORY_DEADLINE_MS = 30_000
+
+const MAX_UNSTATED_ANSWER_BYTES = 5 * 1024 * 1024
 
 const toWebdavDirectoryItem = (item: FileStat): WebdavDirectoryItemDto => ({
   filename: item.filename,
@@ -30,20 +25,6 @@ const toWebdavDirectoryItem = (item: FileStat): WebdavDirectoryItemDto => ({
   type: item.type,
   mime: item.mime,
   etag: item.etag ?? undefined,
-})
-
-const toSynologyDriveRequestSession = ({
-  url,
-  sid,
-  allowSelfSigned,
-}: {
-  url: string
-  sid: string
-  allowSelfSigned?: boolean
-}): SynologyDriveRequestSession => ({
-  auth: { baseUrl: url },
-  sid,
-  allowSelfSigned,
 })
 
 @Injectable()
@@ -67,44 +48,29 @@ export class ConnectorsService {
     return items.map(toWebdavDirectoryItem)
   }
 
-  async signInSynologyDrive({
+  /**
+   * The answer of a GET to `url`, with the server's headers that describe it.
+   * It fails past the length the answer states, or past
+   * `MAX_UNSTATED_ANSWER_BYTES` when the answer states none.
+   *
+   * @throws an `ObokuSharedError` that says why the request failed.
+   */
+  async requestThroughProxy({
     url,
-    username,
-    providerCredentials,
     allowSelfSigned,
-  }: SignInSynologyDriveDto): Promise<SynologyDriveSignInResponseDto> {
-    const { sid } = await getSynologyDriveSession({
-      connector: { url, username, allowSelfSigned },
-      providerCredentials: { password: providerCredentials.password },
-    }).catch(throwSourceError("synology-drive"))
-
-    return { sid }
-  }
-
-  async listSynologyDriveItems({
-    nodeId,
-    ...session
-  }: ListSynologyDriveItemsDto): Promise<SynologyDriveItemDto[]> {
-    const isNodeIdValid =
-      nodeId === undefined || isSynologyDriveBrowseNodeId(nodeId)
-
-    if (!isNodeIdValid) throw new BadRequestException()
-
-    return browseSynologyDrive({
-      nodeId,
-      session: toSynologyDriveRequestSession(session),
-    }).catch(throwSourceError("synology-drive"))
-  }
-
-  async getSynologyDriveItem({
-    fileId,
-    ...session
-  }: GetSynologyDriveItemDto): Promise<SynologyDriveItemDto> {
-    const item = await getSynologyDriveItem({
-      fileId,
-      session: toSynologyDriveRequestSession(session),
-    }).catch(throwSourceError("synology-drive"))
-
-    return mapSynologyDriveItemToBrowseItem(item)
+  }: ProxyRequestDto): Promise<ProxiedFile> {
+    return getFromWebAddress({
+      url,
+      allowSelfSigned,
+      headers: UNCOMPRESSED_ANSWER_HEADERS,
+    })
+      .then(function limitToStatedSize({ stream, headers }) {
+        return toAnswerFile({
+          stream,
+          headers,
+          statedSize: MAX_UNSTATED_ANSWER_BYTES,
+        })
+      })
+      .catch(throwConnectorError)
   }
 }

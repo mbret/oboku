@@ -524,66 +524,11 @@ export type WebdavDirectoryResponseDto = {
     items: Array<WebdavDirectoryItemDto>;
 };
 
-export type SignInSynologyDriveDto = {
+export type ProxyRequestDto = {
     /**
-     * The NAS's http or https URL.
+     * An http or https URL.
      */
     url: string;
-    username: string;
-    providerCredentials: ConnectorCredentialsDto;
-    allowSelfSigned?: boolean;
-};
-
-export type SynologyDriveSignInResponseDto = {
-    /**
-     * The id of the session the NAS opened for the API.
-     */
-    sid: string;
-};
-
-export type ListSynologyDriveItemsDto = {
-    /**
-     * The node to list: `root:my-drive`, `root:team-folders` or
-     * `folder:<file id>`. Without it, the roots.
-     */
-    nodeId?: string;
-    /**
-     * The NAS's http or https URL.
-     */
-    url: string;
-    /**
-     * The id of a session from `connectors/synology-drive/sign-in`.
-     */
-    sid: string;
-    allowSelfSigned?: boolean;
-};
-
-export type SynologyDriveItemDto = {
-    type: 'file' | 'folder';
-    fileId?: string;
-    hasChildren: boolean;
-    /**
-     * `root:my-drive`, `root:team-folders`, `folder:<file id>` or `file:<file id>`.
-     */
-    id: string;
-    name: string;
-    path?: string;
-};
-
-export type SynologyDriveItemsResponseDto = {
-    items: Array<SynologyDriveItemDto>;
-};
-
-export type GetSynologyDriveItemDto = {
-    fileId: string;
-    /**
-     * The NAS's http or https URL.
-     */
-    url: string;
-    /**
-     * The id of a session from `connectors/synology-drive/sign-in`.
-     */
-    sid: string;
     allowSelfSigned?: boolean;
 };
 
@@ -2016,15 +1961,17 @@ export type ConnectorsListWebdavDirectoryResponses = {
 
 export type ConnectorsListWebdavDirectoryResponse = ConnectorsListWebdavDirectoryResponses[keyof ConnectorsListWebdavDirectoryResponses];
 
-export type ConnectorsSignInSynologyDriveData = {
-    body: SignInSynologyDriveDto;
+export type ConnectorsProxyData = {
+    body: ProxyRequestDto;
     path?: never;
     query?: never;
-    url: '/connectors/synology-drive/sign-in';
+    url: '/connectors/proxy';
 };
 
-export type ConnectorsSignInSynologyDriveErrors = {
+export type ConnectorsProxyErrors = {
     400: ObokuErrorResponseDto | HttpErrorResponseDto;
+    404: ObokuErrorResponseDto;
+    429: ObokuErrorResponseDto;
     502: ObokuErrorResponseDto;
     /**
      * The request failed
@@ -2032,61 +1979,13 @@ export type ConnectorsSignInSynologyDriveErrors = {
     default: HttpErrorResponseDto;
 };
 
-export type ConnectorsSignInSynologyDriveError = ConnectorsSignInSynologyDriveErrors[keyof ConnectorsSignInSynologyDriveErrors];
+export type ConnectorsProxyError = ConnectorsProxyErrors[keyof ConnectorsProxyErrors];
 
-export type ConnectorsSignInSynologyDriveResponses = {
-    200: SynologyDriveSignInResponseDto;
+export type ConnectorsProxyResponses = {
+    200: Blob | File;
 };
 
-export type ConnectorsSignInSynologyDriveResponse = ConnectorsSignInSynologyDriveResponses[keyof ConnectorsSignInSynologyDriveResponses];
-
-export type ConnectorsListSynologyDriveItemsData = {
-    body: ListSynologyDriveItemsDto;
-    path?: never;
-    query?: never;
-    url: '/connectors/synology-drive/items';
-};
-
-export type ConnectorsListSynologyDriveItemsErrors = {
-    400: ObokuErrorResponseDto | HttpErrorResponseDto;
-    502: ObokuErrorResponseDto;
-    /**
-     * The request failed
-     */
-    default: HttpErrorResponseDto;
-};
-
-export type ConnectorsListSynologyDriveItemsError = ConnectorsListSynologyDriveItemsErrors[keyof ConnectorsListSynologyDriveItemsErrors];
-
-export type ConnectorsListSynologyDriveItemsResponses = {
-    200: SynologyDriveItemsResponseDto;
-};
-
-export type ConnectorsListSynologyDriveItemsResponse = ConnectorsListSynologyDriveItemsResponses[keyof ConnectorsListSynologyDriveItemsResponses];
-
-export type ConnectorsGetSynologyDriveItemData = {
-    body: GetSynologyDriveItemDto;
-    path?: never;
-    query?: never;
-    url: '/connectors/synology-drive/item';
-};
-
-export type ConnectorsGetSynologyDriveItemErrors = {
-    400: ObokuErrorResponseDto | HttpErrorResponseDto;
-    502: ObokuErrorResponseDto;
-    /**
-     * The request failed
-     */
-    default: HttpErrorResponseDto;
-};
-
-export type ConnectorsGetSynologyDriveItemError = ConnectorsGetSynologyDriveItemErrors[keyof ConnectorsGetSynologyDriveItemErrors];
-
-export type ConnectorsGetSynologyDriveItemResponses = {
-    200: SynologyDriveItemDto;
-};
-
-export type ConnectorsGetSynologyDriveItemResponse = ConnectorsGetSynologyDriveItemResponses[keyof ConnectorsGetSynologyDriveItemResponses];
+export type ConnectorsProxyResponse = ConnectorsProxyResponses[keyof ConnectorsProxyResponses];
 
 export type ShelvesRefreshMetadataData = {
     body: RefreshShelfMetadataDto;

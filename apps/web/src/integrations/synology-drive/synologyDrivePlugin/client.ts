@@ -1,35 +1,41 @@
+import { connectorsProxy, ObokuErrorCode } from "@oboku/shared"
 import {
-  connectorsGetSynologyDriveItem,
-  connectorsListSynologyDriveItems,
-  connectorsSignInSynologyDrive,
-  type SynologyDriveItemDto,
-} from "@oboku/shared"
-import {
-  type SynologyDriveBrowseItem,
+  type SynologyDriveApiCredentials,
   browseSynologyDriveItems as browseSynologyDriveItemsShared,
   buildApiUrls,
-  buildSynologyDriveGetItemParams,
+  buildSynologyDriveGetItemParams as buildSynologyDriveGetItemParamsShared,
   buildSynologyDriveLoginParams,
-  isSynologyDriveBrowseNodeId,
+  getSynologyDriveDownloadUrls as getSynologyDriveDownloadUrlsShared,
   mapSynologyDriveItemToBrowseItem,
   parseSynologyDriveGetItemPayload,
   parseSynologyDriveListPagePayload,
   parseSynologyDriveLoginPayload,
   type SynologyDriveBrowseNodeId,
   type SynologyDriveSession as SharedSynologyDriveSession,
+  type SynologyDriveSessionAuth as SharedSynologyDriveSessionAuth,
 } from "@oboku/synology"
 import type { ConnectionParams } from "../../../connectors/TestConnection"
+import { hasApiErrorCode } from "../../../errors/errors.shared"
 import type { HttpApiClientWeb } from "../../../http"
 
-export type SynologyDriveSession = SharedSynologyDriveSession & {
-  auth: { username: string }
-  allowSelfSigned?: boolean
-  /** oboku's server opened the session, and makes every request with it. */
-  proxyThroughServer?: boolean
-  connectorId?: string
-  createdAt?: string
-  passwordAsSecretId?: string
-}
+type SynologyDriveStoredSessionAuth = Omit<
+  SharedSynologyDriveSessionAuth,
+  keyof SynologyDriveApiCredentials
+>
+
+/** How the app reaches a NAS: from the browser, or through oboku's server. */
+export type SynologyDriveConnection = Pick<
+  ConnectionParams,
+  "allowSelfSigned" | "proxyThroughServer"
+>
+
+export type SynologyDriveSession = Omit<SharedSynologyDriveSession, "auth"> &
+  SynologyDriveConnection & {
+    auth: SynologyDriveStoredSessionAuth
+    connectorId?: string
+    createdAt?: string
+    passwordAsSecretId?: string
+  }
 
 export class SynologyDriveAuthenticationError extends Error {
   constructor(public readonly status: number) {
@@ -43,20 +49,83 @@ export const isSynologyDriveAuthenticationError = (
 ): error is SynologyDriveAuthenticationError =>
   error instanceof SynologyDriveAuthenticationError
 
+const toSharedSynologyDriveSession = (
+  session: SynologyDriveSession,
+): SharedSynologyDriveSession => ({
+  // The shared helpers only use baseUrl + sid after login; keep password redacted.
+  auth: {
+    ...session.auth,
+    password: "",
+  },
+  sid: session.sid,
+})
+
+/** Sends a GET to `url` on the NAS through oboku's server. */
+export const getThroughServer = async ({
+  allowSelfSigned,
+  httpClientApi,
+  signal,
+  url,
+}: {
+  allowSelfSigned?: boolean
+  httpClientApi: HttpApiClientWeb
+  signal?: AbortSignal
+  url: URL | string
+}) => {
+  const { response } = await connectorsProxy({
+    client: httpClientApi.sdkClient,
+    body: { url: url.toString(), allowSelfSigned },
+    parseAs: "stream",
+    signal,
+  })
+
+  return response
+}
+
+const getFromNas = ({
+  connection,
+  httpClientApi,
+  url,
+}: {
+  connection: SynologyDriveConnection
+  httpClientApi: HttpApiClientWeb
+  url: URL
+}) =>
+  connection.proxyThroughServer
+    ? getThroughServer({
+        allowSelfSigned: connection.allowSelfSigned,
+        httpClientApi,
+        url,
+      })
+    : fetch(url, {
+        credentials: "omit",
+        headers: {
+          Accept: "application/json",
+        },
+      })
+
+/** oboku's server answers with this code when the NAS answers 404. */
+export const isNotFoundThroughServer = (error: unknown) =>
+  hasApiErrorCode(error, ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND)
+
 const requestJson = async <T>({
   baseUrl,
+  connection,
   endpoint = "entry.cgi",
+  httpClientApi,
   params,
   parse,
 }: {
   baseUrl: string
+  connection: SynologyDriveConnection
   endpoint?: "auth.cgi" | "entry.cgi"
+  httpClientApi: HttpApiClientWeb
   params: URLSearchParams
   parse: (payload: unknown) => T
 }) => {
   const urls = buildApiUrls(baseUrl, endpoint)
   let lastResponse: Response | undefined
-  let lastError: Error | undefined
+  let lastError: unknown
 
   for (const url of urls) {
     /**
@@ -77,12 +146,7 @@ const requestJson = async <T>({
     url.search = params.toString()
 
     try {
-      const response = await fetch(url, {
-        credentials: "omit",
-        headers: {
-          Accept: "application/json",
-        },
-      })
+      const response = await getFromNas({ connection, httpClientApi, url })
 
       lastResponse = response
 
@@ -107,6 +171,11 @@ const requestJson = async <T>({
         continue
       }
 
+      if (isNotFoundThroughServer(error)) {
+        lastError = error
+        continue
+      }
+
       throw error
     }
   }
@@ -120,40 +189,6 @@ const requestJson = async <T>({
   )
 }
 
-const toServerSessionBody = (session: SynologyDriveSession) => ({
-  url: session.auth.baseUrl,
-  sid: session.sid,
-  allowSelfSigned: session.allowSelfSigned,
-})
-
-const toSynologyDriveBrowseItem = (
-  item: SynologyDriveItemDto,
-): SynologyDriveBrowseItem => {
-  if (!isSynologyDriveBrowseNodeId(item.id)) {
-    throw new Error(
-      `oboku's server sent a Synology Drive item with an unknown id: ${item.id}`,
-    )
-  }
-
-  return { ...item, id: item.id }
-}
-
-export const getSynologyDriveBrowseItemFromBrowser = async ({
-  fileId,
-  session,
-}: {
-  fileId: string
-  session: SynologyDriveSession
-}) =>
-  requestJson({
-    baseUrl: session.auth.baseUrl,
-    params: buildSynologyDriveGetItemParams({ fileId, session }),
-    parse: (payload) =>
-      mapSynologyDriveItemToBrowseItem(
-        parseSynologyDriveGetItemPayload(payload),
-      ),
-  })
-
 export const getSynologyDriveBrowseItem = async ({
   fileId,
   httpClientApi,
@@ -162,110 +197,63 @@ export const getSynologyDriveBrowseItem = async ({
   fileId: string
   httpClientApi: HttpApiClientWeb
   session: SynologyDriveSession
-}) => {
-  if (!session.proxyThroughServer) {
-    return getSynologyDriveBrowseItemFromBrowser({ fileId, session })
-  }
-
-  const { data } = await connectorsGetSynologyDriveItem({
-    client: httpClientApi.sdkClient,
-    body: { ...toServerSessionBody(session), fileId },
+}) =>
+  requestJson({
+    baseUrl: session.auth.baseUrl,
+    connection: session,
+    httpClientApi,
+    params: buildSynologyDriveGetItemParamsShared({
+      fileId,
+      session: toSharedSynologyDriveSession(session),
+    }),
+    parse: (payload) =>
+      mapSynologyDriveItemToBrowseItem(
+        parseSynologyDriveGetItemPayload(payload),
+      ),
   })
 
-  return toSynologyDriveBrowseItem(data)
-}
-
-const signInFromBrowser = async ({
-  url,
-  username,
-  password,
-}: ConnectionParams) => {
-  const { sid } = await requestJson({
-    baseUrl: url,
-    endpoint: "auth.cgi",
-    params: buildSynologyDriveLoginParams({ baseUrl: url, username, password }),
-    parse: parseSynologyDriveLoginPayload,
-  })
-
-  return sid
-}
-
-const signInThroughServer = async ({
-  connection: { url, username, password, allowSelfSigned },
-  httpClientApi,
+export const getSynologyDriveDownloadUrls = ({
+  fileId,
+  session,
 }: {
-  connection: ConnectionParams
-  httpClientApi: HttpApiClientWeb
-}) => {
-  const { data } = await connectorsSignInSynologyDrive({
-    client: httpClientApi.sdkClient,
-    body: {
-      url,
-      username,
-      providerCredentials: { password },
-      allowSelfSigned,
-    },
+  fileId: string
+  session: SynologyDriveSession
+}) =>
+  getSynologyDriveDownloadUrlsShared({
+    fileId,
+    session: toSharedSynologyDriveSession(session),
   })
-
-  return data.sid
-}
 
 export const signInSynologyDrive = async ({
-  connection,
+  connection: { url, username, password, allowSelfSigned, proxyThroughServer },
   httpClientApi,
 }: {
   connection: ConnectionParams
   httpClientApi: HttpApiClientWeb
 }): Promise<SynologyDriveSession> => {
-  const sid = connection.proxyThroughServer
-    ? await signInThroughServer({ connection, httpClientApi })
-    : await signInFromBrowser(connection)
+  const auth: SharedSynologyDriveSessionAuth = {
+    baseUrl: url,
+    password,
+    username,
+  }
+  const connection = { allowSelfSigned, proxyThroughServer }
+  const { sid } = await requestJson({
+    baseUrl: auth.baseUrl,
+    connection,
+    endpoint: "auth.cgi",
+    httpClientApi,
+    params: buildSynologyDriveLoginParams(auth),
+    parse: parseSynologyDriveLoginPayload,
+  })
 
   return {
     auth: {
-      baseUrl: connection.url,
-      username: connection.username,
+      baseUrl: auth.baseUrl,
+      username: auth.username,
     },
     sid,
-    allowSelfSigned: connection.allowSelfSigned,
-    proxyThroughServer: connection.proxyThroughServer,
+    ...connection,
   }
-}
-
-const browseFromBrowser = ({
-  nodeId,
-  session,
-}: {
-  nodeId?: SynologyDriveBrowseNodeId
-  session: SynologyDriveSession
-}) =>
-  browseSynologyDriveItemsShared({
-    nodeId,
-    requestPage: function requestListPage(params: URLSearchParams) {
-      return requestJson({
-        baseUrl: session.auth.baseUrl,
-        params,
-        parse: parseSynologyDriveListPagePayload,
-      })
-    },
-    session,
-  })
-
-const browseThroughServer = async ({
-  httpClientApi,
-  nodeId,
-  session,
-}: {
-  httpClientApi: HttpApiClientWeb
-  nodeId?: SynologyDriveBrowseNodeId
-  session: SynologyDriveSession
-}) => {
-  const { data } = await connectorsListSynologyDriveItems({
-    client: httpClientApi.sdkClient,
-    body: { ...toServerSessionBody(session), nodeId },
-  })
-
-  return data.items.map(toSynologyDriveBrowseItem)
 }
 
 export const browseSynologyDrive = async ({
@@ -277,7 +265,16 @@ export const browseSynologyDrive = async ({
   nodeId?: SynologyDriveBrowseNodeId
   session: SynologyDriveSession
 }) => ({
-  items: session.proxyThroughServer
-    ? await browseThroughServer({ httpClientApi, nodeId, session })
-    : await browseFromBrowser({ nodeId, session }),
+  items: await browseSynologyDriveItemsShared({
+    nodeId,
+    requestPage: (params: URLSearchParams) =>
+      requestJson({
+        baseUrl: session.auth.baseUrl,
+        connection: session,
+        httpClientApi,
+        params,
+        parse: parseSynologyDriveListPagePayload,
+      }),
+    session: toSharedSynologyDriveSession(session),
+  }),
 })

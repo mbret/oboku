@@ -3,7 +3,6 @@ import { Logger } from "@nestjs/common"
 import {
   buildApiUrls,
   buildSynologyDriveGetItemParams,
-  browseSynologyDriveItems,
   buildSynologyDriveLoginParams,
   getSynologyDriveDownloadUrls,
   getSynologyDriveItemFileId,
@@ -18,10 +17,9 @@ import {
   parseSynologyDriveLoginPayload,
   SynologyDriveApiError,
   type SynologyDriveApiCredentials,
-  type SynologyDriveBrowseNodeId,
   type SynologyDriveItem,
-  type SynologyDriveSessionAuth,
   type SynologyDriveSession,
+  type SynologyDriveSessionAuth,
 } from "@oboku/synology"
 import axios, { type AxiosError, AxiosResponse } from "axios"
 import type { Readable } from "node:stream"
@@ -34,14 +32,10 @@ import {
   RemoteRequestError,
 } from "../../http/remoteRequestError.js"
 import { getUserAddressRequestOptions } from "../../http/userAddressAgents.js"
-import {
-  RESPONSE_TIMEOUT_MS,
-  UNCOMPRESSED_ANSWER_HEADERS,
-  withRequestFailures,
-} from "../../http/userAddressRequest.js"
+import { withRequestFailures } from "../../http/userAddressRequest.js"
 import { toAxiosRequestFailure } from "../../http/requestFailure.js"
 
-export type SynologyDriveRequestSession = SynologyDriveSession & {
+type SynologyDriveRequestSession = SynologyDriveSession & {
   allowSelfSigned?: boolean
 }
 
@@ -139,7 +133,6 @@ const requestJson = async <T>({
           Accept: "application/json",
         },
         ...getUserAddressRequestOptions({ allowSelfSigned }),
-        timeout: RESPONSE_TIMEOUT_MS,
         validateStatus: () => true,
       })
     } catch (error) {
@@ -250,16 +243,6 @@ export const getSynologyDriveSession = async ({
     allowSelfSigned: connector.allowSelfSigned,
   })
 
-const createListPageRequest = (session: SynologyDriveRequestSession) =>
-  function requestListPage(params: URLSearchParams) {
-    return requestJson({
-      allowSelfSigned: session.allowSelfSigned,
-      baseUrl: session.auth.baseUrl,
-      params,
-      parse: parseSynologyDriveListPagePayload,
-    })
-  }
-
 const listFolderItems = async ({
   path,
   session,
@@ -269,24 +252,17 @@ const listFolderItems = async ({
 }) =>
   listAllSynologyDriveFolderItems({
     path,
-    requestPage: createListPageRequest(session),
+    requestPage: (params) =>
+      requestJson({
+        allowSelfSigned: session.allowSelfSigned,
+        baseUrl: session.auth.baseUrl,
+        params,
+        parse: parseSynologyDriveListPagePayload,
+      }),
     session,
   })
 
-export const browseSynologyDrive = ({
-  nodeId,
-  session,
-}: {
-  nodeId?: SynologyDriveBrowseNodeId
-  session: SynologyDriveRequestSession
-}) =>
-  browseSynologyDriveItems({
-    nodeId,
-    requestPage: createListPageRequest(session),
-    session,
-  })
-
-export const getSynologyDriveItem = async ({
+const getSynologyDriveItem = async ({
   fileId,
   session,
 }: {
@@ -346,13 +322,11 @@ export const downloadSynologyDriveStream = async ({
       response = await axios.get<Readable>(url.toString(), {
         headers: {
           Accept: "application/octet-stream",
-          ...UNCOMPRESSED_ANSWER_HEADERS,
         },
         ...getUserAddressRequestOptions({
           allowSelfSigned: session.allowSelfSigned,
         }),
         responseType: "stream",
-        timeout: RESPONSE_TIMEOUT_MS,
         validateStatus: () => true,
       })
     } catch (error) {
@@ -412,7 +386,7 @@ export const downloadSynologyDriveStream = async ({
       )
     }
 
-    return { stream, headers: response.headers }
+    return { stream }
   }
 
   if (lastError) {

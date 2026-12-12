@@ -13,7 +13,6 @@ import { findOne } from "../couch/dbHelpers.js"
 import { findConnector } from "../plugins/connectorHelpers.js"
 import { resolveOpdsConnector } from "../plugins/opds/index.js"
 import { streamOpdsFile } from "../plugins/opds/streamOpdsFile.js"
-import { streamSynologyDriveFile } from "../plugins/synology-drive/streamSynologyDriveFile.js"
 import { throwSourceError } from "../plugins/toSourceErrorCode.js"
 import { streamUriFile } from "../plugins/uri/streamUriFile.js"
 import { streamWebdavFile } from "../plugins/webdav/streamWebdavFile.js"
@@ -48,28 +47,6 @@ const streamWebdavLinkFile = async ({
     connector,
     password,
     filePath: link.data.filePath,
-  })
-}
-
-const streamSynologyDriveLinkFile = async ({
-  db,
-  link,
-  password,
-}: {
-  db: UserDb
-  link: LinkDocTypeForSource<"synology-drive">
-  password: string
-}) => {
-  const connector = await findConnector({
-    db,
-    connectorId: link.data.connectorId,
-    type: "synology-drive",
-  })
-
-  return streamSynologyDriveFile({
-    connector,
-    password,
-    fileId: link.data.fileId,
   })
 }
 
@@ -123,12 +100,6 @@ export class LinksService {
     switch (link.type) {
       case "webdav":
         return streamWebdavLinkFile({
-          db,
-          link,
-          password: requireConnectorPassword(providerCredentials),
-        }).catch(throwSourceError(link.type))
-      case "synology-drive":
-        return streamSynologyDriveLinkFile({
           db,
           link,
           password: requireConnectorPassword(providerCredentials),

@@ -24,13 +24,6 @@ import {
   password as catalogPassword,
   startServer,
 } from "../plugins/opds/catalog.fixture.js"
-import {
-  NAS_DUNE_BYTES,
-  NAS_DUNE_FILE,
-  NAS_PASSWORD,
-  NAS_USERNAME,
-  startNas,
-} from "../plugins/synology-drive/nas.fixture.js"
 import { ProxiedDownloadQuotaService } from "../quotas/proxied-download-quota.service.js"
 import { LinksController } from "./links.controller.js"
 import { LinksService } from "./links.service.js"
@@ -942,107 +935,6 @@ describe("LinksController", () => {
         errors: [{ code: ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED }],
       })
       expect(server.onRequest).not.toHaveBeenCalled()
-    })
-  })
-
-  describe("a Synology Drive link", () => {
-    const NAS_CREDENTIALS = { password: NAS_PASSWORD }
-
-    const synologyLink = {
-      _id: "link-synology-dune",
-      rx_model: "link",
-      type: "synology-drive",
-      book: "book-dune",
-      data: { connectorId: "nas", fileId: NAS_DUNE_FILE.file_id },
-    }
-
-    afterEach(forgetAllowedServers)
-
-    const serveNas = async ({ isAllowed = true } = {}) => {
-      const nas = await startNas()
-      createNanoInstanceForUser.mockResolvedValue(
-        createLibraryDb(
-          [synologyLink],
-          [
-            {
-              id: "nas",
-              type: "synology-drive",
-              url: nas.origin,
-              username: NAS_USERNAME,
-              passwordAsSecretId: "secret-nas",
-              proxyThroughServer: true,
-            },
-          ],
-        ),
-      )
-      if (isAllowed) allowServers(nas)
-
-      return nas
-    }
-
-    it("streams the file from the NAS, uncompressed, named after the file on the NAS, and reserves the length the NAS states", async () => {
-      const nas = await serveNas()
-
-      const response = await downloadLink(
-        synologyLink._id,
-        NAS_CREDENTIALS,
-      ).responseType("blob")
-
-      expect(response.status).toBe(200)
-      expect(response.body.toString()).toBe(NAS_DUNE_BYTES)
-      expect(response.headers["content-type"]).toBe(NAS_DUNE_FILE.mime_type)
-      expect(response.headers["content-disposition"]).toBe(
-        `attachment; filename="${NAS_DUNE_FILE.name}"`,
-      )
-      expect(nas.onRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
-          method: "download",
-          files: JSON.stringify([`id:${NAS_DUNE_FILE.file_id}`]),
-        }),
-      )
-      expect(nas.onRequestHeaders).toHaveBeenCalledWith(
-        expect.objectContaining({ "accept-encoding": "identity" }),
-      )
-      expect(reserveWithinQuotas).toHaveBeenCalledWith(
-        expect.objectContaining({ bytes: NAS_DUNE_BYTES.length }),
-      )
-    })
-
-    it("answers 400 when the NAS refuses the password, reserving nothing", async () => {
-      await serveNas()
-
-      const response = await downloadLink(synologyLink._id, {
-        password: "wrong-password",
-      })
-
-      expect(response.status).toBe(400)
-      expect(response.body).toEqual({
-        errors: [
-          { code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED },
-        ],
-      })
-      expect(reserveWithinQuotas).not.toHaveBeenCalled()
-    })
-
-    it("answers 400 without the connector's password, reaching no NAS", async () => {
-      const nas = await serveNas()
-
-      const response = await downloadLinkWithoutCredentials(synologyLink._id)
-
-      expect(response.status).toBe(400)
-      expect(nas.onRequest).not.toHaveBeenCalled()
-    })
-
-    it("answers 400 for a NAS the instance does not reach, reaching no NAS", async () => {
-      const nas = await serveNas({ isAllowed: false })
-
-      const response = await downloadLink(synologyLink._id, NAS_CREDENTIALS)
-
-      expect(response.status).toBe(400)
-      expect(response.body).toEqual({
-        errors: [{ code: ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED }],
-      })
-      expect(nas.onRequest).not.toHaveBeenCalled()
     })
   })
 })

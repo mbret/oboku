@@ -7,22 +7,18 @@ import request from "supertest"
 import type { App } from "supertest/types.js"
 import type { FileStat } from "webdav"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { InstanceConfigService } from "../admin/instance-config/instance-config.service.js"
 import { AuthGuard, type TokenPayload } from "../auth/auth.guard.js"
 import { SecretsService } from "../config/SecretsService.js"
+import { ProxiedDownloadUsagePostgresService } from "../features/postgres/proxied-download-usage-postgres.service.js"
 import { createNonPublicAddressError } from "../http/publicAddress.js"
 import { createStatusFailure } from "../http/remoteRequestError.js"
 import {
   allowServers,
   forgetAllowedServers,
+  startServer,
 } from "../plugins/opds/catalog.fixture.js"
-import {
-  NAS_BOOKS_FOLDER,
-  NAS_DUNE_FILE,
-  NAS_PASSWORD,
-  NAS_SID,
-  NAS_USERNAME,
-  startNas,
-} from "../plugins/synology-drive/nas.fixture.js"
+import { ProxiedDownloadQuotaService } from "../quotas/proxied-download-quota.service.js"
 import { ConnectorsController } from "./connectors.controller.js"
 import { ConnectorsService } from "./connectors.service.js"
 import { ObokuErrorFilter } from "../http/obokuErrorFilter.js"
@@ -100,8 +96,17 @@ const SERVER_FAILURES: ReadonlyArray<[string, Error, number, ObokuErrorCode]> =
     ],
   ]
 
+const NAS_PATH =
+  "/webapi/entry.cgi?api=SYNO.SynologyDrive.Files&method=list&_sid=nas-session"
+const NAS_LIST = JSON.stringify({ data: { items: [] }, success: true })
+const JSON_HEADERS = { "content-type": "application/json" }
+const MAX_UNSTATED_ANSWER_BYTES = 5 * 1024 * 1024
+
 describe("ConnectorsController", () => {
   let app: INestApplication<App>
+
+  const reserveWithinQuotas = vi.fn()
+  const adjust = vi.fn()
 
   const listDirectory = (body: Record<string, unknown>) =>
     request(app.getHttpServer())
@@ -114,11 +119,29 @@ describe("ConnectorsController", () => {
 
   beforeEach(async () => {
     listWebdavDirectory.mockResolvedValue([BOOKS_DIRECTORY, DUNE_FILE])
+    reserveWithinQuotas.mockResolvedValue("reserved")
+    adjust.mockResolvedValue(undefined)
 
     const module = await Test.createTestingModule({
       controllers: [ConnectorsController],
       providers: [
         ConnectorsService,
+        ProxiedDownloadQuotaService,
+        {
+          provide: ProxiedDownloadUsagePostgresService,
+          useValue: { reserveWithinQuotas, adjust },
+        },
+        {
+          provide: InstanceConfigService,
+          useValue: {
+            getConfig: () => ({
+              value: {
+                proxiedDownloadBytesMaxPerMonth: 500 * 1000 ** 3,
+                proxiedDownloadUserQuota: { type: "percentage", percent: 5 },
+              },
+            }),
+          },
+        },
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_FILTER, useClass: ObokuErrorFilter },
         {
@@ -240,64 +263,119 @@ describe("ConnectorsController", () => {
     },
   )
 
-  describe("Synology Drive", () => {
+  describe("the proxy", () => {
     afterEach(forgetAllowedServers)
 
-    const post = (path: string, body: Record<string, unknown>) =>
+    const proxy = (body: Record<string, unknown>) =>
       request(app.getHttpServer())
-        .post(`/connectors/synology-drive/${path}`)
+        .post("/connectors/proxy")
         .set("Authorization", `Bearer ${READER_SESSION}`)
         .send(body)
 
-    const startAllowedNas = async () => {
-      const nas = await startNas()
+    const startNas = async (
+      route: Parameters<typeof startServer>[0][string],
+    ) => {
+      const nas = await startServer({ [NAS_PATH]: route })
       allowServers(nas)
 
-      return nas
+      return { nas, url: `${nas.origin}${NAS_PATH}` }
     }
 
-    const signIn = (url: string, password = NAS_PASSWORD) =>
-      post("sign-in", {
-        url,
-        username: NAS_USERNAME,
-        providerCredentials: { password },
+    it("answers with the server's answer to a GET of the address, asked for uncompressed, and reserves the length it states", async () => {
+      const { nas, url } = await startNas({
+        headers: {
+          ...JSON_HEADERS,
+          "content-length": String(NAS_LIST.length),
+        },
+        body: NAS_LIST,
       })
 
-    const duneItem = {
-      fileId: NAS_DUNE_FILE.file_id,
-      hasChildren: false,
-      id: `file:${NAS_DUNE_FILE.file_id}`,
-      name: NAS_DUNE_FILE.name,
-      path: NAS_DUNE_FILE.display_path,
-      type: "file",
-    }
-
-    it("signs in to the NAS and answers the session it opened", async () => {
-      const nas = await startAllowedNas()
-
-      const response = await signIn(nas.origin)
+      const response = await proxy({ url })
 
       expect(response.status).toBe(200)
-      expect(response.body).toEqual({ sid: NAS_SID })
+      expect(response.headers["content-type"]).toBe("application/json")
+      expect(JSON.parse(response.text)).toEqual(JSON.parse(NAS_LIST))
+      expect(nas.onRequest.mock.calls).toEqual([
+        [{ path: NAS_PATH, authorization: undefined }],
+      ])
+      expect(nas.onRequestHeaders).toHaveBeenCalledWith(
+        expect.objectContaining({ "accept-encoding": "identity" }),
+      )
+      expect(reserveWithinQuotas).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: 1, bytes: NAS_LIST.length }),
+      )
     })
 
-    it("answers 400 when the NAS refuses the password", async () => {
-      const nas = await startAllowedNas()
+    it("passes on an answer that states no size, reserving 5 MiB and giving back what it did not send", async () => {
+      const { url } = await startNas({ headers: JSON_HEADERS, body: NAS_LIST })
 
-      const response = await signIn(nas.origin, "wrong-password")
+      const response = await proxy({ url })
 
-      expect(response.status).toBe(400)
+      expect(response.status).toBe(200)
+      expect(JSON.parse(response.text)).toEqual(JSON.parse(NAS_LIST))
+      expect(reserveWithinQuotas).toHaveBeenCalledWith(
+        expect.objectContaining({ bytes: MAX_UNSTATED_ANSWER_BYTES }),
+      )
+      await vi.waitFor(() =>
+        expect(adjust).toHaveBeenCalledWith(
+          expect.objectContaining({
+            bytes: NAS_LIST.length - MAX_UNSTATED_ANSWER_BYTES,
+          }),
+        ),
+      )
+    })
+
+    it("cuts an answer that states no size once it passes 5 MiB", async () => {
+      const { url } = await startNas({
+        headers: JSON_HEADERS,
+        body: "x".repeat(MAX_UNSTATED_ANSWER_BYTES + 1),
+      })
+
+      await expect(proxy({ url }).responseType("blob")).rejects.toThrow(
+        "aborted",
+      )
+    })
+
+    it.each([
+      [404, 404, ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND],
+      [401, 400, ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED],
+      [403, 400, ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED],
+      [500, 502, ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE],
+    ])(
+      "answers a server's %i with %i and its code, reserving nothing",
+      async (serverStatus, routeStatus, code) => {
+        const { url } = await startNas({ status: serverStatus })
+
+        const response = await proxy({ url })
+
+        expect(response.status).toBe(routeStatus)
+        expect(response.body).toEqual({ errors: [{ code }] })
+        expect(reserveWithinQuotas).not.toHaveBeenCalled()
+      },
+    )
+
+    it("answers 429 with the quota's error code once the answer would pass a quota", async () => {
+      reserveWithinQuotas.mockResolvedValue("quota-reached")
+      const { url } = await startNas({
+        headers: {
+          ...JSON_HEADERS,
+          "content-length": String(NAS_LIST.length),
+        },
+        body: NAS_LIST,
+      })
+
+      const response = await proxy({ url })
+
+      expect(response.status).toBe(429)
       expect(response.body).toEqual({
-        errors: [
-          { code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED },
-        ],
+        errors: [{ code: ObokuErrorCode.ERROR_PROXIED_DOWNLOAD_QUOTA_REACHED }],
       })
     })
 
-    it("answers 400 for a NAS the instance does not reach, requesting nothing", async () => {
-      const nas = await startNas()
+    it("answers 400 for an address the instance does not reach, reaching no server", async () => {
+      const nas = await startServer({ [NAS_PATH]: { body: NAS_LIST } })
 
-      const response = await signIn(nas.origin)
+      const response = await proxy({ url: `${nas.origin}${NAS_PATH}` })
 
       expect(response.status).toBe(400)
       expect(response.body).toEqual({
@@ -306,94 +384,25 @@ describe("ConnectorsController", () => {
       expect(nas.onRequest).not.toHaveBeenCalled()
     })
 
-    it("lists a folder with the session the app sends", async () => {
-      const nas = await startAllowedNas()
+    it.each(["file:///etc/passwd", "nas.example.com/webapi/entry.cgi"])(
+      "refuses %s as an address, reaching no server",
+      async (url) => {
+        const response = await proxy({ url })
 
-      const response = await post("items", {
-        url: nas.origin,
-        sid: NAS_SID,
-        nodeId: `folder:${NAS_BOOKS_FOLDER.file_id}`,
-      })
+        expect(response.status).toBe(400)
+        expect(reserveWithinQuotas).not.toHaveBeenCalled()
+      },
+    )
 
-      expect(response.status).toBe(200)
-      expect(response.body).toEqual({ items: [duneItem] })
-      expect(nas.onRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
-          _sid: NAS_SID,
-          method: "list",
-          path: `id:${NAS_BOOKS_FOLDER.file_id}`,
-        }),
-      )
-    })
+    it("answers 401 without a session, reaching no server", async () => {
+      const { nas, url } = await startNas({ body: NAS_LIST })
 
-    it("lists the roots without a node", async () => {
-      const nas = await startAllowedNas()
+      const response = await request(app.getHttpServer())
+        .post("/connectors/proxy")
+        .send({ url })
 
-      const response = await post("items", { url: nas.origin, sid: NAS_SID })
-
-      expect(response.status).toBe(200)
-      expect(response.body).toEqual({
-        items: [
-          {
-            hasChildren: true,
-            id: "root:my-drive",
-            name: "My Drive",
-            type: "folder",
-          },
-        ],
-      })
-    })
-
-    it("answers 400 for a node that is not a folder of the NAS, requesting nothing", async () => {
-      const nas = await startAllowedNas()
-
-      const response = await post("items", {
-        url: nas.origin,
-        sid: NAS_SID,
-        nodeId: NAS_BOOKS_FOLDER.name,
-      })
-
-      expect(response.status).toBe(400)
+      expect(response.status).toBe(401)
       expect(nas.onRequest).not.toHaveBeenCalled()
-    })
-
-    it("answers 502 for a session the NAS does not know", async () => {
-      const nas = await startAllowedNas()
-
-      const response = await post("items", {
-        url: nas.origin,
-        sid: "expired-session",
-        nodeId: "root:my-drive",
-      })
-
-      expect(response.status).toBe(502)
-      expect(response.body).toEqual({
-        errors: [
-          {
-            code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
-          },
-        ],
-      })
-    })
-
-    it("reads an item with the session the app sends", async () => {
-      const nas = await startAllowedNas()
-
-      const response = await post("item", {
-        url: nas.origin,
-        sid: NAS_SID,
-        fileId: NAS_DUNE_FILE.file_id,
-      })
-
-      expect(response.status).toBe(200)
-      expect(response.body).toEqual(duneItem)
-      expect(nas.onRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
-          _sid: NAS_SID,
-          method: "get",
-          path: `id:${NAS_DUNE_FILE.file_id}`,
-        }),
-      )
     })
   })
 })

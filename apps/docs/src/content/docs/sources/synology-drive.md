@@ -12,13 +12,15 @@ Make sure you allow CORS otherwise the oboku client device will not be able to a
 
 Some NAS refuse requests from the browser, and you cannot change their CORS answers. For such a NAS, check **Use oboku's server as a proxy** on the connector.
 
-oboku's server then signs in to your NAS and lists its folders when you add a book or choose the folders of a library sync, and signs in when you test the connection. It also downloads your books from the NAS and passes them on to you as the NAS sends them. It only downloads a file whose size the NAS states, and stops at that size. These downloads count towards your [monthly download quota](/guides/opds-servers#monthly-download-quota) and towards the quota of all users. **Profile > Quotas** shows how much of each is used this month.
+The app then sends each of its requests to your NAS through oboku's server: the sign-in, the lists of folders and the downloads of your books. oboku's server passes the answers of the NAS on to you as the NAS sends them. The app signs in and keeps its session as it does without the setting. If the NAS does not state the size of an answer, oboku's server stops the answer at 5 MiB.
+
+Everything that oboku's server passes on counts towards your [monthly download quota](/guides/opds-servers#monthly-download-quota) and towards the quota of all users. **Profile > Quotas** shows how much of each is used this month.
 
 Without the setting, your browser signs in to the NAS and downloads books from it, and they do not count towards the quota.
 
 ## Servers on your local network
 
-oboku's server connects to your NAS for syncs and downloads, and to sign in and list your folders when it is the connector's proxy. It only reaches servers on the public internet unless its instance allows private networks. A server on the machine oboku runs on counts as private too. On a self-hosted instance, an admin can allow your server, or private networks as a whole, from the [admin panel](/self-hosting/admin#private-networks) to use a server on your local network or on that machine.
+oboku's server connects to your NAS for syncs and downloads, and for each request of the app when it is the connector's proxy. It only reaches servers on the public internet unless its instance allows private networks. A server on the machine oboku runs on counts as private too. On a self-hosted instance, an admin can allow your server, or private networks as a whole, from the [admin panel](/self-hosting/admin#private-networks) to use a server on your local network or on that machine.
 
 ## Self Signed certificate
 

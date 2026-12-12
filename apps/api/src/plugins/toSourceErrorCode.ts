@@ -84,15 +84,8 @@ const SOURCE_ERROR_CODES: Record<SourceType, ErrorCodesByKind> = {
   file: NO_ERROR_CODES,
 }
 
-/**
- * Why a request to a source of type `sourceType` failed. An
- * `ObokuSharedError` keeps its code. An address that oboku refuses to
- * request, and a file whose size the source does not state, get their code.
- * A `RemoteRequestError` gets the code of its kind for the source type. Any
- * other error, such as a failed CouchDB read or a bug, has no code.
- */
-export const toSourceErrorCode = (
-  sourceType: SourceType,
+const toErrorCode = (
+  errorCodes: ErrorCodesByKind,
   error: unknown,
 ): ObokuErrorCode | undefined => {
   if (error instanceof ObokuSharedError) return error.code
@@ -106,25 +99,48 @@ export const toSourceErrorCode = (
   }
 
   if (error instanceof RemoteRequestError) {
-    return SOURCE_ERROR_CODES[sourceType][error.kind]
+    return errorCodes[error.kind]
   }
 
   return undefined
 }
 
 /**
- * Throws an `ObokuSharedError` that says why a request to a source of type
- * `sourceType` failed. An error the source did not cause stays as it is.
+ * Why a request to a source of type `sourceType` failed. An
+ * `ObokuSharedError` keeps its code. An address that oboku refuses to
+ * request, and a file whose size the source does not state, get their code.
+ * A `RemoteRequestError` gets the code of its kind for the source type. Any
+ * other error, such as a failed CouchDB read or a bug, has no code.
  */
-export const throwSourceError = (sourceType: SourceType) =>
+export const toSourceErrorCode = (
+  sourceType: SourceType,
+  error: unknown,
+): ObokuErrorCode | undefined =>
+  toErrorCode(SOURCE_ERROR_CODES[sourceType], error)
+
+const throwWithErrorCodes = (errorCodes: ErrorCodesByKind) =>
   function throwWithSourceErrorCode(error: unknown): never {
-    const sourceErrorCode = toSourceErrorCode(sourceType, error)
+    const sourceErrorCode = toErrorCode(errorCodes, error)
     const isSourceFailure = sourceErrorCode !== undefined
 
     if (!isSourceFailure) throw error
 
     throw new ObokuSharedError(sourceErrorCode, error)
   }
+
+/**
+ * Throws an `ObokuSharedError` that says why a request to a source of type
+ * `sourceType` failed. An error the source did not cause stays as it is.
+ */
+export const throwSourceError = (sourceType: SourceType) =>
+  throwWithErrorCodes(SOURCE_ERROR_CODES[sourceType])
+
+/**
+ * Throws an `ObokuSharedError` that says why a request to the server of a
+ * connector failed, whatever its source. An error the server did not cause
+ * stays as it is.
+ */
+export const throwConnectorError = throwWithErrorCodes(CONNECTOR_ERROR_CODES)
 
 const toSourceRequest = <TArgs extends unknown[], TAnswer>(
   sourceType: SourceType,

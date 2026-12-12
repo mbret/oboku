@@ -551,41 +551,8 @@ export const zWebdavDirectoryResponseDto = z.object({
     items: z.array(zWebdavDirectoryItemDto)
 });
 
-export const zSignInSynologyDriveDto = z.object({
+export const zProxyRequestDto = z.object({
     url: z.string().regex(/^https?:\/\//),
-    username: z.string(),
-    providerCredentials: zConnectorCredentialsDto,
-    allowSelfSigned: z.boolean().optional()
-});
-
-export const zSynologyDriveSignInResponseDto = z.object({
-    sid: z.string()
-});
-
-export const zListSynologyDriveItemsDto = z.object({
-    nodeId: z.string().optional(),
-    url: z.string().regex(/^https?:\/\//),
-    sid: z.string(),
-    allowSelfSigned: z.boolean().optional()
-});
-
-export const zSynologyDriveItemDto = z.object({
-    type: z.enum(['file', 'folder']),
-    fileId: z.string().optional(),
-    hasChildren: z.boolean(),
-    id: z.string(),
-    name: z.string(),
-    path: z.string().optional()
-});
-
-export const zSynologyDriveItemsResponseDto = z.object({
-    items: z.array(zSynologyDriveItemDto)
-});
-
-export const zGetSynologyDriveItemDto = z.object({
-    fileId: z.string(),
-    url: z.string().regex(/^https?:\/\//),
-    sid: z.string(),
     allowSelfSigned: z.boolean().optional()
 });
 
@@ -887,17 +854,9 @@ export const zConnectorsListWebdavDirectoryBody = zListWebdavDirectoryDto;
 
 export const zConnectorsListWebdavDirectoryResponse = zWebdavDirectoryResponseDto;
 
-export const zConnectorsSignInSynologyDriveBody = zSignInSynologyDriveDto;
+export const zConnectorsProxyBody = zProxyRequestDto;
 
-export const zConnectorsSignInSynologyDriveResponse = zSynologyDriveSignInResponseDto;
-
-export const zConnectorsListSynologyDriveItemsBody = zListSynologyDriveItemsDto;
-
-export const zConnectorsListSynologyDriveItemsResponse = zSynologyDriveItemsResponseDto;
-
-export const zConnectorsGetSynologyDriveItemBody = zGetSynologyDriveItemDto;
-
-export const zConnectorsGetSynologyDriveItemResponse = zSynologyDriveItemDto;
+export const zConnectorsProxyResponse = z.string();
 
 export const zShelvesRefreshMetadataBody = zRefreshShelfMetadataDto;
 

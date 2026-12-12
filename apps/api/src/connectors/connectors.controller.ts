@@ -1,22 +1,37 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from "@nestjs/common"
-import { ApiBadGatewayResponse, ApiNotFoundResponse } from "@nestjs/swagger"
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Res,
+  StreamableFile,
+} from "@nestjs/common"
+import {
+  ApiBadGatewayResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiProduces,
+  ApiTooManyRequestsResponse,
+} from "@nestjs/swagger"
+import type { Response } from "express"
+import { type AuthUser, WithAuthUser } from "../auth/auth.guard.js"
 import { ApiObokuErrors } from "../openapi/api-oboku-errors.decorator.js"
 import { ObokuErrorResponseDto } from "../openapi/error-response.dto.js"
+import { ProxiedDownloadQuotaService } from "../quotas/proxied-download-quota.service.js"
 import {
-  GetSynologyDriveItemDto,
-  ListSynologyDriveItemsDto,
   ListWebdavDirectoryDto,
-  SignInSynologyDriveDto,
-  SynologyDriveItemDto,
-  SynologyDriveItemsResponseDto,
-  SynologyDriveSignInResponseDto,
+  ProxyRequestDto,
   WebdavDirectoryResponseDto,
 } from "./connectors.dto.js"
 import { ConnectorsService } from "./connectors.service.js"
 
 @Controller("connectors")
 export class ConnectorsController {
-  constructor(private readonly connectorsService: ConnectorsService) {}
+  constructor(
+    private readonly connectorsService: ConnectorsService,
+    private readonly proxiedDownloadQuotaService: ProxiedDownloadQuotaService,
+  ) {}
 
   /**
    * The items of a folder on a WebDAV server, read by the API, for a server
@@ -34,38 +49,31 @@ export class ConnectorsController {
   }
 
   /**
-   * Signs the API in to a Synology NAS that refuses requests from the
-   * browser. The other `connectors/synology-drive` routes take the session.
+   * Sends a GET to `url` and answers with the server's answer, for a server
+   * that refuses requests from the browser.
+   * It counts towards the monthly proxied download quotas, and answers 429
+   * until the next month once it would pass one.
    */
-  @Post("synology-drive/sign-in")
+  @Post("proxy")
   @HttpCode(HttpStatus.OK)
+  @ApiProduces("application/octet-stream")
+  @ApiOkResponse({ schema: { type: "string", format: "binary" } })
   @ApiObokuErrors()
+  @ApiNotFoundResponse({ type: ObokuErrorResponseDto })
   @ApiBadGatewayResponse({ type: ObokuErrorResponseDto })
-  async signInSynologyDrive(
-    @Body() body: SignInSynologyDriveDto,
-  ): Promise<SynologyDriveSignInResponseDto> {
-    return this.connectorsService.signInSynologyDrive(body)
-  }
+  @ApiTooManyRequestsResponse({ type: ObokuErrorResponseDto })
+  async proxy(
+    @Body() body: ProxyRequestDto,
+    @WithAuthUser() user: AuthUser,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<StreamableFile> {
+    const answer = await this.connectorsService.requestThroughProxy(body)
 
-  /** The items of a folder on a Synology NAS, read by the API. */
-  @Post("synology-drive/items")
-  @HttpCode(HttpStatus.OK)
-  @ApiObokuErrors()
-  @ApiBadGatewayResponse({ type: ObokuErrorResponseDto })
-  async listSynologyDriveItems(
-    @Body() body: ListSynologyDriveItemsDto,
-  ): Promise<SynologyDriveItemsResponseDto> {
-    return { items: await this.connectorsService.listSynologyDriveItems(body) }
-  }
-
-  /** A file or folder on a Synology NAS, read by the API. */
-  @Post("synology-drive/item")
-  @HttpCode(HttpStatus.OK)
-  @ApiObokuErrors()
-  @ApiBadGatewayResponse({ type: ObokuErrorResponseDto })
-  async getSynologyDriveItem(
-    @Body() body: GetSynologyDriveItemDto,
-  ): Promise<SynologyDriveItemDto> {
-    return this.connectorsService.getSynologyDriveItem(body)
+    return this.proxiedDownloadQuotaService.deliver({
+      userId: user.userId,
+      file: answer,
+      isBodySent: true,
+      response,
+    })
   }
 }

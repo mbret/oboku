@@ -1,106 +1,95 @@
-import { createApiClient } from "@oboku/shared"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import type { HttpApiClientWeb } from "../../../http"
+import { ObokuErrorCode } from "@oboku/shared"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { HttpApiClientWeb } from "../../../http"
 import {
   browseSynologyDrive,
   getSynologyDriveBrowseItem,
   type SynologyDriveSession,
 } from "./client"
-
-const API_URL = "https://api.oboku.test"
+import {
+  answerAsNas,
+  NAS_SID,
+  NAS_URL,
+  readLastProxyRequest,
+  readProxiedUrls,
+  stubNasAndApi,
+} from "./nas.fixture"
 
 const proxiedSession: SynologyDriveSession = {
-  auth: { baseUrl: "https://nas.example.com", username: "reader" },
-  sid: "dsm-session-id",
+  auth: { baseUrl: NAS_URL, username: "reader" },
+  sid: NAS_SID,
   allowSelfSigned: true,
   proxyThroughServer: true,
 }
 
-const duneItem = {
-  fileId: "42",
-  hasChildren: false,
-  id: "file:42",
-  name: "Dune.epub",
-  path: "/mydrive/Books/Dune.epub",
-  type: "file",
-}
-
-const createHttpClientApi = (api: typeof fetch) =>
-  // The client only calls the API through `sdkClient`; the double cast lets a
-  // client on a stubbed fetch stand in for the full client.
-  ({
-    sdkClient: createApiClient({
-      baseUrl: API_URL,
-      throwOnError: true,
-      fetch: api,
-    }),
-  }) as unknown as HttpApiClientWeb
-
-const readApiRequest = async (api: ReturnType<typeof vi.fn<typeof fetch>>) => {
-  const apiRequest = api.mock.lastCall?.[0]
-
-  if (!(apiRequest instanceof Request)) throw new Error("No API request")
-
-  return { url: apiRequest.url, body: await apiRequest.json() }
-}
-
-describe("with a session oboku's server opened", () => {
-  const nas = vi.fn<typeof fetch>()
-
-  beforeEach(function stubNas() {
-    vi.stubGlobal("fetch", nas)
-  })
-
+describe("with a connector that uses oboku's server as a proxy", () => {
   afterEach(function restoreFetch() {
     vi.unstubAllGlobals()
-    vi.clearAllMocks()
   })
 
-  it("lists a folder through oboku's server", async () => {
-    const api = vi.fn<typeof fetch>(async function answerItems() {
-      return Response.json({ items: [duneItem] })
-    })
-
-    const { items } = await browseSynologyDrive({
-      httpClientApi: createHttpClientApi(api),
-      nodeId: "folder:7",
-      session: proxiedSession,
-    })
-
-    expect(items).toEqual([duneItem])
-    expect(await readApiRequest(api)).toEqual({
-      url: `${API_URL}/connectors/synology-drive/items`,
-      body: {
-        url: proxiedSession.auth.baseUrl,
-        sid: proxiedSession.sid,
-        allowSelfSigned: true,
-        nodeId: "folder:7",
-      },
-    })
-    expect(nas).not.toHaveBeenCalled()
-  })
-
-  it("reads an item through oboku's server", async () => {
-    const api = vi.fn<typeof fetch>(async function answerItem() {
-      return Response.json(duneItem)
-    })
+  it("has oboku's server send the request the browser would send to the NAS", async () => {
+    const { api, nas } = stubNasAndApi()
 
     const item = await getSynologyDriveBrowseItem({
       fileId: "42",
-      httpClientApi: createHttpClientApi(api),
+      httpClientApi: new HttpApiClientWeb(),
       session: proxiedSession,
     })
 
-    expect(item).toEqual(duneItem)
-    expect(await readApiRequest(api)).toEqual({
-      url: `${API_URL}/connectors/synology-drive/item`,
-      body: {
-        url: proxiedSession.auth.baseUrl,
-        sid: proxiedSession.sid,
-        allowSelfSigned: true,
-        fileId: "42",
-      },
+    expect(item.name).toBe("Dune.epub")
+    const [proxiedUrl] = await readProxiedUrls(api)
+    expect(proxiedUrl?.origin).toBe(NAS_URL)
+    expect(proxiedUrl?.pathname).toBe("/webapi/entry.cgi")
+    expect(proxiedUrl?.searchParams.get("method")).toBe("get")
+    expect(proxiedUrl?.searchParams.get("_sid")).toBe(NAS_SID)
+    expect(await readLastProxyRequest(api)).toMatchObject({
+      allowSelfSigned: true,
     })
     expect(nas).not.toHaveBeenCalled()
+  })
+
+  it("tries the NAS's root address when oboku's server answers 404 for the address under the connector's path", async () => {
+    const { api } = stubNasAndApi({
+      answerNasThroughServer: function answerAtRootOnly(url) {
+        const isUnderConnectorPath = url.pathname.startsWith("/drive/")
+
+        return isUnderConnectorPath
+          ? Response.json(
+              { errors: [{ code: ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND }] },
+              { status: 404 },
+            )
+          : answerAsNas(url)
+      },
+    })
+
+    const { items } = await browseSynologyDrive({
+      httpClientApi: new HttpApiClientWeb(),
+      nodeId: "folder:7",
+      session: {
+        ...proxiedSession,
+        auth: { ...proxiedSession.auth, baseUrl: `${NAS_URL}/drive` },
+      },
+    })
+
+    expect(items).toEqual([])
+    const proxiedPaths = (await readProxiedUrls(api)).map((url) => url.pathname)
+    expect(proxiedPaths).toEqual([
+      "/drive/webapi/entry.cgi",
+      "/webapi/entry.cgi",
+    ])
+  })
+
+  it("sends the request to the NAS from the browser without the setting", async () => {
+    const { api, nas } = stubNasAndApi()
+
+    const { items } = await browseSynologyDrive({
+      httpClientApi: new HttpApiClientWeb(),
+      nodeId: "folder:7",
+      session: { ...proxiedSession, proxyThroughServer: false },
+    })
+
+    expect(items).toEqual([])
+    expect(nas).toHaveBeenCalledOnce()
+    expect(api).not.toHaveBeenCalled()
   })
 })
