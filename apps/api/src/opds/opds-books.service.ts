@@ -5,8 +5,6 @@ import {
   getBookCoverKey,
   isBookProtected,
   type LinkDocTypeForSource,
-  ObokuErrorCode,
-  ObokuSharedError,
   OPDS_SERVED_CONNECTOR_TYPES,
   type OpdsServedConnectorType,
 } from "@oboku/shared"
@@ -27,13 +25,15 @@ import {
   toRemoteRequestKind,
 } from "../http/remoteRequestError.js"
 import type { UserPostgresEntity } from "../features/postgres/entities.js"
-import { PluginsService } from "../integrations/plugins/plugins.service.js"
 import {
   ConnectorConnectionService,
   ConnectorServerError,
 } from "../source-connections/connectors/connector-connection.service.js"
 import { GoogleConnectionService } from "../integrations/google/google-connection.service.js"
-import { toByteCount } from "../http/contentLength.js"
+import {
+  DriveFileError,
+  GoogleDriveFilesService,
+} from "../integrations/google/google-drive-files.service.js"
 import {
   compareByTitle,
   compareNewestFirst,
@@ -48,16 +48,6 @@ import {
   toServedTitle,
   toShelfTitle,
 } from "./opds-books.js"
-
-/** The codes of a Google connection that cannot mint a Drive token. */
-const UNUSABLE_CONNECTION_CODES: ReadonlyArray<ObokuErrorCode> = [
-  ObokuErrorCode.ERROR_PROVIDER_CONNECTION_NOT_CONFIGURED,
-  ObokuErrorCode.ERROR_PROVIDER_CONNECTION_NOT_FOUND,
-  ObokuErrorCode.ERROR_PROVIDER_CONNECTION_LOST,
-]
-
-/** Drive's answer to an access token that is no longer valid, such as one revoked. */
-const isAccessTokenRefusal = (error: unknown) => toAnsweredStatus(error) === 401
 
 /**
  * What a reading app gets for a file its source would not send. A 401
@@ -76,29 +66,6 @@ const toSourceFailure = ({
   if (isFileUnreachable) return new NotFoundException()
 
   return new BadGatewayException()
-}
-
-/**
- * What a reading app gets for a file Drive would not send.
- *
- * Once Drive answered the file's metadata, a 403 on its download is a limit,
- * on the rate or on the file's downloads: gaxios does not parse a streamed
- * answer, so `throwDriveFailure` reads no reason from it.
- */
-const toDriveFailure = ({
-  error,
-  isFileReadable,
-}: {
-  error: unknown
-  isFileReadable: boolean
-}) => {
-  const failureKind = toRemoteRequestKind(error)
-  const isForbidden = toAnsweredStatus(error) === 403
-  const isDownloadLimited = isForbidden && isFileReadable
-  const isRateLimited = failureKind === "rate-limited" || isDownloadLimited
-  const isFileUnreachable = failureKind === "not-found" || isForbidden
-
-  return toSourceFailure({ isRateLimited, isFileUnreachable })
 }
 
 /** What a reading app gets for a file its connector's server would not send. */
@@ -234,8 +201,8 @@ export class OpdsBooksService {
   constructor(
     private readonly couchService: CouchService,
     private readonly googleConnectionService: GoogleConnectionService,
+    private readonly googleDriveFilesService: GoogleDriveFilesService,
     private readonly connectorConnectionService: ConnectorConnectionService,
-    private readonly pluginsService: PluginsService,
     private readonly coversService: CoversService,
   ) {}
 
@@ -499,12 +466,6 @@ export class OpdsBooksService {
     return { db, ...(await readServedLibrary({ db, connections })) }
   }
 
-  /**
-   * Streams a book's Google Drive file, as Drive sends it. `size` is the
-   * length Drive's download states, none when Drive compresses it;
-   * `expectedSize` falls back to the size Drive's file metadata states, an
-   * estimate only: the file can change between the two requests.
-   */
   private async streamDriveBook({
     owner,
     book,
@@ -514,75 +475,27 @@ export class OpdsBooksService {
     book: Pick<BookDocType, "_id" | "metadata" | "metadataSourcePriority">
     link: LinkDocTypeForSource<"DRIVE">
   }) {
-    const bookId = book._id
-    const { pluginsService } = this
-    const { accessToken, bookMetadata } = await this.checkDriveFileReadable({
-      userId: owner.id,
-      bookId,
-      link,
-    })
-    const providerCredentials = { access_token: accessToken }
+    const { logger } = this
+    const file = await this.googleDriveFilesService
+      .streamConnectedFile({ userId: owner.id, link })
+      .catch(function answerDriveFailure(error: unknown) {
+        if (!(error instanceof DriveFileError)) throw error
 
-    const { stream, size } = await this.askDrive(
-      { bookId, isFileReadable: true },
-      function requestDriveStream() {
-        return pluginsService.download({ link, providerCredentials })
-      },
-    )
-    const metadataSize = toByteCount(bookMetadata?.size)
+        logger.warn(
+          `Reading book ${book._id} from Drive failed: ${error.message}`,
+        )
+
+        throw toSourceFailure(error)
+      })
+
+    if (!file) throw new NotFoundException()
 
     return {
       headers: toServedFileHeaders(book),
-      stream,
-      size,
-      expectedSize: size ?? metadataSize,
+      stream: file.stream,
+      size: file.size,
+      expectedSize: file.expectedSize,
     }
-  }
-
-  /**
-   * Drive's answer about the file, with the access token Drive accepted. It
-   * tells a file the token cannot read from a limit, which a refused download
-   * cannot: see `toDriveFailure`. A token Drive refuses, such as one revoked
-   * from the Google Account, is replaced once.
-   */
-  private async checkDriveFileReadable({
-    userId,
-    bookId,
-    link,
-  }: {
-    userId: number
-    bookId: string
-    link: LinkDocTypeForSource<"DRIVE">
-  }) {
-    const readFileMetadata = async (accessToken: string) => {
-      const { bookMetadata } = await this.pluginsService.getFileMetadata({
-        link,
-        providerCredentials: { access_token: accessToken },
-      })
-
-      return { accessToken, bookMetadata }
-    }
-    const mintedAccessToken = await this.mintDriveAccessToken({ userId })
-    const firstAttempt = readFileMetadata(mintedAccessToken)
-    const [firstOutcome] = await Promise.allSettled([firstAttempt])
-    const isMintedAccessTokenRefused =
-      firstOutcome.status === "rejected" &&
-      isAccessTokenRefusal(firstOutcome.reason)
-    const lastAttempt = isMintedAccessTokenRefused
-      ? readFileMetadata(
-          await this.mintDriveAccessToken({
-            userId,
-            refusedAccessToken: mintedAccessToken,
-          }),
-        )
-      : firstAttempt
-
-    return this.askDrive(
-      { bookId, isFileReadable: false },
-      function checkFileReadable() {
-        return lastAttempt
-      },
-    )
   }
 
   /**
@@ -621,52 +534,6 @@ export class OpdsBooksService {
       stream: file.stream,
       size: file.size,
       expectedSize: file.expectedSize,
-    }
-  }
-
-  /** Runs a request to Drive, turning its refusal into what a reading app gets. */
-  private async askDrive<TAnswer>(
-    { bookId, isFileReadable }: { bookId: string; isFileReadable: boolean },
-    request: () => Promise<TAnswer>,
-  ) {
-    try {
-      return await request()
-    } catch (error) {
-      this.logger.warn(
-        `Reading book ${bookId} from Drive failed: ${toRemoteRequestKind(error) ?? "not a source failure"}, status ${toAnsweredStatus(error) ?? "none"}`,
-      )
-
-      throw toDriveFailure({ error, isFileReadable })
-    }
-  }
-
-  /** An owner without a usable connection gets no Drive books, as from a catalog that does not serve them. */
-  private async mintDriveAccessToken({
-    userId,
-    refusedAccessToken,
-  }: {
-    userId: number
-    refusedAccessToken?: string
-  }) {
-    try {
-      const { accessToken } =
-        await this.googleConnectionService.mintAccessToken(userId, {
-          refusedAccessToken,
-        })
-
-      return accessToken
-    } catch (error) {
-      const isConnectionUnusable =
-        error instanceof ObokuSharedError &&
-        UNUSABLE_CONNECTION_CODES.includes(error.code)
-
-      if (isConnectionUnusable) throw new NotFoundException()
-
-      this.logger.warn(
-        `Minting a Drive token failed: ${error instanceof Error ? error.message : "unknown error"}`,
-      )
-
-      throw new BadGatewayException()
     }
   }
 }

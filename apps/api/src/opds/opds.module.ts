@@ -4,7 +4,6 @@ import { CouchModule } from "../couch/couch.module.js"
 import { CoversModule } from "../covers/covers.module.js"
 import { PostgresModule } from "../features/postgres/postgres.module.js"
 import { IntegrationsModule } from "../integrations/plugins/integrations.module.js"
-import { PluginsModule } from "../integrations/plugins/plugins.module.js"
 import { ConnectorConnectionModule } from "../source-connections/connectors/connector-connection.module.js"
 import { QuotasModule } from "../quotas/quotas.module.js"
 import { OpdsAuthenticationController } from "./opds-authentication.controller.js"
@@ -21,7 +20,6 @@ import { OpdsServersService } from "./opds-servers.service.js"
     InstanceConfigModule,
     CouchModule,
     CoversModule,
-    PluginsModule,
     IntegrationsModule,
     ConnectorConnectionModule,
     QuotasModule,
