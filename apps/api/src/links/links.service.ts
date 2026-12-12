@@ -76,9 +76,11 @@ export class LinksService {
    *
    * @throws a `BadRequestException` for a link of another type, an OPDS link
    * to a folder, or a WebDAV or OPDS link without `providerCredentials`.
-   * @throws an `ObokuSharedError` when the library has no such link, when the
-   * link names no connector or one the user's settings do not hold, and when
-   * the request to the server fails, with the code `toSourceErrorCode` gives.
+   * @throws an `ObokuSharedError` with `ERROR_RESOURCE_NOT_FOUND` when the
+   * library has no such link.
+   * @throws an `ObokuSharedError` with the code `toSourceErrorCode` gives when
+   * the user's settings hold no connector for the link, or when the request to
+   * the server fails.
    */
   async streamLinkFile({
     email,
