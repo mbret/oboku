@@ -471,7 +471,7 @@ describe("failed tasks", () => {
       inspect(loggedErrors.mock.calls, { depth: Number.POSITIVE_INFINITY }),
     ).not.toContain(requestUrl)
     expect(loggedErrors).toHaveBeenCalledWith(
-      `Task unknown error: ${failure.message}`,
+      "Task unknown failed",
       failure.stack,
     )
   })
@@ -501,8 +501,32 @@ describe("failed tasks", () => {
       inspect(loggedErrors.mock.calls, { depth: Number.POSITIVE_INFINITY }),
     ).not.toContain(requestUrl)
     expect(loggedErrors).toHaveBeenCalledWith(
-      `Task unknown error: ${failure.message}`,
+      "Task unknown failed",
       `${failure.stack}\nCaused by: ${sourceFailure.stack}`,
     )
+  })
+
+  it("logs the URL of an error's message without its user name and password", async () => {
+    const loggedErrors = vi
+      .spyOn(Logger.prototype, "error")
+      .mockImplementation(() => undefined)
+    const failure = new TypeError(
+      "https://reader:dav-password@nas.example/dav is an url with embedded credentials.",
+    )
+    const failingTask = () => throwError(() => failure)
+    const queueName = "test-failure-url-password"
+
+    service.createQueue({ name: queueName, maxConcurrent: 1 })
+
+    await expect(
+      firstValueFrom(service.enqueue(queueName, failingTask)),
+    ).rejects.toBe(failure)
+
+    const loggedText = inspect(loggedErrors.mock.calls, {
+      depth: Number.POSITIVE_INFINITY,
+    })
+
+    expect(loggedText).not.toContain("dav-password")
+    expect(loggedText).toContain("https://nas.example/dav is an url")
   })
 })

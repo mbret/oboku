@@ -11,7 +11,7 @@ import { ObokuErrorFilter } from "./obokuErrorFilter.js"
 const REQUEST_URL =
   "https://nas.example/webapi/auth.cgi?passwd=dsm-password-1234"
 
-const WEBDAV_PASSWORD = "nas-secret"
+const WEBDAV_PASSWORD = "nas@secret"
 
 const sourceFailure = Object.assign(new Error("connect ECONNREFUSED"), {
   config: { url: REQUEST_URL },

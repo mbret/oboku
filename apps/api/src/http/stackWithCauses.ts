@@ -3,7 +3,7 @@ const toStacks = (error: unknown): string[] =>
     ? [error.stack ?? error.message, ...toStacks(error.cause)]
     : []
 
-const URL_USER_INFO = /\b([a-z][a-z\d+.-]*:\/\/)[^\s/?#@]+@/gi
+const URL_USER_INFO = /\b([a-z][a-z\d+.-]*:\/\/)[^\s/?#]+@/gi
 
 /**
  * The stack of `error`, then the stack of each error that caused it, without

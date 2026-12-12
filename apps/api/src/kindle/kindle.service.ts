@@ -320,7 +320,7 @@ export class KindleService implements OnModuleInit {
       throw new ObokuSharedError(
         ObokuErrorCode.ERROR_SEND_TO_KINDLE_EMAIL_REFUSED,
         new Error(
-          `The SMTP server refused book ${bookId}: ${toSmtpFailureSummary(emailError)}`,
+          `The SMTP server did not take book ${bookId}: ${toSmtpFailureSummary(emailError)}`,
         ),
       )
     }

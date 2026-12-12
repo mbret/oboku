@@ -1,4 +1,5 @@
 import {
+  type ConnectableConnectorType,
   ObokuErrorCode,
   ObokuSharedError,
   type SourceType,
@@ -126,11 +127,13 @@ export const ANY_SOURCE_ERROR_CODES = listErrorCodes(
   Object.values(SOURCE_ERROR_CODES),
 )
 
-/** The codes that `throwSignInError` gives the failure of a sign-in to a source of one of `sourceTypes`. */
-export const listSignInErrorCodes = (...sourceTypes: SourceType[]) =>
+/** The codes that `throwSignInError` gives the failure of a sign-in to a connector of one of `connectorTypes`. */
+export const listSignInErrorCodes = (
+  ...connectorTypes: ConnectableConnectorType[]
+) =>
   listErrorCodes(
-    sourceTypes.map((sourceType) =>
-      toSignInErrorCodes(SOURCE_ERROR_CODES[sourceType]),
+    connectorTypes.map((connectorType) =>
+      toSignInErrorCodes(SOURCE_ERROR_CODES[connectorType]),
     ),
   )
 
@@ -161,9 +164,11 @@ export const toSourceErrorCode = (
 ): ObokuErrorCode | undefined =>
   toErrorCode(SOURCE_ERROR_CODES[sourceType], error)
 
-const throwWithErrorCodes = (codesByKind: ErrorCodesByKind) =>
+const throwWithErrorCode = (
+  toCode: (error: unknown) => ObokuErrorCode | undefined,
+) =>
   function throwWithSourceErrorCode(error: unknown): never {
-    const sourceErrorCode = toErrorCode(codesByKind, error)
+    const sourceErrorCode = toCode(error)
     const isSourceFailure = sourceErrorCode !== undefined
 
     if (!isSourceFailure) throw error
@@ -176,11 +181,18 @@ const throwWithErrorCodes = (codesByKind: ErrorCodesByKind) =>
  * `sourceType` failed. An error the source did not cause stays as it is.
  */
 export const throwSourceError = (sourceType: SourceType) =>
-  throwWithErrorCodes(SOURCE_ERROR_CODES[sourceType])
+  throwWithErrorCode(function toCodeOfSourceFailure(error) {
+    return toSourceErrorCode(sourceType, error)
+  })
 
-/** `throwSourceError`, for a sign-in to a source of type `sourceType`. */
-export const throwSignInError = (sourceType: SourceType) =>
-  throwWithErrorCodes(toSignInErrorCodes(SOURCE_ERROR_CODES[sourceType]))
+/** `throwSourceError`, for a sign-in to a connector of type `connectorType`. */
+export const throwSignInError = (connectorType: ConnectableConnectorType) => {
+  const signInErrorCodes = toSignInErrorCodes(SOURCE_ERROR_CODES[connectorType])
+
+  return throwWithErrorCode(function toCodeOfSignInFailure(error) {
+    return toErrorCode(signInErrorCodes, error)
+  })
+}
 
 const toSourceRequest = <TArgs extends unknown[], TAnswer>(
   sourceType: SourceType,

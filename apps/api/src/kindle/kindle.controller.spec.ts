@@ -689,7 +689,7 @@ describe("KindleController", () => {
 
     expect(loggedErrors).toHaveBeenCalledOnce()
     expect(loggedText).toContain(
-      `The SMTP server refused book ${DUNE_BOOK._id}: code EENVELOPE, SMTP reply 550`,
+      `The SMTP server did not take book ${DUNE_BOOK._id}: code EENVELOPE, SMTP reply 550`,
     )
     expect(loggedText).not.toContain(KINDLE_EMAIL)
   })

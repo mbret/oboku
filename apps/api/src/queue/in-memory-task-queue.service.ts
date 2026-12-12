@@ -29,9 +29,9 @@ export interface QueueOptions {
   deduplicate?: boolean
 
   /**
-   * Whether the caller of `enqueue` waits for each task and logs its failure,
-   * as an API request does through its error filter. The queue then logs no
-   * failed task.
+   * Whether the caller of `enqueue` waits for each task and handles its
+   * failure, as an API request does through its error filter. The queue then
+   * logs no failed task.
    */
   isFailureLoggedByCaller?: boolean
 }
@@ -270,7 +270,7 @@ export class InMemoryTaskQueueService {
           error: (error) => {
             if (!options.isFailureLoggedByCaller) {
               this.logger.error(
-                `Task ${nextTask.id || "unknown"} error: ${error.message}`,
+                `Task ${nextTask.id || "unknown"} failed`,
                 toStackWithCauses(error),
               )
             }
@@ -310,7 +310,10 @@ export class InMemoryTaskQueueService {
           },
         })
       } catch (error: any) {
-        this.logger.error(`Error executing task: ${error.message}`)
+        this.logger.error(
+          `Task ${nextTask.id || "unknown"} could not start`,
+          toStackWithCauses(error),
+        )
         nextTask.subject.error(error)
 
         // Remove from active queue
