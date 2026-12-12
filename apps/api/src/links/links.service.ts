@@ -19,7 +19,7 @@ export class LinksService {
    * `streamProxiedFile`, and the ones that `streamProxiedFile` throws.
    * @throws an `ObokuSharedError` with `ERROR_RESOURCE_NOT_FOUND` when the
    * library has no such link.
-   * @throws an `ObokuSharedError` with the code `toSourceErrorCode` gives when
+   * @throws an `ObokuSharedError` with the code `throwSourceError` gives when
    * the user's settings hold no connector for the link, or when the request to
    * the server fails.
    */

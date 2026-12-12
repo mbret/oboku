@@ -1,16 +1,20 @@
-import type { ObokuErrorCode, SourceType } from "@oboku/shared"
-import { toSourceErrorCode } from "./toSourceErrorCode.js"
+import {
+  type ObokuErrorCode,
+  ObokuSharedError,
+  type SourceType,
+} from "@oboku/shared"
+import { throwSourceError } from "./toSourceErrorCode.js"
 
-/** The code that `toSourceErrorCode` gives the error `operation` rejects with. Rejects when `operation` resolves. */
+/** The code that `throwSourceError` gives the error `operation` rejects with. Rejects when `operation` resolves. */
 export const readSourceErrorCode = (
   sourceType: SourceType,
   operation: Promise<unknown>,
 ): Promise<ObokuErrorCode | undefined> =>
-  operation.then(
+  operation.catch(throwSourceError(sourceType)).then(
     function failOnSuccess() {
       throw new Error("The operation succeeded")
     },
     function readErrorCode(error: unknown) {
-      return toSourceErrorCode(sourceType, error)
+      return error instanceof ObokuSharedError ? error.code : undefined
     },
   )
