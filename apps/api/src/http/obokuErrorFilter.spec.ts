@@ -8,6 +8,8 @@ import type { App } from "supertest/types.js"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ObokuErrorFilter } from "./obokuErrorFilter.js"
 
+function discardLogLine() {}
+
 const REQUEST_URL =
   "https://nas.example/webapi/auth.cgi?passwd=dsm-password-1234"
 
@@ -73,7 +75,7 @@ describe("ObokuErrorFilter", () => {
   it("logs the stack of a failing server's answer and of each cause, none of their other fields", async () => {
     const loggedErrors = vi
       .spyOn(Logger.prototype, "error")
-      .mockImplementation(() => undefined)
+      .mockImplementation(discardLogLine)
     const { serverUnreachable } = thrownErrors
 
     const response = await request(app.getHttpServer()).get(
@@ -96,7 +98,7 @@ describe("ObokuErrorFilter", () => {
   it("logs a URL in a message without its user name and password", async () => {
     const loggedErrors = vi
       .spyOn(Logger.prototype, "error")
-      .mockImplementation(() => undefined)
+      .mockImplementation(discardLogLine)
 
     await request(app.getHttpServer()).get("/failures/address-with-password")
 
@@ -111,7 +113,7 @@ describe("ObokuErrorFilter", () => {
   it("logs nothing for a refusal", async () => {
     const loggedErrors = vi
       .spyOn(Logger.prototype, "error")
-      .mockImplementation(() => undefined)
+      .mockImplementation(discardLogLine)
 
     const response = await request(app.getHttpServer()).get(
       "/failures/sign-in-refused",

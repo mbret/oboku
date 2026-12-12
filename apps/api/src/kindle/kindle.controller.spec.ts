@@ -676,7 +676,7 @@ describe("KindleController", () => {
     })
     const loggedErrors = vi
       .spyOn(Logger.prototype, "error")
-      .mockImplementation(() => undefined)
+      .mockImplementation(function discardLogLine() {})
     onTestFinished(function restoreErrorLog() {
       loggedErrors.mockRestore()
     })

@@ -16,6 +16,8 @@ import {
 } from "rxjs"
 import { finalize, map } from "rxjs/operators"
 
+function discardLogLine() {}
+
 let service: InMemoryTaskQueueService
 
 beforeEach(async () => {
@@ -355,7 +357,7 @@ describe("sequential key", () => {
   })
 
   it("starts the next task of a key when the active one fails", () => {
-    vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined)
+    vi.spyOn(Logger.prototype, "error").mockImplementation(discardLogLine)
     const first = new Subject<never>()
     const startSecond = vi.fn(runUntilTheTestEnds)
 
@@ -452,7 +454,7 @@ describe("failed tasks", () => {
   it("logs the error's message and stack but not its other properties", async () => {
     const loggedErrors = vi
       .spyOn(Logger.prototype, "error")
-      .mockImplementation(() => undefined)
+      .mockImplementation(discardLogLine)
     const requestUrl =
       "https://nas.example/webapi/auth.cgi?passwd=dsm-password-1234"
     const failure = Object.assign(new Error("request failed"), {
@@ -479,7 +481,7 @@ describe("failed tasks", () => {
   it("logs the stack of each error that caused the failure, and none of their other properties", async () => {
     const loggedErrors = vi
       .spyOn(Logger.prototype, "error")
-      .mockImplementation(() => undefined)
+      .mockImplementation(discardLogLine)
     const requestUrl =
       "https://nas.example/webapi/auth.cgi?passwd=dsm-password-1234"
     const sourceFailure = Object.assign(new Error("Invalid response: 401"), {
@@ -509,7 +511,7 @@ describe("failed tasks", () => {
   it("logs the URL of an error's message without its user name and password", async () => {
     const loggedErrors = vi
       .spyOn(Logger.prototype, "error")
-      .mockImplementation(() => undefined)
+      .mockImplementation(discardLogLine)
     const failure = new TypeError(
       "https://reader:dav-password@nas.example/dav is an url with embedded credentials.",
     )
