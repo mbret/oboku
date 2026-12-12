@@ -79,8 +79,8 @@ const createRefusal = ({ status, data }: { status: number; data: unknown }) =>
     undefined,
   )
 
-const createApiError = (code: ObokuErrorCode) =>
-  createRefusal({ status: 400, data: { errors: [{ code }] } })
+const createApiError = (code: ObokuErrorCode, status: number) =>
+  createRefusal({ status, data: { errors: [{ code }] } })
 
 const createConnectionMissingError = () =>
   createRefusal({
@@ -460,7 +460,10 @@ describe("usePushKoreaderPosition", () => {
       createPushHarness()
     const { push } = openReader()
     pullPosition.mockRejectedValueOnce(
-      createApiError(ObokuErrorCode.ERROR_KOREADER_SYNC_SERVER_UNAUTHORIZED),
+      createApiError(
+        ObokuErrorCode.ERROR_KOREADER_SYNC_SERVER_UNAUTHORIZED,
+        400,
+      ),
     )
 
     await expect(push()).rejects.toThrow()
@@ -476,7 +479,10 @@ describe("usePushKoreaderPosition", () => {
       createPushHarness()
     const { push } = openReader()
     pullPosition.mockRejectedValueOnce(
-      createApiError(ObokuErrorCode.ERROR_KOREADER_SYNC_SERVER_UNAUTHORIZED),
+      createApiError(
+        ObokuErrorCode.ERROR_KOREADER_SYNC_SERVER_UNAUTHORIZED,
+        400,
+      ),
     )
 
     await expect(push()).rejects.toThrow()
@@ -492,7 +498,10 @@ describe("usePushKoreaderPosition", () => {
   it("keeps pushing after a push fails for another reason", async () => {
     const { push, pushPosition } = renderPushKoreaderPosition()
     pushPosition.mockRejectedValueOnce(
-      createApiError(ObokuErrorCode.ERROR_KOREADER_SYNC_SERVER_UNREACHABLE),
+      createApiError(
+        ObokuErrorCode.ERROR_KOREADER_SYNC_SERVER_UNREACHABLE,
+        502,
+      ),
     )
 
     await expect(push()).rejects.toThrow()
