@@ -27,11 +27,11 @@ const { signInSynologyDrive } = vi.hoisted(function createSynologySpies() {
 })
 
 vi.mock(
-  "../plugins/synology-drive/client.js",
+  "../integrations/synology-drive/client.js",
   async function mockSynologySignIn(importOriginal) {
     return {
       ...(await importOriginal<
-        typeof import("../plugins/synology-drive/client.js")
+        typeof import("../integrations/synology-drive/client.js")
       >()),
       signInSynologyDrive,
     }
@@ -39,10 +39,12 @@ vi.mock(
 )
 
 vi.mock(
-  "../plugins/webdav/index.js",
+  "../integrations/webdav/index.js",
   async function mockWebdavListing(importOriginal) {
     return {
-      ...(await importOriginal<typeof import("../plugins/webdav/index.js")>()),
+      ...(await importOriginal<
+        typeof import("../integrations/webdav/index.js")
+      >()),
       listWebdavDirectory,
     }
   },

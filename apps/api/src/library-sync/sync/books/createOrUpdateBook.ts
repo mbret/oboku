@@ -1,5 +1,5 @@
 import { type BookDocType, directives, getBookCoverKey } from "@oboku/shared"
-import type { SynchronizeAbleItem } from "../../../plugins/types.js"
+import type { SynchronizeAbleItem } from "../../../integrations/plugins/types.js"
 import { addTagIdsToBook, updateTagsForBook } from "./updateTagsForBook.js"
 import { synchronizeBookWithParentShelves } from "./synchronizeBookWithParentShelves.js"
 import {

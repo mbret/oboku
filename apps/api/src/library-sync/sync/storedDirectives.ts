@@ -6,7 +6,7 @@ import {
   toItemIdentityKey,
   toLooseItemIdentityKey,
 } from "@oboku/shared"
-import type { SynchronizeAbleItem } from "../../plugins/types.js"
+import type { SynchronizeAbleItem } from "../../integrations/plugins/types.js"
 
 const toItemsAtAnyDepth = (
   items: ReadonlyArray<SynchronizeAbleItem>,

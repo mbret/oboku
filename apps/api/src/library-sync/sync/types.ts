@@ -1,5 +1,8 @@
 import type nano from "nano"
-import type { SourcePlugin, SyncContext } from "../../plugins/types.js"
+import type {
+  SourcePlugin,
+  SyncContext,
+} from "../../integrations/plugins/types.js"
 
 export type Context = SyncContext & {
   db: nano.DocumentScope<unknown>

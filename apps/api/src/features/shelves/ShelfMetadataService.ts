@@ -10,7 +10,7 @@ import { AppConfigService } from "../../config/AppConfigService.js"
 import { CoversService } from "../../covers/covers.service.js"
 import { SourceApiCredentials } from "@oboku/shared"
 import { SourceType } from "@oboku/shared"
-import { PluginsService } from "../../plugins/plugins.service.js"
+import { PluginsService } from "../../integrations/plugins/plugins.service.js"
 
 @Injectable()
 export class ShelfMetadataService {

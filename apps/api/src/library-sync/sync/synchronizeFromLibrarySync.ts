@@ -12,7 +12,7 @@ import type { Context } from "./types.js"
 import type {
   SynchronizeAbleLibrarySync,
   SynchronizeAbleItem,
-} from "../../plugins/types.js"
+} from "../../integrations/plugins/types.js"
 import { fetchByIds, getOrCreateTagFromName } from "../../couch/dbHelpers.js"
 import { Logger } from "@nestjs/common"
 import { from, lastValueFrom, mergeMap, toArray } from "rxjs"

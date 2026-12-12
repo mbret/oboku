@@ -1,5 +1,5 @@
 import { Logger } from "@nestjs/common"
-import type { SynchronizeAbleItem } from "../../../plugins/types.js"
+import type { SynchronizeAbleItem } from "../../../integrations/plugins/types.js"
 import { atomicUpdate } from "../../../couch/dbHelpers.js"
 import type { BookDocType } from "@oboku/shared"
 import type { BookLists } from "../bookLists.js"

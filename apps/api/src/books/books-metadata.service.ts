@@ -44,8 +44,8 @@ import { createCatalogProviders } from "../features/metadata/catalogProviders.js
 import { toFileMetadata } from "../features/metadata/legacy/toFileMetadata.js"
 import { pickCoverMetadata } from "../features/metadata/pickCoverMetadata.js"
 import { refreshCatalogEntry } from "../features/metadata/refreshCatalogEntry.js"
-import { PluginsService } from "../plugins/plugins.service.js"
-import { MODIFIED_AT_UNSUPPORTED } from "../plugins/types.js"
+import { PluginsService } from "../integrations/plugins/plugins.service.js"
+import { MODIFIED_AT_UNSUPPORTED } from "../integrations/plugins/types.js"
 
 type Context = {
   userName: string

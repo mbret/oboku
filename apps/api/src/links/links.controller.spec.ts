@@ -23,7 +23,7 @@ import {
   forgetAllowedServers,
   password as catalogPassword,
   startServer,
-} from "../plugins/opds/catalog.fixture.js"
+} from "../integrations/opds/catalog.fixture.js"
 import { ProxiedDownloadQuotaService } from "../quotas/proxied-download-quota.service.js"
 import { LinksController } from "./links.controller.js"
 import { LinksService } from "./links.service.js"
@@ -40,10 +40,10 @@ const { getFileMetadata, download, createWebdavClient } = vi.hoisted(
 )
 
 vi.mock(
-  "../plugins/webdav/index.js",
+  "../integrations/webdav/index.js",
   async function spyOnWebdavClient(importOriginal) {
     const webdav =
-      await importOriginal<typeof import("../plugins/webdav/index.js")>()
+      await importOriginal<typeof import("../integrations/webdav/index.js")>()
     createWebdavClient.mockImplementation(webdav.createWebdavClient)
 
     return { ...webdav, createWebdavClient }
@@ -51,11 +51,11 @@ vi.mock(
 )
 
 vi.mock(
-  "../plugins/webdav/operations.js",
+  "../integrations/webdav/operations.js",
   async function mockWebdavOperations(importOriginal) {
     return {
       ...(await importOriginal<
-        typeof import("../plugins/webdav/operations.js")
+        typeof import("../integrations/webdav/operations.js")
       >()),
       getFileMetadataFromWebdav: getFileMetadata,
       downloadFromWebdav: download,

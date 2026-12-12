@@ -2,11 +2,11 @@ import { firstValueFrom, Subject } from "rxjs"
 import { describe, expect, it, vi } from "vitest"
 import type { LinkDocType } from "@oboku/shared"
 import type { CoversService } from "../../covers/covers.service.js"
-import { findNoMovedLinks } from "../../plugins/helpers.js"
+import { findNoMovedLinks } from "../../integrations/plugins/helpers.js"
 import type {
   SynchronizeAbleItem,
   SynchronizeAbleLibrarySync,
-} from "../../plugins/types.js"
+} from "../../integrations/plugins/types.js"
 import { SyncReport } from "./SyncReport.js"
 import { synchronizeFromLibrarySync } from "./synchronizeFromLibrarySync.js"
 import type { Context } from "./types.js"

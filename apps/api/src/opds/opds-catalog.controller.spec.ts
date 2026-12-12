@@ -40,7 +40,7 @@ import {
   RemoteRequestError,
 } from "../http/remoteRequestError.js"
 import { setPrivateNetworkAllowedHosts } from "../http/userAddressAgents.js"
-import { PluginsService } from "../plugins/plugins.service.js"
+import { PluginsService } from "../integrations/plugins/plugins.service.js"
 import { ConnectorConnectionService } from "../source-connections/connectors/connector-connection.service.js"
 import { GoogleConnectionService } from "../source-connections/google/google-connection.service.js"
 import {
