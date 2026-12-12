@@ -42,6 +42,7 @@ const toConnectionError = (error: unknown) => {
   if (error instanceof KoreaderSyncServerUnreachableError) {
     return new ObokuSharedError(
       ObokuErrorCode.ERROR_KOREADER_SYNC_SERVER_UNREACHABLE,
+      error,
     )
   }
 
@@ -232,6 +233,7 @@ export class KoreaderSyncConnectionService {
     if (!didSucceed) {
       throw new ObokuSharedError(
         ObokuErrorCode.ERROR_KOREADER_SYNC_SERVER_UNREACHABLE,
+        new Error(`The KOReader sync server answered ${response.status}`),
       )
     }
 

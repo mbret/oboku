@@ -3,10 +3,12 @@ import {
   Catch,
   HttpException,
   HttpStatus,
+  Logger,
 } from "@nestjs/common"
 import { BaseExceptionFilter } from "@nestjs/core"
 import { ObokuErrorCode, ObokuSharedError } from "@oboku/shared"
 import type { ObokuErrorResponseDto } from "../openapi/error-response.dto.js"
+import { toStackWithCauses } from "./stackWithCauses.js"
 
 /** The body of an answer that carries one of oboku's error codes. */
 export const toObokuErrorBody = (
@@ -83,15 +85,22 @@ const ERROR_CODE_STATUSES: Record<ObokuErrorCode, HttpStatus> = {
 export const toErrorCodeStatus = (code: ObokuErrorCode) =>
   ERROR_CODE_STATUSES[code]
 
+/**
+ * Answers an `ObokuSharedError` with its code and the status of the code. Logs
+ * an answer of a failing server with the stacks of its causes.
+ */
 @Catch(ObokuSharedError)
 export class ObokuErrorFilter extends BaseExceptionFilter {
+  private readonly logger = new Logger(ObokuErrorFilter.name)
+
   override catch(error: ObokuSharedError, host: ArgumentsHost) {
-    super.catch(
-      new HttpException(
-        toObokuErrorBody(error.code),
-        ERROR_CODE_STATUSES[error.code],
-      ),
-      host,
-    )
+    const status = toErrorCodeStatus(error.code)
+    const isServerFailure = status >= HttpStatus.INTERNAL_SERVER_ERROR
+
+    if (isServerFailure) {
+      this.logger.error(`${status} ${error.code}`, toStackWithCauses(error))
+    }
+
+    super.catch(new HttpException(toObokuErrorBody(error.code), status), host)
   }
 }
