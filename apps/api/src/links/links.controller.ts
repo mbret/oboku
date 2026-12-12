@@ -7,17 +7,13 @@ import {
   Res,
   StreamableFile,
 } from "@nestjs/common"
-import {
-  ApiBadGatewayResponse,
-  ApiNotFoundResponse,
-  ApiOkResponse,
-  ApiProduces,
-  ApiTooManyRequestsResponse,
-} from "@nestjs/swagger"
+import { ApiOkResponse, ApiProduces } from "@nestjs/swagger"
+import { ObokuErrorCode } from "@oboku/shared"
 import type { Response } from "express"
 import { type AuthUser, WithAuthUser } from "../auth/auth.guard.js"
 import { ApiObokuErrors } from "../openapi/api-oboku-errors.decorator.js"
-import { ObokuErrorResponseDto } from "../openapi/error-response.dto.js"
+import { FIND_CONNECTOR_ERROR_CODES } from "../plugins/connectorHelpers.js"
+import { listSourceErrorCodes } from "../plugins/toSourceErrorCode.js"
 import { ProxiedDownloadQuotaService } from "../quotas/proxied-download-quota.service.js"
 import { DownloadLinkDto } from "./links.dto.js"
 import { LinksService } from "./links.service.js"
@@ -39,10 +35,12 @@ export class LinksController {
   @HttpCode(HttpStatus.OK)
   @ApiProduces("application/octet-stream")
   @ApiOkResponse({ schema: { type: "string", format: "binary" } })
-  @ApiObokuErrors()
-  @ApiNotFoundResponse({ type: ObokuErrorResponseDto })
-  @ApiBadGatewayResponse({ type: ObokuErrorResponseDto })
-  @ApiTooManyRequestsResponse({ type: ObokuErrorResponseDto })
+  @ApiObokuErrors(
+    ...listSourceErrorCodes("webdav", "opds", "URI"),
+    ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
+    ObokuErrorCode.ERROR_PROXIED_DOWNLOAD_QUOTA_REACHED,
+    ...FIND_CONNECTOR_ERROR_CODES,
+  )
   async download(
     @Body() { linkId, providerCredentials }: DownloadLinkDto,
     @WithAuthUser() user: AuthUser,

@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common"
+import { APP_FILTER } from "@nestjs/core"
 import { AppController } from "./app.controller.js"
 import { AppService } from "./app.service.js"
 import { ConfigModule } from "@nestjs/config"
@@ -33,6 +34,7 @@ import { KoreaderSyncConnectionModule } from "./koreader/sync-connection/koreade
 import { OpdsModule } from "./opds/opds.module.js"
 import { KindleModule } from "./kindle/kindle.module.js"
 import { SourceConnectionsModule } from "./source-connections/source-connections.module.js"
+import { ObokuErrorFilter } from "./http/obokuErrorFilter.js"
 
 @Module({
   imports: [
@@ -132,7 +134,11 @@ import { SourceConnectionsModule } from "./source-connections/source-connections
     KindleModule,
     SourceConnectionsModule,
   ],
-  providers: [AppService, SyncReportPostgresService],
+  providers: [
+    AppService,
+    SyncReportPostgresService,
+    { provide: APP_FILTER, useClass: ObokuErrorFilter },
+  ],
   controllers: [AppController, WebController],
 })
 export class AppModule {}

@@ -7,6 +7,7 @@ import {
   Post,
   Put,
 } from "@nestjs/common"
+import { ObokuErrorCode } from "@oboku/shared"
 import { type AuthUser, WithAuthUser } from "../../auth/auth.guard.js"
 import { ApiObokuErrors } from "../../openapi/api-oboku-errors.decorator.js"
 import { OkResponseDto } from "../../openapi/ok-response.dto.js"
@@ -33,7 +34,12 @@ export class GoogleConnectionController {
     }
   }
 
-  @ApiObokuErrors()
+  @ApiObokuErrors(
+    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_CODE_REFUSED,
+    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_NOT_CONFIGURED,
+    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SCOPE_NOT_GRANTED,
+    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_NO_REFRESH_TOKEN,
+  )
   @Put()
   async connect(
     @WithAuthUser() user: AuthUser,
@@ -47,8 +53,12 @@ export class GoogleConnectionController {
     }
   }
 
+  @ApiObokuErrors(
+    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_NOT_CONFIGURED,
+    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_NOT_FOUND,
+    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_LOST,
+  )
   // RFC 6749 §5.1: a response that carries a token must not be cached.
-  @ApiObokuErrors()
   @Header("Cache-Control", "no-store")
   @Header("Pragma", "no-cache")
   @Post("access-token")

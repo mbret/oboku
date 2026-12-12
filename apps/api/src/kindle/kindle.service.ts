@@ -2,20 +2,16 @@ import { extname } from "node:path"
 import { Readable } from "node:stream"
 import { pipeline } from "node:stream/promises"
 import {
-  BadGatewayException,
   BadRequestException,
-  HttpException,
-  HttpStatus,
   Injectable,
   Logger,
-  NotFoundException,
   type OnModuleInit,
-  PayloadTooLargeException,
 } from "@nestjs/common"
 import {
   isKindleEmail,
   type LinkDocType,
   ObokuErrorCode,
+  ObokuSharedError,
   parseSourceApiCredentials,
   type SourceApiCredentials,
   type SourceType,
@@ -30,10 +26,7 @@ import { findOne } from "../couch/findOne.js"
 import { EmailService } from "../email/EmailService.js"
 import { toByteCount } from "../http/contentLength.js"
 import { isRecord } from "../http/isRecord.js"
-import {
-  createObokuBadRequest,
-  toObokuErrorBody,
-} from "../http/obokuBadRequest.js"
+import { RemoteRequestError } from "../http/remoteRequestError.js"
 import { toServedFile } from "../opds/opds-books.js"
 import { failOnceSourceStalls } from "../plugins/failOnceSourceStalls.js"
 import {
@@ -41,12 +34,9 @@ import {
   FileDownloadSizeLimitExceededError,
   PluginsService,
 } from "../plugins/plugins.service.js"
-import { throwSourceHttpException } from "../plugins/toSourceHttpException.js"
+import { throwSourceError } from "../plugins/toSourceErrorCode.js"
 import { InMemoryTaskQueueService } from "../queue/in-memory-task-queue.service.js"
-import {
-  createProxiedDownloadQuotaReached,
-  ProxiedDownloadQuotaService,
-} from "../quotas/proxied-download-quota.service.js"
+import { ProxiedDownloadQuotaService } from "../quotas/proxied-download-quota.service.js"
 import { toSendToKindleConfig } from "./kindle-config.js"
 import { KindleDailySendsService } from "./kindle-daily-sends.service.js"
 
@@ -82,16 +72,24 @@ const toReadable = (stream: NodeJS.ReadableStream) =>
   stream instanceof Readable ? stream : Readable.from(stream)
 
 /**
- * Settles as `pending` does, unless `signal` aborts first: it then rejects
- * with the signal's reason. It stops listening to the signal once `pending`
- * settles, so the signal does not keep what `pending` resolved with.
+ * Settles as the request to a source `pending` does, unless `signal` aborts
+ * first: it then rejects with a `no-answer`. It stops listening to the signal
+ * once `pending` settles, so the signal does not keep what `pending` resolved
+ * with.
  */
 const settleUnlessAborted = <TValue>(
   pending: Promise<TValue>,
   signal: AbortSignal,
 ) =>
   new Promise<TValue>(function raceWithAbort(resolve, reject) {
-    const rejectWithAbortReason = () => reject(signal.reason)
+    const rejectWithAbortReason = () =>
+      reject(
+        new RemoteRequestError(
+          "no-answer",
+          "The source did not answer before the deadline",
+          { cause: signal.reason },
+        ),
+      )
 
     signal.addEventListener("abort", rejectWithAbortReason, { once: true })
     pending.then(resolve, reject).finally(function stopListeningToAbort() {
@@ -99,9 +97,16 @@ const settleUnlessAborted = <TValue>(
     })
   })
 
-const createFileTooLarge = () =>
-  new PayloadTooLargeException(
-    toObokuErrorBody(ObokuErrorCode.ERROR_SEND_TO_KINDLE_FILE_TOO_LARGE),
+/**
+ * The failure of a file that streams from its source: a deadline, a stall or
+ * an error of its stream. The file comes from the source, so its failure is
+ * the source's.
+ */
+const toFileFailure = (error: Error) =>
+  new RemoteRequestError(
+    "no-answer",
+    `The source's file failed: ${error.message}`,
+    { cause: error },
   )
 
 /** nodemailer's message repeats the SMTP server's reply, which can hold the recipient. */
@@ -142,6 +147,7 @@ export class KindleService implements OnModuleInit {
     this.taskQueueService.createQueue({
       name: KINDLE_SENDS_QUEUE,
       maxConcurrent: this.appConfigService.QUEUE_KINDLE_SENDS_MAX_CONCURRENT,
+      isFailureLoggedByCaller: true,
     })
   }
 
@@ -158,7 +164,7 @@ export class KindleService implements OnModuleInit {
     const config = toSendToKindleConfig(this.appConfigService)
 
     if (!config) {
-      throw createObokuBadRequest(
+      throw new ObokuSharedError(
         ObokuErrorCode.ERROR_SEND_TO_KINDLE_NOT_AVAILABLE,
       )
     }
@@ -177,15 +183,13 @@ export class KindleService implements OnModuleInit {
     const kindleEmail = settings?.kindleEmail
 
     if (!kindleEmail || !isKindleEmail(kindleEmail)) {
-      throw createObokuBadRequest(
+      throw new ObokuSharedError(
         ObokuErrorCode.ERROR_SEND_TO_KINDLE_ADDRESS_INVALID,
       )
     }
 
     if (!book || !link) {
-      throw new NotFoundException(
-        toObokuErrorBody(ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND),
-      )
+      throw new ObokuSharedError(ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND)
     }
 
     const isDeviceFile = link.type === "file"
@@ -200,7 +204,7 @@ export class KindleService implements OnModuleInit {
     const contentType = toKindleContentType(fileName)
 
     if (!contentType) {
-      throw createObokuBadRequest(
+      throw new ObokuSharedError(
         ObokuErrorCode.ERROR_SEND_TO_KINDLE_FILE_TYPE_NOT_ACCEPTED,
       )
     }
@@ -209,11 +213,8 @@ export class KindleService implements OnModuleInit {
     const giveBackSend = this.kindleDailySendsService.reserve(userId)
 
     if (!giveBackSend) {
-      throw new HttpException(
-        toObokuErrorBody(
-          ObokuErrorCode.ERROR_SEND_TO_KINDLE_DAILY_LIMIT_REACHED,
-        ),
-        HttpStatus.TOO_MANY_REQUESTS,
+      throw new ObokuSharedError(
+        ObokuErrorCode.ERROR_SEND_TO_KINDLE_DAILY_LIMIT_REACHED,
       )
     }
 
@@ -267,7 +268,9 @@ export class KindleService implements OnModuleInit {
     })
 
     if (meteredFile.status === "quota-reached") {
-      throw createProxiedDownloadQuotaReached()
+      throw new ObokuSharedError(
+        ObokuErrorCode.ERROR_PROXIED_DOWNLOAD_QUOTA_REACHED,
+      )
     }
 
     const maxSourceIdleMs =
@@ -305,17 +308,20 @@ export class KindleService implements OnModuleInit {
       attachment.destroy()
 
       if (fileError instanceof FileDownloadSizeLimitExceededError) {
-        throw createFileTooLarge()
+        throw new ObokuSharedError(
+          ObokuErrorCode.ERROR_SEND_TO_KINDLE_FILE_TOO_LARGE,
+        )
       }
 
-      if (fileError) return throwSourceHttpException(link.type)(fileError)
+      if (fileError) {
+        return throwSourceError(link.type)(toFileFailure(fileError))
+      }
 
-      this.logger.warn(
-        `The SMTP server refused book ${bookId}: ${toSmtpFailureSummary(emailError)}`,
-      )
-
-      throw new BadGatewayException(
-        toObokuErrorBody(ObokuErrorCode.ERROR_SEND_TO_KINDLE_EMAIL_REFUSED),
+      throw new ObokuSharedError(
+        ObokuErrorCode.ERROR_SEND_TO_KINDLE_EMAIL_REFUSED,
+        new Error(
+          `The SMTP server did not take book ${bookId}: ${toSmtpFailureSummary(emailError)}`,
+        ),
       )
     }
 
@@ -334,7 +340,7 @@ export class KindleService implements OnModuleInit {
     { db, link, providerCredentials, maxFileSizeBytes }: LinkFile,
     deadline: AbortSignal,
   ) {
-    const throwSourceFailure = throwSourceHttpException(link.type)
+    const throwSourceFailure = throwSourceError(link.type)
 
     const { bookMetadata } = await settleUnlessAborted(
       this.pluginsService.getFileMetadata({ link, providerCredentials, db }),
@@ -344,7 +350,10 @@ export class KindleService implements OnModuleInit {
     const isStatedSizeOverLimit =
       statedSize !== undefined && statedSize > maxFileSizeBytes
 
-    if (isStatedSizeOverLimit) throw createFileTooLarge()
+    if (isStatedSizeOverLimit)
+      throw new ObokuSharedError(
+        ObokuErrorCode.ERROR_SEND_TO_KINDLE_FILE_TOO_LARGE,
+      )
 
     const pendingDownload = this.pluginsService.download({
       link,
@@ -370,7 +379,9 @@ export class KindleService implements OnModuleInit {
     if (isDownloadSizeOverLimit) {
       stream.destroy()
 
-      throw createFileTooLarge()
+      throw new ObokuSharedError(
+        ObokuErrorCode.ERROR_SEND_TO_KINDLE_FILE_TOO_LARGE,
+      )
     }
 
     return { stream, expectedSize: download.size ?? statedSize }

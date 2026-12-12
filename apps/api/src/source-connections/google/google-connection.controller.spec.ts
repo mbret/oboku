@@ -1,5 +1,5 @@
 import { type INestApplication, ValidationPipe } from "@nestjs/common"
-import { APP_GUARD } from "@nestjs/core"
+import { APP_FILTER, APP_GUARD } from "@nestjs/core"
 import { JwtService } from "@nestjs/jwt"
 import { Test } from "@nestjs/testing"
 import { ObokuErrorCode } from "@oboku/shared"
@@ -23,6 +23,7 @@ import {
 import { SourceConnectionsService } from "../source-connections.service.js"
 import { GoogleConnectionController } from "./google-connection.controller.js"
 import { GoogleConnectionService } from "./google-connection.service.js"
+import { ObokuErrorFilter } from "../../http/obokuErrorFilter.js"
 
 const {
   createOAuth2Client,
@@ -203,6 +204,7 @@ describe("GoogleConnectionController", () => {
           useValue: { getConfig: () => instanceConfig },
         },
         { provide: APP_GUARD, useClass: AuthGuard },
+        { provide: APP_FILTER, useClass: ObokuErrorFilter },
         {
           provide: JwtService,
           useValue: {

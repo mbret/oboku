@@ -9,6 +9,7 @@ import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../types.js"
 import { findNoMovedLinks, toSourceIdentity } from "../helpers.js"
 import { getSynchronizeAbleLibrarySyncFromItems } from "./sync.js"
 import { toDecodedContentLength } from "../../http/contentLength.js"
+import { throwDriveFailure } from "../../http/googleApiFailure.js"
 
 const DRIVE_TYPE = "DRIVE"
 
@@ -32,13 +33,15 @@ export const sourcePlugin: SourcePlugin<"DRIVE"> = {
     })
 
     const metadata = (
-      await drive.files.get(
-        {
-          fileId: link.data.fileId,
-          fields: "size, name, modifiedTime",
-        },
-        { responseType: "json" },
-      )
+      await drive.files
+        .get(
+          {
+            fileId: link.data.fileId,
+            fields: "size, name, modifiedTime",
+          },
+          { responseType: "json" },
+        )
+        .catch(throwDriveFailure)
     ).data
 
     return {
@@ -54,13 +57,15 @@ export const sourcePlugin: SourcePlugin<"DRIVE"> = {
     })
 
     const metadata = (
-      await drive.files.get(
-        {
-          fileId: link.data.fileId,
-          fields: "size, name, mimeType, modifiedTime",
-        },
-        { responseType: "json" },
-      )
+      await drive.files
+        .get(
+          {
+            fileId: link.data.fileId,
+            fields: "size, name, mimeType, modifiedTime",
+          },
+          { responseType: "json" },
+        )
+        .catch(throwDriveFailure)
     ).data
 
     return {
@@ -82,13 +87,15 @@ export const sourcePlugin: SourcePlugin<"DRIVE"> = {
       auth,
     })
 
-    const response = await drive.files.get(
-      {
-        fileId: link.data.fileId,
-        alt: "media",
-      },
-      { responseType: "stream" },
-    )
+    const response = await drive.files
+      .get(
+        {
+          fileId: link.data.fileId,
+          alt: "media",
+        },
+        { responseType: "stream" },
+      )
+      .catch(throwDriveFailure)
 
     return {
       stream: response.data,

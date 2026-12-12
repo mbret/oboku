@@ -4,10 +4,10 @@ import {
   type SettingsResolvedConnectorData,
 } from "@oboku/shared"
 import {
-  createAnsweredStatusError,
+  createStatusFailure,
   isSuccessStatus,
-  UnusableAnswerError,
-} from "../../http/answeredStatus.js"
+  RemoteRequestError,
+} from "../../http/remoteRequestError.js"
 import { requestUserAddress } from "../../http/userAddressRequest.js"
 
 export type OpdsConnector = SettingsResolvedConnectorData<"opds">
@@ -26,10 +26,10 @@ const MAX_REDIRECTS = 5
  * certificate.
  *
  * @returns `url`, the address that answered after the redirects.
- * @throws the errors of `requestUserAddress`, an error with the `status` the
- * catalog answered with when it answered neither a success nor a redirect,
- * and an `UnusableAnswerError` for a redirect to an invalid address or past
- * `MAX_REDIRECTS`.
+ * @throws the errors of `requestUserAddress`, the failure for the `status`
+ * the catalog answered with when it answered neither a success nor a
+ * redirect, and an `unreadable-answer` for a redirect to an invalid address
+ * or past `MAX_REDIRECTS`.
  */
 export async function getFromCatalog(
   connector: OpdsConnector,
@@ -60,10 +60,16 @@ export async function getFromCatalog(
     const isRedirect =
       REDIRECT_STATUSES.includes(answer.status) && typeof location === "string"
 
-    if (!isRedirect) throw createAnsweredStatusError(request, answer.status)
+    if (!isRedirect) {
+      throw createStatusFailure(
+        `${request} failed with status ${answer.status}`,
+        answer.status,
+      )
+    }
 
     if (!URL.canParse(location, url)) {
-      throw new UnusableAnswerError(
+      throw new RemoteRequestError(
+        "unreadable-answer",
         `${request} was redirected to an invalid address`,
       )
     }
@@ -71,7 +77,8 @@ export async function getFromCatalog(
     url = new URL(location, url)
   }
 
-  throw new UnusableAnswerError(
+  throw new RemoteRequestError(
+    "unreadable-answer",
     `OPDS request to ${requestedUrl.origin} was redirected more than ${MAX_REDIRECTS} times`,
   )
 }

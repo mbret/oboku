@@ -16,7 +16,7 @@ import {
   getFileMetadataFromWebdav,
   getFolderMetadataFromWebdav,
   downloadFromWebdav,
-  readWebdavAnswer,
+  throwWebdavFailure,
   toStatedFileFacts,
   walkDirectoryContents,
 } from "./operations.js"
@@ -100,9 +100,9 @@ export const listWebdavDirectory = ({
   path: string
   signal: AbortSignal
 }) =>
-  readWebdavAnswer(
-    createWebdavClient(connection).getDirectoryContents(path, { signal }),
-  )
+  createWebdavClient(connection)
+    .getDirectoryContents(path, { signal })
+    .catch(throwWebdavFailure)
 
 /** Lists the connector's root, as the app's connection test does. */
 export const signInToWebdav = async ({

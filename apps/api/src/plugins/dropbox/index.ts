@@ -1,13 +1,19 @@
 /**
  * @see https://github.com/dropbox/dropbox-sdk-js/tree/main/examples/javascript/download
  */
-import { Dropbox, type files } from "dropbox"
+import { Dropbox, DropboxResponseError, type files } from "dropbox"
 import { Readable } from "node:stream"
 import {
   getDataFromLibrarySync,
+  isDropboxPathNotFound,
   READER_ACCEPTED_EXTENSIONS,
   itemIdentityFields,
 } from "@oboku/shared"
+import { toFetchFailure } from "../../http/fetchFailure.js"
+import {
+  createStatusFailure,
+  RemoteRequestError,
+} from "../../http/remoteRequestError.js"
 import {
   type SourcePlugin,
   type SynchronizeAbleItem,
@@ -17,6 +23,26 @@ import { createThrottler } from "../createThrottler.js"
 import { findNoMovedLinks, toSourceIdentity } from "../helpers.js"
 
 const DROPBOX_TYPE = "dropbox"
+
+/**
+ * Throws the failure of a request to Dropbox, for `.catch`. The SDK throws a
+ * `DropboxResponseError` for an answer with a failed status, and passes on
+ * the errors of `fetch`.
+ */
+function throwDropboxFailure(error: unknown): never {
+  if (!(error instanceof DropboxResponseError)) throw toFetchFailure(error)
+
+  const message = `Dropbox request failed with status ${error.status}`
+
+  if (isDropboxPathNotFound(error)) {
+    throw new RemoteRequestError("not-found", message, {
+      status: error.status,
+      cause: error,
+    })
+  }
+
+  throw createStatusFailure(message, error.status, error)
+}
 
 export const sourcePlugin: SourcePlugin<"dropbox"> = {
   type: DROPBOX_TYPE,
@@ -37,9 +63,11 @@ export const sourcePlugin: SourcePlugin<"dropbox"> = {
     })
     const { fileId } = link.data
 
-    const response = await dbx.filesGetMetadata({
-      path: `${fileId}`,
-    })
+    const response = await dbx
+      .filesGetMetadata({
+        path: `${fileId}`,
+      })
+      .catch(throwDropboxFailure)
 
     return {
       name: response.result.name,
@@ -52,9 +80,11 @@ export const sourcePlugin: SourcePlugin<"dropbox"> = {
     })
     const { fileId } = link.data
 
-    const response = await dbx.filesGetMetadata({
-      path: `${fileId}`,
-    })
+    const response = await dbx
+      .filesGetMetadata({
+        path: `${fileId}`,
+      })
+      .catch(throwDropboxFailure)
 
     /**
      * `filesGetMetadata` returns `FileMetadata | FolderMetadata |
@@ -90,9 +120,11 @@ export const sourcePlugin: SourcePlugin<"dropbox"> = {
     })
     const { fileId } = link.data
 
-    const response = await dbx.filesDownload({
-      path: `${fileId}`,
-    })
+    const response = await dbx
+      .filesDownload({
+        path: `${fileId}`,
+      })
+      .catch(throwDropboxFailure)
 
     // The Dropbox SDK types the result as `files.FileMetadata`, but on Node
     // the runtime response also includes a `fileBinary` Buffer with the file
@@ -146,14 +178,18 @@ export const sourcePlugin: SourcePlugin<"dropbox"> = {
               ReturnType<typeof dbx.filesListFolderContinue>
             >
             if (cursor) {
-              response = await dbx.filesListFolderContinue({ cursor })
+              response = await dbx
+                .filesListFolderContinue({ cursor })
+                .catch(throwDropboxFailure)
             } else {
-              response = await dbx.filesListFolder({
-                path: id,
-                include_deleted: false,
-                include_non_downloadable_files: false,
-                include_media_info: true,
-              })
+              response = await dbx
+                .filesListFolder({
+                  path: id,
+                  include_deleted: false,
+                  include_non_downloadable_files: false,
+                  include_media_info: true,
+                })
+                .catch(throwDropboxFailure)
             }
             const data = response.result.entries.filter(
               (entry) =>
@@ -203,9 +239,11 @@ export const sourcePlugin: SourcePlugin<"dropbox"> = {
 
     const [items, rootFolderResponse] = await Promise.all([
       await getContentsFromFolder(folderId),
-      await dbx.filesGetMetadata({
-        path: folderId,
-      }),
+      await dbx
+        .filesGetMetadata({
+          path: folderId,
+        })
+        .catch(throwDropboxFailure),
     ])
 
     return {

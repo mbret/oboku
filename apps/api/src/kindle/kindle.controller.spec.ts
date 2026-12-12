@@ -1,12 +1,13 @@
+import { inspect } from "node:util"
 import { PassThrough, Readable } from "node:stream"
 import { type INestApplication, Logger } from "@nestjs/common"
-import { APP_GUARD } from "@nestjs/core"
+import { APP_FILTER, APP_GUARD } from "@nestjs/core"
 import { JwtService } from "@nestjs/jwt"
 import { Test } from "@nestjs/testing"
 import { ObokuErrorCode } from "@oboku/shared"
 import request from "supertest"
 import type { App } from "supertest/types.js"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
 import { InstanceConfigService } from "../admin/instance-config/instance-config.service.js"
 import { AuthGuard, type TokenPayload } from "../auth/auth.guard.js"
 import { AppConfigService } from "../config/AppConfigService.js"
@@ -16,11 +17,13 @@ import { EmailService } from "../email/EmailService.js"
 import { readAttachment, startSmtpServer } from "../email/smtpServer.fixture.js"
 import { ProxiedDownloadUsagePostgresService } from "../features/postgres/proxied-download-usage-postgres.service.js"
 import { PluginsService } from "../plugins/plugins.service.js"
+import { createStatusFailure } from "../http/remoteRequestError.js"
 import { InMemoryTaskQueueService } from "../queue/in-memory-task-queue.service.js"
 import { ProxiedDownloadQuotaService } from "../quotas/proxied-download-quota.service.js"
 import { KindleDailySendsService } from "./kindle-daily-sends.service.js"
 import { KindleController } from "./kindle.controller.js"
 import { KindleService } from "./kindle.service.js"
+import { ObokuErrorFilter } from "../http/obokuErrorFilter.js"
 
 const READER_SESSION = "reader-session"
 
@@ -244,6 +247,7 @@ describe("KindleController", () => {
           },
         },
         { provide: APP_GUARD, useClass: AuthGuard },
+        { provide: APP_FILTER, useClass: ObokuErrorFilter },
         {
           provide: JwtService,
           useValue: {
@@ -536,7 +540,7 @@ describe("KindleController", () => {
 
   it("does not count a failed send on the reader's sends of the day", async () => {
     await startApp()
-    download.mockRejectedValue({ response: { status: 404 } })
+    download.mockRejectedValue(createStatusFailure("Not Found", 404))
 
     for (let send = 0; send < MAX_SENDS_PER_DAY; send++) {
       expect((await sendBook(DUNE_BOOK._id)).status).toBe(404)
@@ -551,7 +555,7 @@ describe("KindleController", () => {
 
   it("answers the source's failure when it refuses the file's download", async () => {
     await startApp()
-    download.mockRejectedValue({ response: { status: 404 } })
+    download.mockRejectedValue(createStatusFailure("Not Found", 404))
 
     const response = await sendBook(DUNE_BOOK._id)
 
@@ -564,11 +568,11 @@ describe("KindleController", () => {
 
   it("answers the source's failure when it refuses to state the file's size, opening no download", async () => {
     await startApp()
-    getFileMetadata.mockRejectedValue({ response: { status: 403 } })
+    getFileMetadata.mockRejectedValue(createStatusFailure("Forbidden", 403))
 
     const response = await sendBook(DUNE_BOOK._id)
 
-    expect(response.status).toBe(502)
+    expect(response.status).toBe(400)
     expect(response.body).toEqual({
       errors: [{ code: ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED }],
     })
@@ -578,14 +582,14 @@ describe("KindleController", () => {
   it("answers a connector's failure as the other routes of a connector do", async () => {
     await startApp()
     download.mockRejectedValue(
-      Object.assign(new Error("Invalid response: 401"), { status: 401 }),
+      createStatusFailure("Invalid response: 401", 401),
     )
 
     const response = await sendBook(WEBDAV_BOOK._id, {
       password: "koofr-app-password",
     })
 
-    expect(response.status).toBe(502)
+    expect(response.status).toBe(400)
     expect(response.body).toEqual({
       errors: [
         { code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED },
@@ -670,16 +674,24 @@ describe("KindleController", () => {
         recipientRefusal: `550 Mailbox ${KINDLE_EMAIL} unavailable`,
       },
     })
-    const warn = vi.spyOn(Logger.prototype, "warn")
+    const loggedErrors = vi
+      .spyOn(Logger.prototype, "error")
+      .mockImplementation(function discardLogLine() {})
+    onTestFinished(function restoreErrorLog() {
+      loggedErrors.mockRestore()
+    })
 
     await sendBook(DUNE_BOOK._id)
 
-    const loggedLines = warn.mock.calls.map(([line]) => String(line))
+    const loggedText = inspect(loggedErrors.mock.calls, {
+      depth: Number.POSITIVE_INFINITY,
+    })
 
-    expect(loggedLines).toEqual([
-      `The SMTP server refused book ${DUNE_BOOK._id}: code EENVELOPE, SMTP reply 550`,
-    ])
-    expect(loggedLines.join()).not.toContain(KINDLE_EMAIL)
+    expect(loggedErrors).toHaveBeenCalledOnce()
+    expect(loggedText).toContain(
+      `The SMTP server did not take book ${DUNE_BOOK._id}: code EENVELOPE, SMTP reply 550`,
+    )
+    expect(loggedText).not.toContain(KINDLE_EMAIL)
   })
 
   it("answers 502 when the SMTP server cannot be reached, ending the download it never read", async () => {

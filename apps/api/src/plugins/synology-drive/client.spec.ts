@@ -30,6 +30,8 @@ function abortResponseBody(
   })
 }
 
+function neverAnswer() {}
+
 function redirectToInvalidUrl(
   _request: IncomingMessage,
   response: ServerResponse,
@@ -137,7 +139,7 @@ describe("with a NAS on a private network", () => {
 
         expect(printedError).not.toContain(password)
         expect(printedError).not.toContain(otpCode)
-        expect(error).toHaveProperty("code", code)
+        expect(error).toHaveProperty("cause.code", code)
       },
     )
 
@@ -164,6 +166,22 @@ describe("with a NAS on a private network", () => {
         )
       },
     )
+
+    it("fails as server unreachable when the NAS does not answer before the signal aborts", async () => {
+      const baseUrl = await serve(neverAnswer)
+
+      await expect(
+        readSourceErrorCode(
+          "synology-drive",
+          signInSynologyDrive(
+            { baseUrl, username: "alice", password },
+            { signal: AbortSignal.timeout(50) },
+          ),
+        ),
+      ).resolves.toBe(
+        ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+      )
+    })
 
     it.each([
       { answer: "401", handler: answerJson(401, {}) },
@@ -221,7 +239,7 @@ describe("with a NAS on a private network", () => {
         )
 
         expect(printInFull(error)).not.toContain(sid)
-        expect(error).toHaveProperty("code", code)
+        expect(error).toHaveProperty("cause.code", code)
       },
     )
 

@@ -1,13 +1,13 @@
 import {
   buildDriveItemUrl,
-  fetchMicrosoftGraphJson,
   getOneDriveItemKey,
   type GraphDriveItem,
   type OneDriveLinkData,
 } from "@oboku/shared"
 import type { SynchronizeAbleItem } from "../types.js"
 import { createThrottler } from "../createThrottler.js"
-import { UnusableAnswerError } from "../../http/answeredStatus.js"
+import { RemoteRequestError } from "../../http/remoteRequestError.js"
+import { fetchOneDriveJson } from "./graph.js"
 
 type OneDriveSyncDriveItem = GraphDriveItem & {
   id: string
@@ -82,7 +82,10 @@ function toSynchronizeAbleItem(
   const driveId = item.parentReference?.driveId
 
   if (!driveId) {
-    throw new UnusableAnswerError("OneDrive item is missing a drive id.")
+    throw new RemoteRequestError(
+      "unreadable-answer",
+      "OneDrive item is missing a drive id.",
+    )
   }
 
   if (isFolder(item)) {
@@ -131,17 +134,23 @@ export async function getSynchronizeAbleLibrarySyncFromItems({
   const throttle = createThrottler(50)
 
   const getFileMetadata = throttle(async (item: OneDriveLinkData) => {
-    const response = await fetchMicrosoftGraphJson<OneDriveSyncDriveItem>(
+    const response = await fetchOneDriveJson<OneDriveSyncDriveItem>(
       accessToken,
       `${buildDriveItemUrl(item.driveId, item.fileId)}?$select=id,name,lastModifiedDateTime,parentReference,file,folder,package`,
     )
 
     if (!response.id) {
-      throw new UnusableAnswerError("OneDrive item is missing an id.")
+      throw new RemoteRequestError(
+        "unreadable-answer",
+        "OneDrive item is missing an id.",
+      )
     }
 
     if (!response.parentReference?.driveId) {
-      throw new UnusableAnswerError("OneDrive item is missing a drive id.")
+      throw new RemoteRequestError(
+        "unreadable-answer",
+        "OneDrive item is missing a drive id.",
+      )
     }
 
     return response

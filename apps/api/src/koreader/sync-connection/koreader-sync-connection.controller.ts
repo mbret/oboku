@@ -8,7 +8,10 @@ import {
   KoreaderSyncPositionResponseDto,
   PushKoreaderSyncPositionDto,
 } from "./koreader-sync-connection.dto.js"
-import { KoreaderSyncConnectionService } from "./koreader-sync-connection.service.js"
+import {
+  KOREADER_SYNC_SERVER_ERROR_CODES,
+  KoreaderSyncConnectionService,
+} from "./koreader-sync-connection.service.js"
 
 /** The KOReader sync server the signed-in user connects oboku's reader to. */
 @Controller("koreader-sync-connection")
@@ -26,7 +29,7 @@ export class KoreaderSyncConnectionController {
     }
   }
 
-  @ApiObokuErrors()
+  @ApiObokuErrors(...KOREADER_SYNC_SERVER_ERROR_CODES)
   @Put()
   async connect(
     @WithAuthUser() user: AuthUser,
@@ -49,7 +52,7 @@ export class KoreaderSyncConnectionController {
     return { ok: true }
   }
 
-  @ApiObokuErrors()
+  @ApiObokuErrors(...KOREADER_SYNC_SERVER_ERROR_CODES)
   @Put("progress")
   async pushPosition(
     @WithAuthUser() user: AuthUser,
@@ -63,7 +66,7 @@ export class KoreaderSyncConnectionController {
     return { ok: true }
   }
 
-  @ApiObokuErrors()
+  @ApiObokuErrors(...KOREADER_SYNC_SERVER_ERROR_CODES)
   @Get("progress/:document")
   async pullPosition(
     @WithAuthUser() user: AuthUser,

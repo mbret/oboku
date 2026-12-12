@@ -19,6 +19,11 @@ export type SynologyDriveConnectorDocType = {
   username: string
   passwordAsSecretId: string
   allowSelfSigned?: boolean
+  /**
+   * oboku's server tests the connection, for a NAS that refuses requests from
+   * the browser (CORS).
+   */
+  proxyThroughServer?: boolean
 }
 
 export const synologyDriveApiCredentialsSchema = z.object({

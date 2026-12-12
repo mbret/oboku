@@ -1,6 +1,8 @@
-import type {
-  SettingsConnectorDocType,
-  SettingsConnectorType,
+import {
+  ObokuErrorCode,
+  ObokuSharedError,
+  type SettingsConnectorDocType,
+  type SettingsConnectorType,
 } from "@oboku/shared"
 import type createNano from "nano"
 import { getSettings } from "../couch/dbHelpers.js"
@@ -9,18 +11,6 @@ type ConnectorOfType<T extends SettingsConnectorType> = Extract<
   SettingsConnectorDocType,
   { type: T }
 >
-
-export class ConnectorNotConfiguredError extends Error {
-  constructor() {
-    super("No connector is configured")
-  }
-}
-
-export class ConnectorNotFoundError extends Error {
-  constructor() {
-    super("Connector not found")
-  }
-}
 
 /**
  * Fetches a single connector by id and type from the user's settings.
@@ -42,9 +32,17 @@ export async function getConnectorById<T extends SettingsConnectorType>(
   return connector ?? null
 }
 
+export const SIGN_IN_DEADLINE_MS = 10_000
+
+export const FIND_CONNECTOR_ERROR_CODES = [
+  ObokuErrorCode.ERROR_CONNECTOR_NOT_CONFIGURED,
+  ObokuErrorCode.ERROR_PROVIDER_CONNECTION_CONNECTOR_NOT_FOUND,
+]
+
 /**
- * @throws `ConnectorNotConfiguredError` without `connectorId`, and
- * `ConnectorNotFoundError` when the settings hold no such connector.
+ * @throws `ObokuSharedError` with `ERROR_CONNECTOR_NOT_CONFIGURED` without
+ * `connectorId`, and with `ERROR_PROVIDER_CONNECTION_CONNECTOR_NOT_FOUND` when
+ * the settings hold no such connector.
  */
 export const findConnector = async <T extends SettingsConnectorType>({
   db,
@@ -55,11 +53,17 @@ export const findConnector = async <T extends SettingsConnectorType>({
   connectorId: string | undefined
   type: T
 }) => {
-  if (!connectorId) throw new ConnectorNotConfiguredError()
+  if (!connectorId) {
+    throw new ObokuSharedError(ObokuErrorCode.ERROR_CONNECTOR_NOT_CONFIGURED)
+  }
 
   const connector = await getConnectorById(db, connectorId, type)
 
-  if (!connector) throw new ConnectorNotFoundError()
+  if (!connector) {
+    throw new ObokuSharedError(
+      ObokuErrorCode.ERROR_PROVIDER_CONNECTION_CONNECTOR_NOT_FOUND,
+    )
+  }
 
   return connector
 }

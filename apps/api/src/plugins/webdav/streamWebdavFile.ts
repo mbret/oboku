@@ -16,9 +16,10 @@ import { downloadFromWebdav, getFileMetadataFromWebdav } from "./operations.js"
  * that length or else the size the file's metadata states: the server is the
  * user's, and could state less than it sends.
  *
- * @throws the WebDAV client's errors as they come, so each caller answers
- * them by its own rules, and `FileSizeUnstatedError` when the server states
- * no size for the file.
+ * @throws the `RemoteRequestError` of a failed request, or a
+ * `NonPublicAddressError` for an address that oboku refuses, so each caller
+ * answers them by its own rules, and `FileSizeUnstatedError` when the server
+ * states no size for the file.
  */
 export const streamWebdavFile = async ({
   connector,

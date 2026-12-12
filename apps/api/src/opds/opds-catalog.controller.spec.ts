@@ -3,12 +3,13 @@ import { createServer, type IncomingMessage } from "node:http"
 import type { AddressInfo } from "node:net"
 import { Readable } from "node:stream"
 import { type INestApplication, Logger, StreamableFile } from "@nestjs/common"
-import { APP_GUARD } from "@nestjs/core"
+import { APP_FILTER, APP_GUARD } from "@nestjs/core"
 import { JwtService } from "@nestjs/jwt"
 import {
   getBookCoverKey,
   type KoofrConnectorDocType,
   ObokuErrorCode,
+  ObokuSharedError,
   type SecretDocType,
   type SettingsConnectorDocType,
   type WebdavConnectorDocType,
@@ -33,7 +34,11 @@ import { OpdsServerPostgresService } from "../features/postgres/opds-server-post
 import { SourceConnectionPostgresService } from "../features/postgres/source-connection-postgres.service.js"
 import { ProxiedDownloadUsagePostgresService } from "../features/postgres/proxied-download-usage-postgres.service.js"
 import { UserPostgresService } from "../features/postgres/user-postgres.service.js"
-import { createObokuBadRequest } from "../http/obokuBadRequest.js"
+import { ObokuErrorFilter } from "../http/obokuErrorFilter.js"
+import {
+  createStatusFailure,
+  RemoteRequestError,
+} from "../http/remoteRequestError.js"
 import { setPrivateNetworkAllowedHosts } from "../http/userAddressAgents.js"
 import { PluginsService } from "../plugins/plugins.service.js"
 import { ConnectorConnectionService } from "../source-connections/connectors/connector-connection.service.js"
@@ -481,29 +486,15 @@ const LARGE_LIBRARY = {
 }
 
 /**
- * A refusal of a streamed download as gaxios throws it: no parsed body, and
- * Drive's answer only in the message.
+ * The failure the Drive plugin rejects with when Drive answers `status`. Its
+ * message holds the access token, so a spec can check that no answer or log
+ * carries the message.
  */
-const createDriveStreamRefusal = (status: number) =>
-  Object.assign(
-    new Error(
-      `Request failed with status code ${status}: ${DRIVE_ACCESS_TOKEN}`,
-    ),
-    {
-      config: { headers: { Authorization: `Bearer ${DRIVE_ACCESS_TOKEN}` } },
-      response: { status },
-    },
+const createDriveRefusal = (status: number) =>
+  createStatusFailure(
+    `Drive request failed with status ${status}: ${DRIVE_ACCESS_TOKEN}`,
+    status,
   )
-
-/** A refusal from Drive as gaxios throws it, the access token in its config. */
-const createDriveRefusal = (status: number, reason?: string) =>
-  Object.assign(new Error(`Request failed with status code ${status}`), {
-    config: { headers: { Authorization: `Bearer ${DRIVE_ACCESS_TOKEN}` } },
-    response: {
-      status,
-      data: { error: { code: status, errors: [{ reason }] } },
-    },
-  })
 
 const isPortAddress = (
   address: string | AddressInfo | null,
@@ -696,6 +687,7 @@ describe("OpdsCatalogController", () => {
         { provide: OpdsServerPostgresService, useValue: serverStore },
         { provide: UserPostgresService, useValue: userStore },
         { provide: APP_GUARD, useClass: AuthGuard },
+        { provide: APP_FILTER, useClass: ObokuErrorFilter },
         {
           provide: JwtService,
           useValue: {
@@ -1344,19 +1336,19 @@ describe("OpdsCatalogController", () => {
       [
         "no Google connection",
         404,
-        createObokuBadRequest(
+        new ObokuSharedError(
           ObokuErrorCode.ERROR_PROVIDER_CONNECTION_NOT_FOUND,
         ),
       ],
       [
         "a lost Google connection",
         404,
-        createObokuBadRequest(ObokuErrorCode.ERROR_PROVIDER_CONNECTION_LOST),
+        new ObokuSharedError(ObokuErrorCode.ERROR_PROVIDER_CONNECTION_LOST),
       ],
       [
         "an instance without Google's client secret",
         404,
-        createObokuBadRequest(
+        new ObokuSharedError(
           ObokuErrorCode.ERROR_PROVIDER_CONNECTION_NOT_CONFIGURED,
         ),
       ],
@@ -1375,20 +1367,20 @@ describe("OpdsCatalogController", () => {
     })
 
     it.each([
-      ["a file Drive cannot find", 404, createDriveRefusal(404, "notFound")],
-      [
-        "a file the token may not read",
-        404,
-        createDriveRefusal(403, "insufficientFilePermissions"),
-      ],
+      ["a file Drive cannot find", 404, createDriveRefusal(404)],
+      ["a file the token may not read", 404, createDriveRefusal(403)],
       [
         "Drive's rate limit",
         503,
-        createDriveRefusal(403, "userRateLimitExceeded"),
+        new RemoteRequestError(
+          "rate-limited",
+          `Drive request failed: ${DRIVE_ACCESS_TOKEN}`,
+          { status: 403 },
+        ),
       ],
       ["too many requests", 503, createDriveRefusal(429)],
-      ["a token Drive refuses", 502, createDriveRefusal(401, "authError")],
-      ["a failing Drive", 502, createDriveRefusal(500, "backendError")],
+      ["a token Drive refuses", 502, createDriveRefusal(401)],
+      ["a failing Drive", 502, createDriveRefusal(500)],
     ])(
       "answers %s with %i, keeping the access token out",
       async (_, status, refusal) => {
@@ -1412,9 +1404,7 @@ describe("OpdsCatalogController", () => {
       const REPLACEMENT_ACCESS_TOKEN = "ya29.replacement-access-token"
 
       beforeEach(() => {
-        getFileMetadata.mockRejectedValueOnce(
-          createDriveRefusal(401, "authError"),
-        )
+        getFileMetadata.mockRejectedValueOnce(createDriveRefusal(401))
         mintAccessToken.mockImplementation(
           async function mintReplacingRefusedToken(
             _userId: number,
@@ -1447,9 +1437,7 @@ describe("OpdsCatalogController", () => {
       })
 
       it("answers 502 when Drive refuses the new one too, minting no third", async () => {
-        getFileMetadata.mockRejectedValueOnce(
-          createDriveRefusal(401, "authError"),
-        )
+        getFileMetadata.mockRejectedValueOnce(createDriveRefusal(401))
 
         const response = await getBookFile("book-dune")
 
@@ -1466,7 +1454,7 @@ describe("OpdsCatalogController", () => {
           scopes: ["https://www.googleapis.com/auth/drive.file"],
         })
         mintAccessToken.mockRejectedValueOnce(
-          createObokuBadRequest(ObokuErrorCode.ERROR_PROVIDER_CONNECTION_LOST),
+          new ObokuSharedError(ObokuErrorCode.ERROR_PROVIDER_CONNECTION_LOST),
         )
 
         const response = await getBookFile("book-dune")
@@ -1482,10 +1470,10 @@ describe("OpdsCatalogController", () => {
       ["a file gone between both requests", 404, 404],
       ["a failing download", 502, 500],
     ])(
-      "answers %s with %i, though gaxios keeps no body of a stream",
+      "answers %s with %i, from the download's status alone",
       async (_, status, driveStatus) => {
         const warn = vi.spyOn(Logger.prototype, "warn")
-        download.mockRejectedValue(createDriveStreamRefusal(driveStatus))
+        download.mockRejectedValue(createDriveRefusal(driveStatus))
 
         const response = await getBookFile("book-dune")
 

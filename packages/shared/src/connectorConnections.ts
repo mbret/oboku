@@ -1,6 +1,6 @@
 import type { SettingsConnectorType } from "./db/docTypes"
 
-/** The connector types oboku's server can sign in to. */
+/** The connector types whose password the user lets oboku's server keep. */
 export const CONNECTABLE_CONNECTOR_TYPES = [
   "webdav",
   "koofr",

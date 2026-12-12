@@ -5,12 +5,13 @@ import {
   getBookCoverKey,
   isBookProtected,
   type LinkDocTypeForSource,
+  ObokuErrorCode,
+  ObokuSharedError,
   OPDS_SERVED_CONNECTOR_TYPES,
   type OpdsServedConnectorType,
 } from "@oboku/shared"
 import {
   BadGatewayException,
-  BadRequestException,
   Injectable,
   Logger,
   NotFoundException,
@@ -21,7 +22,10 @@ import { CoversService } from "../covers/covers.service.js"
 import { fetchByIds, find } from "../couch/dbHelpers.js"
 import { findOne } from "../couch/findOne.js"
 import { findProtectedTagIds } from "../couch/findProtectedTagIds.js"
-import { toAnsweredStatus } from "../http/answeredStatus.js"
+import {
+  toAnsweredStatus,
+  toRemoteRequestKind,
+} from "../http/remoteRequestError.js"
 import type { UserPostgresEntity } from "../features/postgres/entities.js"
 import { PluginsService } from "../plugins/plugins.service.js"
 import {
@@ -30,10 +34,6 @@ import {
 } from "../source-connections/connectors/connector-connection.service.js"
 import { GoogleConnectionService } from "../source-connections/google/google-connection.service.js"
 import { toByteCount } from "../http/contentLength.js"
-import {
-  isDriveRateLimitReason,
-  toDriveRefusal,
-} from "../http/googleApiFailure.js"
 import {
   compareByTitle,
   compareNewestFirst,
@@ -49,9 +49,15 @@ import {
   toShelfTitle,
 } from "./opds-books.js"
 
+/** The codes of a Google connection that cannot mint a Drive token. */
+const UNUSABLE_CONNECTION_CODES: ReadonlyArray<ObokuErrorCode> = [
+  ObokuErrorCode.ERROR_PROVIDER_CONNECTION_NOT_CONFIGURED,
+  ObokuErrorCode.ERROR_PROVIDER_CONNECTION_NOT_FOUND,
+  ObokuErrorCode.ERROR_PROVIDER_CONNECTION_LOST,
+]
+
 /** Drive's answer to an access token that is no longer valid, such as one revoked. */
-const isAccessTokenRefusal = (error: unknown) =>
-  toDriveRefusal(error).status === 401
+const isAccessTokenRefusal = (error: unknown) => toAnsweredStatus(error) === 401
 
 /**
  * What a reading app gets for a file its source would not send. A 401
@@ -76,30 +82,31 @@ const toSourceFailure = ({
  * What a reading app gets for a file Drive would not send.
  *
  * Once Drive answered the file's metadata, a 403 on its download is a limit,
- * on the rate or on the file's downloads: gaxios keeps no body of a streamed
- * answer to read the reason from.
+ * on the rate or on the file's downloads: gaxios does not parse a streamed
+ * answer, so `throwDriveFailure` reads no reason from it.
  */
 const toDriveFailure = ({
-  refusal: { status, reason },
+  error,
   isFileReadable,
 }: {
-  refusal: ReturnType<typeof toDriveRefusal>
+  error: unknown
   isFileReadable: boolean
 }) => {
-  const isRateLimitReason = isDriveRateLimitReason(reason)
-  const isRateLimited =
-    status === 429 || (status === 403 && (isFileReadable || isRateLimitReason))
-  const isFileUnreachable = status === 404 || status === 403
+  const failureKind = toRemoteRequestKind(error)
+  const isForbidden = toAnsweredStatus(error) === 403
+  const isDownloadLimited = isForbidden && isFileReadable
+  const isRateLimited = failureKind === "rate-limited" || isDownloadLimited
+  const isFileUnreachable = failureKind === "not-found" || isForbidden
 
   return toSourceFailure({ isRateLimited, isFileUnreachable })
 }
 
 /** What a reading app gets for a file its connector's server would not send. */
 const toConnectorFailure = (error: unknown) => {
-  const answeredStatus = toAnsweredStatus(error)
-  const isRateLimited = answeredStatus === 429
+  const failureKind = toRemoteRequestKind(error)
+  const isRateLimited = failureKind === "rate-limited"
   const isFileUnreachable =
-    answeredStatus === 401 || answeredStatus === 403 || answeredStatus === 404
+    failureKind === "refused" || failureKind === "not-found"
 
   return toSourceFailure({ isRateLimited, isFileUnreachable })
 }
@@ -625,13 +632,11 @@ export class OpdsBooksService {
     try {
       return await request()
     } catch (error) {
-      const refusal = toDriveRefusal(error)
-
       this.logger.warn(
-        `Drive refused book ${bookId}: status ${refusal.status ?? "none"}, reason ${refusal.reason ?? "none"}`,
+        `Reading book ${bookId} from Drive failed: ${toRemoteRequestKind(error) ?? "not a source failure"}, status ${toAnsweredStatus(error) ?? "none"}`,
       )
 
-      throw toDriveFailure({ refusal, isFileReadable })
+      throw toDriveFailure({ error, isFileReadable })
     }
   }
 
@@ -651,7 +656,9 @@ export class OpdsBooksService {
 
       return accessToken
     } catch (error) {
-      const isConnectionUnusable = error instanceof BadRequestException
+      const isConnectionUnusable =
+        error instanceof ObokuSharedError &&
+        UNUSABLE_CONNECTION_CODES.includes(error.code)
 
       if (isConnectionUnusable) throw new NotFoundException()
 

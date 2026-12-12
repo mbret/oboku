@@ -87,7 +87,7 @@ const koofrAccountConnector: KoofrConnectorDocType = {
 const renderConnectorForm = (
   props: Pick<
     Parameters<typeof ConnectorForm>[0],
-    "connectorType" | "proxyThroughServerCaption" | "usernameFieldLabel"
+    "connectorType" | "usernameFieldLabel"
   >,
 ) =>
   render(
@@ -111,10 +111,7 @@ describe("ConnectorForm", () => {
   it("tests the connection with the proxy setting, and saves the setting once unchecked", async () => {
     mocks.connector.mockReturnValue(koofrConnector)
     mocks.updateConnector.mockResolvedValue(undefined)
-    renderConnectorForm({
-      connectorType: "webdav",
-      proxyThroughServerCaption: "For a server that refuses the browser.",
-    })
+    renderConnectorForm({ connectorType: "webdav" })
     const proxyCheckbox = await screen.findByRole("checkbox", {
       name: "Use oboku's server as a proxy",
     })
@@ -172,13 +169,11 @@ describe("ConnectorForm", () => {
       ])
   })
 
-  it("leaves the setting out of a form that does not show it", async () => {
-    mocks.connector.mockReturnValue(synologyConnector)
+  it("leaves the setting out of the form of a connector type without a proxy", async () => {
+    mocks.connector.mockReturnValue(koofrAccountConnector)
     mocks.updateConnector.mockResolvedValue(undefined)
-    renderConnectorForm({ connectorType: "synology-drive" })
-    await screen.findByRole("checkbox", {
-      name: "Allow self-signed certificate",
-    })
+    renderConnectorForm({ connectorType: "koofr" })
+    await screen.findByRole("textbox", { name: "Username" })
 
     expect(
       screen.queryByRole("checkbox", {

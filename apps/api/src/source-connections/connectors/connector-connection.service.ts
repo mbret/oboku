@@ -6,17 +6,15 @@ import {
   isConnectableConnectorType,
   type LinkDocType,
   ObokuErrorCode,
+  ObokuSharedError,
   type SettingsConnectorDocType,
 } from "@oboku/shared"
 import { CouchService } from "../../couch/couch.service.js"
 import { fetchByIds, getSettings } from "../../couch/dbHelpers.js"
-import {
-  isPasswordRefused,
-  isSignInRefused,
-} from "../../http/answeredStatus.js"
-import { createObokuBadRequest } from "../../http/obokuBadRequest.js"
-import { isNonPublicAddressError } from "../../http/publicAddress.js"
+import { isPasswordRefused } from "../../http/remoteRequestError.js"
+import { SIGN_IN_DEADLINE_MS } from "../../plugins/connectorHelpers.js"
 import { downloadFromKoofr, signInToKoofr } from "../../plugins/koofr/index.js"
+import { throwSignInError } from "../../plugins/toSourceErrorCode.js"
 import { signInToWebdav } from "../../plugins/webdav/index.js"
 import { streamWebdavFile } from "../../plugins/webdav/streamWebdavFile.js"
 import {
@@ -31,8 +29,6 @@ import type {
   ConnectorConnectionStatus,
 } from "./connector-connection.dto.js"
 
-const SIGN_IN_DEADLINE_MS = 10_000
-
 /** A book file of a connector type the API can sign in to. */
 type ConnectableConnectorLink = Extract<
   LinkDocType,
@@ -44,32 +40,6 @@ export class ConnectorServerError extends Error {
   constructor(cause: unknown) {
     super("The connector's server did not send the file", { cause })
   }
-}
-
-/**
- * A connector with a fixed address, as Koofr's, reaches one service, so its
- * failure without a refusal is a failure of that service, not of an address
- * the user entered.
- */
-const toSignInError = (
-  error: unknown,
-  { hasFixedAddress }: { hasFixedAddress: boolean },
-) => {
-  if (isNonPublicAddressError(error)) {
-    return createObokuBadRequest(ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED)
-  }
-
-  if (isSignInRefused(error)) {
-    return createObokuBadRequest(
-      ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
-    )
-  }
-
-  return createObokuBadRequest(
-    hasFixedAddress
-      ? ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN
-      : ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
-  )
 }
 
 type UserDb = Awaited<ReturnType<CouchService["createNanoInstanceForUser"]>>
@@ -229,7 +199,7 @@ export class ConnectorConnectionService {
     const isPasswordSecretStored = passwordSecretValue !== undefined
 
     if (!connector || !isPasswordSecretStored) {
-      throw createObokuBadRequest(
+      throw new ObokuSharedError(
         ObokuErrorCode.ERROR_PROVIDER_CONNECTION_CONNECTOR_NOT_FOUND,
       )
     }
@@ -240,17 +210,13 @@ export class ConnectorConnectionService {
       )
     }
 
-    const hasFixedAddress = !("url" in connector)
+    await signInToConnector({
+      connector,
+      password,
+      signal: AbortSignal.timeout(SIGN_IN_DEADLINE_MS),
+    }).catch(throwSignInError(connector.type))
 
-    try {
-      await signInToConnector({
-        connector,
-        password,
-        signal: AbortSignal.timeout(SIGN_IN_DEADLINE_MS),
-      })
-    } catch (error) {
-      throw toSignInError(error, { hasFixedAddress })
-    }
+    const hasFixedAddress = !("url" in connector)
 
     await this.sourceConnectionsService.connect({
       userId,

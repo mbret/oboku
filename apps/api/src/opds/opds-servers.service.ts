@@ -1,10 +1,9 @@
 import {
-  BadRequestException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
 } from "@nestjs/common"
-import { ObokuErrorCode } from "@oboku/shared"
+import { ObokuErrorCode, ObokuSharedError } from "@oboku/shared"
 import { humanId } from "human-id"
 import { InstanceConfigService } from "../admin/instance-config/instance-config.service.js"
 import { generateEReaderPassword } from "../crypto/eReaderPassword.js"
@@ -49,9 +48,7 @@ export class OpdsServersService {
     if (result.status === "user-missing") throw new UnauthorizedException()
 
     if (result.status === "limit-reached") {
-      throw new BadRequestException({
-        errors: [{ code: ObokuErrorCode.ERROR_OPDS_SERVER_LIMIT_REACHED }],
-      })
+      throw new ObokuSharedError(ObokuErrorCode.ERROR_OPDS_SERVER_LIMIT_REACHED)
     }
 
     if (result.status === "slugs-taken") {
