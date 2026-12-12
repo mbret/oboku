@@ -11,13 +11,12 @@ import {
 } from "@oboku/shared"
 import { CouchService } from "../../couch/couch.service.js"
 import { fetchByIds, getSettings } from "../../couch/dbHelpers.js"
-import { NonPublicAddressError } from "../../http/publicAddress.js"
 import {
   isPasswordRefused,
-  isRefused,
   RemoteRequestError,
 } from "../../http/remoteRequestError.js"
 import { downloadFromKoofr, signInToKoofr } from "../../plugins/koofr/index.js"
+import { throwSourceError } from "../../plugins/toSourceErrorCode.js"
 import { signInToWebdav } from "../../plugins/webdav/index.js"
 import { streamWebdavFile } from "../../plugins/webdav/streamWebdavFile.js"
 import {
@@ -47,35 +46,6 @@ export class ConnectorServerError extends Error {
   }
 }
 
-/**
- * A connector with a fixed address, as Koofr's, reaches one service, so its
- * failure without a refusal is a failure of that service, not of an address
- * the user entered. An error that is not the server's is oboku's own, and
- * stays as it is.
- */
-const toSignInError = (
-  error: unknown,
-  { hasFixedAddress }: { hasFixedAddress: boolean },
-) => {
-  if (error instanceof NonPublicAddressError) {
-    return new ObokuSharedError(ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED)
-  }
-
-  if (isRefused(error)) {
-    return new ObokuSharedError(
-      ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
-    )
-  }
-
-  if (!(error instanceof RemoteRequestError)) return error
-
-  return new ObokuSharedError(
-    hasFixedAddress
-      ? ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN
-      : ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
-  )
-}
-
 type UserDb = Awaited<ReturnType<CouchService["createNanoInstanceForUser"]>>
 
 const readConnectors = async (db: UserDb) => {
@@ -101,8 +71,7 @@ const isConnectableConnector = (
 ): connector is ConnectableConnector =>
   isConnectableConnectorType(connector.type)
 
-/** Signs in to the connector's server, as the app's connection test does. */
-const signInToConnector = ({
+const requestSignIn = ({
   connector,
   password,
   signal,
@@ -118,6 +87,30 @@ const signInToConnector = ({
       return signInToKoofr({ connector, password, signal })
     default:
       return connector satisfies never
+  }
+}
+
+/**
+ * Signs in to the connector's server, as the app's connection test does. A
+ * sign-in reads the server's root, so a path that the server does not find
+ * says that the address is not the server's, not that a file is missing: it
+ * fails as an `unreadable-answer`.
+ */
+const signInToConnector = async (
+  request: Parameters<typeof requestSignIn>[0],
+) => {
+  try {
+    await requestSignIn(request)
+  } catch (error) {
+    const isRootNotFound =
+      error instanceof RemoteRequestError && error.kind === "not-found"
+
+    if (!isRootNotFound) throw error
+
+    throw new RemoteRequestError("unreadable-answer", error.message, {
+      status: error.status,
+      cause: error,
+    })
   }
 }
 
@@ -244,17 +237,13 @@ export class ConnectorConnectionService {
       )
     }
 
-    const hasFixedAddress = !("url" in connector)
+    await signInToConnector({
+      connector,
+      password,
+      signal: AbortSignal.timeout(SIGN_IN_DEADLINE_MS),
+    }).catch(throwSourceError(connector.type))
 
-    try {
-      await signInToConnector({
-        connector,
-        password,
-        signal: AbortSignal.timeout(SIGN_IN_DEADLINE_MS),
-      })
-    } catch (error) {
-      throw toSignInError(error, { hasFixedAddress })
-    }
+    const hasFixedAddress = !("url" in connector)
 
     await this.sourceConnectionsService.connect({
       userId,

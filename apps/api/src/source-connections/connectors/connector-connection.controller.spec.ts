@@ -689,6 +689,13 @@ describe("ConnectorConnectionController", () => {
         code: ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
       },
       {
+        refusal: "a Koofr that does not find its places",
+        password: KOOFR_APP_PASSWORD,
+        answer: async () => new Response(null, { status: 404 }),
+        status: 502,
+        code: ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+      },
+      {
         refusal: "a Koofr that cannot be reached",
         password: KOOFR_APP_PASSWORD,
         answer: () =>
