@@ -4,7 +4,7 @@ import type { ConnectorCredentialsDto } from "../integrations/plugins/connector-
 import { CouchService } from "../couch/couch.service.js"
 import { findOne } from "../couch/dbHelpers.js"
 import { getPlugin } from "../integrations/plugins/plugins.js"
-import { throwSourceError } from "../integrations/plugins/toSourceErrorCode.js"
+import { throwSourceError } from "../integrations/plugins/throwSourceError.js"
 import type { ProxiedFile } from "../quotas/proxied-download-quota.service.js"
 
 @Injectable()

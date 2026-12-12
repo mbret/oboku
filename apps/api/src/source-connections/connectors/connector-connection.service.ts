@@ -14,7 +14,7 @@ import { fetchByIds, getSettings } from "../../couch/dbHelpers.js"
 import { isPasswordRefused } from "../../http/remoteRequestError.js"
 import { SIGN_IN_DEADLINE_MS } from "../../integrations/plugins/connectorHelpers.js"
 import { getConnectablePlugin } from "../../integrations/plugins/plugins.js"
-import { throwSignInError } from "../../integrations/plugins/toSourceErrorCode.js"
+import { throwSignInError } from "../../integrations/plugins/throwSourceError.js"
 import {
   type ConnectableConnector,
   type ConnectorCredentials,

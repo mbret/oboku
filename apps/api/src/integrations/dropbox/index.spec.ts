@@ -8,7 +8,7 @@ import {
   type Mock,
   vi,
 } from "vitest"
-import { readSourceErrorCode } from "../plugins/toSourceErrorCode.fixture.js"
+import { readSourceErrorCode } from "../plugins/throwSourceError.fixture.js"
 import { sourcePlugin as dropboxSourcePlugin } from "./index.js"
 
 const providerCredentials = {

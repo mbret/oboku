@@ -14,7 +14,7 @@ import {
   crawlCatalogTree,
 } from "./catalog.fixture.js"
 import { ObokuErrorCode } from "@oboku/shared"
-import { readSourceErrorCode } from "../plugins/toSourceErrorCode.fixture.js"
+import { readSourceErrorCode } from "../plugins/throwSourceError.fixture.js"
 
 const UNKNOWN_MODIFIED_AT = "1970-01-01T00:00:00.000Z"
 

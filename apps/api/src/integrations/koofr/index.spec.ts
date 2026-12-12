@@ -10,7 +10,7 @@ import type createNano from "nano"
 import type { Mock } from "vitest"
 import { isRefused, toAnsweredStatus } from "../../http/remoteRequestError.js"
 import { SyncReport } from "../../library-sync/sync/SyncReport.js"
-import { readSourceErrorCode } from "../plugins/toSourceErrorCode.fixture.js"
+import { readSourceErrorCode } from "../plugins/throwSourceError.fixture.js"
 import { sourcePlugin as koofrSourcePlugin } from "./index.js"
 
 const MOUNT_ID = "4c1b5a3e-0000-4000-8000-000000000001"

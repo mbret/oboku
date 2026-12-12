@@ -115,7 +115,7 @@ export type SourcePlugin<TSourceType extends SourceType = SourceType> = {
   /**
    * The Nest module of the routes that only this source uses. `IntegrationsModule`
    * imports it. `plugins.ts` loads this module, so its code takes error codes from
-   * `sourceErrorCodes.ts` and never imports `plugins.ts` or `toSourceErrorCode.ts`.
+   * `sourceErrorCodes.ts` and never imports `plugins.ts` or `throwSourceError.ts`.
    */
   integrationModule?: Type
   getFolderMetadata: (

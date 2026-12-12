@@ -3,7 +3,7 @@ import {
   ObokuSharedError,
   type SourceType,
 } from "@oboku/shared"
-import { throwSourceError } from "./toSourceErrorCode.js"
+import { throwSourceError } from "./throwSourceError.js"
 
 /** The code that `throwSourceError` gives the error `operation` rejects with. Rejects when `operation` resolves. */
 export const readSourceErrorCode = (
