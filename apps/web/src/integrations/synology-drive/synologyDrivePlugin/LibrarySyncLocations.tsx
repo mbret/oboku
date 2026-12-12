@@ -2,6 +2,7 @@ import type { StoredDirectives } from "@oboku/shared"
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { isMasterKeyRemembered } from "../../../auth/AuthorizeActionDialog"
+import { errorToMessage } from "../../../errors/ErrorMessage"
 import { isCancelError } from "../../../errors/errors.shared"
 import { LibrarySyncLocationsSection } from "../../plugins/common/LibrarySyncLocationsSection"
 import {
@@ -122,7 +123,7 @@ export function LibrarySyncLocations({
           },
           isConnecting: connectMutation.isPending || picksQuery.isLoading,
           isDisabled: !connectorId,
-          ...(connectError ? { error: connectError.message } : {}),
+          ...(connectError ? { error: errorToMessage(connectError) } : {}),
         }}
         tree={
           loadFolder && roots

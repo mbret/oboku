@@ -476,7 +476,9 @@ describe("LibrarySyncForm (Synology Drive)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Connect" }))
 
     expect(
-      await screen.findByText("synology_drive_request_failed:119"),
+      await screen.findByText(
+        "The Synology NAS refused the session, for example because the NAS restarted. Connect again.",
+      ),
     ).toBeTruthy()
     expect(screen.queryByText(/^Not found/)).toBeNull()
 

@@ -1,5 +1,9 @@
 import { ObokuErrorCode, ObokuSharedError } from "@oboku/shared"
 import {
+  isSynologyDriveSessionApiError,
+  SynologyDriveApiError,
+} from "@oboku/synology"
+import {
   ERROR_LINK_INVALID_MESSAGE,
   ERROR_NO_LINK_MESSAGE,
   OfflineError,
@@ -147,6 +151,16 @@ export const errorToMessage = (
 
   if (error instanceof ObokuSharedError) {
     return fromObokuErrorCode(error.code, sourceName)
+  }
+
+  if (isSynologyDriveSessionApiError(error)) {
+    return "The Synology NAS refused the session, for example because the NAS restarted. Connect again."
+  }
+
+  if (error instanceof SynologyDriveApiError) {
+    return error.apiErrorCode
+      ? `Synology Drive answered with error code ${error.apiErrorCode}.`
+      : "Synology Drive answered with an error."
   }
 
   if (

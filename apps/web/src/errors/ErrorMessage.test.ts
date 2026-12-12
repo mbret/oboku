@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { ObokuErrorCode } from "@oboku/shared"
+import { SynologyDriveApiError } from "@oboku/synology"
 import { HttpClientError } from "../http/httpClient.shared"
 import { errorToMessage } from "./ErrorMessage"
 
@@ -17,6 +18,29 @@ const createApiError = (status: number, data: unknown) =>
   )
 
 describe("errorToMessage", () => {
+  it.each([
+    {
+      apiErrorCode: 119,
+      message:
+        "The Synology NAS refused the session, for example because the NAS restarted. Connect again.",
+    },
+    {
+      apiErrorCode: 1002,
+      message: "Synology Drive answered with error code 1002.",
+    },
+    {
+      apiErrorCode: undefined,
+      message: "Synology Drive answered with an error.",
+    },
+  ])(
+    "explains the Synology Drive error code $apiErrorCode",
+    ({ apiErrorCode, message }) => {
+      expect(errorToMessage(new SynologyDriveApiError(apiErrorCode))).toBe(
+        message,
+      )
+    },
+  )
+
   it.each([
     {
       code: ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
