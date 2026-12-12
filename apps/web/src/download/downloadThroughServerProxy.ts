@@ -37,7 +37,6 @@ const readBlobReportingProgress = ({
   return new Response(body, { headers: response.headers }).blob()
 }
 
-/** @param password the connector's, for a link from a connector. */
 export const downloadThroughServerProxy = async ({
   httpClientApi,
   linkId,

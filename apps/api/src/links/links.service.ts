@@ -92,14 +92,12 @@ export class LinksService {
   constructor(private readonly couchService: CouchService) {}
 
   /**
-   * Streams the file of a WebDAV or Synology Drive link, an OPDS book or a web
-   * address in the library of the user `email` names, with the server's
-   * headers that describe it. The stream fails past the size the server
-   * states, which could be less than it sends.
+   * Streams the file of a link in the library of the user `email` names, with
+   * the server's headers that describe it. The stream fails past the size the
+   * server states, which could be less than it sends.
    *
    * @throws a `BadRequestException` for a link of another type, an OPDS link
-   * to a folder, or a WebDAV, Synology Drive or OPDS link without
-   * `providerCredentials`.
+   * to a folder, or a connector's link without `providerCredentials`.
    * @throws an `ObokuSharedError` with `ERROR_RESOURCE_NOT_FOUND` when the
    * library has no such link.
    * @throws an `ObokuSharedError` with the code `toSourceErrorCode` gives when

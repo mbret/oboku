@@ -6,7 +6,6 @@ export class DownloadLinkDto {
   @IsString()
   linkId!: string
 
-  /** The connector's password, for a link from a connector. */
   @IsOptional()
   @IsObject()
   @ValidateNested()

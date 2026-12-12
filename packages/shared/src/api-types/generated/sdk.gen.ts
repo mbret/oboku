@@ -275,9 +275,8 @@ export const booksRefreshMetadata = <ThrowOnError extends boolean = true>(option
 });
 
 /**
- * The file of a WebDAV or Synology Drive link, an OPDS book or a web
- * address, read from its server by the API, for a server that refuses
- * requests from the browser.
+ * The file of a link, read from its server by the API, for a server that
+ * refuses requests from the browser.
  * It counts towards the monthly proxied download quotas, and answers 429
  * until the next month once it would pass one.
  */
