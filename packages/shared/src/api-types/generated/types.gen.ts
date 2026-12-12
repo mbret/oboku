@@ -500,16 +500,16 @@ export type DownloadLinkDto = {
 
 export type ListWebdavDirectoryDto = {
     /**
+     * Relative to `url`, like `/Books`.
+     */
+    path: string;
+    /**
      * An http or https URL.
      */
     url: string;
     username: string;
     providerCredentials: ConnectorCredentialsDto;
     allowSelfSigned?: boolean;
-    /**
-     * Relative to `url`, like `/Books`.
-     */
-    path: string;
 };
 
 export type WebdavDirectoryItemDto = {
@@ -525,6 +525,16 @@ export type WebdavDirectoryItemDto = {
 
 export type WebdavDirectoryResponseDto = {
     items: Array<WebdavDirectoryItemDto>;
+};
+
+export type ConnectorLoginDto = {
+    /**
+     * An http or https URL.
+     */
+    url: string;
+    username: string;
+    providerCredentials: ConnectorCredentialsDto;
+    allowSelfSigned?: boolean;
 };
 
 export type RefreshShelfMetadataDto = {
@@ -1955,6 +1965,30 @@ export type ConnectorsListWebdavDirectoryResponses = {
 };
 
 export type ConnectorsListWebdavDirectoryResponse = ConnectorsListWebdavDirectoryResponses[keyof ConnectorsListWebdavDirectoryResponses];
+
+export type ConnectorsSignInToSynologyDriveData = {
+    body: ConnectorLoginDto;
+    path?: never;
+    query?: never;
+    url: '/connectors/synology-drive/sign-in';
+};
+
+export type ConnectorsSignInToSynologyDriveErrors = {
+    400: ObokuErrorResponseDto | HttpErrorResponseDto;
+    502: ObokuErrorResponseDto;
+    /**
+     * The request failed
+     */
+    default: HttpErrorResponseDto;
+};
+
+export type ConnectorsSignInToSynologyDriveError = ConnectorsSignInToSynologyDriveErrors[keyof ConnectorsSignInToSynologyDriveErrors];
+
+export type ConnectorsSignInToSynologyDriveResponses = {
+    200: OkResponseDto;
+};
+
+export type ConnectorsSignInToSynologyDriveResponse = ConnectorsSignInToSynologyDriveResponses[keyof ConnectorsSignInToSynologyDriveResponses];
 
 export type ShelvesRefreshMetadataData = {
     body: RefreshShelfMetadataDto;

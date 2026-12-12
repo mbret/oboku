@@ -15,7 +15,8 @@ export const WEBDAV_DIRECTORY_ITEM_TYPES = ["file", "directory"] as const
 export type WebdavDirectoryItemType =
   (typeof WEBDAV_DIRECTORY_ITEM_TYPES)[number]
 
-export class ListWebdavDirectoryDto {
+/** A server login, from a saved connector or from the connector form. */
+export class ConnectorLoginDto {
   /** An http or https URL. */
   @IsString()
   @Matches(/^https?:\/\//i)
@@ -32,7 +33,9 @@ export class ListWebdavDirectoryDto {
   @IsOptional()
   @IsBoolean()
   allowSelfSigned?: boolean
+}
 
+export class ListWebdavDirectoryDto extends ConnectorLoginDto {
   /** Relative to `url`, like `/Books`. */
   @IsString()
   path!: string

@@ -1,21 +1,7 @@
 import { Alert } from "@mui/material"
 import { memo } from "react"
-import type { TestConnectionFn } from "../../../../connectors/TestConnection"
 import { ConnectorForm as GenericConnectorForm } from "../../../../connectors/ConnectorForm"
-import { signInSynologyDrive } from "../client"
-
-export const testConnection: TestConnectionFn = async (params) => {
-  try {
-    await signInSynologyDrive({
-      baseUrl: params.url,
-      username: params.username,
-      password: params.password,
-    })
-    return true
-  } catch {
-    return false
-  }
-}
+import { useTestSynologyDriveConnection } from "../useTestSynologyDriveConnection"
 
 export const ConnectorForm = memo(function ConnectorForm({
   onSubmitSuccess,
@@ -26,6 +12,8 @@ export const ConnectorForm = memo(function ConnectorForm({
   children?: React.ReactNode
   connectorId?: string
 }) {
+  const testConnection = useTestSynologyDriveConnection()
+
   return (
     <GenericConnectorForm
       connectorId={connectorId}
