@@ -13,6 +13,7 @@ import {
   type SynchronizeAbleLibrarySync,
   type SynchronizeAbleItem,
 } from "@oboku/shared"
+import type { Type } from "@nestjs/common"
 import type createNano from "nano"
 import type { IncomingMessage } from "node:http"
 import { SyncReport } from "../../library-sync/sync/SyncReport.js"
@@ -111,6 +112,12 @@ export type SourcePlugin<TSourceType extends SourceType = SourceType> = {
   type: TSourceType
   /** The code that `throwSourceError` gives each kind of `RemoteRequestError` from the source. */
   errorCodes: ErrorCodesByKind
+  /**
+   * The Nest module of the routes that only this source uses. `IntegrationsModule`
+   * imports it. `plugins.ts` loads this module, so its code takes error codes from
+   * `sourceErrorCodes.ts` and never imports `plugins.ts` or `toSourceErrorCode.ts`.
+   */
+  integrationModule?: Type
   getFolderMetadata: (
     data: PluginMetadataParams<TSourceType>,
   ) => Promise<{ name?: string; modifiedAt?: string }>

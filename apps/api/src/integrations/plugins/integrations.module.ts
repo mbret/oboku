@@ -1,8 +1,7 @@
 import { Module } from "@nestjs/common"
-import { SynologyDriveIntegrationModule } from "../synology-drive/synology-drive-integration.module.js"
-import { WebdavIntegrationModule } from "../webdav/webdav-integration.module.js"
+import { INTEGRATION_MODULES } from "./plugins.js"
 
 @Module({
-  imports: [WebdavIntegrationModule, SynologyDriveIntegrationModule],
+  imports: INTEGRATION_MODULES,
 })
 export class IntegrationsModule {}

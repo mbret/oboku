@@ -17,6 +17,7 @@ import {
   getSynologyDriveItemMetadata,
   getSynologyDriveSession,
 } from "./client.js"
+import { SynologyDriveIntegrationModule } from "./synology-drive-integration.module.js"
 
 const logger = new Logger("SynologyDrivePlugin")
 
@@ -55,6 +56,7 @@ const openSynologyDriveSessionForLink = async ({
 export const sourcePlugin: SourcePlugin<"synology-drive"> = {
   type: PLUGIN_SYNOLOGY_DRIVE_TYPE,
   errorCodes: CONNECTOR_ERROR_CODES,
+  integrationModule: SynologyDriveIntegrationModule,
   toLinkIdentity: (item, ctx) =>
     toConnectorIdentity(ctx, {
       type: PLUGIN_SYNOLOGY_DRIVE_TYPE,

@@ -31,6 +31,7 @@ import { toConnectorIdentity } from "../plugins/helpers.js"
 import { findMovedWebdavLinks } from "./findMovedWebdavLinks.js"
 import { listWebdavDirectory } from "./listWebdavDirectory.js"
 import { streamWebdavFile } from "./streamWebdavFile.js"
+import { WebdavIntegrationModule } from "./webdav-integration.module.js"
 
 const WEBDAV_TYPE = "webdav" satisfies WebDAVLibrarySyncDocType["type"]
 
@@ -124,6 +125,7 @@ export const sourcePlugin: SourcePlugin<"webdav"> &
   ConnectableConnectorPlugin<"webdav"> = {
   type: WEBDAV_TYPE,
   errorCodes: CONNECTOR_ERROR_CODES,
+  integrationModule: WebdavIntegrationModule,
   toLinkIdentity: (item, ctx) =>
     toConnectorIdentity(ctx, {
       type: WEBDAV_TYPE,

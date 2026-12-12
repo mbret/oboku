@@ -68,6 +68,7 @@ export const withSourceErrorCodes = <T extends SourceType>(
 ): SourcePlugin<T> => ({
   type: plugin.type,
   errorCodes: plugin.errorCodes,
+  integrationModule: plugin.integrationModule,
   toLinkIdentity: plugin.toLinkIdentity,
   toShelfIdentity: plugin.toShelfIdentity,
   getFolderMetadata: toSourceRequest(sourceType, plugin.getFolderMetadata),
