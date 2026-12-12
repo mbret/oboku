@@ -9,7 +9,6 @@ export type SynologyTreeNode = Omit<TreeNode, "children" | "id"> & {
   children: SynologyTreeNode[]
   fileId?: string
   id: SynologyDriveBrowseNodeId
-  path?: string
 }
 
 export const isSynologyDriveFolderOrSupportedFile = (
@@ -29,7 +28,6 @@ export const toTreeNodeList = (
       fileId: item.fileId,
       id: item.id,
       label: item.name,
-      path: item.path,
       type: item.type,
     }))
 
