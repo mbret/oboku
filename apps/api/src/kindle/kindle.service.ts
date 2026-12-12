@@ -316,12 +316,11 @@ export class KindleService implements OnModuleInit {
         return throwSourceError(link.type)(toFileFailure(fileError))
       }
 
-      this.logger.warn(
-        `The SMTP server refused book ${bookId}: ${toSmtpFailureSummary(emailError)}`,
-      )
-
       throw new ObokuSharedError(
         ObokuErrorCode.ERROR_SEND_TO_KINDLE_EMAIL_REFUSED,
+        new Error(
+          `The SMTP server refused book ${bookId}: ${toSmtpFailureSummary(emailError)}`,
+        ),
       )
     }
 

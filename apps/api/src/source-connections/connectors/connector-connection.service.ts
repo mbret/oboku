@@ -11,12 +11,9 @@ import {
 } from "@oboku/shared"
 import { CouchService } from "../../couch/couch.service.js"
 import { fetchByIds, getSettings } from "../../couch/dbHelpers.js"
-import {
-  isPasswordRefused,
-  RemoteRequestError,
-} from "../../http/remoteRequestError.js"
+import { isPasswordRefused } from "../../http/remoteRequestError.js"
 import { downloadFromKoofr, signInToKoofr } from "../../plugins/koofr/index.js"
-import { throwSourceError } from "../../plugins/toSourceErrorCode.js"
+import { throwSignInError } from "../../plugins/toSourceErrorCode.js"
 import { signInToWebdav } from "../../plugins/webdav/index.js"
 import { streamWebdavFile } from "../../plugins/webdav/streamWebdavFile.js"
 import {
@@ -71,7 +68,8 @@ const isConnectableConnector = (
 ): connector is ConnectableConnector =>
   isConnectableConnectorType(connector.type)
 
-const requestSignIn = ({
+/** Signs in to the connector's server, as the app's connection test does. */
+const signInToConnector = ({
   connector,
   password,
   signal,
@@ -87,29 +85,6 @@ const requestSignIn = ({
       return signInToKoofr({ connector, password, signal })
     default:
       return connector satisfies never
-  }
-}
-
-/**
- * Signs in to the connector's server, as the app's connection test does. A
- * sign-in asks for no book file, so a path that the server does not find is
- * a failure of the server or of its address, not a missing file.
- */
-const signInToConnector = async (
-  request: Parameters<typeof requestSignIn>[0],
-) => {
-  try {
-    await requestSignIn(request)
-  } catch (error) {
-    const isSignInPathNotFound =
-      error instanceof RemoteRequestError && error.kind === "not-found"
-
-    if (!isSignInPathNotFound) throw error
-
-    throw new RemoteRequestError("unreadable-answer", error.message, {
-      status: error.status,
-      cause: error,
-    })
   }
 }
 
@@ -240,7 +215,7 @@ export class ConnectorConnectionService {
       connector,
       password,
       signal: AbortSignal.timeout(SIGN_IN_DEADLINE_MS),
-    }).catch(throwSourceError(connector.type))
+    }).catch(throwSignInError(connector.type))
 
     const hasFixedAddress = !("url" in connector)
 

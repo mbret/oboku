@@ -2,6 +2,7 @@ import { Body, Controller, HttpCode, HttpStatus, Post } from "@nestjs/common"
 import { ObokuErrorCode } from "@oboku/shared"
 import { type AuthUser, WithAuthUser } from "../auth/auth.guard.js"
 import { ApiObokuErrors } from "../openapi/api-oboku-errors.decorator.js"
+import { FIND_CONNECTOR_ERROR_CODES } from "../plugins/connectorHelpers.js"
 import { EmptyResponseDto } from "../openapi/empty-response.dto.js"
 import { ANY_SOURCE_ERROR_CODES } from "../plugins/toSourceErrorCode.js"
 import { SendBookToKindleDto } from "./kindle.dto.js"
@@ -29,8 +30,7 @@ export class KindleController {
     ObokuErrorCode.ERROR_SEND_TO_KINDLE_EMAIL_REFUSED,
     ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
     ObokuErrorCode.ERROR_PROXIED_DOWNLOAD_QUOTA_REACHED,
-    ObokuErrorCode.ERROR_CONNECTOR_NOT_CONFIGURED,
-    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_CONNECTOR_NOT_FOUND,
+    ...FIND_CONNECTOR_ERROR_CODES,
   )
   async send(
     @Body() { bookId, providerCredentials }: SendBookToKindleDto,

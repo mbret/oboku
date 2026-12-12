@@ -12,6 +12,7 @@ import { ObokuErrorCode } from "@oboku/shared"
 import type { Response } from "express"
 import { type AuthUser, WithAuthUser } from "../auth/auth.guard.js"
 import { ApiObokuErrors } from "../openapi/api-oboku-errors.decorator.js"
+import { FIND_CONNECTOR_ERROR_CODES } from "../plugins/connectorHelpers.js"
 import { listSourceErrorCodes } from "../plugins/toSourceErrorCode.js"
 import { ProxiedDownloadQuotaService } from "../quotas/proxied-download-quota.service.js"
 import { DownloadLinkDto } from "./links.dto.js"
@@ -38,8 +39,7 @@ export class LinksController {
     ...listSourceErrorCodes("webdav", "opds", "URI"),
     ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
     ObokuErrorCode.ERROR_PROXIED_DOWNLOAD_QUOTA_REACHED,
-    ObokuErrorCode.ERROR_CONNECTOR_NOT_CONFIGURED,
-    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_CONNECTOR_NOT_FOUND,
+    ...FIND_CONNECTOR_ERROR_CODES,
   )
   async download(
     @Body() { linkId, providerCredentials }: DownloadLinkDto,

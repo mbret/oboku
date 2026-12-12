@@ -1,3 +1,4 @@
+import { inspect } from "node:util"
 import { PassThrough, Readable } from "node:stream"
 import { type INestApplication, Logger } from "@nestjs/common"
 import { APP_FILTER, APP_GUARD } from "@nestjs/core"
@@ -6,7 +7,7 @@ import { Test } from "@nestjs/testing"
 import { ObokuErrorCode } from "@oboku/shared"
 import request from "supertest"
 import type { App } from "supertest/types.js"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
 import { InstanceConfigService } from "../admin/instance-config/instance-config.service.js"
 import { AuthGuard, type TokenPayload } from "../auth/auth.guard.js"
 import { AppConfigService } from "../config/AppConfigService.js"
@@ -673,16 +674,23 @@ describe("KindleController", () => {
         recipientRefusal: `550 Mailbox ${KINDLE_EMAIL} unavailable`,
       },
     })
-    const warn = vi.spyOn(Logger.prototype, "warn")
+    const loggedErrors = vi
+      .spyOn(Logger.prototype, "error")
+      .mockImplementation(() => undefined)
+    onTestFinished(() => {
+      loggedErrors.mockRestore()
+    })
 
     await sendBook(DUNE_BOOK._id)
 
-    const loggedLines = warn.mock.calls.map(([line]) => String(line))
+    const loggedText = inspect(loggedErrors.mock.calls, {
+      depth: Number.POSITIVE_INFINITY,
+    })
 
-    expect(loggedLines).toEqual([
+    expect(loggedText).toContain(
       `The SMTP server refused book ${DUNE_BOOK._id}: code EENVELOPE, SMTP reply 550`,
-    ])
-    expect(loggedLines.join()).not.toContain(KINDLE_EMAIL)
+    )
+    expect(loggedText).not.toContain(KINDLE_EMAIL)
   })
 
   it("answers 502 when the SMTP server cannot be reached, ending the download it never read", async () => {
