@@ -677,7 +677,7 @@ describe("KindleController", () => {
     const loggedErrors = vi
       .spyOn(Logger.prototype, "error")
       .mockImplementation(() => undefined)
-    onTestFinished(() => {
+    onTestFinished(function restoreErrorLog() {
       loggedErrors.mockRestore()
     })
 
@@ -687,6 +687,7 @@ describe("KindleController", () => {
       depth: Number.POSITIVE_INFINITY,
     })
 
+    expect(loggedErrors).toHaveBeenCalledOnce()
     expect(loggedText).toContain(
       `The SMTP server refused book ${DUNE_BOOK._id}: code EENVELOPE, SMTP reply 550`,
     )

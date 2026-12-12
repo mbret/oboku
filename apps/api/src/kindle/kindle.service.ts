@@ -147,6 +147,7 @@ export class KindleService implements OnModuleInit {
     this.taskQueueService.createQueue({
       name: KINDLE_SENDS_QUEUE,
       maxConcurrent: this.appConfigService.QUEUE_KINDLE_SENDS_MAX_CONCURRENT,
+      isFailureLoggedByCaller: true,
     })
   }
 

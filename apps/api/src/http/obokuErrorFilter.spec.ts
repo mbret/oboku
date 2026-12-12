@@ -11,6 +11,8 @@ import { ObokuErrorFilter } from "./obokuErrorFilter.js"
 const REQUEST_URL =
   "https://nas.example/webapi/auth.cgi?passwd=dsm-password-1234"
 
+const WEBDAV_PASSWORD = "nas-secret"
+
 const sourceFailure = Object.assign(new Error("connect ECONNREFUSED"), {
   config: { url: REQUEST_URL },
 })
@@ -23,6 +25,12 @@ const thrownErrors = {
   signInRefused: new ObokuSharedError(
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
     sourceFailure,
+  ),
+  addressWithPassword: new ObokuSharedError(
+    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+    new TypeError(
+      `https://reader:${WEBDAV_PASSWORD}@nas.example/dav is an url with embedded credentials.`,
+    ),
   ),
 }
 
@@ -37,12 +45,17 @@ class FailingController {
   failWithRefusedSignIn() {
     throw thrownErrors.signInRefused
   }
+
+  @Get("address-with-password")
+  failWithAddressWithPassword() {
+    throw thrownErrors.addressWithPassword
+  }
 }
 
 describe("ObokuErrorFilter", () => {
   let app: INestApplication<App>
 
-  beforeEach(async () => {
+  beforeEach(async function startFailingApp() {
     const module = await Test.createTestingModule({
       controllers: [FailingController],
       providers: [{ provide: APP_FILTER, useClass: ObokuErrorFilter }],
@@ -52,7 +65,7 @@ describe("ObokuErrorFilter", () => {
     await app.init()
   })
 
-  afterEach(async () => {
+  afterEach(async function closeFailingApp() {
     vi.restoreAllMocks()
     await app.close()
   })
@@ -78,6 +91,21 @@ describe("ObokuErrorFilter", () => {
       `502 ${serverUnreachable.code}`,
       `${serverUnreachable.stack}\nCaused by: ${sourceFailure.stack}`,
     )
+  })
+
+  it("logs a URL in a message without its user name and password", async () => {
+    const loggedErrors = vi
+      .spyOn(Logger.prototype, "error")
+      .mockImplementation(() => undefined)
+
+    await request(app.getHttpServer()).get("/failures/address-with-password")
+
+    const loggedText = inspect(loggedErrors.mock.calls, {
+      depth: Number.POSITIVE_INFINITY,
+    })
+
+    expect(loggedText).not.toContain(WEBDAV_PASSWORD)
+    expect(loggedText).toContain("https://nas.example/dav is an url")
   })
 
   it("logs nothing for a refusal", async () => {

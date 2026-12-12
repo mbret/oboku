@@ -27,6 +27,13 @@ export interface QueueOptions {
    * If true, when a new task with the same id is added, the old one is removed
    */
   deduplicate?: boolean
+
+  /**
+   * Whether the caller of `enqueue` waits for each task and logs its failure,
+   * as an API request does through its error filter. The queue then logs no
+   * failed task.
+   */
+  isFailureLoggedByCaller?: boolean
 }
 
 export interface TaskOptions {
@@ -261,10 +268,12 @@ export class InMemoryTaskQueueService {
             nextTask.subject.next(result)
           },
           error: (error) => {
-            this.logger.error(
-              `Task ${nextTask.id || "unknown"} error: ${error.message}`,
-              toStackWithCauses(error),
-            )
+            if (!options.isFailureLoggedByCaller) {
+              this.logger.error(
+                `Task ${nextTask.id || "unknown"} error: ${error.message}`,
+                toStackWithCauses(error),
+              )
+            }
             nextTask.subject.error(error)
 
             // Remove from active queue
