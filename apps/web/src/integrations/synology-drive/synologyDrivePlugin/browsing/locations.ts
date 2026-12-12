@@ -11,13 +11,14 @@ import type {
   LazyTreeViewProps,
   TreeNode,
 } from "../../../../common/FileTreeView"
-import { notifyError } from "../../../../notifications/toasts"
+import { notify } from "../../../../notifications/toasts"
 import {
   browseSynologyDrive,
   getSynologyDriveBrowseItem,
   SynologyDriveAuthenticationError,
   type SynologyDriveSession,
 } from "../client"
+import { toSynologyDriveErrorMessage } from "../errors"
 import { isSynologyDriveFolderOrSupportedFile } from "./tree"
 
 type SynologyDriveRootNodeId = Extract<
@@ -75,7 +76,11 @@ export const createSynologyDriveFolderLoader = (
 
       return toSynologyDriveNodes(items)
     } catch (error) {
-      notifyError(error)
+      notify({
+        title: "Error",
+        description: toSynologyDriveErrorMessage(error),
+        severity: "error",
+      })
       if (isSessionError(error)) onSessionError()
       return []
     }

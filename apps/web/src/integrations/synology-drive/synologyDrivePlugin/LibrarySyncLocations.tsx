@@ -2,7 +2,6 @@ import type { StoredDirectives } from "@oboku/shared"
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { isMasterKeyRemembered } from "../../../auth/AuthorizeActionDialog"
-import { errorToMessage } from "../../../errors/ErrorMessage"
 import { isCancelError } from "../../../errors/errors.shared"
 import { LibrarySyncLocationsSection } from "../../plugins/common/LibrarySyncLocationsSection"
 import {
@@ -20,6 +19,7 @@ import {
   toSynologyDriveTarget,
 } from "./browsing/locations"
 import { browseSynologyDrive } from "./client"
+import { toSynologyDriveErrorMessage } from "./errors"
 
 const suppressGlobalErrorToast = { suppressGlobalErrorToast: true }
 
@@ -123,7 +123,9 @@ export function LibrarySyncLocations({
           },
           isConnecting: connectMutation.isPending || picksQuery.isLoading,
           isDisabled: !connectorId,
-          ...(connectError ? { error: errorToMessage(connectError) } : {}),
+          ...(connectError
+            ? { error: toSynologyDriveErrorMessage(connectError) }
+            : {}),
         }}
         tree={
           loadFolder && roots
