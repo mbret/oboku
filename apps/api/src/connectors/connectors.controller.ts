@@ -7,17 +7,15 @@ import {
   Res,
   StreamableFile,
 } from "@nestjs/common"
-import {
-  ApiBadGatewayResponse,
-  ApiNotFoundResponse,
-  ApiOkResponse,
-  ApiProduces,
-  ApiTooManyRequestsResponse,
-} from "@nestjs/swagger"
+import { ApiOkResponse, ApiProduces } from "@nestjs/swagger"
+import { ObokuErrorCode } from "@oboku/shared"
 import type { Response } from "express"
 import { type AuthUser, WithAuthUser } from "../auth/auth.guard.js"
 import { ApiObokuErrors } from "../openapi/api-oboku-errors.decorator.js"
-import { ObokuErrorResponseDto } from "../openapi/error-response.dto.js"
+import {
+  CONNECTOR_REQUEST_ERROR_CODES,
+  listSourceErrorCodes,
+} from "../plugins/toSourceErrorCode.js"
 import { ProxiedDownloadQuotaService } from "../quotas/proxied-download-quota.service.js"
 import {
   ListWebdavDirectoryDto,
@@ -39,9 +37,7 @@ export class ConnectorsController {
    */
   @Post("webdav/directory")
   @HttpCode(HttpStatus.OK)
-  @ApiObokuErrors()
-  @ApiNotFoundResponse({ type: ObokuErrorResponseDto })
-  @ApiBadGatewayResponse({ type: ObokuErrorResponseDto })
+  @ApiObokuErrors(...listSourceErrorCodes("webdav"))
   async listWebdavDirectory(
     @Body() body: ListWebdavDirectoryDto,
   ): Promise<WebdavDirectoryResponseDto> {
@@ -58,10 +54,10 @@ export class ConnectorsController {
   @HttpCode(HttpStatus.OK)
   @ApiProduces("application/octet-stream")
   @ApiOkResponse({ schema: { type: "string", format: "binary" } })
-  @ApiObokuErrors()
-  @ApiNotFoundResponse({ type: ObokuErrorResponseDto })
-  @ApiBadGatewayResponse({ type: ObokuErrorResponseDto })
-  @ApiTooManyRequestsResponse({ type: ObokuErrorResponseDto })
+  @ApiObokuErrors(
+    ...CONNECTOR_REQUEST_ERROR_CODES,
+    ObokuErrorCode.ERROR_PROXIED_DOWNLOAD_QUOTA_REACHED,
+  )
   async proxy(
     @Body() body: ProxyRequestDto,
     @WithAuthUser() user: AuthUser,

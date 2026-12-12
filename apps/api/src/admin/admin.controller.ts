@@ -14,6 +14,7 @@ import {
   UseGuards,
 } from "@nestjs/common"
 import { JwtService } from "@nestjs/jwt"
+import { ObokuErrorCode } from "@oboku/shared"
 import { AuthService } from "../auth/auth.service.js"
 import { ApiObokuErrors } from "../openapi/api-oboku-errors.decorator.js"
 import { timingSafeStringEqual } from "../crypto/timingSafeStringEqual.js"
@@ -218,7 +219,7 @@ export class AdminController {
     return this.adminCoversService.deleteAllCovers()
   }
 
-  @ApiObokuErrors()
+  @ApiObokuErrors(ObokuErrorCode.ERROR_ACCOUNT_ALREADY_EXISTS)
   @Post("signup-links")
   async generateSignUpLink(
     @Body() body: GenerateSignUpLinkDto,

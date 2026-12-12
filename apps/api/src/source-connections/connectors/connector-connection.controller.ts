@@ -1,9 +1,9 @@
 import { Body, Controller, Delete, Get, Param, Put } from "@nestjs/common"
-import { ApiBadGatewayResponse } from "@nestjs/swagger"
+import { CONNECTABLE_CONNECTOR_TYPES, ObokuErrorCode } from "@oboku/shared"
 import { type AuthUser, WithAuthUser } from "../../auth/auth.guard.js"
 import { ApiObokuErrors } from "../../openapi/api-oboku-errors.decorator.js"
-import { ObokuErrorResponseDto } from "../../openapi/error-response.dto.js"
 import { OkResponseDto } from "../../openapi/ok-response.dto.js"
+import { listSignInErrorCodes } from "../../plugins/toSourceErrorCode.js"
 import {
   ConnectConnectorDto,
   ConnectorConnectionResponseDto,
@@ -30,8 +30,10 @@ export class ConnectorConnectionController {
     }
   }
 
-  @ApiObokuErrors()
-  @ApiBadGatewayResponse({ type: ObokuErrorResponseDto })
+  @ApiObokuErrors(
+    ...listSignInErrorCodes(...CONNECTABLE_CONNECTOR_TYPES),
+    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_CONNECTOR_NOT_FOUND,
+  )
   @Put(":connectorId")
   async connect(
     @WithAuthUser() user: AuthUser,

@@ -34,6 +34,13 @@ const UNAUTHORIZED_STATUSES = [401, 403]
 /** The `device` oboku pushes positions as, which KOReader shows. */
 const OBOKU_DEVICE_NAME = "oboku"
 
+/** The codes that a request to the user's KOReader sync server fails with. */
+export const KOREADER_SYNC_SERVER_ERROR_CODES = [
+  ObokuErrorCode.ERROR_KOREADER_SYNC_SERVER_UNAUTHORIZED,
+  ObokuErrorCode.ERROR_KOREADER_SYNC_SERVER_UNREACHABLE,
+  ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED,
+]
+
 const toConnectionError = (error: unknown) => {
   if (isNonPublicAddressError(error)) {
     return new ObokuSharedError(ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED)
@@ -42,6 +49,7 @@ const toConnectionError = (error: unknown) => {
   if (error instanceof KoreaderSyncServerUnreachableError) {
     return new ObokuSharedError(
       ObokuErrorCode.ERROR_KOREADER_SYNC_SERVER_UNREACHABLE,
+      error,
     )
   }
 
@@ -232,6 +240,7 @@ export class KoreaderSyncConnectionService {
     if (!didSucceed) {
       throw new ObokuSharedError(
         ObokuErrorCode.ERROR_KOREADER_SYNC_SERVER_UNREACHABLE,
+        new Error(`The KOReader sync server answered ${response.status}`),
       )
     }
 
