@@ -50,7 +50,7 @@ describe("useTestSynologyDriveConnection", () => {
     vi.stubGlobal("fetch", nas)
   })
 
-  afterEach(() => {
+  afterEach(function cleanUpHookAndStubs() {
     cleanup()
     vi.unstubAllGlobals()
     vi.clearAllMocks()

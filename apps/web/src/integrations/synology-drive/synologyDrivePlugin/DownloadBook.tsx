@@ -78,7 +78,6 @@ export const DownloadBook = memo(function DownloadBook({
           const session = await requestSynologyDriveSessionForConnectorData({
             data,
             httpClientApi,
-            request: { connectorId: connectorIdParam },
           })
 
           return downloadSynologyDriveBlob({

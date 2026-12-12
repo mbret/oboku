@@ -51,7 +51,6 @@ export class ConnectorsController {
   @Post("synology-drive/items")
   @HttpCode(HttpStatus.OK)
   @ApiObokuErrors()
-  @ApiNotFoundResponse({ type: ObokuErrorResponseDto })
   @ApiBadGatewayResponse({ type: ObokuErrorResponseDto })
   async listSynologyDriveItems(
     @Body() body: ListSynologyDriveItemsDto,
@@ -63,7 +62,6 @@ export class ConnectorsController {
   @Post("synology-drive/item")
   @HttpCode(HttpStatus.OK)
   @ApiObokuErrors()
-  @ApiNotFoundResponse({ type: ObokuErrorResponseDto })
   @ApiBadGatewayResponse({ type: ObokuErrorResponseDto })
   async getSynologyDriveItem(
     @Body() body: GetSynologyDriveItemDto,

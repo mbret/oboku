@@ -8,6 +8,7 @@ import {
   browseSynologyDrive,
   getSynologyDriveItem,
   getSynologyDriveSession,
+  type SynologyDriveRequestSession,
 } from "../plugins/synology-drive/client.js"
 import { listWebdavDirectory } from "../plugins/webdav/index.js"
 import { throwSourceHttpException } from "../plugins/toSourceHttpException.js"
@@ -39,7 +40,11 @@ const toSynologyDriveRequestSession = ({
   url: string
   sid: string
   allowSelfSigned?: boolean
-}) => ({ auth: { baseUrl: url }, sid, allowSelfSigned })
+}): SynologyDriveRequestSession => ({
+  auth: { baseUrl: url },
+  sid,
+  allowSelfSigned,
+})
 
 @Injectable()
 export class ConnectorsService {

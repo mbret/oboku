@@ -107,7 +107,7 @@ describe("DownloadBook (Synology Drive)", () => {
     vi.stubGlobal("fetch", nas)
   })
 
-  afterEach(() => {
+  afterEach(function cleanUpDownload() {
     cleanup()
     clearSynologyDriveSession()
     vi.unstubAllGlobals()

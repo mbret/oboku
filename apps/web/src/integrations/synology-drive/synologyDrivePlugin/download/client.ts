@@ -9,7 +9,7 @@ import type { HttpApiClientWeb } from "../../../../http"
 import { isXMLHttpResponseError } from "../../../../http/httpClient.web"
 import type { Download } from "../../../../http/useDownload"
 import {
-  getSynologyDriveBrowseItemFromNas,
+  getSynologyDriveBrowseItemFromBrowser,
   type SynologyDriveSession,
 } from "../client"
 
@@ -90,7 +90,7 @@ export const downloadSynologyDriveBlob = async ({
   })
   const fileName =
     (
-      await getSynologyDriveBrowseItemFromNas({
+      await getSynologyDriveBrowseItemFromBrowser({
         fileId,
         session,
       })

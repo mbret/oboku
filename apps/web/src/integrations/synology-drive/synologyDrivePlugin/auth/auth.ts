@@ -25,15 +25,11 @@ export const synologyDriveSessionSignal = signal<
 // cached SIDs conservatively before they can linger indefinitely.
 export const SYNOLOGY_DRIVE_SESSION_MAX_AGE_MS = 15 * 60 * 1000
 
-const matchesSessionRequest = (
-  session: SynologyDriveSession,
-  request: SynologyDriveRequest,
-) => !!request.connectorId && session.connectorId === request.connectorId
-
 const matchesSessionConnectorData = (
   session: SynologyDriveSession,
   connectorData: SynologyDriveConnectorData,
 ) =>
+  session.connectorId === connectorData.id &&
   session.auth.baseUrl === connectorData.url &&
   session.passwordAsSecretId === connectorData.passwordAsSecretId &&
   session.auth.username === connectorData.username &&
@@ -62,25 +58,25 @@ export const clearSynologyDriveSession = () => {
 
 /**
  * The session of the connector `data` was read from: the one kept from its
- * last sign-in while it is recent and `data` is unchanged, else a new one.
+ * last sign-in while it is recent, `data` is unchanged and `forceRefresh` is
+ * unset, else a new one.
  */
 export const requestSynologyDriveSessionForConnectorData = async ({
   data,
+  forceRefresh,
   httpClientApi,
-  request,
 }: {
   data: SynologyDriveConnectorData
+  forceRefresh?: boolean
   httpClientApi: HttpApiClientWeb
-  request: SynologyDriveRequest
 }) => {
   const existingSession = synologyDriveSessionSignal.getValue()
 
   if (
     existingSession &&
-    matchesSessionRequest(existingSession, request) &&
     matchesSessionConnectorData(existingSession, data) &&
     !isSynologyDriveSessionExpired(existingSession) &&
-    !request.forceRefresh
+    !forceRefresh
   ) {
     return existingSession
   }
@@ -98,7 +94,7 @@ export const requestSynologyDriveSessionForConnectorData = async ({
     })
     const sessionWithConnector = {
       ...session,
-      connectorId: request.connectorId,
+      connectorId: data.id,
       createdAt: new Date().toISOString(),
       passwordAsSecretId: data.passwordAsSecretId,
     }
@@ -130,8 +126,8 @@ export const useRequestSynologyDriveSession = (
 
       return requestSynologyDriveSessionForConnectorData({
         data,
+        forceRefresh: request.forceRefresh,
         httpClientApi,
-        request,
       })
     },
     [extractConnectorData, httpClientApi],

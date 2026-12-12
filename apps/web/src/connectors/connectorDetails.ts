@@ -65,7 +65,6 @@ export const isSelfSignedAllowed = (
 export const isProxiedThroughServer = (
   connector: SettingsConnectorDocType | undefined,
 ) =>
-  (connector?.type === "webdav" ||
-    connector?.type === "opds" ||
-    connector?.type === "synology-drive") &&
+  !!connector &&
+  "proxyThroughServer" in connector &&
   !!connector.proxyThroughServer

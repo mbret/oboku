@@ -37,10 +37,8 @@ const ITEMS: Record<string, unknown> = {
   [`id:${NAS_DUNE_FILE.file_id}`]: NAS_DUNE_FILE,
 }
 
-/** DSM's codes for a wrong account or password, and for an unknown session. */
 const WRONG_PASSWORD_ERROR_CODE = 400
 const UNKNOWN_SESSION_ERROR_CODE = 119
-/** File Station's code for a missing file. */
 const MISSING_ITEM_ERROR_CODE = 408
 
 const answerJson = (response: ServerResponse, payload: unknown) => {

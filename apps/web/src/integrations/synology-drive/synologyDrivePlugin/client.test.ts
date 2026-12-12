@@ -51,7 +51,7 @@ describe("with a session oboku's server opened", () => {
     vi.stubGlobal("fetch", nas)
   })
 
-  afterEach(() => {
+  afterEach(function restoreFetch() {
     vi.unstubAllGlobals()
     vi.clearAllMocks()
   })

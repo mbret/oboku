@@ -12,7 +12,7 @@ Make sure you allow CORS otherwise the oboku client device will not be able to a
 
 Some NAS refuse requests from the browser, and you cannot change their CORS answers. For such a NAS, check **Use oboku's server as a proxy** on the connector.
 
-oboku's server then signs in to your NAS and lists its folders when you add a book, choose the folders of a sync or test the connection. It also downloads your books from the NAS and passes them on to you as the NAS sends them. It only downloads a file whose size the NAS states, and stops at that size. These downloads count towards your [monthly download quota](/guides/opds-servers#monthly-download-quota) and towards the quota of all users. **Profile > Quotas** shows how much of each is used this month.
+oboku's server then signs in to your NAS and lists its folders when you add a book or choose the folders of a sync, and signs in when you test the connection. It also downloads your books from the NAS and passes them on to you as the NAS sends them. It only downloads a file whose size the NAS states, and stops at that size. These downloads count towards your [monthly download quota](/guides/opds-servers#monthly-download-quota) and towards the quota of all users. **Profile > Quotas** shows how much of each is used this month.
 
 Without the setting, your browser signs in to the NAS and downloads books from it, and they do not count towards the quota.
 

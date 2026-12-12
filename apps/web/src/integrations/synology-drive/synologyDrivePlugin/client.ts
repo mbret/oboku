@@ -5,7 +5,6 @@ import {
   type SynologyDriveItemDto,
 } from "@oboku/shared"
 import {
-  type SynologyDriveApiCredentials,
   type SynologyDriveBrowseItem,
   browseSynologyDriveItems as browseSynologyDriveItemsShared,
   buildApiUrls,
@@ -18,18 +17,12 @@ import {
   parseSynologyDriveLoginPayload,
   type SynologyDriveBrowseNodeId,
   type SynologyDriveSession as SharedSynologyDriveSession,
-  type SynologyDriveSessionAuth as SharedSynologyDriveSessionAuth,
 } from "@oboku/synology"
 import type { ConnectionParams } from "../../../connectors/TestConnection"
 import type { HttpApiClientWeb } from "../../../http"
 
-type SynologyDriveStoredSessionAuth = Omit<
-  SharedSynologyDriveSessionAuth,
-  keyof SynologyDriveApiCredentials
->
-
-export type SynologyDriveSession = Omit<SharedSynologyDriveSession, "auth"> & {
-  auth: SynologyDriveStoredSessionAuth
+export type SynologyDriveSession = SharedSynologyDriveSession & {
+  auth: { username: string }
   allowSelfSigned?: boolean
   /** oboku's server opened the session, and makes every request with it. */
   proxyThroughServer?: boolean
@@ -133,12 +126,19 @@ const toServerSessionBody = (session: SynologyDriveSession) => ({
   allowSelfSigned: session.allowSelfSigned,
 })
 
-const isSynologyDriveBrowseItem = (
+const toSynologyDriveBrowseItem = (
   item: SynologyDriveItemDto,
-): item is SynologyDriveBrowseItem => isSynologyDriveBrowseNodeId(item.id)
+): SynologyDriveBrowseItem => {
+  if (!isSynologyDriveBrowseNodeId(item.id)) {
+    throw new Error(
+      `oboku's server sent a Synology Drive item with an unknown id: ${item.id}`,
+    )
+  }
 
-/** Reads the item from the NAS, without oboku's server. */
-export const getSynologyDriveBrowseItemFromNas = async ({
+  return { ...item, id: item.id }
+}
+
+export const getSynologyDriveBrowseItemFromBrowser = async ({
   fileId,
   session,
 }: {
@@ -164,7 +164,7 @@ export const getSynologyDriveBrowseItem = async ({
   session: SynologyDriveSession
 }) => {
   if (!session.proxyThroughServer) {
-    return getSynologyDriveBrowseItemFromNas({ fileId, session })
+    return getSynologyDriveBrowseItemFromBrowser({ fileId, session })
   }
 
   const { data } = await connectorsGetSynologyDriveItem({
@@ -172,7 +172,7 @@ export const getSynologyDriveBrowseItem = async ({
     body: { ...toServerSessionBody(session), fileId },
   })
 
-  return data
+  return toSynologyDriveBrowseItem(data)
 }
 
 const signInFromBrowser = async ({
@@ -265,7 +265,7 @@ const browseThroughServer = async ({
     body: { ...toServerSessionBody(session), nodeId },
   })
 
-  return data.items.filter(isSynologyDriveBrowseItem)
+  return data.items.map(toSynologyDriveBrowseItem)
 }
 
 export const browseSynologyDrive = async ({

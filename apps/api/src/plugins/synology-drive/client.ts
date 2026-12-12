@@ -21,7 +21,7 @@ import {
   type SynologyDriveBrowseNodeId,
   type SynologyDriveItem,
   type SynologyDriveSessionAuth,
-  type SynologyDriveSignedInSession,
+  type SynologyDriveSession,
 } from "@oboku/synology"
 import axios, { type AxiosError, AxiosResponse } from "axios"
 import type { Readable } from "node:stream"
@@ -35,12 +35,13 @@ import {
 } from "../../http/remoteRequestError.js"
 import { getUserAddressRequestOptions } from "../../http/userAddressAgents.js"
 import {
+  RESPONSE_TIMEOUT_MS,
   UNCOMPRESSED_ANSWER_HEADERS,
   withRequestFailures,
 } from "../../http/userAddressRequest.js"
 import { toAxiosRequestFailure } from "../../http/requestFailure.js"
 
-export type SynologyDriveRequestSession = SynologyDriveSignedInSession & {
+export type SynologyDriveRequestSession = SynologyDriveSession & {
   allowSelfSigned?: boolean
 }
 
@@ -138,6 +139,7 @@ const requestJson = async <T>({
           Accept: "application/json",
         },
         ...getUserAddressRequestOptions({ allowSelfSigned }),
+        timeout: RESPONSE_TIMEOUT_MS,
         validateStatus: () => true,
       })
     } catch (error) {
@@ -271,7 +273,6 @@ const listFolderItems = async ({
     session,
   })
 
-/** The items of a browse node, or the roots without `nodeId`. */
 export const browseSynologyDrive = ({
   nodeId,
   session,
@@ -351,6 +352,7 @@ export const downloadSynologyDriveStream = async ({
           allowSelfSigned: session.allowSelfSigned,
         }),
         responseType: "stream",
+        timeout: RESPONSE_TIMEOUT_MS,
         validateStatus: () => true,
       })
     } catch (error) {

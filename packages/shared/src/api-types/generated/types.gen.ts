@@ -2052,7 +2052,6 @@ export type ConnectorsListSynologyDriveItemsData = {
 
 export type ConnectorsListSynologyDriveItemsErrors = {
     400: ObokuErrorResponseDto | HttpErrorResponseDto;
-    404: ObokuErrorResponseDto;
     502: ObokuErrorResponseDto;
     /**
      * The request failed
@@ -2077,7 +2076,6 @@ export type ConnectorsGetSynologyDriveItemData = {
 
 export type ConnectorsGetSynologyDriveItemErrors = {
     400: ObokuErrorResponseDto | HttpErrorResponseDto;
-    404: ObokuErrorResponseDto;
     502: ObokuErrorResponseDto;
     /**
      * The request failed
