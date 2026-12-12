@@ -1008,14 +1008,14 @@ describe("LinksController", () => {
       )
     })
 
-    it("answers 502 when the NAS refuses the password, reserving nothing", async () => {
+    it("answers 400 when the NAS refuses the password, reserving nothing", async () => {
       await serveNas()
 
       const response = await downloadLink(synologyLink._id, {
         password: "wrong-password",
       })
 
-      expect(response.status).toBe(502)
+      expect(response.status).toBe(400)
       expect(response.body).toEqual({
         errors: [
           { code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED },

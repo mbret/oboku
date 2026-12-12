@@ -281,12 +281,12 @@ describe("ConnectorsController", () => {
       expect(response.body).toEqual({ sid: NAS_SID })
     })
 
-    it("answers 502 when the NAS refuses the password", async () => {
+    it("answers 400 when the NAS refuses the password", async () => {
       const nas = await startAllowedNas()
 
       const response = await signIn(nas.origin, "wrong-password")
 
-      expect(response.status).toBe(502)
+      expect(response.status).toBe(400)
       expect(response.body).toEqual({
         errors: [
           { code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED },
