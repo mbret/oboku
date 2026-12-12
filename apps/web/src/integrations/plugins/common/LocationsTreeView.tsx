@@ -129,7 +129,7 @@ export function LocationsTreeView({
         return !removal?.locationIds.includes(item.id)
       }}
       renderItemEnd={function renderRoleAndDirectives(item) {
-        const role = rolesById.get(item.id)
+        const role = item.isNotFound ? undefined : rolesById.get(item.id)
         const storedDirectives = findStoredEntry(item.id)?.directives ?? []
         const nameValues = directiveParser.extractDirectivesFromName(item.label)
         const { isNotAShelf } = directiveParser.extractDirectivesOfItem({

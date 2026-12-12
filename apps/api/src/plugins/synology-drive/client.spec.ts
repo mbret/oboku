@@ -14,7 +14,11 @@ import { ObokuErrorCode } from "@oboku/shared"
 import { isNonPublicAddressError } from "../../http/publicAddress.js"
 import { setPrivateNetworkRequestsAllowed } from "../../http/userAddressAgents.js"
 import { readSourceErrorCode } from "../toSourceErrorCode.fixture.js"
-import { downloadSynologyDriveStream, signInSynologyDrive } from "./client.js"
+import {
+  downloadSynologyDriveStream,
+  getSynchronizeAbleLibrarySyncFromItems,
+  signInSynologyDrive,
+} from "./client.js"
 
 const password = "dsm-password-1234"
 const otpCode = "dsm-otp-code-5678"
@@ -250,5 +254,70 @@ describe("with a NAS on a private network", () => {
         )
       },
     )
+  })
+
+  describe("getSynchronizeAbleLibrarySyncFromItems", () => {
+    const books = {
+      file_id: 101,
+      name: "Books",
+      type: "dir",
+      display_path: "/mydrive/Books",
+    }
+    const dune = {
+      file_id: "882614127090888705",
+      permanent_id: "pBxUW1Fr",
+      name: "Dune.epub",
+      type: "file",
+      display_path: "/mydrive/Books/Dune.epub",
+    }
+
+    function answerAsDrive(request: IncomingMessage, response: ServerResponse) {
+      const { searchParams } = new URL(request.url ?? "/", "http://nas")
+      const path = searchParams.get("path")
+      const data =
+        searchParams.get("method") === "list"
+          ? { items: path === "id:101" ? [dune] : [] }
+          : path === "id:101"
+            ? books
+            : dune
+
+      answerJson(200, { success: true, data })(request, response)
+    }
+
+    const synchronize = async (items: string[]) => {
+      const baseUrl = await serve(answerAsDrive)
+
+      return getSynchronizeAbleLibrarySyncFromItems({
+        connectorId: "nas",
+        items,
+        session: { auth: { baseUrl, username: "alice", password }, sid },
+      })
+    }
+
+    it("gives each item its file_id as file id, as the tree view of the web app does", async () => {
+      const { items } = await synchronize(["101"])
+
+      expect(items).toEqual([
+        expect.objectContaining({
+          linkData: { connectorId: "nas", fileId: "101" },
+          items: [
+            expect.objectContaining({
+              linkData: { connectorId: "nas", fileId: "882614127090888705" },
+            }),
+          ],
+        }),
+      ])
+    })
+
+    it("leaves out a pick inside another pick", async () => {
+      const { items } = await synchronize(["882614127090888705", "101"])
+
+      expect(items).toEqual([
+        expect.objectContaining({
+          name: "Books",
+          items: [expect.objectContaining({ name: "Dune.epub" })],
+        }),
+      ])
+    })
   })
 })

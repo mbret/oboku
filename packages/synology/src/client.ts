@@ -123,6 +123,19 @@ export class SynologyDriveApiError extends Error {
   }
 }
 
+/**
+ * The session errors among the common error codes of the DSM Web API: no
+ * permission (105), session timeout (106), session interrupted by a duplicate
+ * sign-in (107) and SID not found (119).
+ */
+const SESSION_API_ERROR_CODES = [105, 106, 107, 119]
+
+export const isSynologyDriveSessionApiError = (
+  error: unknown,
+): error is SynologyDriveApiError =>
+  error instanceof SynologyDriveApiError &&
+  SESSION_API_ERROR_CODES.some((code) => code === error.apiErrorCode)
+
 const parseSynologyDriveResponseData = <T>(
   payload: unknown,
   dataSchema: z.ZodType<T>,
@@ -526,6 +539,37 @@ export const getSynologyDriveItemFileId = (item: SynologyDriveItem) =>
 
 export const getSynologyDriveItemPath = (item: SynologyDriveItem) =>
   item.display_path ?? item.path
+
+const withoutTrailingSlashes = (path: string) => path.replace(/\/+$/, "")
+
+const isInsideSynologyDriveFolder = (path: string, folderPath: string) =>
+  withoutTrailingSlashes(path).startsWith(
+    `${withoutTrailingSlashes(folderPath)}/`,
+  )
+
+/**
+ * The items that no other item of the list holds, by their path. An item
+ * without a path stays. A library sync leaves out a pick inside another pick.
+ */
+export const toTopMostSynologyDriveItems = <T>(
+  items: ReadonlyArray<T>,
+  toPath: (item: T) => string | undefined,
+): T[] => {
+  const paths = items.flatMap(function toKnownPath(item) {
+    const path = toPath(item)
+
+    return path ? [path] : []
+  })
+
+  return items.filter(function isHeldByNoOtherItem(item) {
+    const path = toPath(item)
+
+    return (
+      !path ||
+      !paths.some((folderPath) => isInsideSynologyDriveFolder(path, folderPath))
+    )
+  })
+}
 
 export const getSynologyDriveItemName = (item: SynologyDriveItem) => {
   if (item.name) return item.name
