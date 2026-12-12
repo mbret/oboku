@@ -125,7 +125,7 @@ Use one word for each concept, in code, in the UI and in the docs. Stored names 
 - Change an overlay only through `useHistoryOverlay`. Its changes run in one queue, in order, and each one acts on the entry that the browser shows when it runs: a change made while a back is pending runs once the browser shows the entry beneath. A change that builds on the value uses `update`, never the value of the last render.
 - Its value is plain JSON: the ids and flags the overlay reads its data with. Never a secret: the browser keeps the history through a reload and when it restores a closed tab.
 - An overlay whose document is removed closes itself with `useCloseWhenRemoved`. A screen whose document is removed goes back with `useGoBackWhenRemoved`.
-- Leaving a screen ends its overlays. A navigation that can start while an overlay is open, such as an overlay's own action, goes through `useLeaveScreen`. This is best effort: a navigation that does not go through it leaves the entry behind, and back shows the overlay again.
+- Leaving a screen ends its overlays. A navigation that can start while an overlay is open goes through `useLeaveScreen` or `LeaveScreenLink`: an overlay's own actions, and the tabs and links that stay usable while a selection is open. This is best effort: a navigation that does not go through them leaves the entry behind, and back shows the overlay again.
 
 ### Web source plugins: members named `use*` are hooks
 

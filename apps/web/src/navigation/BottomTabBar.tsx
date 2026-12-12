@@ -5,11 +5,12 @@ import {
   BottomNavigation,
   Box,
 } from "@mui/material"
-import { Link, useLocation, matchPath } from "react-router"
+import { useLocation, matchPath } from "react-router"
 import { navItems } from "./navConstants"
 import { OfflineIcon } from "../common/OfflineIcon"
 import { ROUTES } from "./routes"
 import { useUnreadNotificationsCount } from "../notifications/inbox/useUnreadNotificationsCount"
+import { LeaveScreenLink } from "./historyOverlays"
 
 export const BottomTabBar = memo(function BottomTabBar({
   children,
@@ -51,7 +52,7 @@ export const BottomTabBar = memo(function BottomTabBar({
               )
             }
             value={route}
-            component={Link}
+            component={LeaveScreenLink}
             to={route}
           />
         ))}

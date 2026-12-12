@@ -10,8 +10,10 @@ import {
 import { type ReactNode, StrictMode } from "react"
 import { BrowserRouter, Route, Routes } from "react-router"
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
+import { userEvent } from "vitest/browser"
 import { z } from "zod"
 import { defineHistoryOverlay } from "./historyOverlay"
+import { LeaveScreenLink } from "./LeaveScreenLink"
 import { useHistoryOverlay } from "./useHistoryOverlay"
 import { useLeaveScreen } from "./useLeaveScreen"
 
@@ -33,12 +35,30 @@ function Router({ children }: { children: ReactNode }) {
   )
 }
 
+function ScreenWithLeaveScreenLink({ children }: { children: ReactNode }) {
+  return (
+    <Router>
+      <LeaveScreenLink to={destinationPath}>Leave the screen</LeaveScreenLink>
+      {children}
+    </Router>
+  )
+}
+
+function ScreenWithLinkToItself({ children }: { children: ReactNode }) {
+  return (
+    <Router>
+      <LeaveScreenLink to={screenPath}>Open the screen again</LeaveScreenLink>
+      {children}
+    </Router>
+  )
+}
+
 function startOnScreen() {
   window.history.replaceState(null, "", pageBeforeScreen)
   window.history.pushState(null, "", screenPath)
 }
 
-function renderScreen() {
+function renderScreen(wrapper = ScreenWithLeaveScreenLink) {
   return renderHook(
     function useScreen() {
       return {
@@ -47,7 +67,7 @@ function renderScreen() {
         leaveScreen: useLeaveScreen().leaveScreen,
       }
     },
-    { wrapper: Router },
+    { wrapper },
   )
 }
 
@@ -107,8 +127,10 @@ function renderBookScreen(pendingAction: Promise<void>) {
   )
 }
 
-async function renderScreenWithBookAndMenuOpen() {
-  const rendered = renderScreen()
+async function renderScreenWithBookAndMenuOpen(
+  wrapper = ScreenWithLeaveScreenLink,
+) {
+  const rendered = renderScreen(wrapper)
   act(() => rendered.result.current.book.open({ bookId: "dune" }))
   await waitFor(() => expect(rendered.result.current.book.isOpen).toBe(true))
   act(() => rendered.result.current.menu.open(true))
@@ -195,6 +217,71 @@ describe("useLeaveScreen", () => {
     const { result } = renderScreen()
 
     act(() => result.current.leaveScreen(destinationPath))
+
+    await expectPathname(destinationPath)
+    await act(goBackInBrowser)
+    await expectPathname(screenPath)
+  })
+})
+
+describe("LeaveScreenLink", () => {
+  afterEach(cleanup)
+
+  it("closes the screen's overlays before it opens its destination", async () => {
+    startOnScreen()
+    const { result } = await renderScreenWithBookAndMenuOpen()
+
+    await userEvent.click(
+      screen.getByRole("link", { name: "Leave the screen" }),
+    )
+
+    await expectPathname(destinationPath)
+    await act(goBackInBrowser)
+    await expectPathname(screenPath)
+    expect(result.current.book.isOpen).toBe(false)
+    await act(goBackInBrowser)
+    await expectPathname(pageBeforeScreen)
+  })
+
+  it("replaces the screen's entry, as a link does, when its destination is the screen", async () => {
+    startOnScreen()
+    const { result } = await renderScreenWithBookAndMenuOpen(
+      ScreenWithLinkToItself,
+    )
+
+    await userEvent.click(
+      screen.getByRole("link", { name: "Open the screen again" }),
+    )
+
+    await waitFor(() => expect(result.current.book.isOpen).toBe(false))
+    await act(goBackInBrowser)
+    await expectPathname(pageBeforeScreen)
+  })
+
+  it("opens its destination once a close that goes back is done", async () => {
+    startOnScreen()
+    const { result } = await renderScreenWithBookAndMenuOpen()
+
+    act(function closeMenuThenLeaveAsTwoQuickTapsWould() {
+      result.current.menu.close()
+      fireEvent.click(screen.getByRole("link", { name: "Leave the screen" }))
+    })
+
+    await expectPathname(destinationPath)
+    await act(goBackInBrowser)
+    await expectPathname(screenPath)
+    expect(result.current.book.isOpen).toBe(false)
+    await act(goBackInBrowser)
+    await expectPathname(pageBeforeScreen)
+  })
+
+  it("opens its destination as a link does when no overlay is open", async () => {
+    startOnScreen()
+    renderScreen()
+
+    await userEvent.click(
+      screen.getByRole("link", { name: "Leave the screen" }),
+    )
 
     await expectPathname(destinationPath)
     await act(goBackInBrowser)
