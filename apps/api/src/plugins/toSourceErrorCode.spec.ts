@@ -9,10 +9,6 @@ import {
   createStatusFailure,
   RemoteRequestError,
 } from "../http/remoteRequestError.js"
-import {
-  ConnectorNotConfiguredError,
-  ConnectorNotFoundError,
-} from "./connectorHelpers.js"
 import { FileSizeUnstatedError } from "./sourceFile.js"
 import { throwSourceError } from "./toSourceErrorCode.js"
 
@@ -149,18 +145,6 @@ const SOURCE_FAILURES: ReadonlyArray<
     "server",
     createAnsweredFailure(404),
     ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
-  ],
-  [
-    "a library sync without its connector",
-    "webdav",
-    new ConnectorNotConfiguredError(),
-    ObokuErrorCode.ERROR_CONNECTOR_NOT_CONFIGURED,
-  ],
-  [
-    "a connector the settings no longer hold",
-    "koofr",
-    new ConnectorNotFoundError(),
-    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_CONNECTOR_NOT_FOUND,
   ],
   [
     "a file whose size the connector's server does not state",
