@@ -32,6 +32,11 @@ export async function getConnectorById<T extends SettingsConnectorType>(
   return connector ?? null
 }
 
+export const FIND_CONNECTOR_ERROR_CODES = [
+  ObokuErrorCode.ERROR_CONNECTOR_NOT_CONFIGURED,
+  ObokuErrorCode.ERROR_PROVIDER_CONNECTION_CONNECTOR_NOT_FOUND,
+]
+
 /**
  * @throws `ObokuSharedError` with `ERROR_CONNECTOR_NOT_CONFIGURED` without
  * `connectorId`, and with `ERROR_PROVIDER_CONNECTION_CONNECTOR_NOT_FOUND` when

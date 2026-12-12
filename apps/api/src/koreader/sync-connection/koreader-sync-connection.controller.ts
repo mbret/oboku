@@ -1,16 +1,17 @@
 import { Body, Controller, Delete, Get, Param, Put } from "@nestjs/common"
-import { ApiBadGatewayResponse } from "@nestjs/swagger"
 import { type AuthUser, WithAuthUser } from "../../auth/auth.guard.js"
 import { OkResponseDto } from "../../openapi/ok-response.dto.js"
 import { ApiObokuErrors } from "../../openapi/api-oboku-errors.decorator.js"
-import { ObokuErrorResponseDto } from "../../openapi/error-response.dto.js"
 import {
   ConnectKoreaderSyncServerDto,
   KoreaderSyncConnectionResponseDto,
   KoreaderSyncPositionResponseDto,
   PushKoreaderSyncPositionDto,
 } from "./koreader-sync-connection.dto.js"
-import { KoreaderSyncConnectionService } from "./koreader-sync-connection.service.js"
+import {
+  KOREADER_SYNC_SERVER_ERROR_CODES,
+  KoreaderSyncConnectionService,
+} from "./koreader-sync-connection.service.js"
 
 /** The KOReader sync server the signed-in user connects oboku's reader to. */
 @Controller("koreader-sync-connection")
@@ -28,8 +29,7 @@ export class KoreaderSyncConnectionController {
     }
   }
 
-  @ApiObokuErrors()
-  @ApiBadGatewayResponse({ type: ObokuErrorResponseDto })
+  @ApiObokuErrors(...KOREADER_SYNC_SERVER_ERROR_CODES)
   @Put()
   async connect(
     @WithAuthUser() user: AuthUser,
@@ -52,8 +52,7 @@ export class KoreaderSyncConnectionController {
     return { ok: true }
   }
 
-  @ApiObokuErrors()
-  @ApiBadGatewayResponse({ type: ObokuErrorResponseDto })
+  @ApiObokuErrors(...KOREADER_SYNC_SERVER_ERROR_CODES)
   @Put("progress")
   async pushPosition(
     @WithAuthUser() user: AuthUser,
@@ -67,8 +66,7 @@ export class KoreaderSyncConnectionController {
     return { ok: true }
   }
 
-  @ApiObokuErrors()
-  @ApiBadGatewayResponse({ type: ObokuErrorResponseDto })
+  @ApiObokuErrors(...KOREADER_SYNC_SERVER_ERROR_CODES)
   @Get("progress/:document")
   async pullPosition(
     @WithAuthUser() user: AuthUser,

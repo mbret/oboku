@@ -9,6 +9,7 @@ import {
   Res,
   UnauthorizedException,
 } from "@nestjs/common"
+import { ObokuErrorCode } from "@oboku/shared"
 import type { Request, Response } from "express"
 import { AuthService } from "./auth.service.js"
 import { ApiObokuErrors } from "../openapi/api-oboku-errors.decorator.js"
@@ -63,7 +64,7 @@ export class AuthController {
   }
 
   @Public()
-  @ApiObokuErrors()
+  @ApiObokuErrors(ObokuErrorCode.ERROR_SIGNIN_EMAIL_NO_VERIFIED)
   @Post("signin/email")
   async signInWithEmail(
     @Body() body: SignInWithEmailDto,
@@ -78,7 +79,10 @@ export class AuthController {
   }
 
   @Public()
-  @ApiObokuErrors()
+  @ApiObokuErrors(
+    ObokuErrorCode.ERROR_SIGNIN_NO_EMAIL,
+    ObokuErrorCode.ERROR_SIGNIN_EMAIL_NO_VERIFIED,
+  )
   @Post("signin/google")
   async signInWithGoogle(
     @Body() body: SignInWithGoogleDto,
@@ -93,7 +97,7 @@ export class AuthController {
   }
 
   @Public()
-  @ApiObokuErrors()
+  @ApiObokuErrors(ObokuErrorCode.ERROR_ACCOUNT_ALREADY_EXISTS)
   @Post("signup")
   async requestSignUp(
     @Body() body: RequestSignUpDto,
@@ -106,7 +110,10 @@ export class AuthController {
   }
 
   @Public()
-  @ApiObokuErrors()
+  @ApiObokuErrors(
+    ObokuErrorCode.ERROR_SIGNUP_LINK_INVALID,
+    ObokuErrorCode.ERROR_ACCOUNT_ALREADY_EXISTS,
+  )
   @Post("signup/complete")
   async completeSignUp(
     @Body() body: CompleteSignUpDto,
@@ -127,7 +134,7 @@ export class AuthController {
   }
 
   @Public()
-  @ApiObokuErrors()
+  @ApiObokuErrors(ObokuErrorCode.ERROR_MAGIC_LINK_INVALID)
   @Post("magic-link/complete")
   async completeMagicLink(
     @Body() body: CompleteMagicLinkDto,

@@ -1,7 +1,6 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from "@nestjs/common"
-import { ApiBadGatewayResponse, ApiNotFoundResponse } from "@nestjs/swagger"
 import { ApiObokuErrors } from "../openapi/api-oboku-errors.decorator.js"
-import { ObokuErrorResponseDto } from "../openapi/error-response.dto.js"
+import { listSourceErrorCodes } from "../plugins/toSourceErrorCode.js"
 import {
   ListWebdavDirectoryDto,
   WebdavDirectoryResponseDto,
@@ -18,9 +17,7 @@ export class ConnectorsController {
    */
   @Post("webdav/directory")
   @HttpCode(HttpStatus.OK)
-  @ApiObokuErrors()
-  @ApiNotFoundResponse({ type: ObokuErrorResponseDto })
-  @ApiBadGatewayResponse({ type: ObokuErrorResponseDto })
+  @ApiObokuErrors(...listSourceErrorCodes("webdav"))
   async listWebdavDirectory(
     @Body() body: ListWebdavDirectoryDto,
   ): Promise<WebdavDirectoryResponseDto> {

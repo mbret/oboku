@@ -147,6 +147,7 @@ export class KindleService implements OnModuleInit {
     this.taskQueueService.createQueue({
       name: KINDLE_SENDS_QUEUE,
       maxConcurrent: this.appConfigService.QUEUE_KINDLE_SENDS_MAX_CONCURRENT,
+      isFailureLoggedByCaller: true,
     })
   }
 
@@ -316,12 +317,11 @@ export class KindleService implements OnModuleInit {
         return throwSourceError(link.type)(toFileFailure(fileError))
       }
 
-      this.logger.warn(
-        `The SMTP server refused book ${bookId}: ${toSmtpFailureSummary(emailError)}`,
-      )
-
       throw new ObokuSharedError(
         ObokuErrorCode.ERROR_SEND_TO_KINDLE_EMAIL_REFUSED,
+        new Error(
+          `The SMTP server did not take book ${bookId}: ${toSmtpFailureSummary(emailError)}`,
+        ),
       )
     }
 

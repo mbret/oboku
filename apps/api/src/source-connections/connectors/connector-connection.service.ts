@@ -11,13 +11,9 @@ import {
 } from "@oboku/shared"
 import { CouchService } from "../../couch/couch.service.js"
 import { fetchByIds, getSettings } from "../../couch/dbHelpers.js"
-import { NonPublicAddressError } from "../../http/publicAddress.js"
-import {
-  isPasswordRefused,
-  isRefused,
-  RemoteRequestError,
-} from "../../http/remoteRequestError.js"
+import { isPasswordRefused } from "../../http/remoteRequestError.js"
 import { downloadFromKoofr, signInToKoofr } from "../../plugins/koofr/index.js"
+import { throwSignInError } from "../../plugins/toSourceErrorCode.js"
 import { signInToWebdav } from "../../plugins/webdav/index.js"
 import { streamWebdavFile } from "../../plugins/webdav/streamWebdavFile.js"
 import {
@@ -45,35 +41,6 @@ export class ConnectorServerError extends Error {
   constructor(cause: unknown) {
     super("The connector's server did not send the file", { cause })
   }
-}
-
-/**
- * A connector with a fixed address, as Koofr's, reaches one service, so its
- * failure without a refusal is a failure of that service, not of an address
- * the user entered. An error that is not the server's is oboku's own, and
- * stays as it is.
- */
-const toSignInError = (
-  error: unknown,
-  { hasFixedAddress }: { hasFixedAddress: boolean },
-) => {
-  if (error instanceof NonPublicAddressError) {
-    return new ObokuSharedError(ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED)
-  }
-
-  if (isRefused(error)) {
-    return new ObokuSharedError(
-      ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
-    )
-  }
-
-  if (!(error instanceof RemoteRequestError)) return error
-
-  return new ObokuSharedError(
-    hasFixedAddress
-      ? ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN
-      : ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
-  )
 }
 
 type UserDb = Awaited<ReturnType<CouchService["createNanoInstanceForUser"]>>
@@ -244,17 +211,13 @@ export class ConnectorConnectionService {
       )
     }
 
-    const hasFixedAddress = !("url" in connector)
+    await signInToConnector({
+      connector,
+      password,
+      signal: AbortSignal.timeout(SIGN_IN_DEADLINE_MS),
+    }).catch(throwSignInError(connector.type))
 
-    try {
-      await signInToConnector({
-        connector,
-        password,
-        signal: AbortSignal.timeout(SIGN_IN_DEADLINE_MS),
-      })
-    } catch (error) {
-      throw toSignInError(error, { hasFixedAddress })
-    }
+    const hasFixedAddress = !("url" in connector)
 
     await this.sourceConnectionsService.connect({
       userId,

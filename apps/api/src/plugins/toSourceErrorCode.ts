@@ -1,4 +1,5 @@
 import {
+  type ConnectableConnectorType,
   ObokuErrorCode,
   ObokuSharedError,
   type SourceType,
@@ -84,6 +85,72 @@ const SOURCE_ERROR_CODES: Record<SourceType, ErrorCodesByKind> = {
   file: NO_ERROR_CODES,
 }
 
+/** The code of each error that oboku raises about a request, whatever the source. */
+const CODES_BY_ERROR_CLASS: ReadonlyArray<
+  readonly [new (...args: never[]) => Error, ObokuErrorCode]
+> = [
+  [NonPublicAddressError, ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED],
+  [FileSizeUnstatedError, ObokuErrorCode.ERROR_PROXIED_DOWNLOAD_SIZE_UNKNOWN],
+]
+
+/**
+ * A sign-in asks for no book file, so a path that the server does not find is
+ * a failure of the server or of its address, not a missing file.
+ */
+const toSignInErrorCodes = (
+  codesByKind: ErrorCodesByKind,
+): ErrorCodesByKind => ({
+  ...codesByKind,
+  "not-found": codesByKind["unreadable-answer"],
+})
+
+const listErrorCodes = (tables: ErrorCodesByKind[]) => [
+  ...new Set([
+    ...tables
+      .flatMap((codesByKind) => Object.values(codesByKind))
+      .filter((code) => code !== undefined),
+    ...CODES_BY_ERROR_CLASS.map(([, code]) => code),
+  ]),
+]
+
+/**
+ * The codes that `throwSourceError` gives the failure of a request to a
+ * source of one of `sourceTypes`. A code that a plugin throws itself, such as
+ * `findConnector`'s, is not in the list.
+ */
+export const listSourceErrorCodes = (...sourceTypes: SourceType[]) =>
+  listErrorCodes(
+    sourceTypes.map((sourceType) => SOURCE_ERROR_CODES[sourceType]),
+  )
+
+export const ANY_SOURCE_ERROR_CODES = listErrorCodes(
+  Object.values(SOURCE_ERROR_CODES),
+)
+
+/** The codes that `throwSignInError` gives the failure of a sign-in to a connector of one of `connectorTypes`. */
+export const listSignInErrorCodes = (
+  ...connectorTypes: ConnectableConnectorType[]
+) =>
+  listErrorCodes(
+    connectorTypes.map((connectorType) =>
+      toSignInErrorCodes(SOURCE_ERROR_CODES[connectorType]),
+    ),
+  )
+
+const toErrorCode = (codesByKind: ErrorCodesByKind, error: unknown) => {
+  if (error instanceof ObokuSharedError) return error.code
+
+  const errorClassCode = CODES_BY_ERROR_CLASS.find(
+    ([ErrorClass]) => error instanceof ErrorClass,
+  )?.[1]
+
+  if (errorClassCode !== undefined) return errorClassCode
+
+  if (error instanceof RemoteRequestError) return codesByKind[error.kind]
+
+  return undefined
+}
+
 /**
  * Why a request to a source of type `sourceType` failed. An
  * `ObokuSharedError` keeps its code. An address that oboku refuses to
@@ -94,37 +161,38 @@ const SOURCE_ERROR_CODES: Record<SourceType, ErrorCodesByKind> = {
 export const toSourceErrorCode = (
   sourceType: SourceType,
   error: unknown,
-): ObokuErrorCode | undefined => {
-  if (error instanceof ObokuSharedError) return error.code
+): ObokuErrorCode | undefined =>
+  toErrorCode(SOURCE_ERROR_CODES[sourceType], error)
 
-  if (error instanceof NonPublicAddressError) {
-    return ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED
-  }
-
-  if (error instanceof FileSizeUnstatedError) {
-    return ObokuErrorCode.ERROR_PROXIED_DOWNLOAD_SIZE_UNKNOWN
-  }
-
-  if (error instanceof RemoteRequestError) {
-    return SOURCE_ERROR_CODES[sourceType][error.kind]
-  }
-
-  return undefined
-}
-
-/**
- * Throws an `ObokuSharedError` that says why a request to a source of type
- * `sourceType` failed. An error the source did not cause stays as it is.
- */
-export const throwSourceError = (sourceType: SourceType) =>
+const throwWithErrorCode = (
+  toCode: (error: unknown) => ObokuErrorCode | undefined,
+) =>
   function throwWithSourceErrorCode(error: unknown): never {
-    const sourceErrorCode = toSourceErrorCode(sourceType, error)
+    const sourceErrorCode = toCode(error)
     const isSourceFailure = sourceErrorCode !== undefined
 
     if (!isSourceFailure) throw error
 
     throw new ObokuSharedError(sourceErrorCode, error)
   }
+
+/**
+ * Throws an `ObokuSharedError` that says why a request to a source of type
+ * `sourceType` failed. An error the source did not cause stays as it is.
+ */
+export const throwSourceError = (sourceType: SourceType) =>
+  throwWithErrorCode(function toCodeOfSourceFailure(error) {
+    return toSourceErrorCode(sourceType, error)
+  })
+
+/** `throwSourceError`, for a sign-in to a connector of type `connectorType`. */
+export const throwSignInError = (connectorType: ConnectableConnectorType) => {
+  const signInErrorCodes = toSignInErrorCodes(SOURCE_ERROR_CODES[connectorType])
+
+  return throwWithErrorCode(function toCodeOfSignInFailure(error) {
+    return toErrorCode(signInErrorCodes, error)
+  })
+}
 
 const toSourceRequest = <TArgs extends unknown[], TAnswer>(
   sourceType: SourceType,
