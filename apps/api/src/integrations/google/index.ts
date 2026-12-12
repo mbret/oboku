@@ -11,7 +11,7 @@ import { findNoMovedLinks, toSourceIdentity } from "../plugins/helpers.js"
 import { getSynchronizeAbleLibrarySyncFromItems } from "./sync.js"
 import { GoogleIntegrationModule } from "./google-integration.module.js"
 import { toDecodedContentLength } from "../../http/contentLength.js"
-import { throwDriveFailure } from "../../http/googleApiFailure.js"
+import { throwDriveFailure } from "./googleApiFailure.js"
 
 const DRIVE_TYPE = "DRIVE"
 

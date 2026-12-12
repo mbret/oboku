@@ -5,7 +5,7 @@
 import { type drive_v3 } from "googleapis"
 import type { SynchronizeAbleItem } from "../plugins/types.js"
 import { createThrottler } from "../plugins/createThrottler.js"
-import { throwDriveFailure } from "../../http/googleApiFailure.js"
+import { throwDriveFailure } from "./googleApiFailure.js"
 import { isDefined } from "class-validator"
 
 const isFolder = (
