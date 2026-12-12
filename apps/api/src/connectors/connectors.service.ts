@@ -11,7 +11,7 @@ import {
   type SynologyDriveRequestSession,
 } from "../plugins/synology-drive/client.js"
 import { listWebdavDirectory } from "../plugins/webdav/index.js"
-import { throwSourceHttpException } from "../plugins/toSourceHttpException.js"
+import { throwSourceError } from "../plugins/toSourceErrorCode.js"
 import type {
   GetSynologyDriveItemDto,
   ListSynologyDriveItemsDto,
@@ -62,7 +62,7 @@ export class ConnectorsService {
       allowSelfSigned,
       path,
       signal: AbortSignal.timeout(LIST_DIRECTORY_DEADLINE_MS),
-    }).catch(throwSourceHttpException("webdav"))
+    }).catch(throwSourceError("webdav"))
 
     return items.map(toWebdavDirectoryItem)
   }
@@ -76,7 +76,7 @@ export class ConnectorsService {
     const { sid } = await getSynologyDriveSession({
       connector: { url, username, allowSelfSigned },
       providerCredentials: { password: providerCredentials.password },
-    }).catch(throwSourceHttpException("synology-drive"))
+    }).catch(throwSourceError("synology-drive"))
 
     return { sid }
   }
@@ -93,7 +93,7 @@ export class ConnectorsService {
     return browseSynologyDrive({
       nodeId,
       session: toSynologyDriveRequestSession(session),
-    }).catch(throwSourceHttpException("synology-drive"))
+    }).catch(throwSourceError("synology-drive"))
   }
 
   async getSynologyDriveItem({
@@ -103,7 +103,7 @@ export class ConnectorsService {
     const item = await getSynologyDriveItem({
       fileId,
       session: toSynologyDriveRequestSession(session),
-    }).catch(throwSourceHttpException("synology-drive"))
+    }).catch(throwSourceError("synology-drive"))
 
     return mapSynologyDriveItemToBrowseItem(item)
   }

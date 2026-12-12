@@ -3,12 +3,13 @@ import { createServer, type IncomingMessage } from "node:http"
 import type { AddressInfo } from "node:net"
 import { Readable } from "node:stream"
 import { type INestApplication, Logger, StreamableFile } from "@nestjs/common"
-import { APP_GUARD } from "@nestjs/core"
+import { APP_FILTER, APP_GUARD } from "@nestjs/core"
 import { JwtService } from "@nestjs/jwt"
 import {
   getBookCoverKey,
   type KoofrConnectorDocType,
   ObokuErrorCode,
+  ObokuSharedError,
   type SecretDocType,
   type SettingsConnectorDocType,
   type WebdavConnectorDocType,
@@ -33,7 +34,7 @@ import { OpdsServerPostgresService } from "../features/postgres/opds-server-post
 import { SourceConnectionPostgresService } from "../features/postgres/source-connection-postgres.service.js"
 import { ProxiedDownloadUsagePostgresService } from "../features/postgres/proxied-download-usage-postgres.service.js"
 import { UserPostgresService } from "../features/postgres/user-postgres.service.js"
-import { createObokuBadRequest } from "../http/obokuBadRequest.js"
+import { ObokuErrorFilter } from "../http/obokuErrorFilter.js"
 import {
   createStatusFailure,
   RemoteRequestError,
@@ -686,6 +687,7 @@ describe("OpdsCatalogController", () => {
         { provide: OpdsServerPostgresService, useValue: serverStore },
         { provide: UserPostgresService, useValue: userStore },
         { provide: APP_GUARD, useClass: AuthGuard },
+        { provide: APP_FILTER, useClass: ObokuErrorFilter },
         {
           provide: JwtService,
           useValue: {
@@ -1334,19 +1336,19 @@ describe("OpdsCatalogController", () => {
       [
         "no Google connection",
         404,
-        createObokuBadRequest(
+        new ObokuSharedError(
           ObokuErrorCode.ERROR_PROVIDER_CONNECTION_NOT_FOUND,
         ),
       ],
       [
         "a lost Google connection",
         404,
-        createObokuBadRequest(ObokuErrorCode.ERROR_PROVIDER_CONNECTION_LOST),
+        new ObokuSharedError(ObokuErrorCode.ERROR_PROVIDER_CONNECTION_LOST),
       ],
       [
         "an instance without Google's client secret",
         404,
-        createObokuBadRequest(
+        new ObokuSharedError(
           ObokuErrorCode.ERROR_PROVIDER_CONNECTION_NOT_CONFIGURED,
         ),
       ],
@@ -1452,7 +1454,7 @@ describe("OpdsCatalogController", () => {
           scopes: ["https://www.googleapis.com/auth/drive.file"],
         })
         mintAccessToken.mockRejectedValueOnce(
-          createObokuBadRequest(ObokuErrorCode.ERROR_PROVIDER_CONNECTION_LOST),
+          new ObokuSharedError(ObokuErrorCode.ERROR_PROVIDER_CONNECTION_LOST),
         )
 
         const response = await getBookFile("book-dune")

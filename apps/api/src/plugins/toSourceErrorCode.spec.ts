@@ -1,4 +1,3 @@
-import { HttpException } from "@nestjs/common"
 import {
   ObokuErrorCode,
   ObokuSharedError,
@@ -10,196 +9,147 @@ import {
   createStatusFailure,
   RemoteRequestError,
 } from "../http/remoteRequestError.js"
-import {
-  ConnectorNotConfiguredError,
-  ConnectorNotFoundError,
-} from "./connectorHelpers.js"
 import { FileSizeUnstatedError } from "./sourceFile.js"
-import { throwSourceHttpException } from "./toSourceHttpException.js"
-
-const toAnswer = (sourceType: SourceType, error: unknown) => {
-  try {
-    return throwSourceHttpException(sourceType)(error)
-  } catch (thrown) {
-    if (!(thrown instanceof HttpException)) throw thrown
-
-    return { status: thrown.getStatus(), body: thrown.getResponse() }
-  }
-}
+import { throwSourceError } from "./toSourceErrorCode.js"
 
 const createAnsweredFailure = (status: number) =>
   createStatusFailure(`Invalid response: ${status}`, status)
 
 const SOURCE_FAILURES: ReadonlyArray<
-  [string, SourceType, unknown, number, ObokuErrorCode]
+  [string, SourceType, unknown, ObokuErrorCode]
 > = [
   [
-    "a file Drive does not find with 404",
+    "a file Drive does not find",
     "DRIVE",
     createAnsweredFailure(404),
-    404,
     ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
   ],
   [
-    "a file OneDrive does not find with 404",
+    "a file OneDrive does not find",
     "one-drive",
     new ObokuSharedError(
       ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
       Object.assign(new Error("Item not found"), { status: 404 }),
     ),
-    404,
     ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
   ],
   [
-    "a token Drive refuses with 502",
+    "a token Drive refuses",
     "DRIVE",
     createAnsweredFailure(403),
-    502,
     ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED,
   ],
   [
-    "a rate limit Drive answers with 403 with 503",
+    "a rate limit Drive answers with 403",
     "DRIVE",
     new RemoteRequestError("rate-limited", "User rate limit exceeded", {
       status: 403,
     }),
-    503,
     ObokuErrorCode.ERROR_DATASOURCE_RATE_LIMIT_EXCEEDED,
   ],
   [
-    "a web address the instance does not reach with 400",
+    "a web address the instance does not reach",
     "URI",
     createNonPublicAddressError("10.0.0.5"),
-    400,
     ObokuErrorCode.ERROR_ADDRESS_NOT_ALLOWED,
   ],
   [
-    "a web address that refuses the request with 502",
+    "a web address that refuses the request",
     "URI",
     createAnsweredFailure(403),
-    502,
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
   ],
   [
-    "a file a web address does not find with 404",
+    "a file a web address does not find",
     "URI",
     createAnsweredFailure(404),
-    404,
     ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
   ],
   [
-    "Dropbox out of reach with 502",
+    "Dropbox out of reach",
     "dropbox",
     new RemoteRequestError("no-answer", "fetch failed"),
-    502,
     ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
   ],
   [
-    "any other error status of Dropbox with 502",
+    "any other error status of Dropbox",
     "dropbox",
     createAnsweredFailure(500),
-    502,
     ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
   ],
   [
-    "a OneDrive answer without the item's id with 502",
+    "a OneDrive answer without the item's id",
     "one-drive",
     new RemoteRequestError(
       "unreadable-answer",
       "OneDrive item is missing an id.",
     ),
-    502,
     ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
   ],
   [
-    "a password a connector's server refuses with 502",
+    "a password a connector's server refuses",
     "webdav",
     createAnsweredFailure(401),
-    502,
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
   ],
   [
-    "a file a connector's server does not find with 404",
+    "a file a connector's server does not find",
     "synology-drive",
     createAnsweredFailure(404),
-    404,
     ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
   ],
   [
-    "a rate limit of a connector's server with 502",
+    "a rate limit of a connector's server",
     "opds",
     createAnsweredFailure(429),
-    502,
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
   ],
   [
-    "a connector's server it cannot reach with 502",
+    "a connector's server it cannot reach",
     "opds",
     new RemoteRequestError("no-answer", "connect ECONNREFUSED"),
-    502,
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
   ],
   [
-    "a connector's server that answers what the client cannot read with 502",
+    "a connector's server that answers what the client cannot read",
     "webdav",
     new RemoteRequestError("unreadable-answer", "No root multistatus found"),
-    502,
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
   ],
   [
-    "an app password Koofr refuses with 502",
+    "an app password Koofr refuses",
     "koofr",
     createAnsweredFailure(401),
-    502,
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
   ],
   [
-    "a file Koofr does not find with 404",
+    "a file Koofr does not find",
     "koofr",
     createAnsweredFailure(404),
-    404,
     ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
   ],
   [
-    "a failure of Koofr, whose address the user does not enter, with 502",
+    "a failure of Koofr, whose address the user does not enter,",
     "koofr",
     createAnsweredFailure(500),
-    502,
     ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
   ],
   [
-    "Koofr out of reach with 502",
+    "Koofr out of reach",
     "koofr",
     new RemoteRequestError("no-answer", "fetch failed"),
-    502,
     ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
   ],
   [
-    "a book file that the WebDAV server of the server source does not find with 404",
+    "a book file that the WebDAV server of the server source does not find",
     "server",
     createAnsweredFailure(404),
-    404,
     ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
   ],
   [
-    "a library sync without its connector with 400",
-    "webdav",
-    new ConnectorNotConfiguredError(),
-    400,
-    ObokuErrorCode.ERROR_CONNECTOR_NOT_CONFIGURED,
-  ],
-  [
-    "a connector the settings no longer hold with 400",
-    "koofr",
-    new ConnectorNotFoundError(),
-    400,
-    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_CONNECTOR_NOT_FOUND,
-  ],
-  [
-    "a file whose size the connector's server does not state with 502",
+    "a file whose size the connector's server does not state",
     "webdav",
     new FileSizeUnstatedError(),
-    502,
     ObokuErrorCode.ERROR_PROXIED_DOWNLOAD_SIZE_UNKNOWN,
   ],
 ]
@@ -254,25 +204,26 @@ const FAILURES_NOT_CAUSED_BY_THE_SOURCE: ReadonlyArray<
   ],
 ]
 
-describe("throwSourceHttpException", () => {
+describe("throwSourceError", () => {
   it.each(SOURCE_FAILURES)(
-    "answers %s",
-    (_case, sourceType, error, status, code) => {
-      expect(toAnswer(sourceType, error)).toEqual({
-        status,
-        body: { errors: [{ code }] },
-      })
+    "gives %s its code",
+    (_case, sourceType, error, code) => {
+      expect(() => throwSourceError(sourceType)(error)).toThrow(
+        expect.objectContaining({
+          constructor: ObokuSharedError,
+          code,
+          cause: error,
+        }),
+      )
     },
   )
 
   it.each(FAILURES_NOT_CAUSED_BY_THE_SOURCE)(
-    "passes on %s unchanged, for a 500",
+    "passes on %s unchanged",
     async (_case, sourceType, error) => {
-      const answering = Promise.resolve(error).then(
-        throwSourceHttpException(sourceType),
-      )
+      const throwing = Promise.reject(error).catch(throwSourceError(sourceType))
 
-      await expect(answering).rejects.toBe(error)
+      await expect(throwing).rejects.toBe(error)
     },
   )
 })

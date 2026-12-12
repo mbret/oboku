@@ -2,7 +2,7 @@ import { once } from "node:events"
 import { createServer, type IncomingMessage } from "node:http"
 import type { AddressInfo } from "node:net"
 import { type INestApplication, ValidationPipe } from "@nestjs/common"
-import { APP_GUARD } from "@nestjs/core"
+import { APP_FILTER, APP_GUARD } from "@nestjs/core"
 import { JwtService } from "@nestjs/jwt"
 import { Test } from "@nestjs/testing"
 import {
@@ -29,6 +29,7 @@ import {
 import { SourceConnectionsService } from "../source-connections.service.js"
 import { ConnectorConnectionController } from "./connector-connection.controller.js"
 import { ConnectorConnectionService } from "./connector-connection.service.js"
+import { ObokuErrorFilter } from "../../http/obokuErrorFilter.js"
 
 const READER_ID = 1
 const READER_EMAIL = "reader@example.com"
@@ -252,6 +253,7 @@ describe("ConnectorConnectionController", () => {
         },
         { provide: CouchService, useValue: { createNanoInstanceForUser } },
         { provide: APP_GUARD, useClass: AuthGuard },
+        { provide: APP_FILTER, useClass: ObokuErrorFilter },
         {
           provide: JwtService,
           useValue: {
@@ -358,17 +360,19 @@ describe("ConnectorConnectionController", () => {
       refusal: "a password the server refuses",
       isWebdav: true,
       password: "wrong-password",
+      status: 400,
       code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
     },
     {
       refusal: "a server that does not answer like a WebDAV server",
       isWebdav: false,
       password: WEBDAV_PASSWORD,
+      status: 502,
       code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
     },
   ])(
-    "refuses $refusal and keeps nothing",
-    async ({ isWebdav, password, code }) => {
+    "refuses $refusal with $status and keeps nothing",
+    async ({ isWebdav, password, status, code }) => {
       const { host } = await startServer({ isWebdav })
       const connector = toWebdavConnector(host)
       setPrivateNetworkAllowedHosts([host])
@@ -376,7 +380,7 @@ describe("ConnectorConnectionController", () => {
 
       const response = await connect(connector.id, { password })
 
-      expect(response.status).toBe(400)
+      expect(response.status).toBe(status)
       expect(response.body.errors).toEqual([{ code }])
       expect(rows.size).toBe(0)
     },
@@ -674,12 +678,14 @@ describe("ConnectorConnectionController", () => {
         refusal: "an app password Koofr refuses",
         password: "revoked-app-password",
         answer: answerPlacesToReader,
+        status: 400,
         code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
       },
       {
         refusal: "a failing Koofr",
         password: KOOFR_APP_PASSWORD,
         answer: async () => new Response(null, { status: 500 }),
+        status: 502,
         code: ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
       },
       {
@@ -694,17 +700,18 @@ describe("ConnectorConnectionController", () => {
               ),
             }),
           ),
+        status: 502,
         code: ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
       },
     ])(
-      "refuses $refusal and keeps nothing",
-      async ({ password, answer, code }) => {
+      "refuses $refusal with $status and keeps nothing",
+      async ({ password, answer, status, code }) => {
         serveKoofr(answer)
         setReaderConnectors([KOOFR_CONNECTOR])
 
         const response = await connect(KOOFR_CONNECTOR.id, { password })
 
-        expect(response.status).toBe(400)
+        expect(response.status).toBe(status)
         expect(response.body.errors).toEqual([{ code }])
         expect(rows.size).toBe(0)
       },

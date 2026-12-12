@@ -1,5 +1,5 @@
 import { type INestApplication, ValidationPipe } from "@nestjs/common"
-import { APP_GUARD } from "@nestjs/core"
+import { APP_FILTER, APP_GUARD } from "@nestjs/core"
 import { JwtService } from "@nestjs/jwt"
 import { Test } from "@nestjs/testing"
 import { ObokuErrorCode } from "@oboku/shared"
@@ -18,6 +18,7 @@ import type { OpdsServerPostgresEntity } from "../features/postgres/entities.js"
 import { OpdsServerPostgresService } from "../features/postgres/opds-server-postgres.service.js"
 import { OpdsServersController } from "./opds-servers.controller.js"
 import { OpdsServersService } from "./opds-servers.service.js"
+import { ObokuErrorFilter } from "../http/obokuErrorFilter.js"
 
 vi.mock("human-id", async function mockHumanId(importOriginal) {
   const humanIdModule = await importOriginal<typeof import("human-id")>()
@@ -192,6 +193,7 @@ describe("OpdsServersController", () => {
         OpdsServersService,
         { provide: OpdsServerPostgresService, useValue: serverStore.store },
         { provide: APP_GUARD, useClass: AuthGuard },
+        { provide: APP_FILTER, useClass: ObokuErrorFilter },
         {
           provide: JwtService,
           useValue: {

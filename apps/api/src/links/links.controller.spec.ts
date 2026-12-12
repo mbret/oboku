@@ -1,6 +1,6 @@
 import { Readable } from "node:stream"
 import type { INestApplication } from "@nestjs/common"
-import { APP_GUARD } from "@nestjs/core"
+import { APP_FILTER, APP_GUARD } from "@nestjs/core"
 import { JwtService } from "@nestjs/jwt"
 import { Test } from "@nestjs/testing"
 import { ObokuErrorCode } from "@oboku/shared"
@@ -34,6 +34,7 @@ import {
 import { ProxiedDownloadQuotaService } from "../quotas/proxied-download-quota.service.js"
 import { LinksController } from "./links.controller.js"
 import { LinksService } from "./links.service.js"
+import { ObokuErrorFilter } from "../http/obokuErrorFilter.js"
 
 const { getFileMetadata, download, createWebdavClient } = vi.hoisted(
   function createWebdavSpies() {
@@ -157,15 +158,15 @@ const SERVER_FAILURES: ReadonlyArray<[string, Error, number, ObokuErrorCode]> =
       ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
     ],
     [
-      "a refused password (401) with 502",
+      "a refused password (401) with 400",
       createStatusFailure("Invalid response: 401", 401),
-      502,
+      400,
       ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
     ],
     [
-      "a refused password (403) with 502",
+      "a refused password (403) with 400",
       createStatusFailure("Invalid response: 403", 403),
-      502,
+      400,
       ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
     ],
     [
@@ -257,6 +258,7 @@ describe("LinksController", () => {
           },
         },
         { provide: APP_GUARD, useClass: AuthGuard },
+        { provide: APP_FILTER, useClass: ObokuErrorFilter },
         {
           provide: JwtService,
           useValue: {
@@ -695,8 +697,8 @@ describe("LinksController", () => {
 
     it.each([
       [404, 404, ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND],
-      [401, 502, ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED],
-      [403, 502, ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED],
+      [401, 400, ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED],
+      [403, 400, ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED],
       [500, 502, ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE],
     ])(
       "answers a catalog's %i with %i and its code",
