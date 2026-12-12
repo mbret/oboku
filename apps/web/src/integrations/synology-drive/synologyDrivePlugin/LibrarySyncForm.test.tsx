@@ -633,15 +633,21 @@ describe("LibrarySyncForm (Synology Drive)", () => {
     expect(booksItem.getAttribute("aria-expanded")).toBe("true")
   })
 
-  it("shows a pick that Synology Drive no longer finds, so that the user can remove it", async () => {
+  it("shows a pick that Synology Drive no longer finds, without directives, so that the user can remove it", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true)
     const kept = getSynologyDriveItemFileId(COMICS)
     const { onSubmit } = renderForm(["999", kept])
 
     await connectWithSynologyDrive()
     const missingItem = await findTreeViewItem(/^Not found: 999/)
+    const comicsItem = await findTreeViewItem(/^Comics/)
 
-    expect(await findTreeViewItem(/^Comics/)).toBeTruthy()
+    expect(
+      within(comicsItem).queryByRole("button", { name: /^Directives of/ }),
+    ).toBeTruthy()
+    expect(
+      within(missingItem).queryByRole("button", { name: /^Directives of/ }),
+    ).toBeNull()
 
     fireEvent.click(within(missingItem).getByRole("checkbox", { hidden: true }))
     fireEvent.click(

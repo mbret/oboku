@@ -125,7 +125,13 @@ export const createSynologyDrivePicksQueryOptions = ({
 const toPickNode = ({ fileId, item }: SynologyDrivePick): TreeNode =>
   item
     ? { id: fileId, label: item.name, type: item.type, children: [] }
-    : { id: fileId, label: `Not found: ${fileId}`, type: "file", children: [] }
+    : {
+        id: fileId,
+        label: `Not found: ${fileId}`,
+        type: "file",
+        isNotFound: true,
+        children: [],
+      }
 
 /**
  * The roots of the tree: the locations, less each one inside another, which
