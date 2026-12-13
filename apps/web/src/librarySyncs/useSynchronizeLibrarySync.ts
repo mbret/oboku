@@ -79,9 +79,7 @@ export const useSynchronizeLibrarySync = () => {
             }),
           ).pipe(
             filter(isDefined),
-            switchMap((fetchingLibrarySync) =>
-              from(awaitLibrarySyncOnServer(fetchingLibrarySync)),
-            ),
+            switchMap(awaitLibrarySyncOnServer),
             switchMap(() =>
               from(
                 librarySyncsSync({
