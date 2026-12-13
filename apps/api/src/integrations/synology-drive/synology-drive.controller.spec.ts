@@ -343,7 +343,7 @@ describe("SynologyDriveController", () => {
       )
     })
 
-    it("answers 502 when the NAS refuses the session", async () => {
+    it("answers 400, as to a refused sign-in, when the NAS ended the session", async () => {
       const nas = await startNasWithBook({
         filesAnswer: { success: false, error: { code: 119 } },
       })
@@ -353,11 +353,27 @@ describe("SynologyDriveController", () => {
         nodeId: "root:my-drive",
       })
 
-      expect(response.status).toBe(502)
+      expect(response.status).toBe(400)
       expect(response.body).toEqual({
         errors: [
-          { code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE },
+          { code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED },
         ],
+      })
+    })
+
+    it("answers 404 when Synology Drive cannot read the file", async () => {
+      const nas = await startNasWithBook({
+        filesAnswer: { success: false, error: { code: 1002 } },
+      })
+
+      const response = await postToRoute("files/get", {
+        ...toSessionBody(nas.url),
+        fileId: "8",
+      })
+
+      expect(response.status).toBe(404)
+      expect(response.body).toEqual({
+        errors: [{ code: ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND }],
       })
     })
 

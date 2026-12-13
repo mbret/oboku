@@ -337,5 +337,30 @@ describe("with a NAS on a private network", () => {
         }),
       ])
     })
+
+    it("fails as not found when Synology Drive cannot list a picked folder", async () => {
+      const baseUrl = await serve(
+        function answerWithoutTheFolderContent(request, response) {
+          const { searchParams } = new URL(request.url ?? "/", "http://nas")
+          const answer =
+            searchParams.get("method") === "list"
+              ? { success: false, error: { code: 1002 } }
+              : { success: true, data: books }
+
+          answerJson(200, answer)(request, response)
+        },
+      )
+
+      await expect(
+        readSourceErrorCode(
+          "synology-drive",
+          getSynchronizeAbleLibrarySyncFromItems({
+            connectorId: "nas",
+            items: ["101"],
+            session: { auth: { baseUrl }, sid },
+          }),
+        ),
+      ).resolves.toBe(ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND)
+    })
   })
 })

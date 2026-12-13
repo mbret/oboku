@@ -1,4 +1,8 @@
-import { type ItemIdentity, toItemIdentity } from "@oboku/shared"
+import {
+  type ItemIdentity,
+  ObokuErrorCode,
+  toItemIdentity,
+} from "@oboku/shared"
 import {
   isSynologyDriveSessionApiError,
   SynologyDriveApiError,
@@ -11,15 +15,18 @@ import type {
   LazyTreeViewProps,
   TreeNode,
 } from "../../../../common/FileTreeView"
+import { hasApiErrorCode } from "../../../../errors/errors.shared"
 import type { HttpApiClientWeb } from "../../../../http"
 import { notify } from "../../../../notifications/toasts"
 import {
   browseSynologyDrive,
   getSynologyDriveBrowseItem,
-  SynologyDriveAuthenticationError,
   type SynologyDriveSession,
 } from "../client"
-import { toSynologyDriveErrorMessage } from "../errors"
+import {
+  isSynologyDriveSessionError,
+  toSynologyDriveErrorMessage,
+} from "../errors"
 import { isSynologyDriveFolderOrSupportedFile } from "./tree"
 
 type SynologyDriveRootNodeId = Extract<
@@ -55,13 +62,10 @@ export const toSynologyDriveNodes = (
 const toBrowseNodeId = (nodeId: string): SynologyDriveBrowseNodeId =>
   isSynologyDriveRootNodeId(nodeId) ? nodeId : `folder:${nodeId}`
 
-const isSessionError = (error: unknown) =>
-  isSynologyDriveSessionApiError(error) ||
-  error instanceof SynologyDriveAuthenticationError
-
 const isItemNotReadableError = (error: unknown) =>
-  error instanceof SynologyDriveApiError &&
-  !isSynologyDriveSessionApiError(error)
+  (error instanceof SynologyDriveApiError &&
+    !isSynologyDriveSessionApiError(error)) ||
+  hasApiErrorCode(error, ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND)
 
 /** Calls `onSessionError` when a folder fails to load because of the session. */
 export const createSynologyDriveFolderLoader = ({
@@ -88,7 +92,7 @@ export const createSynologyDriveFolderLoader = ({
         description: toSynologyDriveErrorMessage(error),
         severity: "error",
       })
-      if (isSessionError(error)) onSessionError()
+      if (isSynologyDriveSessionError(error)) onSessionError()
       return []
     }
   }

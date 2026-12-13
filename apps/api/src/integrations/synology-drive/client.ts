@@ -11,6 +11,7 @@ import {
   getSynologyDriveItemPath,
   getSynologyDriveItemType,
   isSynologyDriveDownloadErrorContentType,
+  isSynologyDriveSessionApiError,
   listAllSynologyDriveFolderItems,
   mapSynologyDriveItemToBrowseItem,
   mapSynologyDriveItemToMetadata,
@@ -207,12 +208,45 @@ const SIGN_IN_REFUSED_API_ERROR_CODES = [
   400, 401, 402, 403, 404, 406, 407, 408, 409, 410,
 ]
 
-const isSignInRefusedAnswer = (error: unknown) =>
+/** The error that DSM stated in the body of its answer, if it stated one. */
+const toAnsweredApiError = (error: unknown) =>
   error instanceof RemoteRequestError &&
   error.kind === "unreadable-answer" &&
-  error.cause instanceof SynologyDriveApiError &&
-  error.cause.apiErrorCode !== undefined &&
-  SIGN_IN_REFUSED_API_ERROR_CODES.includes(error.cause.apiErrorCode)
+  error.cause instanceof SynologyDriveApiError
+    ? error.cause
+    : undefined
+
+const isSignInRefusedAnswer = (error: unknown) => {
+  const apiErrorCode = toAnsweredApiError(error)?.apiErrorCode
+
+  return (
+    apiErrorCode !== undefined &&
+    SIGN_IN_REFUSED_API_ERROR_CODES.includes(apiErrorCode)
+  )
+}
+
+/**
+ * The failure of a read of items that DSM answers with an error code. A
+ * session code refuses the read, as a 401 does. Any other code means that
+ * Synology Drive could not read the item, such as a deleted one.
+ */
+function throwItemReadFailure(error: unknown): never {
+  const answeredApiError = toAnsweredApiError(error)
+
+  if (!answeredApiError) throw error
+
+  throw isSynologyDriveSessionApiError(answeredApiError)
+    ? new RemoteRequestError("refused", "Synology Drive ended the session", {
+        cause: error,
+      })
+    : new RemoteRequestError(
+        "not-found",
+        "Synology Drive could not read the item",
+        {
+          cause: error,
+        },
+      )
+}
 
 export const signInSynologyDrive = async (
   auth: SynologyDriveSessionAuth,
@@ -270,7 +304,7 @@ const listFolderItems = async ({
         baseUrl: session.auth.baseUrl,
         params,
         parse: parseSynologyDriveListPagePayload,
-      }),
+      }).catch(throwItemReadFailure),
     session,
   })
 
@@ -292,7 +326,7 @@ const getSynologyDriveItem = async ({
     }),
     parse: parseSynologyDriveGetItemPayload,
     signal,
-  })
+  }).catch(throwItemReadFailure)
 
 export const getSynologyDriveBrowseItem = async (params: {
   fileId: string
@@ -319,7 +353,7 @@ export const listSynologyDriveBrowseItems = async ({
         params,
         parse: parseSynologyDriveListPagePayload,
         signal,
-      })
+      }).catch(throwItemReadFailure)
     },
     session,
   })

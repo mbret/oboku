@@ -1,10 +1,16 @@
 import {
   createApiClient,
+  ObokuErrorCode,
   type StoredDirectives,
   type SynologyDriveConnectorDocType,
   toItemIdentity,
 } from "@oboku/shared"
-import { getSynologyDriveItemFileId } from "@oboku/synology"
+import {
+  buildSynologyDriveRootBrowseItems,
+  getSynologyDriveItemFileId,
+  mapSynologyDriveItemToBrowseItem,
+  parseSynologyDriveGetItemPayload,
+} from "@oboku/synology"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
   cleanup,
@@ -17,6 +23,7 @@ import {
 import type { FormEventHandler, ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { type HttpApiClientWeb, HttpClientApiContext } from "../../../http"
+import { HttpClientError } from "../../../http/httpClient.shared"
 
 const mocks = vi.hoisted(function createLibrarySyncFormMocks() {
   return {
@@ -208,6 +215,84 @@ const serveSynologyDrive = (
     })
 }
 
+const OBOKU_SYNOLOGY_DRIVE_ROUTES =
+  "https://api.oboku.test/connectors/synology-drive/"
+
+const toBrowseItem = (item: unknown) =>
+  mapSynologyDriveItemToBrowseItem(
+    parseSynologyDriveGetItemPayload({ success: true, data: item }),
+  )
+
+const toBrowseItems = (nodeId: string | undefined) => {
+  if (!nodeId)
+    return buildSynologyDriveRootBrowseItems({ hasTeamFolders: false })
+
+  const path =
+    nodeId === "root:my-drive" ? "/mydrive/" : nodeId.replace("folder:", "id:")
+
+  return (ITEMS_BY_PATH[path] ?? []).map(toBrowseItem)
+}
+
+const answerApiError = (status: number, code: ObokuErrorCode) =>
+  Response.json({ errors: [{ code }] }, { status })
+
+/**
+ * Starts a fake of oboku's server, for a connector that uses it as a proxy. It
+ * answers as the API does for the NAS of `serveSynologyDrive`, and knows none
+ * of the sessions of the earlier ones.
+ */
+const serveSynologyDriveThroughOboku = (
+  toGetErrorCode: (path: string) => number | undefined = () => undefined,
+) => {
+  const sids = new Set<string>()
+
+  return vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async function serveObokuRequest(input) {
+      const request = input instanceof Request ? input : new Request(input)
+      const route = request.url.replace(OBOKU_SYNOLOGY_DRIVE_ROUTES, "")
+      const body: { sid?: string; nodeId?: string; fileId?: string } =
+        await request.json()
+
+      if (route === "sign-in") {
+        const sid = crypto.randomUUID()
+
+        sids.add(sid)
+
+        return Response.json({ sid })
+      }
+
+      const isSessionKnown = sids.has(body.sid ?? "")
+
+      if (!isSessionKnown) {
+        return answerApiError(
+          400,
+          ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
+        )
+      }
+
+      if (route === "files/list") {
+        return Response.json({ items: toBrowseItems(body.nodeId) })
+      }
+
+      const path = `id:${body.fileId}`
+      const errorCode = toGetErrorCode(path)
+
+      if (errorCode === SID_NOT_FOUND) {
+        return answerApiError(
+          400,
+          ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
+        )
+      }
+
+      const item = errorCode ? undefined : ITEMS_BY_ID.get(path)
+
+      return item
+        ? Response.json(toBrowseItem(item))
+        : answerApiError(404, ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND)
+    })
+}
+
 const toTargetOf = (
   item: Parameters<typeof getSynologyDriveItemFileId>[0],
   connectorId = synologyDriveConnector.id,
@@ -235,6 +320,23 @@ const httpClientApi = {
   sdkClient: createApiClient({
     baseUrl: "https://api.oboku.test",
     throwOnError: true,
+    fetch: async function sendAsTheApp(input: RequestInfo | URL) {
+      const response = await fetch(input)
+
+      if (response.ok) return response
+
+      throw new HttpClientError(
+        {
+          response,
+          data: await response.json(),
+          status: response.status,
+          statusText: response.statusText,
+          headers: {},
+          config: { input },
+        },
+        undefined,
+      )
+    },
   }),
 } as unknown as HttpApiClientWeb
 
@@ -275,6 +377,16 @@ const renderForm = (
 const answerConnectorData = () => {
   mocks.extractConnectorData.mockResolvedValue({
     data: { ...synologyDriveConnector, password: "nas-password" },
+  })
+}
+
+const answerProxiedConnectorData = () => {
+  mocks.extractConnectorData.mockResolvedValue({
+    data: {
+      ...synologyDriveConnector,
+      proxyThroughServer: true,
+      password: "nas-password",
+    },
   })
 }
 
@@ -676,5 +788,55 @@ describe("LibrarySyncForm (Synology Drive)", () => {
         data_v2: { connectorId: synologyDriveConnector.id, items: [kept] },
       }),
     )
+  })
+
+  describe("through oboku's server", () => {
+    it("shows a pick that Synology Drive no longer finds as Not found", async () => {
+      answerProxiedConnectorData()
+      serveSynologyDriveThroughOboku()
+      renderForm(["999", getSynologyDriveItemFileId(COMICS)])
+
+      fireEvent.click(screen.getByRole("button", { name: "Connect" }))
+
+      expect(await findTreeViewItem(/^Not found: 999/)).toBeTruthy()
+      expect(await findTreeViewItem(/^Comics/)).toBeTruthy()
+    })
+
+    it("shows a session error in place of the picks, and reads them again on Connect", async () => {
+      answerProxiedConnectorData()
+      serveSynologyDriveThroughOboku(
+        vi.fn<() => number | undefined>().mockReturnValueOnce(SID_NOT_FOUND),
+      )
+      renderForm([getSynologyDriveItemFileId(BOOKS)])
+
+      fireEvent.click(screen.getByRole("button", { name: "Connect" }))
+
+      expect(
+        await screen.findByText(
+          "The Synology NAS refused the session, for example because the NAS restarted. Connect again.",
+        ),
+      ).toBeTruthy()
+
+      fireEvent.click(screen.getByRole("button", { name: "Connect" }))
+
+      expect(await findTreeViewItem(/^Books/)).toBeTruthy()
+    })
+
+    it("shows Connect again when the NAS ends the session while the tree shows", async () => {
+      answerProxiedConnectorData()
+      serveSynologyDriveThroughOboku()
+      renderForm([getSynologyDriveItemFileId(BOOKS)])
+      fireEvent.click(screen.getByRole("button", { name: "Connect" }))
+      const booksItem = await findTreeViewItem(/^Books/)
+
+      serveSynologyDriveThroughOboku()
+      fireEvent.click(within(booksItem).getByText("Books"))
+      fireEvent.click(await screen.findByRole("button", { name: "Connect" }))
+      fireEvent.click(
+        within(await findTreeViewItem(/^Books/)).getByText("Books"),
+      )
+
+      expect(await findTreeViewItem(/^Sci-Fi/)).toBeTruthy()
+    })
   })
 })
