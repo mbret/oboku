@@ -19,8 +19,8 @@ import { SourceConnectionPostgresService } from "../../features/postgres/source-
 import {
   createConnectionStore,
   toConnectionRowKey,
-} from "../source-connection-store.fixture.js"
-import { SourceConnectionsService } from "../source-connections.service.js"
+} from "../../source-connections/source-connection-store.fixture.js"
+import { SourceConnectionsService } from "../../source-connections/source-connections.service.js"
 import { GoogleConnectionController } from "./google-connection.controller.js"
 import { GoogleConnectionService } from "./google-connection.service.js"
 import { ObokuErrorFilter } from "../../http/obokuErrorFilter.js"

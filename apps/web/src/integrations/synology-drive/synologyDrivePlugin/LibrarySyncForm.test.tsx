@@ -1,4 +1,5 @@
 import {
+  createApiClient,
   type StoredDirectives,
   type SynologyDriveConnectorDocType,
   toItemIdentity,
@@ -15,6 +16,7 @@ import {
 } from "@testing-library/react"
 import type { FormEventHandler, ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { type HttpApiClientWeb, HttpClientApiContext } from "../../../http"
 
 const mocks = vi.hoisted(function createLibrarySyncFormMocks() {
   return {
@@ -227,6 +229,15 @@ const storedFor = (
   return { target, directives }
 }
 
+// The form reaches oboku's API only through `sdkClient`, for a connector that
+// uses it as a proxy. The double cast lets that client stand in for the full one.
+const httpClientApi = {
+  sdkClient: createApiClient({
+    baseUrl: "https://api.oboku.test",
+    throwOnError: true,
+  }),
+} as unknown as HttpApiClientWeb
+
 const renderForm = (
   items: ReadonlyArray<string> = [],
   directives: ReadonlyArray<StoredDirectives> = [],
@@ -235,23 +246,25 @@ const renderForm = (
 
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <LibrarySyncForm
-        librarySync={{
-          _id: "library-sync",
-          _rev: "1-library-sync",
-          rxdbMeta: { lwt: 0 },
-          rx_model: "datasource",
-          type: "synology-drive",
-          createdAt: "2026-01-01T00:00:00.000Z",
-          modifiedAt: null,
-          lastSyncedAt: null,
-          syncStatus: null,
-          data_v2: { connectorId: synologyDriveConnector.id, items },
-          directives,
-        }}
-        onSubmit={onSubmit}
-        submitLabel="Save"
-      />
+      <HttpClientApiContext.Provider value={httpClientApi}>
+        <LibrarySyncForm
+          librarySync={{
+            _id: "library-sync",
+            _rev: "1-library-sync",
+            rxdbMeta: { lwt: 0 },
+            rx_model: "datasource",
+            type: "synology-drive",
+            createdAt: "2026-01-01T00:00:00.000Z",
+            modifiedAt: null,
+            lastSyncedAt: null,
+            syncStatus: null,
+            data_v2: { connectorId: synologyDriveConnector.id, items },
+            directives,
+          }}
+          onSubmit={onSubmit}
+          submitLabel="Save"
+        />
+      </HttpClientApiContext.Provider>
     </QueryClientProvider>,
   )
   const toSavedDirectives = () => onSubmit.mock.lastCall?.[0]?.directives

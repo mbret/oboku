@@ -3,6 +3,7 @@ import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { isMasterKeyRemembered } from "../../../auth/AuthorizeActionDialog"
 import { isCancelError } from "../../../errors/errors.shared"
+import { useHttpClientApi } from "../../../http"
 import { LibrarySyncLocationsSection } from "../../plugins/common/LibrarySyncLocationsSection"
 import {
   type PickedLocation,
@@ -47,6 +48,7 @@ export function LibrarySyncLocations({
   directives: ReadonlyArray<StoredDirectives>
   onDirectivesChange: (directives: StoredDirectives[]) => void
 }) {
+  const httpClientApi = useHttpClientApi()
   const requestSynologyDriveSession = useRequestSynologyDriveSession({
     meta: suppressGlobalErrorToast,
   })
@@ -56,7 +58,7 @@ export function LibrarySyncLocations({
         connectorId,
         forceRefresh: true,
       })
-      const { items } = await browseSynologyDrive({ session })
+      const { items } = await browseSynologyDrive({ httpClientApi, session })
 
       return { session, rootNodes: toSynologyDriveNodes(items) }
     },
@@ -65,6 +67,7 @@ export function LibrarySyncLocations({
   const browser = connectMutation.data
   const picksQuery = useQuery({
     ...createSynologyDrivePicksQueryOptions({
+      httpClientApi,
       session: browser?.session,
       fileIds: locations,
     }),
@@ -73,13 +76,14 @@ export function LibrarySyncLocations({
   const [isPicking, setIsPicking] = useState(false)
   const loadFolder =
     browser &&
-    createSynologyDriveFolderLoader(
-      browser.session,
-      function disconnectOnSessionError() {
+    createSynologyDriveFolderLoader({
+      httpClientApi,
+      session: browser.session,
+      onSessionError: function disconnectOnSessionError() {
         setIsPicking(false)
         connectMutation.reset()
       },
-    )
+    })
 
   useEffect(
     function connectWhenMasterKeyIsRemembered() {

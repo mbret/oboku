@@ -1,5 +1,6 @@
 import type { SynologyDriveBrowseItem } from "@oboku/synology"
 import { memo } from "react"
+import { useHttpClientApi } from "../../../../http"
 import {
   UploadConnectorSelectionStep,
   type UploadConnectorSelectionStepProps,
@@ -28,11 +29,12 @@ export const ConnectorSelectionStep = memo(function ConnectorSelectionStep(
   >,
 ) {
   const requestSynologyDriveSession = useRequestSynologyDriveSession()
+  const httpClientApi = useHttpClientApi()
   const authenticate = async (connectorId: string) => {
     const session = await requestSynologyDriveSession({ connectorId })
 
     try {
-      const response = await browseSynologyDrive({ session })
+      const response = await browseSynologyDrive({ httpClientApi, session })
 
       return {
         connectorId,
@@ -51,6 +53,7 @@ export const ConnectorSelectionStep = memo(function ConnectorSelectionStep(
         forceRefresh: true,
       })
       const response = await browseSynologyDrive({
+        httpClientApi,
         session: refreshedSession,
       })
 

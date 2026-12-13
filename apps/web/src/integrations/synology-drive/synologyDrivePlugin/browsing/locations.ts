@@ -11,6 +11,7 @@ import type {
   LazyTreeViewProps,
   TreeNode,
 } from "../../../../common/FileTreeView"
+import type { HttpApiClientWeb } from "../../../../http"
 import { notify } from "../../../../notifications/toasts"
 import {
   browseSynologyDrive,
@@ -63,13 +64,19 @@ const isItemNotReadableError = (error: unknown) =>
   !isSynologyDriveSessionApiError(error)
 
 /** Calls `onSessionError` when a folder fails to load because of the session. */
-export const createSynologyDriveFolderLoader = (
-  session: SynologyDriveSession,
-  onSessionError: () => void,
-): LazyTreeViewProps["onLoadChildren"] =>
+export const createSynologyDriveFolderLoader = ({
+  httpClientApi,
+  session,
+  onSessionError,
+}: {
+  httpClientApi: HttpApiClientWeb
+  session: SynologyDriveSession
+  onSessionError: () => void
+}): LazyTreeViewProps["onLoadChildren"] =>
   async function loadSynologyDriveFolder(nodeId) {
     try {
       const { items } = await browseSynologyDrive({
+        httpClientApi,
         nodeId: toBrowseNodeId(nodeId),
         session,
       })
@@ -97,9 +104,11 @@ type SynologyDrivePick = {
  * error fails the query.
  */
 export const createSynologyDrivePicksQueryOptions = ({
+  httpClientApi,
   session,
   fileIds,
 }: {
+  httpClientApi: HttpApiClientWeb
   session: SynologyDriveSession | undefined
   fileIds: ReadonlyArray<string>
 }) =>
@@ -109,7 +118,11 @@ export const createSynologyDrivePicksQueryOptions = ({
       ? function fetchSynologyDrivePicks() {
           return Promise.all(
             Array.from(new Set(fileIds), function fetchPick(fileId) {
-              return getSynologyDriveBrowseItem({ fileId, session }).then(
+              return getSynologyDriveBrowseItem({
+                fileId,
+                httpClientApi,
+                session,
+              }).then(
                 function toPick(item): SynologyDrivePick {
                   return { fileId, item }
                 },

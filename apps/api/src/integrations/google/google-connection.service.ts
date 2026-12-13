@@ -9,12 +9,12 @@ import {
   type InstanceConfig,
   InstanceConfigService,
 } from "../../admin/instance-config/instance-config.service.js"
-import { toGoogleApiFailure } from "../../http/googleApiFailure.js"
+import { toGoogleApiFailure } from "./googleApiFailure.js"
 import { isRecord } from "../../http/isRecord.js"
 import {
   type ConnectionSource,
   SourceConnectionsService,
-} from "../source-connections.service.js"
+} from "../../source-connections/source-connections.service.js"
 import type {
   GoogleAccessTokenResponseDto,
   GoogleConnectionDto,

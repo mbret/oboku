@@ -1,9 +1,9 @@
 import { Common } from "googleapis"
-import { isRecord } from "./isRecord.js"
+import { isRecord } from "../../http/isRecord.js"
 import {
   createStatusFailure,
   RemoteRequestError,
-} from "./remoteRequestError.js"
+} from "../../http/remoteRequestError.js"
 
 /**
  * The answer a failed Google API request got, as gaxios attaches it to its

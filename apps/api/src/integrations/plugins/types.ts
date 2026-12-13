@@ -113,9 +113,10 @@ export type SourcePlugin<TSourceType extends SourceType = SourceType> = {
   /** The code that `throwSourceError` gives each kind of `RemoteRequestError` from the source. */
   errorCodes: ErrorCodesByKind
   /**
-   * The Nest module of the routes that only this source uses. `IntegrationsModule`
-   * imports it. `plugins.ts` loads this module, so its code takes error codes from
-   * `sourceErrorCodes.ts` and never imports `plugins.ts` or `throwSourceError.ts`.
+   * The Nest module of the routes and services that only this source owns.
+   * `IntegrationsModule` imports and exports it. `plugins.ts` loads this module,
+   * so its code takes error codes from `sourceErrorCodes.ts` and never imports
+   * `plugins.ts` or `throwSourceError.ts`.
    */
   integrationModule?: Type
   getFolderMetadata: (

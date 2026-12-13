@@ -72,11 +72,7 @@ describe("Synology package helpers", () => {
         offset: 500,
         path: "/mydrive/",
         session: {
-          auth: {
-            baseUrl: "https://nas.example.com",
-            password: "secret",
-            username: "max",
-          },
+          auth: { baseUrl: "https://nas.example.com" },
           sid: "sid",
         },
       }).toString(),
@@ -88,11 +84,7 @@ describe("Synology package helpers", () => {
         offset: 500,
         path: "/mydrive/",
         session: {
-          auth: {
-            baseUrl: "https://nas.example.com",
-            password: "secret",
-            username: "max",
-          },
+          auth: { baseUrl: "https://nas.example.com" },
           sid: "sid",
         },
       }).toString(),

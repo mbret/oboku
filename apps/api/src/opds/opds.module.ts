@@ -3,8 +3,8 @@ import { InstanceConfigModule } from "../admin/instance-config/instance-config.m
 import { CouchModule } from "../couch/couch.module.js"
 import { CoversModule } from "../covers/covers.module.js"
 import { PostgresModule } from "../features/postgres/postgres.module.js"
-import { PluginsModule } from "../integrations/plugins/plugins.module.js"
-import { SourceConnectionsModule } from "../source-connections/source-connections.module.js"
+import { IntegrationsModule } from "../integrations/plugins/integrations.module.js"
+import { ConnectorConnectionModule } from "../source-connections/connectors/connector-connection.module.js"
 import { QuotasModule } from "../quotas/quotas.module.js"
 import { OpdsAuthenticationController } from "./opds-authentication.controller.js"
 import { OpdsBasicAuthGuard } from "./opds-basic-auth.guard.js"
@@ -20,8 +20,8 @@ import { OpdsServersService } from "./opds-servers.service.js"
     InstanceConfigModule,
     CouchModule,
     CoversModule,
-    PluginsModule,
-    SourceConnectionsModule,
+    IntegrationsModule,
+    ConnectorConnectionModule,
     QuotasModule,
   ],
   controllers: [

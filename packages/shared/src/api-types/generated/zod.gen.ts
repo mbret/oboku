@@ -531,6 +531,25 @@ export const zDownloadLinkDto = z.object({
     providerCredentials: zConnectorCredentialsDto.optional()
 });
 
+export const zGoogleConnectionDto = z.object({
+    accountName: z.string(),
+    connectedAt: z.string()
+});
+
+export const zGoogleConnectionResponseDto = z.object({
+    connection: zGoogleConnectionDto.nullable()
+});
+
+export const zConnectGoogleAccountDto = z.object({
+    code: z.string().min(1)
+});
+
+export const zGoogleAccessTokenResponseDto = z.object({
+    accessToken: z.string(),
+    expiresIn: z.number(),
+    scopes: z.array(z.string())
+});
+
 export const zListWebdavDirectoryDto = z.object({
     path: z.string(),
     url: z.string().regex(/^https?:\/\//),
@@ -555,6 +574,37 @@ export const zConnectorLoginDto = z.object({
     url: z.string().regex(/^https?:\/\//),
     username: z.string(),
     providerCredentials: zConnectorCredentialsDto,
+    allowSelfSigned: z.boolean().optional()
+});
+
+export const zSynologyDriveSignInResponseDto = z.object({
+    sid: z.string()
+});
+
+export const zListSynologyDriveFilesDto = z.object({
+    nodeId: z.string().regex(/^(root:(my-drive|team-folders)|folder:\S+)$/).optional(),
+    url: z.string().regex(/^https?:\/\//),
+    sid: z.string(),
+    allowSelfSigned: z.boolean().optional()
+});
+
+export const zSynologyDriveBrowseItemDto = z.object({
+    id: z.string(),
+    type: z.enum(['file', 'folder']),
+    fileId: z.string().optional(),
+    hasChildren: z.boolean(),
+    name: z.string(),
+    path: z.string().optional()
+});
+
+export const zSynologyDriveFilesResponseDto = z.object({
+    items: z.array(zSynologyDriveBrowseItemDto)
+});
+
+export const zSynologyDriveFileDto = z.object({
+    fileId: z.string(),
+    url: z.string().regex(/^https?:\/\//),
+    sid: z.string(),
     allowSelfSigned: z.boolean().optional()
 });
 
@@ -624,25 +674,6 @@ export const zOpdsServerPasswordResponseDto = z.object({
 
 export const zRenameOpdsServerDto = z.object({
     name: z.string().min(1).max(100).regex(/\S/)
-});
-
-export const zGoogleConnectionDto = z.object({
-    accountName: z.string(),
-    connectedAt: z.string()
-});
-
-export const zGoogleConnectionResponseDto = z.object({
-    connection: zGoogleConnectionDto.nullable()
-});
-
-export const zConnectGoogleAccountDto = z.object({
-    code: z.string().min(1)
-});
-
-export const zGoogleAccessTokenResponseDto = z.object({
-    accessToken: z.string(),
-    expiresIn: z.number(),
-    scopes: z.array(z.string())
 });
 
 export const zConnectorConnectionDto = z.object({
@@ -852,13 +883,35 @@ export const zLinksDownloadBody = zDownloadLinkDto;
 
 export const zLinksDownloadResponse = z.string();
 
+export const zGoogleConnectionDisconnectResponse = zOkResponseDto;
+
+export const zGoogleConnectionGetResponse = zGoogleConnectionResponseDto;
+
+export const zGoogleConnectionConnectBody = zConnectGoogleAccountDto;
+
+export const zGoogleConnectionConnectResponse = zGoogleConnectionResponseDto;
+
+export const zGoogleConnectionMintAccessTokenResponse = zGoogleAccessTokenResponseDto;
+
 export const zWebdavListDirectoryBody = zListWebdavDirectoryDto;
 
 export const zWebdavListDirectoryResponse = zWebdavDirectoryResponseDto;
 
 export const zSynologyDriveSignInBody = zConnectorLoginDto;
 
-export const zSynologyDriveSignInResponse = zOkResponseDto;
+export const zSynologyDriveSignInResponse = zSynologyDriveSignInResponseDto;
+
+export const zSynologyDriveListFilesBody = zListSynologyDriveFilesDto;
+
+export const zSynologyDriveListFilesResponse = zSynologyDriveFilesResponseDto;
+
+export const zSynologyDriveGetFileBody = zSynologyDriveFileDto;
+
+export const zSynologyDriveGetFileResponse = zSynologyDriveBrowseItemDto;
+
+export const zSynologyDriveDownloadFileBody = zSynologyDriveFileDto;
+
+export const zSynologyDriveDownloadFileResponse = z.string();
 
 export const zShelvesRefreshMetadataBody = zRefreshShelfMetadataDto;
 
@@ -911,16 +964,6 @@ export const zOpdsServersRegeneratePasswordPath = z.object({
 });
 
 export const zOpdsServersRegeneratePasswordResponse = zOpdsServerPasswordResponseDto;
-
-export const zGoogleConnectionDisconnectResponse = zOkResponseDto;
-
-export const zGoogleConnectionGetResponse = zGoogleConnectionResponseDto;
-
-export const zGoogleConnectionConnectBody = zConnectGoogleAccountDto;
-
-export const zGoogleConnectionConnectResponse = zGoogleConnectionResponseDto;
-
-export const zGoogleConnectionMintAccessTokenResponse = zGoogleAccessTokenResponseDto;
 
 export const zConnectorConnectionListResponse = zConnectorConnectionsResponseDto;
 
