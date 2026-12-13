@@ -89,6 +89,9 @@ export const toFileHeaders = (
   "Content-Disposition": readHeader("content-disposition"),
 })
 
+export const toStatedLength = (headers: AnswerHeaders) =>
+  toByteCount(toHeaderText(headers["content-length"]))
+
 /**
  * The file an answer holds, failing past the length it states or else
  * `statedSize`, with the answer's headers that describe it.
@@ -106,7 +109,7 @@ export const toAnswerFile = ({
 }) => ({
   ...limitToExpectedSize({
     stream,
-    size: toByteCount(toHeaderText(headers["content-length"])),
+    size: toStatedLength(headers),
     statedSize,
   }),
   headers: toFileHeaders(function readAnswerHeader(name) {
