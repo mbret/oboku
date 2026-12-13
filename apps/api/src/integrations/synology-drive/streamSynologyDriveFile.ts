@@ -1,3 +1,5 @@
+import { once } from "node:events"
+import type { Readable } from "node:stream"
 import { CONNECTOR_READ_DEADLINE_MS } from "../plugins/connectorHelpers.js"
 import { toAnswerFile, toStatedLength } from "../plugins/sourceFile.js"
 import {
@@ -5,6 +7,25 @@ import {
   getSynologyDriveItemMetadata,
   type SynologyDriveRequestSession,
 } from "./client.js"
+
+/**
+ * `read`'s result, or the error of `stream` when the stream fails first. An
+ * error on a stream with no listener stops the process.
+ */
+const readWhileStreamWaits = async <T>(stream: Readable, read: Promise<T>) => {
+  const stopListening = new AbortController()
+  const streamFailure = once(stream, "error", {
+    signal: stopListening.signal,
+  }).then(function throwStreamError([error]: unknown[]): never {
+    throw error
+  })
+
+  return Promise.race([read, streamFailure]).finally(
+    function stopListeningToStream() {
+      stopListening.abort()
+    },
+  )
+}
 
 /**
  * Streams the file `fileId` from the NAS of `session`. The stream fails past
@@ -30,11 +51,14 @@ export const streamSynologyDriveFile = async ({
 
   if (isLengthStated) return toAnswerFile({ stream, headers })
 
-  const item = await getSynologyDriveItemMetadata({
-    fileId,
-    session,
-    signal: AbortSignal.timeout(CONNECTOR_READ_DEADLINE_MS),
-  }).catch(function destroyDownload(error: unknown): never {
+  const item = await readWhileStreamWaits(
+    stream,
+    getSynologyDriveItemMetadata({
+      fileId,
+      session,
+      signal: AbortSignal.timeout(CONNECTOR_READ_DEADLINE_MS),
+    }),
+  ).catch(function destroyDownload(error: unknown): never {
     stream.destroy()
 
     throw error

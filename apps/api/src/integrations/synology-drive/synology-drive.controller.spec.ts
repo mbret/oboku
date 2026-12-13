@@ -1,4 +1,4 @@
-import { once } from "node:events"
+import { EventEmitter, once } from "node:events"
 import {
   createServer,
   type IncomingHttpHeaders,
@@ -431,6 +431,38 @@ describe("SynologyDriveController", () => {
         statesDownloadLength: false,
         filesAnswer: { success: false, error: { code: 119 } },
       })
+
+      const response = await postToRoute("files/download", {
+        ...toSessionBody(nas.url),
+        fileId: "8",
+      })
+
+      expect(response.status).toBe(502)
+      expect(response.body).toEqual({
+        errors: [
+          { code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE },
+        ],
+      })
+      expect(reserveWithinQuotas).not.toHaveBeenCalled()
+    })
+
+    it("answers 502 when the NAS drops a download that states no length while the item is read, reserving nothing", async () => {
+      const itemReads = new EventEmitter()
+      const nas = await startNas(
+        function dropDownloadOnItemRead(params, response) {
+          if (params.method !== "download") {
+            itemReads.emit("read")
+
+            return
+          }
+
+          response.writeHead(200, { "content-type": "application/epub+zip" })
+          response.write("epub")
+          void once(itemReads, "read").then(function dropDownload() {
+            response.destroy()
+          })
+        },
+      )
 
       const response = await postToRoute("files/download", {
         ...toSessionBody(nas.url),
