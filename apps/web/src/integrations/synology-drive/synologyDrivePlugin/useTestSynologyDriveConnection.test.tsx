@@ -4,20 +4,18 @@ import type { ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { HttpClientApiContext, type HttpApiClientWeb } from "../../../http"
 
-const mocks = vi.hoisted(function createSynologyTestMocks() {
-  return { signInSynologyDrive: vi.fn() }
-})
-
-vi.mock("./client", async function mockSignInSynologyDrive(importOriginal) {
-  return {
-    ...(await importOriginal<typeof import("./client")>()),
-    signInSynologyDrive: mocks.signInSynologyDrive,
-  }
-})
-
 import { useTestSynologyDriveConnection } from "./useTestSynologyDriveConnection"
 
 const API_URL = "https://api.oboku.test"
+
+const stubNas = () => {
+  const nas = vi.fn<typeof fetch>(async function answerDsmSignIn() {
+    return Response.json({ success: true, data: { sid: "dsm-session-id" } })
+  })
+  vi.stubGlobal("fetch", nas)
+
+  return nas
+}
 
 const NAS_CONNECTION = {
   url: "https://nas.example.com:5001",
@@ -55,12 +53,14 @@ const renderTestSynologyDriveConnection = (api: typeof fetch) => {
 describe("useTestSynologyDriveConnection", () => {
   afterEach(() => {
     cleanup()
+    vi.unstubAllGlobals()
     vi.clearAllMocks()
   })
 
-  it("signs in through oboku's server for a connector that uses it as a proxy", async () => {
+  it("signs in through oboku's server, reaching no NAS, for a connector that uses it as a proxy", async () => {
+    const nas = stubNas()
     const api = vi.fn<typeof fetch>(async function acceptSignIn() {
-      return Response.json({ ok: true })
+      return Response.json({ sid: "dsm-session-id" })
     })
     const { result } = renderTestSynologyDriveConnection(api)
 
@@ -80,7 +80,7 @@ describe("useTestSynologyDriveConnection", () => {
       providerCredentials: { password: NAS_CONNECTION.password },
       allowSelfSigned: true,
     })
-    expect(mocks.signInSynologyDrive).not.toHaveBeenCalled()
+    expect(nas).not.toHaveBeenCalled()
   })
 
   it("fails the test when oboku's server cannot sign in to the NAS", async () => {
@@ -101,18 +101,19 @@ describe("useTestSynologyDriveConnection", () => {
   })
 
   it("signs in to the NAS from the browser without the proxy setting", async () => {
-    mocks.signInSynologyDrive.mockResolvedValue({ sid: "dsm-session-id" })
+    const nas = stubNas()
     const api = vi.fn<typeof fetch>()
     const { result } = renderTestSynologyDriveConnection(api)
 
     const isConnected = await result.current(NAS_CONNECTION)
 
     expect(isConnected).toBe(true)
-    expect(mocks.signInSynologyDrive).toHaveBeenCalledWith({
-      baseUrl: NAS_CONNECTION.url,
-      username: NAS_CONNECTION.username,
-      password: NAS_CONNECTION.password,
-    })
+    expect(nas).toHaveBeenCalledTimes(1)
+    const nasRequestUrl = nas.mock.lastCall?.[0]
+    expect(nasRequestUrl).toBeInstanceOf(URL)
+    if (!(nasRequestUrl instanceof URL)) return
+    expect(nasRequestUrl.origin).toBe(NAS_CONNECTION.url)
+    expect(nasRequestUrl.searchParams.get("method")).toBe("login")
     expect(api).not.toHaveBeenCalled()
   })
 

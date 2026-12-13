@@ -20,6 +20,7 @@ import {
   useRequestSynologyDriveSession,
 } from "./auth/auth"
 import type { SynologyDriveSession } from "./client"
+import { useHttpClientApi } from "../../../http"
 import { isXMLHttpResponseError } from "../../../http/httpClient.web"
 import { useDownload } from "../../../http/useDownload"
 import { downloadSynologyDriveBlob } from "./download/client"
@@ -34,6 +35,7 @@ export const DownloadBook = memo(function DownloadBook({
   const requestSynologyDriveSession = useRequestSynologyDriveSession({
     meta: { suppressGlobalErrorToast: true },
   })
+  const httpClientApi = useHttpClientApi()
   const { mutateAsync: downloadBlob } = useDownload({
     meta: { suppressGlobalErrorToast: true },
   })
@@ -64,6 +66,7 @@ export const DownloadBook = memo(function DownloadBook({
           return await downloadSynologyDriveBlob({
             download: downloadBlob,
             fileId,
+            httpClientApi,
             onDownloadProgress,
             session,
             signal: abortController.signal,

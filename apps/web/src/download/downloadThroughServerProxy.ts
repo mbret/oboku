@@ -19,7 +19,7 @@ const createProgressReporter = ({
   })
 }
 
-const readBlobReportingProgress = ({
+export const readBlobReportingProgress = ({
   response,
   onDownloadProgress,
 }: {
