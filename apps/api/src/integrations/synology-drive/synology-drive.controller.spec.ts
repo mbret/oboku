@@ -442,7 +442,7 @@ describe("SynologyDriveController", () => {
       )
     })
 
-    it("answers 502 when the NAS's download states no length and the item read fails, reserving nothing", async () => {
+    it("answers 400 when the NAS's download states no length and the item read finds the session ended, reserving nothing", async () => {
       const nas = await startNasWithBook({
         statesDownloadLength: false,
         filesAnswer: { success: false, error: { code: 119 } },
@@ -453,10 +453,10 @@ describe("SynologyDriveController", () => {
         fileId: "8",
       })
 
-      expect(response.status).toBe(502)
+      expect(response.status).toBe(400)
       expect(response.body).toEqual({
         errors: [
-          { code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE },
+          { code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED },
         ],
       })
       expect(reserveWithinQuotas).not.toHaveBeenCalled()
