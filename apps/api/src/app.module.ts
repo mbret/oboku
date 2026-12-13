@@ -27,13 +27,13 @@ import { WebDavModule } from "./webdav/webdav.module.js"
 import { NotificationsModule } from "./notifications/notifications.module.js"
 import { BooksModule } from "./books/books.module.js"
 import { LinksModule } from "./links/links.module.js"
-import { ConnectorsModule } from "./connectors/connectors.module.js"
-import { PluginsModule } from "./plugins/plugins.module.js"
+import { IntegrationsModule } from "./integrations/plugins/integrations.module.js"
+import { PluginsModule } from "./integrations/plugins/plugins.module.js"
 import { KoreaderSyncServerModule } from "./koreader/sync-server/koreader-sync-server.module.js"
 import { KoreaderSyncConnectionModule } from "./koreader/sync-connection/koreader-sync-connection.module.js"
 import { OpdsModule } from "./opds/opds.module.js"
 import { KindleModule } from "./kindle/kindle.module.js"
-import { SourceConnectionsModule } from "./source-connections/source-connections.module.js"
+import { ConnectorConnectionModule } from "./source-connections/connectors/connector-connection.module.js"
 import { ObokuErrorFilter } from "./http/obokuErrorFilter.js"
 
 @Module({
@@ -125,14 +125,14 @@ import { ObokuErrorFilter } from "./http/obokuErrorFilter.js"
     WebDavModule,
     BooksModule,
     LinksModule,
-    ConnectorsModule,
+    IntegrationsModule,
     ShelvesModule,
     PluginsModule,
     KoreaderSyncServerModule,
     KoreaderSyncConnectionModule,
     OpdsModule,
     KindleModule,
-    SourceConnectionsModule,
+    ConnectorConnectionModule,
   ],
   providers: [
     AppService,

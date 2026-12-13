@@ -3,7 +3,7 @@ import type { Context } from "../types.js"
 import { addNewShelf } from "./addNewShelf.js"
 import { updateShelf } from "./updateShelf.js"
 import { addLibrarySyncToShelf } from "./librarySyncIds.js"
-import type { SynchronizeAbleItem } from "../../../plugins/types.js"
+import type { SynchronizeAbleItem } from "../../../integrations/plugins/types.js"
 import { Logger } from "@nestjs/common"
 import type { SyncCandidates } from "../candidates.js"
 

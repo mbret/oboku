@@ -498,6 +498,43 @@ export type DownloadLinkDto = {
     providerCredentials?: ConnectorCredentialsDto;
 };
 
+export type GoogleConnectionDto = {
+    /**
+     * The Google account's email.
+     */
+    accountName: string;
+    /**
+     * When the user last connected the account.
+     */
+    connectedAt: string;
+};
+
+export type GoogleConnectionResponseDto = {
+    /**
+     * `null` while no Google account is connected.
+     */
+    connection: GoogleConnectionDto | null;
+};
+
+export type ConnectGoogleAccountDto = {
+    /**
+     * The authorization code Google's code flow popup gives the web app.
+     */
+    code: string;
+};
+
+export type GoogleAccessTokenResponseDto = {
+    /**
+     * Reaches the connected account's Drive within `scopes`, for `expiresIn` seconds.
+     */
+    accessToken: string;
+    /**
+     * Seconds the token stays valid from this answer, like OAuth's `expires_in`.
+     */
+    expiresIn: number;
+    scopes: Array<string>;
+};
+
 export type ListWebdavDirectoryDto = {
     /**
      * Relative to `url`, like `/Books`.
@@ -534,6 +571,56 @@ export type ConnectorLoginDto = {
     url: string;
     username: string;
     providerCredentials: ConnectorCredentialsDto;
+    allowSelfSigned?: boolean;
+};
+
+export type SynologyDriveSignInResponseDto = {
+    /**
+     * The id of the session that the API opened on the NAS.
+     */
+    sid: string;
+};
+
+export type ListSynologyDriveFilesDto = {
+    /**
+     * The folder to list: `root:my-drive`, `root:team-folders` or
+     * `folder:<file id>`. Without it, the route lists the roots.
+     */
+    nodeId?: string;
+    /**
+     * The http or https URL of the NAS that the session signed in to.
+     */
+    url: string;
+    sid: string;
+    allowSelfSigned?: boolean;
+};
+
+export type SynologyDriveBrowseItemDto = {
+    /**
+     * `root:<name>`, `folder:<file id>` or `file:<file id>`.
+     */
+    id: string;
+    type: 'file' | 'folder';
+    fileId?: string;
+    hasChildren: boolean;
+    name: string;
+    /**
+     * The item's path on the NAS, like `/mydrive/Books/Book.epub`.
+     */
+    path?: string;
+};
+
+export type SynologyDriveFilesResponseDto = {
+    items: Array<SynologyDriveBrowseItemDto>;
+};
+
+export type SynologyDriveFileDto = {
+    fileId: string;
+    /**
+     * The http or https URL of the NAS that the session signed in to.
+     */
+    url: string;
+    sid: string;
     allowSelfSigned?: boolean;
 };
 
@@ -662,43 +749,6 @@ export type OpdsServerPasswordResponseDto = {
 
 export type RenameOpdsServerDto = {
     name: string;
-};
-
-export type GoogleConnectionDto = {
-    /**
-     * The Google account's email.
-     */
-    accountName: string;
-    /**
-     * When the user last connected the account.
-     */
-    connectedAt: string;
-};
-
-export type GoogleConnectionResponseDto = {
-    /**
-     * `null` while no Google account is connected.
-     */
-    connection: GoogleConnectionDto | null;
-};
-
-export type ConnectGoogleAccountDto = {
-    /**
-     * The authorization code Google's code flow popup gives the web app.
-     */
-    code: string;
-};
-
-export type GoogleAccessTokenResponseDto = {
-    /**
-     * Reaches the connected account's Drive within `scopes`, for `expiresIn` seconds.
-     */
-    accessToken: string;
-    /**
-     * Seconds the token stays valid from this answer, like OAuth's `expires_in`.
-     */
-    expiresIn: number;
-    scopes: Array<string>;
 };
 
 export type ConnectorConnectionDto = {
@@ -1941,14 +1991,104 @@ export type LinksDownloadResponses = {
 
 export type LinksDownloadResponse = LinksDownloadResponses[keyof LinksDownloadResponses];
 
-export type ConnectorsListWebdavDirectoryData = {
+export type GoogleConnectionDisconnectData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/provider-connections/google';
+};
+
+export type GoogleConnectionDisconnectErrors = {
+    /**
+     * The request failed
+     */
+    default: HttpErrorResponseDto;
+};
+
+export type GoogleConnectionDisconnectError = GoogleConnectionDisconnectErrors[keyof GoogleConnectionDisconnectErrors];
+
+export type GoogleConnectionDisconnectResponses = {
+    200: OkResponseDto;
+};
+
+export type GoogleConnectionDisconnectResponse = GoogleConnectionDisconnectResponses[keyof GoogleConnectionDisconnectResponses];
+
+export type GoogleConnectionGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/provider-connections/google';
+};
+
+export type GoogleConnectionGetErrors = {
+    /**
+     * The request failed
+     */
+    default: HttpErrorResponseDto;
+};
+
+export type GoogleConnectionGetError = GoogleConnectionGetErrors[keyof GoogleConnectionGetErrors];
+
+export type GoogleConnectionGetResponses = {
+    200: GoogleConnectionResponseDto;
+};
+
+export type GoogleConnectionGetResponse = GoogleConnectionGetResponses[keyof GoogleConnectionGetResponses];
+
+export type GoogleConnectionConnectData = {
+    body: ConnectGoogleAccountDto;
+    path?: never;
+    query?: never;
+    url: '/provider-connections/google';
+};
+
+export type GoogleConnectionConnectErrors = {
+    400: ObokuErrorResponseDto | HttpErrorResponseDto;
+    /**
+     * The request failed
+     */
+    default: HttpErrorResponseDto;
+};
+
+export type GoogleConnectionConnectError = GoogleConnectionConnectErrors[keyof GoogleConnectionConnectErrors];
+
+export type GoogleConnectionConnectResponses = {
+    200: GoogleConnectionResponseDto;
+};
+
+export type GoogleConnectionConnectResponse = GoogleConnectionConnectResponses[keyof GoogleConnectionConnectResponses];
+
+export type GoogleConnectionMintAccessTokenData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/provider-connections/google/access-token';
+};
+
+export type GoogleConnectionMintAccessTokenErrors = {
+    400: ObokuErrorResponseDto | HttpErrorResponseDto;
+    /**
+     * The request failed
+     */
+    default: HttpErrorResponseDto;
+};
+
+export type GoogleConnectionMintAccessTokenError = GoogleConnectionMintAccessTokenErrors[keyof GoogleConnectionMintAccessTokenErrors];
+
+export type GoogleConnectionMintAccessTokenResponses = {
+    201: GoogleAccessTokenResponseDto;
+};
+
+export type GoogleConnectionMintAccessTokenResponse = GoogleConnectionMintAccessTokenResponses[keyof GoogleConnectionMintAccessTokenResponses];
+
+export type WebdavListDirectoryData = {
     body: ListWebdavDirectoryDto;
     path?: never;
     query?: never;
     url: '/connectors/webdav/directory';
 };
 
-export type ConnectorsListWebdavDirectoryErrors = {
+export type WebdavListDirectoryErrors = {
     400: ObokuErrorResponseDto | HttpErrorResponseDto;
     404: ObokuErrorResponseDto;
     502: ObokuErrorResponseDto;
@@ -1958,22 +2098,22 @@ export type ConnectorsListWebdavDirectoryErrors = {
     default: HttpErrorResponseDto;
 };
 
-export type ConnectorsListWebdavDirectoryError = ConnectorsListWebdavDirectoryErrors[keyof ConnectorsListWebdavDirectoryErrors];
+export type WebdavListDirectoryError = WebdavListDirectoryErrors[keyof WebdavListDirectoryErrors];
 
-export type ConnectorsListWebdavDirectoryResponses = {
+export type WebdavListDirectoryResponses = {
     200: WebdavDirectoryResponseDto;
 };
 
-export type ConnectorsListWebdavDirectoryResponse = ConnectorsListWebdavDirectoryResponses[keyof ConnectorsListWebdavDirectoryResponses];
+export type WebdavListDirectoryResponse = WebdavListDirectoryResponses[keyof WebdavListDirectoryResponses];
 
-export type ConnectorsSignInToSynologyDriveData = {
+export type SynologyDriveSignInData = {
     body: ConnectorLoginDto;
     path?: never;
     query?: never;
     url: '/connectors/synology-drive/sign-in';
 };
 
-export type ConnectorsSignInToSynologyDriveErrors = {
+export type SynologyDriveSignInErrors = {
     400: ObokuErrorResponseDto | HttpErrorResponseDto;
     502: ObokuErrorResponseDto;
     /**
@@ -1982,13 +2122,89 @@ export type ConnectorsSignInToSynologyDriveErrors = {
     default: HttpErrorResponseDto;
 };
 
-export type ConnectorsSignInToSynologyDriveError = ConnectorsSignInToSynologyDriveErrors[keyof ConnectorsSignInToSynologyDriveErrors];
+export type SynologyDriveSignInError = SynologyDriveSignInErrors[keyof SynologyDriveSignInErrors];
 
-export type ConnectorsSignInToSynologyDriveResponses = {
-    200: OkResponseDto;
+export type SynologyDriveSignInResponses = {
+    200: SynologyDriveSignInResponseDto;
 };
 
-export type ConnectorsSignInToSynologyDriveResponse = ConnectorsSignInToSynologyDriveResponses[keyof ConnectorsSignInToSynologyDriveResponses];
+export type SynologyDriveSignInResponse = SynologyDriveSignInResponses[keyof SynologyDriveSignInResponses];
+
+export type SynologyDriveListFilesData = {
+    body: ListSynologyDriveFilesDto;
+    path?: never;
+    query?: never;
+    url: '/connectors/synology-drive/files/list';
+};
+
+export type SynologyDriveListFilesErrors = {
+    400: ObokuErrorResponseDto | HttpErrorResponseDto;
+    404: ObokuErrorResponseDto;
+    502: ObokuErrorResponseDto;
+    /**
+     * The request failed
+     */
+    default: HttpErrorResponseDto;
+};
+
+export type SynologyDriveListFilesError = SynologyDriveListFilesErrors[keyof SynologyDriveListFilesErrors];
+
+export type SynologyDriveListFilesResponses = {
+    200: SynologyDriveFilesResponseDto;
+};
+
+export type SynologyDriveListFilesResponse = SynologyDriveListFilesResponses[keyof SynologyDriveListFilesResponses];
+
+export type SynologyDriveGetFileData = {
+    body: SynologyDriveFileDto;
+    path?: never;
+    query?: never;
+    url: '/connectors/synology-drive/files/get';
+};
+
+export type SynologyDriveGetFileErrors = {
+    400: ObokuErrorResponseDto | HttpErrorResponseDto;
+    404: ObokuErrorResponseDto;
+    502: ObokuErrorResponseDto;
+    /**
+     * The request failed
+     */
+    default: HttpErrorResponseDto;
+};
+
+export type SynologyDriveGetFileError = SynologyDriveGetFileErrors[keyof SynologyDriveGetFileErrors];
+
+export type SynologyDriveGetFileResponses = {
+    200: SynologyDriveBrowseItemDto;
+};
+
+export type SynologyDriveGetFileResponse = SynologyDriveGetFileResponses[keyof SynologyDriveGetFileResponses];
+
+export type SynologyDriveDownloadFileData = {
+    body: SynologyDriveFileDto;
+    path?: never;
+    query?: never;
+    url: '/connectors/synology-drive/files/download';
+};
+
+export type SynologyDriveDownloadFileErrors = {
+    400: ObokuErrorResponseDto | HttpErrorResponseDto;
+    404: ObokuErrorResponseDto;
+    429: ObokuErrorResponseDto;
+    502: ObokuErrorResponseDto;
+    /**
+     * The request failed
+     */
+    default: HttpErrorResponseDto;
+};
+
+export type SynologyDriveDownloadFileError = SynologyDriveDownloadFileErrors[keyof SynologyDriveDownloadFileErrors];
+
+export type SynologyDriveDownloadFileResponses = {
+    200: Blob | File;
+};
+
+export type SynologyDriveDownloadFileResponse = SynologyDriveDownloadFileResponses[keyof SynologyDriveDownloadFileResponses];
 
 export type ShelvesRefreshMetadataData = {
     body: RefreshShelfMetadataDto;
@@ -2312,96 +2528,6 @@ export type OpdsServersRegeneratePasswordResponses = {
 };
 
 export type OpdsServersRegeneratePasswordResponse = OpdsServersRegeneratePasswordResponses[keyof OpdsServersRegeneratePasswordResponses];
-
-export type GoogleConnectionDisconnectData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/provider-connections/google';
-};
-
-export type GoogleConnectionDisconnectErrors = {
-    /**
-     * The request failed
-     */
-    default: HttpErrorResponseDto;
-};
-
-export type GoogleConnectionDisconnectError = GoogleConnectionDisconnectErrors[keyof GoogleConnectionDisconnectErrors];
-
-export type GoogleConnectionDisconnectResponses = {
-    200: OkResponseDto;
-};
-
-export type GoogleConnectionDisconnectResponse = GoogleConnectionDisconnectResponses[keyof GoogleConnectionDisconnectResponses];
-
-export type GoogleConnectionGetData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/provider-connections/google';
-};
-
-export type GoogleConnectionGetErrors = {
-    /**
-     * The request failed
-     */
-    default: HttpErrorResponseDto;
-};
-
-export type GoogleConnectionGetError = GoogleConnectionGetErrors[keyof GoogleConnectionGetErrors];
-
-export type GoogleConnectionGetResponses = {
-    200: GoogleConnectionResponseDto;
-};
-
-export type GoogleConnectionGetResponse = GoogleConnectionGetResponses[keyof GoogleConnectionGetResponses];
-
-export type GoogleConnectionConnectData = {
-    body: ConnectGoogleAccountDto;
-    path?: never;
-    query?: never;
-    url: '/provider-connections/google';
-};
-
-export type GoogleConnectionConnectErrors = {
-    400: ObokuErrorResponseDto | HttpErrorResponseDto;
-    /**
-     * The request failed
-     */
-    default: HttpErrorResponseDto;
-};
-
-export type GoogleConnectionConnectError = GoogleConnectionConnectErrors[keyof GoogleConnectionConnectErrors];
-
-export type GoogleConnectionConnectResponses = {
-    200: GoogleConnectionResponseDto;
-};
-
-export type GoogleConnectionConnectResponse = GoogleConnectionConnectResponses[keyof GoogleConnectionConnectResponses];
-
-export type GoogleConnectionMintAccessTokenData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/provider-connections/google/access-token';
-};
-
-export type GoogleConnectionMintAccessTokenErrors = {
-    400: ObokuErrorResponseDto | HttpErrorResponseDto;
-    /**
-     * The request failed
-     */
-    default: HttpErrorResponseDto;
-};
-
-export type GoogleConnectionMintAccessTokenError = GoogleConnectionMintAccessTokenErrors[keyof GoogleConnectionMintAccessTokenErrors];
-
-export type GoogleConnectionMintAccessTokenResponses = {
-    201: GoogleAccessTokenResponseDto;
-};
-
-export type GoogleConnectionMintAccessTokenResponse = GoogleConnectionMintAccessTokenResponses[keyof GoogleConnectionMintAccessTokenResponses];
 
 export type ConnectorConnectionListData = {
     body?: never;

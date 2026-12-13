@@ -1,7 +1,4 @@
-import {
-  connectorsListWebdavDirectory,
-  type WebdavDirectoryItemDto,
-} from "@oboku/shared"
+import { webdavListDirectory, type WebdavDirectoryItemDto } from "@oboku/shared"
 import type { FileStat, WebDAVClient } from "webdav"
 import type { ConnectionParams } from "../../../connectors/TestConnection"
 import type { HttpApiClientWeb } from "../../../http"
@@ -24,7 +21,7 @@ const listDirectoryThroughServerProxy = async ({
   connection: ConnectionParams
   path: string
 }) => {
-  const { data } = await connectorsListWebdavDirectory({
+  const { data } = await webdavListDirectory({
     client: httpClientApi.sdkClient,
     body: {
       url,

@@ -6,8 +6,11 @@ import type {
 import { filter, firstValueFrom, Subject } from "rxjs"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { CoversService } from "../../covers/covers.service.js"
-import { findNoMovedLinks } from "../../plugins/helpers.js"
-import type { SourcePlugin, SynchronizeAbleItem } from "../../plugins/types.js"
+import { findNoMovedLinks } from "../../integrations/plugins/helpers.js"
+import type {
+  SourcePlugin,
+  SynchronizeAbleItem,
+} from "../../integrations/plugins/types.js"
 import { shelfNamed, createShelvesDb } from "./shelves/shelvesDb.fixture.js"
 import type { createOrUpdateBook } from "./books/createOrUpdateBook.js"
 import type { SyncedShelf } from "./shelves/syncShelf.js"

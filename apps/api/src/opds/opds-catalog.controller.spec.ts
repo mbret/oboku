@@ -40,9 +40,9 @@ import {
   RemoteRequestError,
 } from "../http/remoteRequestError.js"
 import { setPrivateNetworkAllowedHosts } from "../http/userAddressAgents.js"
-import { PluginsService } from "../plugins/plugins.service.js"
 import { ConnectorConnectionService } from "../source-connections/connectors/connector-connection.service.js"
-import { GoogleConnectionService } from "../source-connections/google/google-connection.service.js"
+import { GoogleConnectionService } from "../integrations/google/google-connection.service.js"
+import { GoogleDriveFilesService } from "../integrations/google/google-drive-files.service.js"
 import {
   createConnectionStore,
   toConnectionRowKey,
@@ -55,6 +55,16 @@ import { OpdsBasicAuthGuard } from "./opds-basic-auth.guard.js"
 import { OpdsCatalogController } from "./opds-catalog.controller.js"
 import { OpdsAuthService } from "./opds-auth.service.js"
 import { OpdsBooksService } from "./opds-books.service.js"
+
+const { getFileMetadata, download } = vi.hoisted(() => ({
+  getFileMetadata: vi.fn(),
+  download: vi.fn(),
+}))
+
+vi.mock("../integrations/google/driveFiles.js", () => ({
+  readDriveFileMetadata: getFileMetadata,
+  downloadDriveFile: download,
+}))
 
 /** An account created before emails were normalized: its CouchDB user name keeps the casing it signed up with. */
 const OWNER: UserPostgresEntity = {
@@ -609,8 +619,6 @@ describe("OpdsCatalogController", () => {
   const createNanoInstanceForUser = vi.fn()
   const isConnected = vi.fn()
   const mintAccessToken = vi.fn()
-  const getFileMetadata = vi.fn()
-  const download = vi.fn()
   const deliverCover = vi.fn()
   const reserveWithinQuotas = vi.fn()
   const adjust = vi.fn()
@@ -665,7 +673,7 @@ describe("OpdsCatalogController", () => {
           provide: SourceConnectionPostgresService,
           useValue: connectionStore.store,
         },
-        { provide: PluginsService, useValue: { getFileMetadata, download } },
+        GoogleDriveFilesService,
         { provide: CoversService, useValue: { deliverCover } },
         ProxiedDownloadQuotaService,
         {
@@ -2114,6 +2122,31 @@ describe("OpdsCatalogController", () => {
 
       expect(response.status).toBe(502)
       expect(connectionRows.has(toRowKey())).toBe(true)
+    })
+
+    it("serves no file of a WebDAV link that names the Koofr connector, contacting no server", async () => {
+      const webdavLinkOfKoofrConnector = {
+        ...NAS_LINK,
+        data: { ...NAS_LINK.data, connectorId: KOOFR_CONNECTOR.id },
+      }
+      createNanoInstanceForUser.mockResolvedValue(
+        createLibraryDb({
+          ...LIBRARY,
+          links: LIBRARY.links.map((link) =>
+            link === NAS_LINK ? webdavLinkOfKoofrConnector : link,
+          ),
+        }),
+      )
+      const koofrFetch = serveKoofr()
+      await connectKoofr()
+
+      const response = await getCatalog(
+        `/opds/${SERVER.slug}/books/book-hyperion/Hyperion.epub`,
+        OWNER_AUTHORIZATION,
+      ).responseType("blob")
+
+      expect(response.status).toBe(404)
+      expect(koofrFetch).not.toHaveBeenCalled()
     })
   })
 })

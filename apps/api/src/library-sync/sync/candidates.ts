@@ -8,7 +8,7 @@ import type createNano from "nano"
 import { find } from "../../couch/dbHelpers.js"
 import { fetchDocumentStates } from "../../couch/fetchDocumentStates.js"
 import { isRecord } from "../../http/isRecord.js"
-import type { SyncItemIdentity } from "../../plugins/types.js"
+import type { SyncItemIdentity } from "../../integrations/plugins/types.js"
 import { findLiveLinksOfLiveBooks } from "./findLiveLinksOfLiveBooks.js"
 
 const storedLinkFields = ["_id", "type", "book", "data"] as const

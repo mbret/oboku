@@ -12,6 +12,7 @@ import { usePluginsSignOut } from "./usePluginsSignOut"
 const synologyDriveSession = {
   auth: { baseUrl: "https://nas.example.com", username: "reader" },
   sid: "nas-session-id",
+  proxyThroughServer: false,
 }
 
 describe("usePluginsSignOut", () => {

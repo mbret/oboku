@@ -12,8 +12,9 @@ import { ObokuErrorCode } from "@oboku/shared"
 import type { Response } from "express"
 import { type AuthUser, WithAuthUser } from "../auth/auth.guard.js"
 import { ApiObokuErrors } from "../openapi/api-oboku-errors.decorator.js"
-import { FIND_CONNECTOR_ERROR_CODES } from "../plugins/connectorHelpers.js"
-import { listSourceErrorCodes } from "../plugins/toSourceErrorCode.js"
+import { FIND_CONNECTOR_ERROR_CODES } from "../integrations/plugins/connectorHelpers.js"
+import { PROXIED_FILE_SOURCE_TYPES } from "../integrations/plugins/plugins.js"
+import { listSourceErrorCodes } from "../integrations/plugins/throwSourceError.js"
 import { ProxiedDownloadQuotaService } from "../quotas/proxied-download-quota.service.js"
 import { DownloadLinkDto } from "./links.dto.js"
 import { LinksService } from "./links.service.js"
@@ -36,7 +37,7 @@ export class LinksController {
   @ApiProduces("application/octet-stream")
   @ApiOkResponse({ schema: { type: "string", format: "binary" } })
   @ApiObokuErrors(
-    ...listSourceErrorCodes("webdav", "opds", "URI"),
+    ...listSourceErrorCodes(...PROXIED_FILE_SOURCE_TYPES),
     ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
     ObokuErrorCode.ERROR_PROXIED_DOWNLOAD_QUOTA_REACHED,
     ...FIND_CONNECTOR_ERROR_CODES,

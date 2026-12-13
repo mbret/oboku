@@ -1,6 +1,6 @@
 import { type BookDocType, createBookDefaults } from "@oboku/shared"
 import { describe, expect, it, vi } from "vitest"
-import type { SynchronizeAbleItem } from "../../../plugins/types.js"
+import type { SynchronizeAbleItem } from "../../../integrations/plugins/types.js"
 import type { StoredShelf } from "../candidates.js"
 import { shelfNamed } from "../shelves/shelvesDb.fixture.js"
 import { SyncReport } from "../SyncReport.js"

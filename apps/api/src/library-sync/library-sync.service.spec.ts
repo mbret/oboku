@@ -10,7 +10,7 @@ import { CouchService } from "../couch/couch.service.js"
 import { CoversService } from "../covers/covers.service.js"
 import { SyncReportPostgresService } from "../features/postgres/SyncReportPostgresService.js"
 import { NotificationsService } from "../notifications/notifications.service.js"
-import type { SynchronizeAbleItem } from "../plugins/types.js"
+import type { SynchronizeAbleItem } from "../integrations/plugins/types.js"
 import { InMemoryTaskQueueService } from "../queue/in-memory-task-queue.service.js"
 
 const { readSource, findMovedFiles } = vi.hoisted(function createPluginSpies() {
@@ -20,15 +20,24 @@ const { readSource, findMovedFiles } = vi.hoisted(function createPluginSpies() {
   }
 })
 
-vi.mock("../plugins/plugins.js", function mockPlugins() {
-  return {
-    getPlugin: () => ({
-      type: "URI",
-      sync: readSource,
-      findMovedLinks: findMovedFiles,
-    }),
-  }
-})
+vi.mock(
+  "../integrations/plugins/plugins.js",
+  async function mockPlugins(importOriginal) {
+    const registry =
+      await importOriginal<
+        typeof import("../integrations/plugins/plugins.js")
+      >()
+
+    return {
+      ...registry,
+      getPlugin: () => ({
+        type: "URI",
+        sync: readSource,
+        findMovedLinks: findMovedFiles,
+      }),
+    }
+  },
+)
 
 import { LibrarySyncService } from "./library-sync.service.js"
 import { createStatusFailure } from "../http/remoteRequestError.js"

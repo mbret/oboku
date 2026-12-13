@@ -1,6 +1,7 @@
 import { useMemo } from "react"
 import { useQuery } from "@tanstack/react-query"
 import type { SynologyDriveBrowseNodeId } from "@oboku/synology"
+import { useHttpClientApi } from "../../../../http"
 import {
   browseSynologyDrive,
   getSynologyDriveBrowseItem,
@@ -25,6 +26,7 @@ export const useSelectionTreeData = ({
   prefetchedLocationIds: string[]
   session: SynologyDriveSession | undefined
 }) => {
+  const httpClientApi = useHttpClientApi()
   const rootItemsQuery = useQuery({
     queryKey: [
       "synology-drive",
@@ -38,6 +40,7 @@ export const useSelectionTreeData = ({
       }
 
       return await browseSynologyDrive({
+        httpClientApi,
         session,
       })
     },
@@ -77,6 +80,7 @@ export const useSelectionTreeData = ({
         }
 
         const response = await browseSynologyDrive({
+          httpClientApi,
           nodeId,
           session,
         })
@@ -91,6 +95,7 @@ export const useSelectionTreeData = ({
       const selectedItems = await Promise.all(
         prefetchedLocationIds.map((fileId) =>
           getSynologyDriveBrowseItem({
+            httpClientApi,
             fileId,
             session,
           }).catch(() => undefined),

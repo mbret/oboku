@@ -1,6 +1,6 @@
 import { type ShelfDocType, directives } from "@oboku/shared"
 import type { Context } from "../types.js"
-import type { SynchronizeAbleItem } from "../../../plugins/types.js"
+import type { SynchronizeAbleItem } from "../../../integrations/plugins/types.js"
 import { Logger } from "@nestjs/common"
 import { atomicUpdate } from "../../../couch/dbHelpers.js"
 import { updateShelfLinkData } from "../linkData.js"

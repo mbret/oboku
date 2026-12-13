@@ -11,8 +11,8 @@ import {
 import type { SourceConnectionPostgresEntity } from "../features/postgres/entities.js"
 import { SourceConnectionPostgresService } from "../features/postgres/source-connection-postgres.service.js"
 import { isRecord } from "../http/isRecord.js"
-import { isKoofrConnector } from "../plugins/koofr/index.js"
-import { isWebdavConnector } from "../plugins/webdav/index.js"
+import { isKoofrConnector } from "../integrations/koofr/index.js"
+import { isWebdavConnector } from "../integrations/webdav/index.js"
 
 /** A secret's value as the app stores it, encrypted with the user's master key. */
 export type EncryptedSecretValue = NonNullable<SecretDocType["value"]>
