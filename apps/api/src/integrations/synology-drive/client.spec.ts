@@ -233,7 +233,7 @@ describe("with a NAS on a private network", () => {
 
         const error = await getError(
           readDownloadedFile({
-            auth: { baseUrl, username: "alice", password },
+            auth: { baseUrl },
             sid,
           }),
         )
@@ -259,7 +259,7 @@ describe("with a NAS on a private network", () => {
           readSourceErrorCode(
             "synology-drive",
             readDownloadedFile({
-              auth: { baseUrl, username: "alice", password },
+              auth: { baseUrl },
               sid,
             }),
           ),

@@ -30,6 +30,8 @@ export async function getConnectorById<T extends SettingsConnectorType>(
 
 export const SIGN_IN_DEADLINE_MS = 10_000
 
+export const CONNECTOR_READ_DEADLINE_MS = 30_000
+
 export const FIND_CONNECTOR_ERROR_CODES = [
   ObokuErrorCode.ERROR_CONNECTOR_NOT_CONFIGURED,
   ObokuErrorCode.ERROR_PROVIDER_CONNECTION_CONNECTOR_NOT_FOUND,
