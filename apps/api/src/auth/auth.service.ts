@@ -411,7 +411,7 @@ export class AuthService {
         token,
       })
     } catch (error) {
-      this.logger.error(failureMessage, error)
+      this.logger.error(error)
 
       throw new InternalServerErrorException(failureMessage)
     }

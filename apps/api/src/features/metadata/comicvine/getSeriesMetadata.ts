@@ -3,8 +3,6 @@ import { URL } from "node:url"
 import axios from "axios"
 import { Logger } from "@nestjs/common"
 
-const logger = new Logger("metadata/comicvine")
-
 type Result = {
   error: "OK"
   limit: number
@@ -103,7 +101,7 @@ export const getSeriesMetadata = async ({
       }),
     } satisfies ShelfMetadata
   } catch (e) {
-    logger.error("Could not read the series from ComicVine", e)
+    Logger.error(e)
 
     return undefined
   }

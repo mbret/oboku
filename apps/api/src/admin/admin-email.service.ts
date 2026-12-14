@@ -95,7 +95,10 @@ export class AdminEmailService {
         audienceType: input.audienceType,
       })
         .catch((error) => {
-          logger.error("Admin email broadcast crashed unexpectedly", error)
+          logger.error(
+            "Admin email broadcast crashed unexpectedly",
+            error instanceof Error ? error.stack : error,
+          )
         })
         .finally(() => {
           this.broadcastInFlight = false
@@ -109,7 +112,10 @@ export class AdminEmailService {
     } catch (error) {
       // The conflict check stays outside this try so it can't clear the slot of
       // the broadcast already in flight; here we only release the slot we claimed.
-      logger.error("Admin email broadcast failed before dispatch", error)
+      logger.error(
+        "Admin email broadcast failed before dispatch",
+        error instanceof Error ? error.stack : error,
+      )
       this.broadcastInFlight = false
       throw error
     }
@@ -153,7 +159,10 @@ export class AdminEmailService {
           deliveredCount += 1
         } catch (error) {
           failedCount += 1
-          logger.error(`Failed to send admin email to ${to}`, error)
+          logger.error(
+            `Failed to send admin email to ${to}`,
+            error instanceof Error ? error.stack : error,
+          )
         }
 
         const processed = deliveredCount + failedCount

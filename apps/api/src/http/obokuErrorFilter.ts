@@ -8,6 +8,7 @@ import {
 import { BaseExceptionFilter } from "@nestjs/core"
 import { ObokuErrorCode, ObokuSharedError } from "@oboku/shared"
 import type { ObokuErrorResponseDto } from "../openapi/error-response.dto.js"
+import { toStackWithCauses } from "./stackWithCauses.js"
 
 /** The body of an answer that carries one of oboku's error codes. */
 export const toObokuErrorBody = (
@@ -92,7 +93,7 @@ export class ObokuErrorFilter extends BaseExceptionFilter {
     const isServerFailure = status >= HttpStatus.INTERNAL_SERVER_ERROR
 
     if (isServerFailure) {
-      this.logger.error(`${status} ${error.code}`, error)
+      this.logger.error(`${status} ${error.code}`, toStackWithCauses(error))
     }
 
     super.catch(new HttpException(toObokuErrorBody(error.code), status), host)

@@ -33,7 +33,7 @@ export class BooksController implements OnModuleInit {
     @Body() { bookId, providerCredentials, force }: RefreshBookMetadataDto,
     @WithAuthUser() user: AuthUser,
   ): Promise<EmptyResponseDto> {
-    this.logger.log(`metadataRefresh ${bookId} force=${force}`)
+    this.logger.log("metadataRefresh", bookId, { force })
 
     this.queueMetadataRefresh({
       bookId,

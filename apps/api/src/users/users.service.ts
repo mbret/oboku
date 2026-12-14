@@ -89,7 +89,9 @@ export class UsersService {
         ...shelves.map((d) => getShelfCoverKey(userNameHex, d._id)),
       ]
     } catch (error) {
-      this.logger.warn("Could not read CouchDB data for cover cleanup", error)
+      this.logger.warn(
+        `Could not read CouchDB data for cover cleanup: ${error}`,
+      )
     }
 
     await deleteCouchUser(adminNano, email)
@@ -109,12 +111,8 @@ export class UsersService {
   }
 
   private deleteCoversInBackground(coverKeys: string[]) {
-    const { logger } = this
-
-    this.coversService
-      .deleteCovers(coverKeys)
-      .catch(function logCoverCleanupFailure(error: unknown) {
-        logger.warn("Background cover cleanup failed", error)
-      })
+    this.coversService.deleteCovers(coverKeys).catch((error) => {
+      this.logger.warn(`Background cover cleanup failed: ${error}`)
+    })
   }
 }

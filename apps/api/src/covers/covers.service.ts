@@ -226,7 +226,7 @@ export class CoversService implements OnModuleInit {
 
       return true
     } catch (error) {
-      this.logger.error(`Could not save cover ${objectKey} from its URL`, error)
+      this.logger.error(error)
 
       return false
     }
@@ -268,10 +268,7 @@ export class CoversService implements OnModuleInit {
         return false
       }
 
-      this.logger.error(
-        `Could not save cover ${objectKey} from the archive`,
-        error,
-      )
+      this.logger.error(error)
 
       return false
     }

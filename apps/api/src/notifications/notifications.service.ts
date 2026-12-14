@@ -207,7 +207,7 @@ export class NotificationsService {
     } catch (error) {
       logger.error(
         `Unable to create sync notification for ${dataSourceId}`,
-        error,
+        error instanceof Error ? error.stack : error,
       )
     }
   }

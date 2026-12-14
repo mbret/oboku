@@ -81,7 +81,7 @@ export class AuthGuard implements CanActivate {
         throw new UnauthorizedException()
       }
 
-      this.logger.error("Could not authenticate a request", error)
+      this.logger.error(error)
 
       throw new UnauthorizedException()
     }

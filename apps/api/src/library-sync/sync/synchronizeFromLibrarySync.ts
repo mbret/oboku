@@ -100,7 +100,9 @@ export const synchronizeFromLibrarySync = async (
       })
     },
   }).catch(async function closeBookListsAndFail(error: unknown) {
-    await bookLists.close().catch(function ignoreFailureLoggedByBookLists() {})
+    await bookLists.close().catch(function logBookListsFailure(listsError) {
+      logger.error(listsError)
+    })
 
     throw error
   })

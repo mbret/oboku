@@ -127,7 +127,10 @@ export class EmailService implements OnModuleDestroy {
     try {
       await this.getTransporter().verify()
     } catch (error) {
-      this.logger.error("SMTP transport verification failed", error)
+      this.logger.error(
+        "SMTP transport verification failed",
+        error instanceof Error ? error.stack : error,
+      )
 
       throw new InternalServerErrorException(
         "Email delivery is currently unavailable",

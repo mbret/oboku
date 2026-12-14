@@ -14,7 +14,6 @@ export class StorageService {
   @Cron("*/10 * * * *") // Every 10 minutes
   async cleanupOldTempFiles() {
     const maxAge = 1 * 60 * 60 * 1000 // 1 hours
-    const { logger } = this
     const files = await fs.promises.readdir(this.appConfigService.TMP_DIR_BOOKS)
 
     this.logger.log(
@@ -31,11 +30,7 @@ export class StorageService {
       )
 
       if (fileAge > maxAge) {
-        await fs.promises
-          .unlink(filePath)
-          .catch(function logTmpFileDeletionFailure(error: unknown) {
-            logger.error(`Could not delete ${filePath}`, error)
-          })
+        await fs.promises.unlink(filePath).catch(console.error)
       }
     }
   }

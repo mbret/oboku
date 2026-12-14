@@ -1,7 +1,6 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest"
 import { type BookListJoin, createBookLists } from "./bookLists.js"
 import { SyncReport } from "./SyncReport.js"
-import { couchAnswered } from "../../couch/couchRequestError.fixture.js"
 
 type StoredList = {
   _id: string
@@ -29,7 +28,7 @@ const createListsDb = (
       const list = listsById.get(id)
 
       if (!list) {
-        throw couchAnswered(404)
+        throw Object.assign(new Error("not_found"), { statusCode: 404 })
       }
 
       return { ...list }

@@ -203,7 +203,7 @@ export const createOrUpdateBook = async ({
       if (canRefreshMetadata) {
         await ctx
           .refreshBookMetadata({ bookId })
-          .catch(logMetadataRefreshFailure(bookId))
+          .catch(logMetadataRefreshFailure)
       } else {
         syncReport.bookHasDifferentLink(bookId)
       }
@@ -254,7 +254,7 @@ export const createOrUpdateBook = async ({
       if (shouldRefreshMetadata) {
         await ctx
           .refreshBookMetadata({ bookId: existingBook._id })
-          .catch(logMetadataRefreshFailure(existingBook._id))
+          .catch(logMetadataRefreshFailure)
 
         logger.log(
           `book ${existingBook._id}: metadata refresh triggered (file modified: ${metadataAreOlderThanModifiedDate}, no cover: ${!coverExists}, file moved: ${wasFileMoved})`,
@@ -269,7 +269,10 @@ export const createOrUpdateBook = async ({
 
     logger.log(`createOrUpdateBook "${item.name}": done`)
   } catch (e) {
-    logger.error(`createOrUpdateBook "${item.name}": failed`, e)
+    logger.error(
+      `createOrUpdateBook something went wrong for book ${item.name}`,
+    )
+    logger.error(e)
 
     throw e
   }

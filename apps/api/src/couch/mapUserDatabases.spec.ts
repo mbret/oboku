@@ -2,14 +2,16 @@ import type { Mock } from "vitest"
 import type createNano from "nano"
 import { mapUserDatabases } from "./mapUserDatabases.js"
 import type { UserDatabase } from "./listUserDatabases.js"
-import { couchMissingDatabase } from "./couchRequestError.fixture.js"
 
 type Step = (userDatabase: UserDatabase, progress: string) => Promise<number>
 
 const userDbName = (email: string) =>
   `userdb-${Buffer.from(email).toString("hex")}`
 
-const missingDb = couchMissingDatabase()
+const missingDb = Object.assign(new Error("not found"), {
+  statusCode: 404,
+  reason: "Database does not exist.",
+})
 
 describe("mapUserDatabases", () => {
   let findUsers: Mock

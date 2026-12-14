@@ -1,7 +1,6 @@
 import type { Mock } from "vitest"
 import type createNano from "nano"
 import { USER_DB_INDEXES, ensureUserDbIndexes } from "./userDbIndexes.js"
-import { couchAnswered } from "./couchRequestError.fixture.js"
 
 const createDb = (
   createIndex: Mock,
@@ -52,7 +51,7 @@ describe("ensureUserDbIndexes", () => {
   })
 
   it("rethrows a non-retryable CouchDB failure", async () => {
-    const forbidden = couchAnswered(403)
+    const forbidden = Object.assign(new Error("forbidden"), { statusCode: 403 })
     const createIndex = vi.fn().mockRejectedValue(forbidden)
 
     await expect(ensureUserDbIndexes(createDb(createIndex))).rejects.toBe(

@@ -2,8 +2,6 @@ import type { ShelfMetadata } from "@oboku/shared"
 import { Logger } from "@nestjs/common"
 import { getSeries } from "./getSeries.js"
 
-const logger = new Logger("metadata/biblioreads")
-
 export const getSeriesMetadata = async (metadata: {
   title: string
   year?: string
@@ -19,7 +17,7 @@ export const getSeriesMetadata = async (metadata: {
       description: series?.data.desc,
     }
   } catch (e) {
-    logger.error("Could not read the series from BiblioReads", e)
+    Logger.error(e)
 
     return undefined
   }

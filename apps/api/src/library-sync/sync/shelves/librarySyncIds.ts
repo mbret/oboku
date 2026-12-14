@@ -1,7 +1,10 @@
 import { Logger } from "@nestjs/common"
 import { type ShelfDocType, waitForAll } from "@oboku/shared"
-import { atomicUpdate, find } from "../../../couch/dbHelpers.js"
-import { isCouchNotFound } from "../../../couch/couchRequestError.js"
+import {
+  atomicUpdate,
+  find,
+  isCouchNotFound,
+} from "../../../couch/dbHelpers.js"
 import type { Context } from "../types.js"
 
 const logger = new Logger("sync/librarySyncIds")

@@ -1,5 +1,5 @@
 import { Logger } from "@nestjs/common"
-import { isCouchMissingDatabase } from "./couchRequestError.js"
+import { isCouchMissingDatabase } from "./dbHelpers.js"
 
 const logger = new Logger("tolerateMissingUserDb")
 

@@ -1,5 +1,4 @@
 import type { ShelfDocType } from "@oboku/shared"
-import { couchAnswered } from "../../../couch/couchRequestError.fixture.js"
 
 type ShelvesQuery = {
   selector: {
@@ -58,7 +57,7 @@ export const createShelvesDb = (
       const doc = docsById.get(id)
 
       if (!doc) {
-        throw couchAnswered(404)
+        throw Object.assign(new Error("not_found"), { statusCode: 404 })
       }
 
       return structuredClone(doc)

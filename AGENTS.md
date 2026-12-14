@@ -112,12 +112,6 @@ Use one word for each concept, in code, in the UI and in the docs. Stored names 
 - Several of its parts keep state in that process's memory: the key that encrypts a refresh token's successor (`RefreshTokensService`), the refresh proofs already seen (`RefreshProofService`), and the task queues (`InMemoryTaskQueueService`).
 - Design for one process. Keep in memory the state that a restart may lose, with no shared store, and put the state that must survive a restart in Postgres or CouchDB. Never list "another API process" as a gap, a risk or a case to handle.
 
-### API: error logs
-
-- Log a failure with a line that says what failed, and the error after it: ``this.logger.error(`Library sync ${id} failed`, error)``.
-- `ApiLogger`, the API's logger, prints an error as its stack and the stack of each cause. It never prints the error's other fields, because a field can hold a request's credentials. It prints any other object as its tag, such as `[object Object]`, so put a value you want in the logs into the line.
-- Give an error a message that names what failed and holds no secret. The logs show that message, because a stack starts with it.
-
 ### Web app routes
 
 - `ROUTES` in `apps/web/src/navigation/routes.ts` holds the pattern of every route the web app defines. A new route gets its entry there.

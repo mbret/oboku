@@ -3,8 +3,6 @@ import { Logger } from "@nestjs/common"
 import { URL } from "node:url"
 import axios from "axios"
 
-const logger = new Logger("metadata/mangaupdates")
-
 type Result = {
   total_hits: number
   page: number
@@ -81,7 +79,7 @@ export const getSeriesMetadata = async (metadata: {
       startYear: result?.record?.year ? Number(result.record.year) : undefined,
     } satisfies ShelfMetadata
   } catch (e) {
-    logger.error("Could not read the series from MangaUpdates", e)
+    Logger.error(e)
 
     return undefined
   }

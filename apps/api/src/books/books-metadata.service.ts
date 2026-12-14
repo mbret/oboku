@@ -186,6 +186,10 @@ export class BooksMetadataService {
     this.logger.log(`lambda executed with success for ${book._id}`)
   }
 
+  private readonly logArchiveCloseFailure = (error: unknown) => {
+    this.logger.error(error)
+  }
+
   private async retrieveMetadataAndSaveCover(ctx: RefreshContext) {
     this.logger.log(
       `syncMetadata run for user ${ctx.userName} with book ${ctx.book._id}`,
@@ -416,8 +420,8 @@ export class BooksMetadataService {
                  * we don't fail the entire process, we just keep the file metadata
                  */
                 this.logger.error(
-                  `File download failed for ${ctx.book._id}`,
-                  error,
+                  `File download failed for ${ctx.book._id}: ${error.message}`,
+                  error.stack,
                 )
 
                 return {
@@ -429,9 +433,10 @@ export class BooksMetadataService {
 
       fileToUnlink = tmpFilePath
 
-      this.logger.log(
-        `syncMetadata processing for ${ctx.book._id}: content type ${contentType}, file ${tmpFilePath}`,
-      )
+      this.logger.log(`syncMetadata processing for ${ctx.book._id}`, {
+        contentType,
+        tmpFilePath,
+      })
 
       if (
         typeof tmpFilePath === "string" &&
@@ -491,16 +496,7 @@ export class BooksMetadataService {
 
       throw e
     } finally {
-      const { logger } = this
-
-      await archive?.close().catch(function logArchiveCloseFailure(
-        error: unknown,
-      ) {
-        logger.error(
-          `Could not close the archive of book ${ctx.book._id}`,
-          error,
-        )
-      })
+      await archive?.close().catch(this.logArchiveCloseFailure)
 
       try {
         /**
@@ -510,10 +506,7 @@ export class BooksMetadataService {
           await fs.promises.unlink(fileToUnlink)
         }
       } catch (e) {
-        this.logger.error(
-          `Could not delete the temporary file ${fileToUnlink}`,
-          e,
-        )
+        this.logger.error(e)
       }
     }
   }

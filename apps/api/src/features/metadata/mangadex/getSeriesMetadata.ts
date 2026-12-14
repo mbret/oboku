@@ -3,8 +3,6 @@ import { searchManga } from "./searchManga.js"
 import type { ShelfMetadata } from "@oboku/shared"
 import { getStatistics } from "./getStatistics.js"
 
-const logger = new Logger("metadata/mangadex")
-
 export const getSeriesMetadata = async (metadata: {
   title: string
   year?: string
@@ -41,7 +39,7 @@ export const getSeriesMetadata = async (metadata: {
       } satisfies ShelfMetadata
     }
   } catch (e) {
-    logger.error("Could not read the series from MangaDex", e)
+    Logger.error(e)
 
     return undefined
   }

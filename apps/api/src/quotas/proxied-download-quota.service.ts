@@ -211,8 +211,7 @@ export class ProxiedDownloadQuotaService {
         .adjust({ userId, month, bytes: unreservedBytes })
         .catch(function logFailedSettle(error: unknown) {
           logger.error(
-            `Could not count ${unreservedBytes} streamed bytes`,
-            error,
+            `Could not count ${unreservedBytes} streamed bytes: ${error instanceof Error ? error.message : "unknown error"}`,
           )
         })
     })

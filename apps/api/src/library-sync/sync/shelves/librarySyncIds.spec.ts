@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 import type { Context } from "../types.js"
 import { removeLibrarySyncFromUnsyncedShelves } from "./librarySyncIds.js"
-import { couchAnswered } from "../../../couch/couchRequestError.fixture.js"
 
 describe("removeLibrarySyncFromUnsyncedShelves", () => {
   it("skips a shelf that is removed after the query found it", async () => {
@@ -11,7 +10,7 @@ describe("removeLibrarySyncFromUnsyncedShelves", () => {
         return { docs: [{ _id: "removed-shelf" }], bookmark: "last-page" }
       },
       get: async function readRemovedShelf() {
-        throw couchAnswered(404)
+        throw Object.assign(new Error("not_found"), { statusCode: 404 })
       },
       insert,
     }

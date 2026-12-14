@@ -1,5 +1,6 @@
 import { Logger } from "@nestjs/common"
 import { Test, TestingModule } from "@nestjs/testing"
+import { inspect } from "node:util"
 import {
   InMemoryTaskQueueService,
   TaskRejectionError,
@@ -450,11 +451,15 @@ describe("failed tasks", () => {
     vi.restoreAllMocks()
   })
 
-  it("logs a failed task with its queue and its error", async () => {
+  it("logs the error's message and stack but not its other properties", async () => {
     const loggedErrors = vi
       .spyOn(Logger.prototype, "error")
       .mockImplementation(discardLogLine)
-    const failure = new Error("request failed")
+    const requestUrl =
+      "https://nas.example/webapi/auth.cgi?passwd=dsm-password-1234"
+    const failure = Object.assign(new Error("request failed"), {
+      config: { url: requestUrl },
+    })
     const failingTask = () => throwError(() => failure)
     const queueName = "test-failure-logs"
 
@@ -464,9 +469,66 @@ describe("failed tasks", () => {
       firstValueFrom(service.enqueue(queueName, failingTask)),
     ).rejects.toBe(failure)
 
+    expect(
+      inspect(loggedErrors.mock.calls, { depth: Number.POSITIVE_INFINITY }),
+    ).not.toContain(requestUrl)
     expect(loggedErrors).toHaveBeenCalledWith(
-      `Task unknown of queue "${queueName}" failed`,
-      failure,
+      "Task unknown failed",
+      failure.stack,
     )
+  })
+
+  it("logs the stack of each error that caused the failure, and none of their other properties", async () => {
+    const loggedErrors = vi
+      .spyOn(Logger.prototype, "error")
+      .mockImplementation(discardLogLine)
+    const requestUrl =
+      "https://nas.example/webapi/auth.cgi?passwd=dsm-password-1234"
+    const sourceFailure = Object.assign(new Error("Invalid response: 401"), {
+      config: { url: requestUrl },
+    })
+    const failure = new Error("Invalid response: 401", {
+      cause: sourceFailure,
+    })
+    const failingTask = () => throwError(() => failure)
+    const queueName = "test-failure-causes"
+
+    service.createQueue({ name: queueName, maxConcurrent: 1 })
+
+    await expect(
+      firstValueFrom(service.enqueue(queueName, failingTask)),
+    ).rejects.toBe(failure)
+
+    expect(
+      inspect(loggedErrors.mock.calls, { depth: Number.POSITIVE_INFINITY }),
+    ).not.toContain(requestUrl)
+    expect(loggedErrors).toHaveBeenCalledWith(
+      "Task unknown failed",
+      `${failure.stack}\nCaused by: ${sourceFailure.stack}`,
+    )
+  })
+
+  it("logs the URL of an error's message without its user name and password", async () => {
+    const loggedErrors = vi
+      .spyOn(Logger.prototype, "error")
+      .mockImplementation(discardLogLine)
+    const failure = new TypeError(
+      "https://reader:dav-password@nas.example/dav is an url with embedded credentials.",
+    )
+    const failingTask = () => throwError(() => failure)
+    const queueName = "test-failure-url-password"
+
+    service.createQueue({ name: queueName, maxConcurrent: 1 })
+
+    await expect(
+      firstValueFrom(service.enqueue(queueName, failingTask)),
+    ).rejects.toBe(failure)
+
+    const loggedText = inspect(loggedErrors.mock.calls, {
+      depth: Number.POSITIVE_INFINITY,
+    })
+
+    expect(loggedText).not.toContain("dav-password")
+    expect(loggedText).toContain("https://nas.example/dav is an url")
   })
 })
