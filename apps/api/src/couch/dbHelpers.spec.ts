@@ -11,7 +11,7 @@ import {
   getOrCreateUserFromEmail,
   getSettings,
 } from "./dbHelpers.js"
-import { CouchRequestError } from "./couchRequestError.js"
+import { couchAnswered } from "./couchRequestError.fixture.js"
 
 type StoredDoc = {
   _id: string
@@ -21,9 +21,6 @@ type StoredDoc = {
   books?: string[]
   _deleted?: true
 }
-
-const couchError = (status: number, message: string) =>
-  new CouchRequestError(message, { status })
 
 const createFakeDb = (
   docs: StoredDoc[],
@@ -39,7 +36,7 @@ const createFakeDb = (
   const fakeDb = {
     get: async (id: string) => {
       const doc = store.get(id)
-      if (!doc || doc._deleted) throw couchError(404, "not_found")
+      if (!doc || doc._deleted) throw couchAnswered(404)
       return { ...doc }
     },
     insert: async (doc: StoredDoc) => {
@@ -223,7 +220,7 @@ describe("getOrCreateTagFromName", () => {
     onTestFinished(function restoreRealTimers() {
       vi.useRealTimers()
     })
-    const serverError = couchError(500, "Internal Server Error")
+    const serverError = couchAnswered(500)
     const find = vi.fn(async function failLookup() {
       throw serverError
     })
@@ -274,7 +271,7 @@ describe("addBooksToList", () => {
           books: ["book-device"],
         })
 
-        throw couchError(409, "Document update conflict.")
+        throw couchAnswered(409)
       })
     const { fakeDb, store } = createFakeDb(
       [{ _id: "tag-classic", _rev: "1", rx_model: "tag", books: [] }],
@@ -298,7 +295,7 @@ describe("addBooksToList", () => {
     onTestFinished(function restoreRealTimers() {
       vi.useRealTimers()
     })
-    const serverError = couchError(500, "Internal Server Error")
+    const serverError = couchAnswered(500)
     const get = vi.fn(async function failRead() {
       throw serverError
     })
@@ -375,7 +372,7 @@ describe("getOrCreateUserFromEmail", () => {
     insert = vi.fn().mockResolvedValue({ ok: true, rev: "4-def" }),
     getUserDoc = vi.fn(async function getUserDocIfExists(id: string) {
       const doc = users.find((candidate) => candidate._id === id)
-      if (!doc) throw couchError(404, "not_found")
+      if (!doc) throw couchAnswered(404)
       return doc
     }),
   }: {
@@ -391,7 +388,7 @@ describe("getOrCreateUserFromEmail", () => {
     }
     const get = vi.fn(async function getDatabaseIfExists() {
       if (dbExists) return { db_name: "userdb" }
-      throw couchError(404, "not_found")
+      throw couchAnswered(404)
     })
 
     return {
@@ -437,7 +434,7 @@ describe("getOrCreateUserFromEmail", () => {
     const { server } = createFakeServer({
       users: [existingUser],
       dbExists: false,
-      insert: vi.fn().mockRejectedValue(couchError(409, "conflict")),
+      insert: vi.fn().mockRejectedValue(couchAnswered(409)),
     })
 
     await expect(getOrCreateUserFromEmail(server, email)).resolves.toEqual({
@@ -450,11 +447,11 @@ describe("getOrCreateUserFromEmail", () => {
     const { server } = createFakeServer({
       users: [existingUser],
       dbExists: false,
-      insert: vi.fn().mockRejectedValue(couchError(401, "unauthorized")),
+      insert: vi.fn().mockRejectedValue(couchAnswered(401)),
     })
 
-    await expect(getOrCreateUserFromEmail(server, email)).rejects.toThrow(
-      "unauthorized",
+    await expect(getOrCreateUserFromEmail(server, email)).rejects.toMatchObject(
+      { status: 401 },
     )
   })
 
@@ -557,11 +554,11 @@ describe("getOrCreateUserFromEmail", () => {
     const { server, usersDb } = createFakeServer({
       users: [],
       dbExists: true,
-      getUserDoc: vi.fn().mockRejectedValue(couchError(500, "boom")),
+      getUserDoc: vi.fn().mockRejectedValue(couchAnswered(500)),
     })
 
-    await expect(getOrCreateUserFromEmail(server, email)).rejects.toThrow(
-      "boom",
+    await expect(getOrCreateUserFromEmail(server, email)).rejects.toMatchObject(
+      { status: 500 },
     )
     expect(usersDb.insert).not.toHaveBeenCalled()
   })
@@ -582,7 +579,7 @@ describe("doesCouchDatabaseExist", () => {
   })
 
   it("is false when the database is missing", async () => {
-    const get = vi.fn().mockRejectedValue(couchError(404, "not_found"))
+    const get = vi.fn().mockRejectedValue(couchAnswered(404))
 
     await expect(
       doesCouchDatabaseExist(createFakeServer(get), "userdb-1"),
@@ -590,11 +587,11 @@ describe("doesCouchDatabaseExist", () => {
   })
 
   it("rethrows any other failure", async () => {
-    const get = vi.fn().mockRejectedValue(couchError(401, "unauthorized"))
+    const get = vi.fn().mockRejectedValue(couchAnswered(401))
 
     await expect(
       doesCouchDatabaseExist(createFakeServer(get), "userdb-1"),
-    ).rejects.toThrow("unauthorized")
+    ).rejects.toMatchObject({ status: 401 })
   })
 })
 
@@ -607,13 +604,13 @@ describe("getSettings", () => {
 
   it("is null when the account has no settings document", async () => {
     await expect(
-      getSettings(dbFailingWith(couchError(404, "not_found"))),
+      getSettings(dbFailingWith(couchAnswered(404))),
     ).resolves.toBeNull()
   })
 
   it("rethrows any other failure", async () => {
     await expect(
-      getSettings(dbFailingWith(couchError(401, "unauthorized"))),
-    ).rejects.toThrow("unauthorized")
+      getSettings(dbFailingWith(couchAnswered(401))),
+    ).rejects.toMatchObject({ status: 401 })
   })
 })

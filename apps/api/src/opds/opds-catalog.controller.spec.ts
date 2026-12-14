@@ -55,7 +55,7 @@ import { OpdsBasicAuthGuard } from "./opds-basic-auth.guard.js"
 import { OpdsCatalogController } from "./opds-catalog.controller.js"
 import { OpdsAuthService } from "./opds-auth.service.js"
 import { OpdsBooksService } from "./opds-books.service.js"
-import { CouchRequestError } from "../couch/couchRequestError.js"
+import { couchAnswered } from "../couch/couchRequestError.fixture.js"
 
 const { getFileMetadata, download } = vi.hoisted(() => ({
   getFileMetadata: vi.fn(),
@@ -444,8 +444,7 @@ const createLibraryDb = (library: {
 
   return {
     get: async (id: string) => {
-      if (id !== "settings")
-        throw new CouchRequestError("CouchDB answered 404", { status: 404 })
+      if (id !== "settings") throw couchAnswered(404)
 
       return { _id: "settings", connectors: library.connectors }
     },

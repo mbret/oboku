@@ -6,13 +6,10 @@ import { CouchService } from "../couch/couch.service.js"
 import { CoversService } from "../covers/covers.service.js"
 import { RefreshTokenPostgresEntity } from "../features/postgres/entities.js"
 import { MigrationService } from "./migration.service.js"
-import { CouchRequestError } from "../couch/couchRequestError.js"
+import { couchAnswered } from "../couch/couchRequestError.fixture.js"
 
 const USER_EMAIL = "reader@example.com"
 const USER_DB_NAME = `userdb-${Buffer.from(USER_EMAIL).toString("hex")}`
-
-const couchError = (status: number) =>
-  new CouchRequestError(`CouchDB answered ${status}`, { status })
 
 const SETTINGS: SettingsDocType & { _rev: string } = {
   _id: "settings",
@@ -140,7 +137,7 @@ describe("MigrationService", () => {
   })
 
   it("skips a user without a settings document", async () => {
-    getUserDoc.mockRejectedValue(couchError(404))
+    getUserDoc.mockRejectedValue(couchAnswered(404))
 
     const result = await service.migrateConnectorUrlSchemes()
 
@@ -154,7 +151,7 @@ describe("MigrationService", () => {
       .mockResolvedValueOnce(SETTINGS)
       .mockResolvedValueOnce(settingsChangedByDevice)
     insertUserDoc
-      .mockRejectedValueOnce(couchError(409))
+      .mockRejectedValueOnce(couchAnswered(409))
       .mockResolvedValueOnce({ ok: true })
 
     const result = await service.migrateConnectorUrlSchemes()

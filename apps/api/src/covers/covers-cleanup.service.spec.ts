@@ -4,7 +4,7 @@ import { getBookCoverKey, getShelfCoverKey } from "@oboku/shared"
 import { CouchService } from "../couch/couch.service.js"
 import { CoversCleanupService } from "./covers-cleanup.service.js"
 import { CoversService } from "./covers.service.js"
-import { CouchRequestError } from "../couch/couchRequestError.js"
+import { couchMissingDatabase } from "../couch/couchRequestError.fixture.js"
 
 const USER_EMAIL = "reader@example.com"
 const USER_NAME_HEX = Buffer.from(USER_EMAIL).toString("hex")
@@ -19,10 +19,7 @@ const SHELF_WITHOUT_COVER = getShelfCoverKey(USER_NAME_HEX, "shelf-1")
 const DELETED_BOOK_COVER = getBookCoverKey(USER_NAME_HEX, "deleted-book")
 const GONE_USER_BOOK_COVER = getBookCoverKey(GONE_NAME_HEX, "book-1")
 
-const missingDb = new CouchRequestError("CouchDB answered 404", {
-  status: 404,
-  reason: "Database does not exist.",
-})
+const missingDb = couchMissingDatabase()
 
 const storedCover = (key: string) => ({
   key,

@@ -41,7 +41,7 @@ vi.mock(
 
 import { LibrarySyncService } from "./library-sync.service.js"
 import { createStatusFailure } from "../http/remoteRequestError.js"
-import { CouchRequestError } from "../couch/couchRequestError.js"
+import { couchAnswered } from "../couch/couchRequestError.fixture.js"
 
 const READER: AuthUser = {
   name: "reader@example.com",
@@ -301,9 +301,7 @@ describe("LibrarySyncService", () => {
 
   it("rejects with the error of the sync, not the error of recording the failure, when the library sync is not in the user's database", async () => {
     findDocuments.mockResolvedValueOnce({ docs: [] })
-    getDocument.mockRejectedValueOnce(
-      new CouchRequestError("CouchDB answered 404", { status: 404 }),
-    )
+    getDocument.mockRejectedValueOnce(couchAnswered(404))
     const service = await createService()
 
     await expect(
