@@ -1,15 +1,51 @@
 import { ConsoleLogger, type LogLevel } from "@nestjs/common"
-import { toStackWithCauses } from "./stackWithCauses.js"
+
+const URL_USER_INFO = /\b([a-z][a-z\d+.-]*:\/\/)[^\s/?#]+@/gi
+
+/** `String` throws for an object without a prototype, and calls an object's own `toString`, which can give its fields. */
+const describeValue = (value: unknown) =>
+  typeof value === "object" && value !== null
+    ? Object.prototype.toString.call(value)
+    : String(value)
+
+const toCauseStacks = (
+  cause: unknown,
+  printedErrors: ReadonlySet<unknown>,
+): string[] =>
+  cause === undefined || printedErrors.has(cause)
+    ? []
+    : toStacks(cause, printedErrors)
+
+const toStacks = (
+  value: unknown,
+  printedErrors: ReadonlySet<unknown> = new Set(),
+): string[] =>
+  value instanceof Error
+    ? [
+        value.stack ?? value.message,
+        ...toCauseStacks(value.cause, new Set([...printedErrors, value])),
+      ]
+    : [describeValue(value)]
+
+const toPrintedText = (message: unknown) =>
+  (typeof message === "string"
+    ? message
+    : toStacks(message).join("\nCaused by: ")
+  ).replace(URL_USER_INFO, "$1")
 
 /**
- * The API's logger. It prints a logged error as its stack and the stack of
- * each cause, and never the other fields of an error: they can hold a
- * request's credentials. It also covers the errors that Nest logs itself.
+ * Prints a logged error as its stack and the stack of each cause. It never
+ * prints the error's other fields, because a field can hold a request's
+ * credentials. Any other value prints as its string, and an object as its
+ * tag, such as `[object Object]`. A URL prints without its user name and
+ * password. It also prints the errors that Nest logs.
  */
 export class ApiLogger extends ConsoleLogger {
+  constructor(context?: string) {
+    super(context ?? "", { structuredParams: false })
+  }
+
   protected override stringifyMessage(message: unknown, logLevel: LogLevel) {
-    return message instanceof Error
-      ? this.colorize(toStackWithCauses(message), logLevel)
-      : super.stringifyMessage(message, logLevel)
+    return this.colorize(toPrintedText(this.resolveMessage(message)), logLevel)
   }
 }

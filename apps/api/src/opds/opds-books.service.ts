@@ -481,9 +481,7 @@ export class OpdsBooksService {
       .catch(function answerDriveFailure(error: unknown) {
         if (!(error instanceof DriveFileError)) throw error
 
-        logger.warn(
-          `Reading book ${book._id} from Drive failed: ${error.message}`,
-        )
+        logger.warn(`Reading book ${book._id} from Drive failed`, error)
 
         throw toSourceFailure(error)
       })

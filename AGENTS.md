@@ -115,8 +115,8 @@ Use one word for each concept, in code, in the UI and in the docs. Stored names 
 ### API: error logs
 
 - Log a failure with a line that says what failed, and the error after it: ``this.logger.error(`Library sync ${id} failed`, error)``.
-- The API's logger, `ApiLogger`, prints an error as its stack and the stack of each cause, and never its other fields: a field can hold a request's credentials. It also prints the errors that Nest logs.
-- A stack starts with its error's message, and the logs show only the stacks. Give an error a message that names what failed and holds no secret.
+- `ApiLogger`, the API's logger, prints an error as its stack and the stack of each cause. It never prints the error's other fields, because a field can hold a request's credentials. It prints any other object as its tag, such as `[object Object]`, so put a value you want in the logs into the line.
+- Give an error a message that names what failed and holds no secret. The logs show that message, because a stack starts with it.
 
 ### Web app routes
 

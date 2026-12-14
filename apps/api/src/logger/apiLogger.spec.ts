@@ -61,6 +61,39 @@ describe("ApiLogger", () => {
     },
   )
 
+  it("prints a cause that is not an error as its string, and each error of a cause loop once", () => {
+    const readOutput = captureOutput()
+    const abortedFailure = new Error("The sync failed", { cause: "aborted" })
+    const loopFailure = new Error("The sync failed again")
+    const loopCause = new Error("Its cause failed", { cause: loopFailure })
+    loopFailure.cause = loopCause
+
+    const logger = new ApiLogger()
+    logger.error("Library sync 1 failed", abortedFailure)
+    logger.error("Library sync 2 failed", loopFailure)
+
+    const output = readOutput()
+
+    expect(output).toContain(`${abortedFailure.stack}\nCaused by: aborted`)
+    expect(output).toContain(
+      `${loopFailure.stack}\nCaused by: ${loopCause.stack}`,
+    )
+    expect(output).not.toContain(`${loopCause.stack}\nCaused by:`)
+  })
+
+  it("prints a thrown object that is not an error as its tag", () => {
+    const readOutput = captureOutput()
+
+    const logger = new ApiLogger()
+    logger.error("Library sync 1 failed", { config: { url: REQUEST_URL } })
+    logger.warn("Library sync 2 failed", Object.create(null))
+
+    const output = readOutput()
+
+    expect(output).not.toContain(REQUEST_URL)
+    expect(output.match(/\[object Object\]/g)).toHaveLength(2)
+  })
+
   it("prints a URL of a message without its user name and password", () => {
     const readOutput = captureOutput()
 

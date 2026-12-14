@@ -186,14 +186,6 @@ export class BooksMetadataService {
     this.logger.log(`lambda executed with success for ${book._id}`)
   }
 
-  private readonly logArchiveCloseFailure = (bookId: string) => {
-    const { logger } = this
-
-    return function logArchiveCloseFailureOfBook(error: unknown) {
-      logger.error(`Could not close the archive of book ${bookId}`, error)
-    }
-  }
-
   private async retrieveMetadataAndSaveCover(ctx: RefreshContext) {
     this.logger.log(
       `syncMetadata run for user ${ctx.userName} with book ${ctx.book._id}`,
@@ -437,10 +429,9 @@ export class BooksMetadataService {
 
       fileToUnlink = tmpFilePath
 
-      this.logger.log(`syncMetadata processing for ${ctx.book._id}`, {
-        contentType,
-        tmpFilePath,
-      })
+      this.logger.log(
+        `syncMetadata processing for ${ctx.book._id}: content type ${contentType}, file ${tmpFilePath}`,
+      )
 
       if (
         typeof tmpFilePath === "string" &&
@@ -500,7 +491,16 @@ export class BooksMetadataService {
 
       throw e
     } finally {
-      await archive?.close().catch(this.logArchiveCloseFailure(ctx.book._id))
+      const { logger } = this
+
+      await archive?.close().catch(function logArchiveCloseFailure(
+        error: unknown,
+      ) {
+        logger.error(
+          `Could not close the archive of book ${ctx.book._id}`,
+          error,
+        )
+      })
 
       try {
         /**

@@ -243,9 +243,8 @@ export class InstanceConfigService implements OnModuleDestroy {
       this.writeConfigFile(config)
     } catch (error) {
       this.logger.warn(
-        `Could not save the instance config migrated to version ${INSTANCE_CONFIG_VERSION} to ${this.appConfig.CONFIG_FILE}: ${
-          error instanceof Error ? error.message : "Unknown error"
-        }. The API migrates it again at each start until it can write it.`,
+        `Could not save the instance config migrated to version ${INSTANCE_CONFIG_VERSION} to ${this.appConfig.CONFIG_FILE}. The API migrates it again at each start until it can write it.`,
+        error,
       )
     }
   }
@@ -290,7 +289,7 @@ export class InstanceConfigService implements OnModuleDestroy {
     }
 
     const logWatcherError = (error: Error) => {
-      this.logger.error("Instance config file watcher error", error)
+      this.logger.error("Could not watch the instance config file", error)
     }
 
     const watcher = fs.watch(
@@ -319,7 +318,10 @@ export class InstanceConfigService implements OnModuleDestroy {
         this.configSubject.next(config)
       }
     } catch (error) {
-      this.logger.error("Ignoring instance config file change", error)
+      this.logger.error(
+        "Could not apply the changed instance config file",
+        error,
+      )
     }
   }
 

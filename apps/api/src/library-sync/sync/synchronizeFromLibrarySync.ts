@@ -100,12 +100,7 @@ export const synchronizeFromLibrarySync = async (
       })
     },
   }).catch(async function closeBookListsAndFail(error: unknown) {
-    await bookLists.close().catch(function logBookListsFailure(listsError) {
-      logger.error(
-        "Could not add the books to their shelves and tags",
-        listsError,
-      )
-    })
+    await bookLists.close().catch(function ignoreFailureLoggedByBookLists() {})
 
     throw error
   })
