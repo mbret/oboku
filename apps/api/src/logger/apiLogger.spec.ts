@@ -94,19 +94,21 @@ describe("ApiLogger", () => {
     expect(output.match(/\[object Object\]/g)).toHaveLength(2)
   })
 
-  it("prints a URL of a message without its user name and password", () => {
+  it("prints a URL without its user name and password, in a message, an error and a stack", () => {
     const readOutput = captureOutput()
-
-    new ApiLogger().error(
-      "Sign-in failed",
-      new TypeError(
-        "https://reader:dav-password@nas.example/dav is an url with embedded credentials.",
-      ),
+    const failure = new TypeError(
+      "https://reader:dav-password@nas.example/dav is an url with embedded credentials.",
     )
+
+    const logger = new ApiLogger()
+    logger.warn("Connecting to https://reader:dav-password@nas.example/dav")
+    logger.error("Sign-in failed", failure)
+    logger.error(failure, failure.stack)
 
     const output = readOutput()
 
     expect(output).not.toContain("dav-password")
+    expect(output).toContain("Connecting to https://nas.example/dav")
     expect(output).toContain("https://nas.example/dav is an url")
   })
 
