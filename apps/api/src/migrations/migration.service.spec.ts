@@ -6,12 +6,13 @@ import { CouchService } from "../couch/couch.service.js"
 import { CoversService } from "../covers/covers.service.js"
 import { RefreshTokenPostgresEntity } from "../features/postgres/entities.js"
 import { MigrationService } from "./migration.service.js"
+import { CouchRequestError } from "../couch/couchRequestError.js"
 
 const USER_EMAIL = "reader@example.com"
 const USER_DB_NAME = `userdb-${Buffer.from(USER_EMAIL).toString("hex")}`
 
-const couchError = (statusCode: number) =>
-  Object.assign(new Error(`couch ${statusCode}`), { statusCode })
+const couchError = (status: number) =>
+  new CouchRequestError(`CouchDB answered ${status}`, { status })
 
 const SETTINGS: SettingsDocType & { _rev: string } = {
   _id: "settings",

@@ -16,6 +16,7 @@ import { RefreshTokensService } from "../features/postgres/refreshTokens.service
 import { UsersService } from "../users/users.service.js"
 import { AuthService } from "./auth.service.js"
 import { RefreshProofService } from "./refresh-proof.service.js"
+import { CouchRequestError } from "../couch/couchRequestError.js"
 
 const { verifyIdToken } = vi.hoisted(function createVerifyIdTokenSpy() {
   return { verifyIdToken: vi.fn() }
@@ -65,7 +66,7 @@ const createFakeAdminNano = ({
   const usersDb = {
     get: vi.fn(async function getUserDocIfExists(id: string) {
       if (id !== couchUser._id) {
-        throw Object.assign(new Error("not_found"), { statusCode: 404 })
+        throw new CouchRequestError("CouchDB answered 404", { status: 404 })
       }
       return couchUser
     }),
@@ -82,7 +83,7 @@ const createFakeAdminNano = ({
     db: {
       get: vi.fn(async function getDatabaseIfExists() {
         if (dbExists) return { db_name: "userdb" }
-        throw Object.assign(new Error("not_found"), { statusCode: 404 })
+        throw new CouchRequestError("CouchDB answered 404", { status: 404 })
       }),
     },
   }

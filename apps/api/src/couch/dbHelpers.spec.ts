@@ -11,6 +11,7 @@ import {
   getOrCreateUserFromEmail,
   getSettings,
 } from "./dbHelpers.js"
+import { CouchRequestError } from "./couchRequestError.js"
 
 type StoredDoc = {
   _id: string
@@ -21,8 +22,8 @@ type StoredDoc = {
   _deleted?: true
 }
 
-const couchError = (statusCode: number, message: string) =>
-  Object.assign(new Error(message), { statusCode })
+const couchError = (status: number, message: string) =>
+  new CouchRequestError(message, { status })
 
 const createFakeDb = (
   docs: StoredDoc[],

@@ -11,6 +11,7 @@ import {
 } from "../../http/remoteRequestError.js"
 import { FileSizeUnstatedError } from "./sourceFile.js"
 import { throwSourceError } from "./throwSourceError.js"
+import { CouchRequestError } from "../../couch/couchRequestError.js"
 
 const createAnsweredFailure = (status: number) =>
   createStatusFailure(`Invalid response: ${status}`, status)
@@ -160,10 +161,7 @@ const FAILURES_NOT_CAUSED_BY_THE_SOURCE: ReadonlyArray<
   [
     "a failed CouchDB read during a connector's request",
     "webdav",
-    Object.assign(new Error("couch returned 500"), {
-      scope: "couch",
-      statusCode: 500,
-    }),
+    new CouchRequestError("CouchDB answered 500", { status: 500 }),
   ],
   [
     "a failure of the WebDAV server that oboku runs for the server source",

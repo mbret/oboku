@@ -3,6 +3,7 @@ import { Test, type TestingModule } from "@nestjs/testing"
 import { USER_DB_INDEXES } from "./userDbIndexes.js"
 import { CouchService } from "./couch.service.js"
 import { UserDbIndexesService } from "./user-db-indexes.service.js"
+import { CouchRequestError } from "./couchRequestError.js"
 
 const emailToDbName = (email: string) =>
   `userdb-${Buffer.from(email).toString("hex")}`
@@ -79,8 +80,8 @@ describe("UserDbIndexesService", () => {
       emailToDbName("a@example.com"),
       emailToDbName("gone@example.com"),
     ])
-    const missingDb = Object.assign(new Error("not found"), {
-      statusCode: 404,
+    const missingDb = new CouchRequestError("CouchDB answered 404", {
+      status: 404,
       reason: "Database does not exist.",
     })
     createIndex.mockImplementation(async ({ ddoc }) => {

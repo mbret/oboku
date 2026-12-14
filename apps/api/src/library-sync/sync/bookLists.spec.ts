@@ -1,6 +1,7 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest"
 import { type BookListJoin, createBookLists } from "./bookLists.js"
 import { SyncReport } from "./SyncReport.js"
+import { CouchRequestError } from "../../couch/couchRequestError.js"
 
 type StoredList = {
   _id: string
@@ -28,7 +29,7 @@ const createListsDb = (
       const list = listsById.get(id)
 
       if (!list) {
-        throw Object.assign(new Error("not_found"), { statusCode: 404 })
+        throw new CouchRequestError("CouchDB answered 404", { status: 404 })
       }
 
       return { ...list }

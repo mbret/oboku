@@ -6,6 +6,7 @@ import {
 import { describe, expect, it, vi } from "vitest"
 import { SyncReport } from "../SyncReport.js"
 import { repairShelfBooks } from "./repairShelfBooks.js"
+import { CouchRequestError } from "../../../couch/couchRequestError.js"
 
 const bookListingShelf = (_id: string, title = _id): BookDocType => ({
   ...createBookDefaults(),
@@ -61,7 +62,7 @@ const createSyncContext = ({
       },
       get: async function readShelf() {
         if (!shelf) {
-          throw Object.assign(new Error("missing"), { statusCode: 404 })
+          throw new CouchRequestError("CouchDB answered 404", { status: 404 })
         }
 
         return structuredClone(shelf)

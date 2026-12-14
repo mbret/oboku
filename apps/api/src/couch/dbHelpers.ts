@@ -1,5 +1,5 @@
 import { Logger } from "@nestjs/common"
-import createNano, { type RequestError } from "nano"
+import type createNano from "nano"
 import {
   type SafeMangoQuery,
   type InsertAbleBookDocType,
@@ -20,6 +20,7 @@ import { generatePassword } from "./generatePassword.js"
 import { findOne } from "./findOne.js"
 import { fetchDocumentStates } from "./fetchDocumentStates.js"
 import { isRecord } from "../http/isRecord.js"
+import { CouchRequestError } from "./couchRequestError.js"
 
 const waitForRandomTime = (min: number, max: number) =>
   new Promise((resolve) =>
@@ -48,30 +49,23 @@ export const createUser = async (
   return newUser
 }
 
-/** Nano attaches `statusCode` to `Error` for Couch HTTP failures; `Error` typings omit it. */
-function isCouchRequestError(
-  error: unknown,
-): error is RequestError & { statusCode: number } {
-  if (!(error instanceof Error)) return false
-  if (!("statusCode" in error)) return false
-  const statusCode = (error as Error & { statusCode: unknown }).statusCode
-  return typeof statusCode === "number"
-}
+const toCouchStatus = (error: unknown) =>
+  error instanceof CouchRequestError ? error.status : undefined
 
 export function isCouchNotFound(error: unknown): boolean {
-  return isCouchRequestError(error) && error.statusCode === 404
+  return toCouchStatus(error) === 404
 }
 
 export function isCouchMissingDatabase(error: unknown): boolean {
   return (
-    isCouchRequestError(error) &&
-    error.statusCode === 404 &&
+    error instanceof CouchRequestError &&
+    error.status === 404 &&
     error.reason === "Database does not exist."
   )
 }
 
 export function isCouchConflict(error: unknown): boolean {
-  return isCouchRequestError(error) && error.statusCode === 409
+  return toCouchStatus(error) === 409
 }
 
 export async function doesCouchDatabaseExist(
@@ -541,12 +535,11 @@ export const retryFn = async <T>(fn: () => Promise<T>, retry = 100) => {
     try {
       return await fn()
     } catch (e) {
-      const isConnectionError =
-        e instanceof Error && e.message === "error happened in your connection"
+      const status = toCouchStatus(e)
       const isRetryableStatus =
-        isCouchConflict(e) || (isCouchRequestError(e) && e.statusCode >= 500)
+        status !== undefined && (status === 409 || status >= 500)
 
-      if ((isConnectionError || isRetryableStatus) && currentRetry > 0) {
+      if (isRetryableStatus && currentRetry > 0) {
         await waitForRandomTime(1, 200)
         currentRetry--
         return await retryable()

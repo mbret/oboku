@@ -4,6 +4,7 @@ import createNano from "nano"
 import { JwtService } from "@nestjs/jwt"
 import { SecretsService } from "../config/SecretsService.js"
 import type { StringValue } from "ms"
+import { withCouchRequestErrors } from "./couchRequestError.js"
 
 export const emailToNameHex = (email: string) =>
   Buffer.from(email).toString("hex")
@@ -72,7 +73,7 @@ export class CouchService {
   }
 
   createNanoInstance = ({ jwtToken }: { jwtToken?: string }) => {
-    return createNano({
+    const nano = createNano({
       url: this.appConfigService.COUCH_DB_URL,
       headers: {
         "content-type": "application/json",
@@ -90,6 +91,8 @@ export class CouchService {
         }),
       },
     })
+
+    return withCouchRequestErrors(nano)
   }
 
   createAdminNanoInstance = async () => {
