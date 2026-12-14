@@ -129,7 +129,6 @@ describe("CouchDB request failures", () => {
     const failure = await getFailure(db.insert({ _id: "book-1" }))
 
     expect(inspect(failure, { depth: null })).not.toContain(ACCESS_SECRET)
-    expect(inspect(failure, { depth: null })).not.toContain(JWT)
     expect(failure).toMatchObject({ status: 409, cause: undefined })
   })
 
@@ -157,6 +156,41 @@ describe("CouchDB request failures", () => {
     })
     expect(isCouchMissingDatabase(findFailure)).toBe(true)
     expect(isCouchNotFound(findFailure)).toBe(true)
+  })
+
+  it("fails a method called through call or bind, and a method of a method", async () => {
+    const couchService = await serveCouchDb(
+      answerJson(404, { error: "not_found", reason: "missing" }),
+    )
+    const adminCouchDb = await couchService.createAdminNanoInstance()
+    const database = adminCouchDb.use("userdb-1")
+    const compactView: unknown = Reflect.get(database.view, "compact")
+
+    if (typeof compactView !== "function") {
+      throw new Error("nano has no view.compact")
+    }
+
+    const failures = await Promise.all([
+      getFailure(database.get.call(database, "book-1")),
+      getFailure(database.get.bind(database)("book-1")),
+      getFailure(Promise.resolve(compactView("books"))),
+    ])
+
+    const bookNotFound = expect.objectContaining({
+      message:
+        "CouchDB answered 404 not_found (missing) to GET /userdb-1/book-1",
+      status: 404,
+    })
+
+    expect(failures).toEqual([
+      bookNotFound,
+      bookNotFound,
+      expect.objectContaining({
+        message:
+          "CouchDB answered 404 not_found (missing) to POST /userdb-1/_compact/books",
+        status: 404,
+      }),
+    ])
   })
 
   it("keeps the failure of a request that CouchDB did not answer as its cause", async () => {

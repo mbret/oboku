@@ -4,14 +4,11 @@ import { isRecord } from "../http/isRecord.js"
  * A request to CouchDB that failed. Its stack names the code that made the
  * request. When CouchDB answered, its message names the request and the
  * answer. Otherwise, its cause is nano's failure.
- *
- * - `status`: the error status CouchDB answered with, or undefined when it
- *   did not answer.
- * - `reason`: why CouchDB refused the request, such as `missing` or
- *   `Database does not exist.`
  */
 export class CouchRequestError extends Error {
+  /** The HTTP status of CouchDB's answer, or undefined when CouchDB did not answer. */
   readonly status: number | undefined
+  /** Why CouchDB refused the request, such as `missing` or `Database does not exist.` */
   readonly reason: string | undefined
 
   constructor(
@@ -29,20 +26,19 @@ export class CouchRequestError extends Error {
   }
 }
 
-const toCouchStatus = (error: unknown) =>
-  error instanceof CouchRequestError ? error.status : undefined
-
-export const isCouchNotFound = (error: unknown) => toCouchStatus(error) === 404
+export const isCouchNotFound = (error: unknown): error is CouchRequestError =>
+  error instanceof CouchRequestError && error.status === 404
 
 export const isCouchMissingDatabase = (error: unknown) =>
-  isCouchNotFound(error) &&
-  error instanceof CouchRequestError &&
-  error.reason === "Database does not exist."
+  isCouchNotFound(error) && error.reason === "Database does not exist."
 
-export const isCouchConflict = (error: unknown) => toCouchStatus(error) === 409
+export const isCouchConflict = (error: unknown) =>
+  error instanceof CouchRequestError && error.status === 409
 
 export const isCouchServerError = (error: unknown) =>
-  (toCouchStatus(error) ?? 0) >= 500
+  error instanceof CouchRequestError &&
+  error.status !== undefined &&
+  error.status >= 500
 
 const readString = (record: Record<string, unknown>, key: string) => {
   const value = record[key]
@@ -51,29 +47,31 @@ const readString = (record: Record<string, unknown>, key: string) => {
 }
 
 const describeRequest = (request: unknown) => {
-  const method = isRecord(request) ? readString(request, "method") : undefined
-  const url = isRecord(request) ? readString(request, "url") : undefined
+  if (!isRecord(request)) return "a request"
+
+  const method = readString(request, "method")
+  const url = readString(request, "url")
 
   return method && url
     ? `${method.toUpperCase()} ${new URL(url).pathname}`
     : "a request"
 }
 
+const isAnsweredByCouchDb = (
+  failure: unknown,
+): failure is Record<string, unknown> & { statusCode: number } =>
+  isRecord(failure) && typeof failure.statusCode === "number"
+
 /**
- * An error that CouchDB answered keeps no cause: nano's error holds the
- * headers of the request, and their credentials.
+ * When CouchDB answered, the error keeps no cause: nano's error holds the
+ * request's headers, `x-access-secret` among them.
  */
 const toCouchRequestError = (failure: unknown) => {
-  const status =
-    isRecord(failure) && typeof failure.statusCode === "number"
-      ? failure.statusCode
-      : undefined
-  const isAnsweredByCouchDb = isRecord(failure) && status !== undefined
-
-  if (!isAnsweredByCouchDb) {
+  if (!isAnsweredByCouchDb(failure)) {
     return new CouchRequestError("CouchDB request failed", { cause: failure })
   }
 
+  const status = failure.statusCode
   const error = readString(failure, "error")
   const reason = readString(failure, "reason")
   const answer = [status, error, reason && `(${reason})`]
@@ -94,15 +92,23 @@ function throwCouchRequestError(failure: unknown): never {
   throw error
 }
 
-/** The scopes of nano are plain objects: a server, its `db`, a database, its `attachment`. */
+/** In nano 11, every scope is a plain object, such as a server, its `db`, a database or its `attachment`. */
 const isNanoScope = (value: unknown): value is object =>
   isRecord(value) && Object.getPrototypeOf(value) === Object.prototype
 
+/**
+ * Only an own property: a method's inherited `call`, `apply` and `bind` run
+ * the method through its `apply` trap already.
+ */
 function readWithCouchRequestErrors<Target extends object>(
   target: Target,
   property: string | symbol,
 ): unknown {
-  return toValueWithCouchRequestErrors(Reflect.get(target, property))
+  const value: unknown = Reflect.get(target, property)
+
+  return Object.hasOwn(target, property)
+    ? toValueWithCouchRequestErrors(value)
+    : value
 }
 
 function toValueWithCouchRequestErrors(value: unknown): unknown {
@@ -124,9 +130,9 @@ function toValueWithCouchRequestErrors(value: unknown): unknown {
 
 /**
  * `scope`, whose requests fail with a `CouchRequestError`, as do the
- * requests of the scopes it gives, such as the database of `use`. A request
- * that answers with a stream (`listAsStream`, `attachment.getAsStream`) or
- * the `changesReader` still fails with nano's error.
+ * requests of the scopes it gives, such as the database of `use`. A method
+ * that returns a stream (`listAsStream`, `attachment.getAsStream`) and the
+ * `changesReader` still fail with nano's error.
  */
 export const withCouchRequestErrors = <Scope extends object>(
   scope: Scope,
