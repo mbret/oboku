@@ -16,7 +16,6 @@ import { updateLinkData } from "../linkData.js"
 import { logger, logMetadataRefreshFailure } from "./logger.js"
 import type { BookLists } from "../bookLists.js"
 import type { StoredLink, SyncCandidates } from "../candidates.js"
-import { toStackWithCauses } from "../../../http/stackWithCauses.js"
 
 export const createOrUpdateBook = async ({
   ctx,
@@ -270,10 +269,7 @@ export const createOrUpdateBook = async ({
 
     logger.log(`createOrUpdateBook "${item.name}": done`)
   } catch (e) {
-    logger.error(
-      `createOrUpdateBook "${item.name}": failed`,
-      toStackWithCauses(e),
-    )
+    logger.error(`createOrUpdateBook "${item.name}": failed`, e)
 
     throw e
   }

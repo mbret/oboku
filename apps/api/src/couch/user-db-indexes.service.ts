@@ -4,7 +4,6 @@ import { mapUserDatabases } from "./mapUserDatabases.js"
 import type { UserDatabase } from "./listUserDatabases.js"
 import { ensureUserDbIndexes } from "./userDbIndexes.js"
 import { CouchService } from "./couch.service.js"
-import { toStackWithCauses } from "../http/stackWithCauses.js"
 
 /**
  * Users rarely sign in again once they hold a refresh token, so indexes are
@@ -23,10 +22,7 @@ export class UserDbIndexesService implements OnApplicationBootstrap {
   }
 
   private logStartupFailure = (error: unknown) => {
-    this.logger.error(
-      "Unable to ensure user db indexes at startup",
-      toStackWithCauses(error),
-    )
+    this.logger.error("Unable to ensure user db indexes at startup", error)
   }
 
   async ensureOnAllUserDatabases() {

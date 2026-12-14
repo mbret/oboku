@@ -16,7 +16,6 @@ import { KoreaderSyncPostgresService } from "../features/postgres/koreader-sync-
 import { KoreaderSyncConnectionPostgresService } from "../features/postgres/koreader-sync-connection-postgres.service.js"
 import { OpdsServerPostgresService } from "../features/postgres/opds-server-postgres.service.js"
 import { SourceConnectionPostgresService } from "../features/postgres/source-connection-postgres.service.js"
-import { toStackWithCauses } from "../http/stackWithCauses.js"
 
 @Injectable()
 export class UsersService {
@@ -90,10 +89,7 @@ export class UsersService {
         ...shelves.map((d) => getShelfCoverKey(userNameHex, d._id)),
       ]
     } catch (error) {
-      this.logger.warn(
-        "Could not read CouchDB data for cover cleanup",
-        toStackWithCauses(error),
-      )
+      this.logger.warn("Could not read CouchDB data for cover cleanup", error)
     }
 
     await deleteCouchUser(adminNano, email)
@@ -118,7 +114,7 @@ export class UsersService {
     this.coversService
       .deleteCovers(coverKeys)
       .catch(function logCoverCleanupFailure(error: unknown) {
-        logger.warn("Background cover cleanup failed", toStackWithCauses(error))
+        logger.warn("Background cover cleanup failed", error)
       })
   }
 }

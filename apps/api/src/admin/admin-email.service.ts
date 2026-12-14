@@ -14,7 +14,6 @@ import type {
   SendAdminEmailDto,
   SendAdminEmailResponseDto,
 } from "./admin.dto.js"
-import { toStackWithCauses } from "../http/stackWithCauses.js"
 
 const logger = new Logger("AdminEmailService")
 
@@ -96,10 +95,7 @@ export class AdminEmailService {
         audienceType: input.audienceType,
       })
         .catch((error) => {
-          logger.error(
-            "Admin email broadcast crashed unexpectedly",
-            toStackWithCauses(error),
-          )
+          logger.error("Admin email broadcast crashed unexpectedly", error)
         })
         .finally(() => {
           this.broadcastInFlight = false
@@ -113,10 +109,7 @@ export class AdminEmailService {
     } catch (error) {
       // The conflict check stays outside this try so it can't clear the slot of
       // the broadcast already in flight; here we only release the slot we claimed.
-      logger.error(
-        "Admin email broadcast failed before dispatch",
-        toStackWithCauses(error),
-      )
+      logger.error("Admin email broadcast failed before dispatch", error)
       this.broadcastInFlight = false
       throw error
     }
@@ -160,10 +153,7 @@ export class AdminEmailService {
           deliveredCount += 1
         } catch (error) {
           failedCount += 1
-          logger.error(
-            `Failed to send admin email to ${to}`,
-            toStackWithCauses(error),
-          )
+          logger.error(`Failed to send admin email to ${to}`, error)
         }
 
         const processed = deliveredCount + failedCount

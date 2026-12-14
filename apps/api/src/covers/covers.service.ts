@@ -18,7 +18,6 @@ import { CoversFsService } from "./covers-fs.service.js"
 import { CoversS3Service } from "./covers-s3.service.js"
 import { getUserAddressRequestOptions } from "../http/userAddressAgents.js"
 import { InMemoryTaskQueueService } from "../queue/in-memory-task-queue.service.js"
-import { toStackWithCauses } from "../http/stackWithCauses.js"
 
 const WEBP_MIME_TYPE = "image/webp"
 const JPEG_MIME_TYPE = "image/jpeg"
@@ -227,10 +226,7 @@ export class CoversService implements OnModuleInit {
 
       return true
     } catch (error) {
-      this.logger.error(
-        `Could not save cover ${objectKey} from its URL`,
-        toStackWithCauses(error),
-      )
+      this.logger.error(`Could not save cover ${objectKey} from its URL`, error)
 
       return false
     }
@@ -266,7 +262,7 @@ export class CoversService implements OnModuleInit {
       if (isUnsupportedImageFormatError(error)) {
         this.logger.error(
           `It seems input is not a valid image. This can happens when for example the file is encrypted or something else went wrong during archive extraction`,
-          toStackWithCauses(error),
+          error,
         )
 
         return false
@@ -274,7 +270,7 @@ export class CoversService implements OnModuleInit {
 
       this.logger.error(
         `Could not save cover ${objectKey} from the archive`,
-        toStackWithCauses(error),
+        error,
       )
 
       return false

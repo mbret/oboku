@@ -12,7 +12,6 @@ import { JwtService, TokenExpiredError } from "@nestjs/jwt"
 import { Request } from "express"
 import { SecretsService } from "../config/SecretsService.js"
 import { ACCESS_TOKEN_COOKIE } from "./auth-cookies.js"
-import { toStackWithCauses } from "../http/stackWithCauses.js"
 
 export const IS_PUBLIC_KEY = "isPublic"
 export const Public = () => SetMetadata(IS_PUBLIC_KEY, true)
@@ -82,10 +81,7 @@ export class AuthGuard implements CanActivate {
         throw new UnauthorizedException()
       }
 
-      this.logger.error(
-        "Could not authenticate a request",
-        toStackWithCauses(error),
-      )
+      this.logger.error("Could not authenticate a request", error)
 
       throw new UnauthorizedException()
     }

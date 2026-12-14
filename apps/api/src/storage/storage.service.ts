@@ -4,7 +4,6 @@ import { AppConfigService } from "../config/AppConfigService.js"
 import fs from "node:fs"
 import path from "node:path"
 import { formatDuration } from "./formatDuration.js"
-import { toStackWithCauses } from "../http/stackWithCauses.js"
 
 @Injectable()
 export class StorageService {
@@ -35,10 +34,7 @@ export class StorageService {
         await fs.promises
           .unlink(filePath)
           .catch(function logTmpFileDeletionFailure(error: unknown) {
-            logger.error(
-              `Could not delete ${filePath}`,
-              toStackWithCauses(error),
-            )
+            logger.error(`Could not delete ${filePath}`, error)
           })
       }
     }

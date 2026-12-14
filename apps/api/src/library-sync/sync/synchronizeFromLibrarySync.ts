@@ -20,7 +20,6 @@ import { CoversService } from "../../covers/covers.service.js"
 import { createBookLists } from "./bookLists.js"
 import { readCandidates, type SyncCandidates } from "./candidates.js"
 import { createStoredDirectivesFinder } from "./storedDirectives.js"
-import { toStackWithCauses } from "../../http/stackWithCauses.js"
 
 const logger = new Logger("sync")
 
@@ -104,7 +103,7 @@ export const synchronizeFromLibrarySync = async (
     await bookLists.close().catch(function logBookListsFailure(listsError) {
       logger.error(
         "Could not add the books to their shelves and tags",
-        toStackWithCauses(listsError),
+        listsError,
       )
     })
 

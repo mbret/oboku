@@ -127,7 +127,7 @@ describe("ProxiedDownloadQuotaService", () => {
     await vi.waitFor(() =>
       expect(logError).toHaveBeenCalledWith(
         `Could not count ${FILE_BYTES} streamed bytes`,
-        failure.stack,
+        failure,
       ),
     )
   })

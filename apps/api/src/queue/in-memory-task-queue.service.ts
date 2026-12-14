@@ -1,6 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common"
 import { type Observable, Subject, throwError } from "rxjs"
-import { toStackWithCauses } from "../http/stackWithCauses.js"
 
 export class TaskRejectionError extends Error {
   constructor(message: string) {
@@ -271,7 +270,7 @@ export class InMemoryTaskQueueService {
             if (!options.isFailureLoggedByCaller) {
               this.logger.error(
                 `Task ${nextTask.id || "unknown"} of queue "${queueName}" failed`,
-                toStackWithCauses(error),
+                error,
               )
             }
             nextTask.subject.error(error)
@@ -312,7 +311,7 @@ export class InMemoryTaskQueueService {
       } catch (error: any) {
         this.logger.error(
           `Task ${nextTask.id || "unknown"} of queue "${queueName}" could not start`,
-          toStackWithCauses(error),
+          error,
         )
         nextTask.subject.error(error)
 

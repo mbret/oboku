@@ -29,7 +29,6 @@ import type {
 } from "../integrations/plugins/types.js"
 import { SyncReport } from "./sync/SyncReport.js"
 import { synchronizeFromLibrarySync } from "./sync/synchronizeFromLibrarySync.js"
-import { toStackWithCauses } from "../http/stackWithCauses.js"
 
 const toSyncErrorCode = (error: unknown) =>
   error instanceof ObokuSharedError
@@ -227,7 +226,7 @@ export class LibrarySyncService implements OnModuleInit {
       } catch (error) {
         this.logger.error(
           `Unable to record the failure on library sync ${dataSourceId}`,
-          toStackWithCauses(error),
+          error,
         )
       }
 

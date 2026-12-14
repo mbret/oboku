@@ -5,7 +5,6 @@ import { CouchService } from "../couch/couch.service.js"
 import { mapUserDatabases } from "../couch/mapUserDatabases.js"
 import type { UserDatabase } from "../couch/listUserDatabases.js"
 import { deleteDocumentsOfDeletedBooks } from "./deleteDocumentsOfDeletedBooks.js"
-import { toStackWithCauses } from "../http/stackWithCauses.js"
 
 @Injectable()
 export class DeletedBooksCleanupService {
@@ -40,7 +39,7 @@ export class DeletedBooksCleanupService {
       } catch (error) {
         this.logger.error(
           `Failed to delete the documents of deleted books in ${userDb.dbName}`,
-          toStackWithCauses(error),
+          error,
         )
 
         return 0

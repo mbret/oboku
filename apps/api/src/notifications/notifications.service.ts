@@ -14,7 +14,6 @@ import type {
   CreateAdminNotificationDto,
   UserNotificationDto,
 } from "./notifications.dto.js"
-import { toStackWithCauses } from "../http/stackWithCauses.js"
 
 export const toIsoString = (value: Date | string | null) => {
   if (!value) {
@@ -208,7 +207,7 @@ export class NotificationsService {
     } catch (error) {
       logger.error(
         `Unable to create sync notification for ${dataSourceId}`,
-        toStackWithCauses(error),
+        error,
       )
     }
   }

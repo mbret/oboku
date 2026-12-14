@@ -1,6 +1,7 @@
 import * as Sentry from "@sentry/nestjs"
 import { NestFactory } from "@nestjs/core"
 import { AppModule } from "./app.module.js"
+import { ApiLogger } from "./logger/apiLogger.js"
 import { ConfigService } from "@nestjs/config"
 import { EnvironmentVariables } from "./config/types.js"
 import { Logger, ValidationPipe } from "@nestjs/common"
@@ -18,12 +19,14 @@ import {
   setPrivateNetworkAllowedHosts,
   setPrivateNetworkRequestsAllowed,
 } from "./http/userAddressAgents.js"
-import { toStackWithCauses } from "./http/stackWithCauses.js"
 
 async function bootstrap() {
   // Disable the global body parser so we can mount the raw-stream proxies
   // (CouchDB, WebDAV) before it and re-add it for the rest of the API below.
-  const app = await NestFactory.create(AppModule, { bodyParser: false })
+  const app = await NestFactory.create(AppModule, {
+    bodyParser: false,
+    logger: new ApiLogger(),
+  })
 
   const configService = app.get(ConfigService<EnvironmentVariables>)
   const logger = new Logger("Bootstrap")
@@ -114,10 +117,7 @@ async function bootstrap() {
 // Sentry's unhandled-rejection handler only logs by default (mode "warn"), so
 // an unhandled boot failure would leave the process running and exit 0.
 bootstrap().catch(async function exitOnBootstrapFailure(error: unknown) {
-  new Logger("Bootstrap").error(
-    "The API could not start",
-    toStackWithCauses(error),
-  )
+  new Logger("Bootstrap").error("The API could not start", error)
   Sentry.captureException(error)
   await Sentry.flush(2000)
   process.exit(1)

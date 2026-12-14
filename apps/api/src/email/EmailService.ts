@@ -8,7 +8,6 @@ import { renderMagicLinkEmail, renderSignUpEmail } from "@oboku/shared"
 import type { Readable } from "node:stream"
 import nodemailer, { type Transporter } from "nodemailer"
 import { AppConfigService } from "../config/AppConfigService.js"
-import { toStackWithCauses } from "../http/stackWithCauses.js"
 
 export const EMAIL_MAX_CONNECTIONS = 5
 
@@ -128,10 +127,7 @@ export class EmailService implements OnModuleDestroy {
     try {
       await this.getTransporter().verify()
     } catch (error) {
-      this.logger.error(
-        "SMTP transport verification failed",
-        toStackWithCauses(error),
-      )
+      this.logger.error("SMTP transport verification failed", error)
 
       throw new InternalServerErrorException(
         "Email delivery is currently unavailable",

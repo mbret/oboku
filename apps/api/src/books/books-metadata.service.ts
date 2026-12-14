@@ -46,7 +46,6 @@ import { pickCoverMetadata } from "../features/metadata/pickCoverMetadata.js"
 import { refreshCatalogEntry } from "../features/metadata/refreshCatalogEntry.js"
 import { PluginsService } from "../integrations/plugins/plugins.service.js"
 import { MODIFIED_AT_UNSUPPORTED } from "../integrations/plugins/types.js"
-import { toStackWithCauses } from "../http/stackWithCauses.js"
 
 type Context = {
   userName: string
@@ -191,10 +190,7 @@ export class BooksMetadataService {
     const { logger } = this
 
     return function logArchiveCloseFailureOfBook(error: unknown) {
-      logger.error(
-        `Could not close the archive of book ${bookId}`,
-        toStackWithCauses(error),
-      )
+      logger.error(`Could not close the archive of book ${bookId}`, error)
     }
   }
 
@@ -429,7 +425,7 @@ export class BooksMetadataService {
                  */
                 this.logger.error(
                   `File download failed for ${ctx.book._id}`,
-                  toStackWithCauses(error),
+                  error,
                 )
 
                 return {
@@ -516,7 +512,7 @@ export class BooksMetadataService {
       } catch (e) {
         this.logger.error(
           `Could not delete the temporary file ${fileToUnlink}`,
-          toStackWithCauses(e),
+          e,
         )
       }
     }

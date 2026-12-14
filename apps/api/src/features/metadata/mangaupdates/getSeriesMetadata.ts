@@ -2,7 +2,6 @@ import type { ShelfMetadata } from "@oboku/shared"
 import { Logger } from "@nestjs/common"
 import { URL } from "node:url"
 import axios from "axios"
-import { toStackWithCauses } from "../../../http/stackWithCauses.js"
 
 const logger = new Logger("metadata/mangaupdates")
 
@@ -82,10 +81,7 @@ export const getSeriesMetadata = async (metadata: {
       startYear: result?.record?.year ? Number(result.record.year) : undefined,
     } satisfies ShelfMetadata
   } catch (e) {
-    logger.error(
-      "Could not read the series from MangaUpdates",
-      toStackWithCauses(e),
-    )
+    logger.error("Could not read the series from MangaUpdates", e)
 
     return undefined
   }

@@ -114,9 +114,9 @@ Use one word for each concept, in code, in the UI and in the docs. Stored names 
 
 ### API: error logs
 
-- Log a failure with a line that says what failed, and pass the error through `toStackWithCauses` as the stack: ``this.logger.error(`Library sync ${id} failed`, toStackWithCauses(error))``.
-- Never pass the error itself or `error.stack`. Nest's logger prints every field of an error, and a request's credentials with them. `error.stack` drops the causes.
-- The logs show only the stacks, so an error's message names what failed, with no secret in it. `CouchRequestError` names the CouchDB request and CouchDB's answer, and its stack names the code that made the request.
+- Log a failure with a line that says what failed, and the error after it: ``this.logger.error(`Library sync ${id} failed`, error)``.
+- The API's logger, `ApiLogger`, prints an error as its stack and the stack of each cause, and never its other fields: a field can hold a request's credentials. It also prints the errors that Nest logs.
+- A stack starts with its error's message, and the logs show only the stacks. Give an error a message that names what failed and holds no secret.
 
 ### Web app routes
 
