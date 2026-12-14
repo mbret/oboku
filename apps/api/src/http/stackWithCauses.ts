@@ -1,17 +1,19 @@
 import { isRecord } from "./isRecord.js"
 
-/** nano turns an error answer of CouchDB into an error whose message is only CouchDB's reason, such as `missing`. */
+/** nano's error for an error answer of CouchDB has only CouchDB's reason as its message, such as `missing`. */
 const toCouchDbRequestLine = (error: Error) => {
-  const request: Record<string, unknown> =
-    "request" in error && isRecord(error.request) ? error.request : {}
+  const isCouchDbAnswer = "scope" in error && error.scope === "couch"
+  const request =
+    isCouchDbAnswer && "request" in error && isRecord(error.request)
+      ? error.request
+      : undefined
+  const method = request?.method
+  const url = request?.url
   const status = "statusCode" in error ? error.statusCode : undefined
-  const { method, url } = request
-  const isCouchDbAnswer =
-    typeof status === "number" &&
-    typeof method === "string" &&
-    typeof url === "string"
+  const isRequestKnown =
+    typeof method === "string" && typeof url === "string" && URL.canParse(url)
 
-  return isCouchDbAnswer
+  return isRequestKnown
     ? `CouchDB answered ${status} to ${method.toUpperCase()} ${new URL(url).pathname}\n`
     : ""
 }

@@ -4,6 +4,7 @@ const ACCESS_SECRET = "access-secret-value"
 
 const createNanoError = (statusCode: number, reason: string) =>
   Object.assign(new Error(reason), {
+    scope: "couch",
     statusCode,
     request: {
       method: "get",
@@ -20,6 +21,15 @@ describe("toStackWithCauses", () => {
     expect(toStackWithCauses(failure)).toBe(
       `${failure.stack}\nCaused by: CouchDB answered 404 to GET /userdb-72656164/library-sync-1\n${couchDbFailure.stack}`,
     )
+  })
+
+  it("adds no request line to another error with a request", () => {
+    const failure = Object.assign(new Error("Request failed"), {
+      statusCode: 401,
+      request: { method: "get", url: "/relative/path" },
+    })
+
+    expect(toStackWithCauses(failure)).toBe(failure.stack)
   })
 
   it("prints none of the request's credentials", () => {
