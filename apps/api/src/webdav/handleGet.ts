@@ -2,6 +2,7 @@ import type { Response } from "express"
 import fs from "node:fs"
 import { lookup } from "mime-types"
 import type { Logger } from "@nestjs/common"
+import { toStackWithCauses } from "../http/stackWithCauses.js"
 
 export async function handleGet(
   res: Response,
@@ -45,7 +46,7 @@ export async function handleGet(
   stream.pipe(res)
 
   stream.on("error", (error) => {
-    logger.error(`File stream error: ${fsPath}`, error)
+    logger.error(`File stream error: ${fsPath}`, toStackWithCauses(error))
 
     if (!res.headersSent) {
       res.status(500).end()

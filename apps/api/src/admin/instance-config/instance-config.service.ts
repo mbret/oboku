@@ -10,6 +10,7 @@ import {
   PublicServerSource,
   ServerSourcesService,
 } from "./server-sources.service.js"
+import { toStackWithCauses } from "../../http/stackWithCauses.js"
 
 export type ServerSourceConfig = {
   id: string
@@ -290,7 +291,10 @@ export class InstanceConfigService implements OnModuleDestroy {
     }
 
     const logWatcherError = (error: Error) => {
-      this.logger.error(`Instance config file watcher error: ${error.message}`)
+      this.logger.error(
+        "Instance config file watcher error",
+        toStackWithCauses(error),
+      )
     }
 
     const watcher = fs.watch(
@@ -320,9 +324,8 @@ export class InstanceConfigService implements OnModuleDestroy {
       }
     } catch (error) {
       this.logger.error(
-        `Ignoring instance config file change: ${
-          error instanceof Error ? error.message : "Unknown error"
-        }`,
+        "Ignoring instance config file change",
+        toStackWithCauses(error),
       )
     }
   }

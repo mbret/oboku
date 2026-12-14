@@ -46,6 +46,7 @@ import { pickCoverMetadata } from "../features/metadata/pickCoverMetadata.js"
 import { refreshCatalogEntry } from "../features/metadata/refreshCatalogEntry.js"
 import { PluginsService } from "../integrations/plugins/plugins.service.js"
 import { MODIFIED_AT_UNSUPPORTED } from "../integrations/plugins/types.js"
+import { toStackWithCauses } from "../http/stackWithCauses.js"
 
 type Context = {
   userName: string
@@ -187,7 +188,7 @@ export class BooksMetadataService {
   }
 
   private readonly logArchiveCloseFailure = (error: unknown) => {
-    this.logger.error(error)
+    this.logger.error("Could not close the archive", toStackWithCauses(error))
   }
 
   private async retrieveMetadataAndSaveCover(ctx: RefreshContext) {
@@ -420,8 +421,8 @@ export class BooksMetadataService {
                  * we don't fail the entire process, we just keep the file metadata
                  */
                 this.logger.error(
-                  `File download failed for ${ctx.book._id}: ${error.message}`,
-                  error.stack,
+                  `File download failed for ${ctx.book._id}`,
+                  toStackWithCauses(error),
                 )
 
                 return {
@@ -506,7 +507,10 @@ export class BooksMetadataService {
           await fs.promises.unlink(fileToUnlink)
         }
       } catch (e) {
-        this.logger.error(e)
+        this.logger.error(
+          `Could not delete the temporary file ${fileToUnlink}`,
+          toStackWithCauses(e),
+        )
       }
     }
   }

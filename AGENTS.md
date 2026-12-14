@@ -112,6 +112,12 @@ Use one word for each concept, in code, in the UI and in the docs. Stored names 
 - Several of its parts keep state in that process's memory: the key that encrypts a refresh token's successor (`RefreshTokensService`), the refresh proofs already seen (`RefreshProofService`), and the task queues (`InMemoryTaskQueueService`).
 - Design for one process. Keep in memory the state that a restart may lose, with no shared store, and put the state that must survive a restart in Postgres or CouchDB. Never list "another API process" as a gap, a risk or a case to handle.
 
+### API: error logs
+
+- Log a failure with a line that says what failed, and pass the error through `toStackWithCauses` as the stack: ``this.logger.error(`Library sync ${id} failed`, toStackWithCauses(error))``.
+- Never pass the error itself or `error.stack`. Nest's logger prints every field of an error, and a request's credentials with them. `error.stack` drops the causes.
+- The logs show only the stacks, so an error's message names what failed, with no secret in it. `CouchRequestError` names the CouchDB request and CouchDB's answer, and its stack names the code that made the request.
+
 ### Web app routes
 
 - `ROUTES` in `apps/web/src/navigation/routes.ts` holds the pattern of every route the web app defines. A new route gets its entry there.

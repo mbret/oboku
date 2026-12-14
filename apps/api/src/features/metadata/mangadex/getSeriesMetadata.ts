@@ -2,6 +2,7 @@ import { Logger } from "@nestjs/common"
 import { searchManga } from "./searchManga.js"
 import type { ShelfMetadata } from "@oboku/shared"
 import { getStatistics } from "./getStatistics.js"
+import { toStackWithCauses } from "../../../http/stackWithCauses.js"
 
 export const getSeriesMetadata = async (metadata: {
   title: string
@@ -39,7 +40,10 @@ export const getSeriesMetadata = async (metadata: {
       } satisfies ShelfMetadata
     }
   } catch (e) {
-    Logger.error(e)
+    Logger.error(
+      "Could not read the series from MangaDex",
+      toStackWithCauses(e),
+    )
 
     return undefined
   }

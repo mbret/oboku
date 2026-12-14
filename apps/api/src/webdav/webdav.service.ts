@@ -6,6 +6,7 @@ import { handleAuth } from "./handleAuth.js"
 import { handlePropfind } from "./handlePropfind.js"
 import { handleGet } from "./handleGet.js"
 import { handleOptions } from "./handleOptions.js"
+import { toStackWithCauses } from "../http/stackWithCauses.js"
 
 /**
  * Read-only WebDAV endpoint that exposes enabled server sources.
@@ -22,7 +23,7 @@ export class WebDavService {
 
   middleware = (req: Request, res: Response) => {
     this.handleRequest(req, res).catch((error: unknown) => {
-      this.logger.error("WebDAV request failed", error)
+      this.logger.error("WebDAV request failed", toStackWithCauses(error))
 
       if (!res.headersSent) {
         res.status(500).end()

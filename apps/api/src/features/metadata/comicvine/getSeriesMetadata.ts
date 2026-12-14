@@ -2,6 +2,7 @@ import type { ShelfMetadata } from "@oboku/shared"
 import { URL } from "node:url"
 import axios from "axios"
 import { Logger } from "@nestjs/common"
+import { toStackWithCauses } from "../../../http/stackWithCauses.js"
 
 type Result = {
   error: "OK"
@@ -101,7 +102,10 @@ export const getSeriesMetadata = async ({
       }),
     } satisfies ShelfMetadata
   } catch (e) {
-    Logger.error(e)
+    Logger.error(
+      "Could not read the series from ComicVine",
+      toStackWithCauses(e),
+    )
 
     return undefined
   }

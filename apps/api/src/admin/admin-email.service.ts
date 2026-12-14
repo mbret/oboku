@@ -14,6 +14,7 @@ import type {
   SendAdminEmailDto,
   SendAdminEmailResponseDto,
 } from "./admin.dto.js"
+import { toStackWithCauses } from "../http/stackWithCauses.js"
 
 const logger = new Logger("AdminEmailService")
 
@@ -97,7 +98,7 @@ export class AdminEmailService {
         .catch((error) => {
           logger.error(
             "Admin email broadcast crashed unexpectedly",
-            error instanceof Error ? error.stack : error,
+            toStackWithCauses(error),
           )
         })
         .finally(() => {
@@ -114,7 +115,7 @@ export class AdminEmailService {
       // the broadcast already in flight; here we only release the slot we claimed.
       logger.error(
         "Admin email broadcast failed before dispatch",
-        error instanceof Error ? error.stack : error,
+        toStackWithCauses(error),
       )
       this.broadcastInFlight = false
       throw error
@@ -161,7 +162,7 @@ export class AdminEmailService {
           failedCount += 1
           logger.error(
             `Failed to send admin email to ${to}`,
-            error instanceof Error ? error.stack : error,
+            toStackWithCauses(error),
           )
         }
 

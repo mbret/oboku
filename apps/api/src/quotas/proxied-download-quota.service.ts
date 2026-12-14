@@ -17,6 +17,7 @@ import type {
   ProxiedDownloadQuotaResponseDto,
   UserProxiedDownloadQuotaResponseDto,
 } from "./quotas.dto.js"
+import { toStackWithCauses } from "../http/stackWithCauses.js"
 
 /**
  * Counts the bytes it passes on, read once the pipeline ends. A `compose`
@@ -211,7 +212,8 @@ export class ProxiedDownloadQuotaService {
         .adjust({ userId, month, bytes: unreservedBytes })
         .catch(function logFailedSettle(error: unknown) {
           logger.error(
-            `Could not count ${unreservedBytes} streamed bytes: ${error instanceof Error ? error.message : "unknown error"}`,
+            `Could not count ${unreservedBytes} streamed bytes`,
+            toStackWithCauses(error),
           )
         })
     })

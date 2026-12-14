@@ -34,6 +34,7 @@ import type {
   WebdavConnectorsMigrationResponseDto,
 } from "./migration.dto.js"
 import { migrateKoofrDirectives } from "./koofrDirectives.js"
+import { toStackWithCauses } from "../http/stackWithCauses.js"
 
 const logger = new Logger("MigrationService")
 
@@ -264,11 +265,17 @@ export class MigrationService implements OnApplicationBootstrap {
   }
 
   private logConnectorUrlSchemesStartupFailure = (error: unknown) => {
-    logger.error("Unable to add https:// to connector URLs at startup", error)
+    logger.error(
+      "Unable to add https:// to connector URLs at startup",
+      toStackWithCauses(error),
+    )
   }
 
   private logKoofrDirectivesStartupFailure = (error: unknown) => {
-    logger.error("Unable to move the Koofr directives at startup", error)
+    logger.error(
+      "Unable to move the Koofr directives at startup",
+      toStackWithCauses(error),
+    )
   }
 
   async resetRefreshTokenCreatedAt(): Promise<RefreshTokenCreatedAtResetResponseDto> {

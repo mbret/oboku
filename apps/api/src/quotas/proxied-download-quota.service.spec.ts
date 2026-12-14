@@ -111,7 +111,8 @@ describe("ProxiedDownloadQuotaService", () => {
 
   it("logs a settle that fails, without throwing", async () => {
     const logError = vi.spyOn(Logger.prototype, "error")
-    adjust.mockRejectedValue(new Error("connection refused"))
+    const failure = new Error("connection refused")
+    adjust.mockRejectedValue(failure)
     const metered = await service.meter({
       userId: 1,
       stream: createDriveStream(),
@@ -125,7 +126,8 @@ describe("ProxiedDownloadQuotaService", () => {
 
     await vi.waitFor(() =>
       expect(logError).toHaveBeenCalledWith(
-        `Could not count ${FILE_BYTES} streamed bytes: connection refused`,
+        `Could not count ${FILE_BYTES} streamed bytes`,
+        failure.stack,
       ),
     )
   })

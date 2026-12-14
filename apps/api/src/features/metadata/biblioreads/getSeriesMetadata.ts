@@ -1,6 +1,7 @@
 import type { ShelfMetadata } from "@oboku/shared"
 import { Logger } from "@nestjs/common"
 import { getSeries } from "./getSeries.js"
+import { toStackWithCauses } from "../../../http/stackWithCauses.js"
 
 export const getSeriesMetadata = async (metadata: {
   title: string
@@ -17,7 +18,10 @@ export const getSeriesMetadata = async (metadata: {
       description: series?.data.desc,
     }
   } catch (e) {
-    Logger.error(e)
+    Logger.error(
+      "Could not read the series from BiblioReads",
+      toStackWithCauses(e),
+    )
 
     return undefined
   }

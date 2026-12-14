@@ -15,6 +15,7 @@ import {
 } from "rxjs"
 import { addBooksToList, type BookListDb } from "../../couch/dbHelpers.js"
 import type { Context } from "./types.js"
+import { toStackWithCauses } from "../../http/stackWithCauses.js"
 
 const logger = new Logger("sync/bookLists")
 
@@ -100,7 +101,7 @@ export const createBookLists = (ctx: BookListsContext) => {
               catchError(function keepFailureForClose(failure: unknown) {
                 logger.error(
                   `${rx_model} ${listId}: joined books not added`,
-                  failure,
+                  toStackWithCauses(failure),
                 )
 
                 return of(failure)

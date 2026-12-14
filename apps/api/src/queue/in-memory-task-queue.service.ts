@@ -270,7 +270,7 @@ export class InMemoryTaskQueueService {
           error: (error) => {
             if (!options.isFailureLoggedByCaller) {
               this.logger.error(
-                `Task ${nextTask.id || "unknown"} failed`,
+                `Task ${nextTask.id || "unknown"} of queue "${queueName}" failed`,
                 toStackWithCauses(error),
               )
             }
@@ -311,7 +311,7 @@ export class InMemoryTaskQueueService {
         })
       } catch (error: any) {
         this.logger.error(
-          `Task ${nextTask.id || "unknown"} could not start`,
+          `Task ${nextTask.id || "unknown"} of queue "${queueName}" could not start`,
           toStackWithCauses(error),
         )
         nextTask.subject.error(error)

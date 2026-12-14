@@ -37,6 +37,7 @@ import type {
 } from "./auth.dto.js"
 import { RefreshProofService } from "./refresh-proof.service.js"
 import type { AuthTokens } from "./auth-cookies.js"
+import { toStackWithCauses } from "../http/stackWithCauses.js"
 
 /**
  * A completed authentication: the session metadata the client renders plus the
@@ -274,7 +275,10 @@ export class AuthService {
     try {
       await ensureUserDbIndexes(adminNano.use(dbName))
     } catch (error) {
-      this.logger.error(`Unable to ensure indexes on ${dbName}`, error)
+      this.logger.error(
+        `Unable to ensure indexes on ${dbName}`,
+        toStackWithCauses(error),
+      )
     }
   }
 
@@ -411,7 +415,7 @@ export class AuthService {
         token,
       })
     } catch (error) {
-      this.logger.error(error)
+      this.logger.error(failureMessage, toStackWithCauses(error))
 
       throw new InternalServerErrorException(failureMessage)
     }

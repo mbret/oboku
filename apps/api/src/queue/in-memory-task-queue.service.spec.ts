@@ -473,7 +473,7 @@ describe("failed tasks", () => {
       inspect(loggedErrors.mock.calls, { depth: Number.POSITIVE_INFINITY }),
     ).not.toContain(requestUrl)
     expect(loggedErrors).toHaveBeenCalledWith(
-      "Task unknown failed",
+      `Task unknown of queue "${queueName}" failed`,
       failure.stack,
     )
   })
@@ -503,7 +503,7 @@ describe("failed tasks", () => {
       inspect(loggedErrors.mock.calls, { depth: Number.POSITIVE_INFINITY }),
     ).not.toContain(requestUrl)
     expect(loggedErrors).toHaveBeenCalledWith(
-      "Task unknown failed",
+      `Task unknown of queue "${queueName}" failed`,
       `${failure.stack}\nCaused by: ${sourceFailure.stack}`,
     )
   })

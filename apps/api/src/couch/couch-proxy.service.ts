@@ -6,6 +6,7 @@ import { AppConfigService } from "../config/AppConfigService.js"
 import { TrustedOriginsService } from "../config/trusted-origin.service.js"
 import { ACCESS_TOKEN_COOKIE } from "../auth/auth-cookies.js"
 import { getOutermostForwardedValue } from "../http/forwardedHeader.js"
+import { toStackWithCauses } from "../http/stackWithCauses.js"
 
 // CORS is owned by this proxy rather than delegated to CouchDB, so replication
 // does not depend on CouchDB's `[cors]` config and we never emit a header
@@ -117,7 +118,7 @@ export class CouchProxyService {
     })
 
     proxy.on("error", (error, _req, res) => {
-      this.logger.error("CouchDB proxy error", error)
+      this.logger.error("CouchDB proxy error", toStackWithCauses(error))
 
       if (res instanceof http.ServerResponse) {
         if (!res.headersSent) {
