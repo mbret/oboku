@@ -20,7 +20,11 @@ import { generatePassword } from "./generatePassword.js"
 import { findOne } from "./findOne.js"
 import { fetchDocumentStates } from "./fetchDocumentStates.js"
 import { isRecord } from "../http/isRecord.js"
-import { CouchRequestError } from "./couchRequestError.js"
+import {
+  isCouchConflict,
+  isCouchNotFound,
+  isCouchServerError,
+} from "./couchRequestError.js"
 
 const waitForRandomTime = (min: number, max: number) =>
   new Promise((resolve) =>
@@ -47,25 +51,6 @@ export const createUser = async (
 
   newUser._rev = response.rev
   return newUser
-}
-
-const toCouchStatus = (error: unknown) =>
-  error instanceof CouchRequestError ? error.status : undefined
-
-export function isCouchNotFound(error: unknown): boolean {
-  return toCouchStatus(error) === 404
-}
-
-export function isCouchMissingDatabase(error: unknown): boolean {
-  return (
-    error instanceof CouchRequestError &&
-    error.status === 404 &&
-    error.reason === "Database does not exist."
-  )
-}
-
-export function isCouchConflict(error: unknown): boolean {
-  return toCouchStatus(error) === 409
 }
 
 export async function doesCouchDatabaseExist(
@@ -535,11 +520,9 @@ export const retryFn = async <T>(fn: () => Promise<T>, retry = 100) => {
     try {
       return await fn()
     } catch (e) {
-      const status = toCouchStatus(e)
-      const isRetryableStatus =
-        status !== undefined && (status === 409 || status >= 500)
+      const isRetryable = isCouchConflict(e) || isCouchServerError(e)
 
-      if (isRetryableStatus && currentRetry > 0) {
+      if (isRetryable && currentRetry > 0) {
         await waitForRandomTime(1, 200)
         currentRetry--
         return await retryable()

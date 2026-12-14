@@ -5,10 +5,12 @@ import { JwtService } from "@nestjs/jwt"
 import { Test } from "@nestjs/testing"
 import { AppConfigService } from "../config/AppConfigService.js"
 import { SecretsService } from "../config/SecretsService.js"
-import { toStackWithCauses } from "../http/stackWithCauses.js"
 import { CouchService } from "./couch.service.js"
-import { CouchRequestError } from "./couchRequestError.js"
-import { isCouchMissingDatabase, isCouchNotFound } from "./dbHelpers.js"
+import {
+  CouchRequestError,
+  isCouchMissingDatabase,
+  isCouchNotFound,
+} from "./couchRequestError.js"
 
 const ACCESS_SECRET = "access-secret-value"
 const JWT = "signed-jwt"
@@ -108,7 +110,9 @@ describe("CouchDB request failures", () => {
       status: 404,
       reason: "missing",
     })
-    expect(toStackWithCauses(failure)).toContain("readLibrarySyncOfReader")
+    expect(failure).toMatchObject({
+      stack: expect.stringContaining("readLibrarySyncOfReader"),
+    })
   })
 
   it("keeps none of the request's credentials", async () => {

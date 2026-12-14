@@ -1,8 +1,9 @@
 import { isRecord } from "../http/isRecord.js"
 
 /**
- * A request to CouchDB that failed. Its message names the request and what
- * CouchDB answered, and its stack names the code that made the request.
+ * A request to CouchDB that failed. Its stack names the code that made the
+ * request. When CouchDB answered, its message names the request and the
+ * answer. Otherwise, its cause is nano's failure.
  *
  * - `status`: the error status CouchDB answered with, or undefined when it
  *   did not answer.
@@ -28,6 +29,21 @@ export class CouchRequestError extends Error {
   }
 }
 
+const toCouchStatus = (error: unknown) =>
+  error instanceof CouchRequestError ? error.status : undefined
+
+export const isCouchNotFound = (error: unknown) => toCouchStatus(error) === 404
+
+export const isCouchMissingDatabase = (error: unknown) =>
+  isCouchNotFound(error) &&
+  error instanceof CouchRequestError &&
+  error.reason === "Database does not exist."
+
+export const isCouchConflict = (error: unknown) => toCouchStatus(error) === 409
+
+export const isCouchServerError = (error: unknown) =>
+  (toCouchStatus(error) ?? 0) >= 500
+
 const readString = (record: Record<string, unknown>, key: string) => {
   const value = record[key]
 
@@ -44,9 +60,8 @@ const describeRequest = (request: unknown) => {
 }
 
 /**
- * The `CouchRequestError` of a failure of nano. An error that CouchDB
- * answered keeps no cause: nano's error holds the headers of the request,
- * and their credentials.
+ * An error that CouchDB answered keeps no cause: nano's error holds the
+ * headers of the request, and their credentials.
  */
 const toCouchRequestError = (failure: unknown) => {
   const status =
@@ -83,23 +98,23 @@ function throwCouchRequestError(failure: unknown): never {
 const isNanoScope = (value: unknown): value is object =>
   isRecord(value) && Object.getPrototypeOf(value) === Object.prototype
 
-const requestCouchDb = (result: unknown) => {
-  if (result instanceof Promise) return result.catch(throwCouchRequestError)
-
-  return isNanoScope(result) ? withCouchRequestErrors(result) : result
-}
-
 function readWithCouchRequestErrors<Target extends object>(
   target: Target,
   property: string | symbol,
 ): unknown {
-  const value: unknown = Reflect.get(target, property)
+  return toValueWithCouchRequestErrors(Reflect.get(target, property))
+}
+
+function toValueWithCouchRequestErrors(value: unknown): unknown {
+  if (value instanceof Promise) return value.catch(throwCouchRequestError)
 
   if (typeof value === "function") {
     return new Proxy(value, {
       get: readWithCouchRequestErrors,
       apply(method, thisArg, args) {
-        return requestCouchDb(Reflect.apply(method, thisArg, args))
+        return toValueWithCouchRequestErrors(
+          Reflect.apply(method, thisArg, args),
+        )
       },
     })
   }
