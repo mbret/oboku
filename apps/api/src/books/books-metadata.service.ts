@@ -187,8 +187,15 @@ export class BooksMetadataService {
     this.logger.log(`lambda executed with success for ${book._id}`)
   }
 
-  private readonly logArchiveCloseFailure = (error: unknown) => {
-    this.logger.error("Could not close the archive", toStackWithCauses(error))
+  private readonly logArchiveCloseFailure = (bookId: string) => {
+    const { logger } = this
+
+    return function logArchiveCloseFailureOfBook(error: unknown) {
+      logger.error(
+        `Could not close the archive of book ${bookId}`,
+        toStackWithCauses(error),
+      )
+    }
   }
 
   private async retrieveMetadataAndSaveCover(ctx: RefreshContext) {
@@ -497,7 +504,7 @@ export class BooksMetadataService {
 
       throw e
     } finally {
-      await archive?.close().catch(this.logArchiveCloseFailure)
+      await archive?.close().catch(this.logArchiveCloseFailure(ctx.book._id))
 
       try {
         /**

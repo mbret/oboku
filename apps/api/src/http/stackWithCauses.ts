@@ -1,9 +1,15 @@
+/** `String` throws for an object without a prototype, and gives no field of an object. */
+const describeThrownValue = (value: unknown) =>
+  typeof value === "object" && value !== null
+    ? Object.prototype.toString.call(value)
+    : String(value)
+
 const toStacks = (error: unknown): string[] => {
   if (error instanceof Error) {
     return [error.stack ?? error.message, ...toStacks(error.cause)]
   }
 
-  return error === undefined ? [] : [String(error)]
+  return error === undefined ? [] : [describeThrownValue(error)]
 }
 
 const URL_USER_INFO = /\b([a-z][a-z\d+.-]*:\/\/)[^\s/?#]+@/gi
@@ -13,7 +19,8 @@ const URL_USER_INFO = /\b([a-z][a-z\d+.-]*:\/\/)[^\s/?#]+@/gi
  * the user name and password of a URL in them. Only the stacks: the other
  * fields of an error can hold a request's credentials. A stack starts with
  * the message of its error, so an error's message must hold no other secret.
- * A thrown value that is not an error reads as its string.
+ * A thrown value that is not an error reads as its string, and an object
+ * as its type.
  */
 export const toStackWithCauses = (error: unknown) =>
   toStacks(error).join("\nCaused by: ").replace(URL_USER_INFO, "$1")

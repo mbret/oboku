@@ -4,6 +4,8 @@ import { URL } from "node:url"
 import axios from "axios"
 import { toStackWithCauses } from "../../../http/stackWithCauses.js"
 
+const logger = new Logger("metadata/mangaupdates")
+
 type Result = {
   total_hits: number
   page: number
@@ -80,7 +82,7 @@ export const getSeriesMetadata = async (metadata: {
       startYear: result?.record?.year ? Number(result.record.year) : undefined,
     } satisfies ShelfMetadata
   } catch (e) {
-    Logger.error(
+    logger.error(
       "Could not read the series from MangaUpdates",
       toStackWithCauses(e),
     )

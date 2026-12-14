@@ -32,9 +32,8 @@ const startCouchDb = async (listener: RequestListener) => {
 const closeServer = (server: Server) =>
   new Promise((resolve) => server.close(resolve))
 
-const answerJson =
-  (status: number, body: unknown): RequestListener =>
-  (_request, response) => {
+const answerJson = (status: number, body: unknown): RequestListener =>
+  function answerWithJson(_request, response) {
     response.writeHead(status, { "content-type": "application/json" })
     response.end(JSON.stringify(body))
   }
@@ -66,10 +65,12 @@ const createCouchService = async (url: string) => {
 
 const getFailure = (request: Promise<unknown>) =>
   request.then(
-    () => {
+    function failOnAnswer() {
       throw new Error("The request did not fail")
     },
-    (failure: unknown) => failure,
+    function readFailure(failure: unknown) {
+      return failure
+    },
   )
 
 describe("CouchDB request failures", () => {
@@ -155,11 +156,12 @@ describe("CouchDB request failures", () => {
   })
 
   it("keeps the failure of a request that CouchDB did not answer as its cause", async () => {
-    const couchService = await serveCouchDb(answerJson(200, {}))
+    const couchService = await serveCouchDb(function dropConnection(request) {
+      request.socket.destroy()
+    })
     const db = await couchService.createNanoInstanceForUser({
       email: "reader@example.com",
     })
-    if (server) await closeServer(server)
 
     const failure = await getFailure(db.get("book-1"))
 

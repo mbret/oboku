@@ -18,4 +18,11 @@ describe("toStackWithCauses", () => {
       `${failure.stack}\nCaused by: aborted`,
     )
   })
+
+  it("gives no field of a thrown object", () => {
+    const thrown = { url: "https://nas.example/dav?passwd=dav-password" }
+
+    expect(toStackWithCauses(thrown)).toBe("[object Object]")
+    expect(toStackWithCauses(Object.create(null))).toBe("[object Object]")
+  })
 })

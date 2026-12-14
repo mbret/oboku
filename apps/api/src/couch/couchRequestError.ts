@@ -53,8 +53,9 @@ const toCouchRequestError = (failure: unknown) => {
     isRecord(failure) && typeof failure.statusCode === "number"
       ? failure.statusCode
       : undefined
+  const isAnsweredByCouchDb = isRecord(failure) && status !== undefined
 
-  if (!isRecord(failure) || status === undefined) {
+  if (!isAnsweredByCouchDb) {
     return new CouchRequestError("CouchDB request failed", { cause: failure })
   }
 
@@ -71,36 +72,47 @@ const toCouchRequestError = (failure: unknown) => {
 }
 
 function throwCouchRequestError(failure: unknown): never {
-  throw toCouchRequestError(failure)
+  const error = toCouchRequestError(failure)
+
+  Error.captureStackTrace(error, throwCouchRequestError)
+
+  throw error
 }
 
 /** The scopes of nano are plain objects: a server, its `db`, a database, its `attachment`. */
 const isNanoScope = (value: unknown): value is object =>
   isRecord(value) && Object.getPrototypeOf(value) === Object.prototype
 
+const requestCouchDb = (result: unknown) => {
+  if (result instanceof Promise) return result.catch(throwCouchRequestError)
+
+  return isNanoScope(result) ? withCouchRequestErrors(result) : result
+}
+
+function readWithCouchRequestErrors<Target extends object>(
+  target: Target,
+  property: string | symbol,
+): unknown {
+  const value: unknown = Reflect.get(target, property)
+
+  if (typeof value === "function") {
+    return new Proxy(value, {
+      get: readWithCouchRequestErrors,
+      apply(method, thisArg, args) {
+        return requestCouchDb(Reflect.apply(method, thisArg, args))
+      },
+    })
+  }
+
+  return isNanoScope(value) ? withCouchRequestErrors(value) : value
+}
+
 /**
  * `scope`, whose requests fail with a `CouchRequestError`, as do the
- * requests of the scopes it gives, such as the database of `use`.
+ * requests of the scopes it gives, such as the database of `use`. A request
+ * that answers with a stream (`listAsStream`, `attachment.getAsStream`) or
+ * the `changesReader` still fails with nano's error.
  */
 export const withCouchRequestErrors = <Scope extends object>(
   scope: Scope,
-): Scope =>
-  new Proxy(scope, {
-    get(target, property) {
-      const value: unknown = Reflect.get(target, property)
-
-      if (typeof value === "function") {
-        return function requestCouchDb(...args: unknown[]) {
-          const result: unknown = value.apply(target, args)
-
-          if (result instanceof Promise) {
-            return result.catch(throwCouchRequestError)
-          }
-
-          return isNanoScope(result) ? withCouchRequestErrors(result) : result
-        }
-      }
-
-      return isNanoScope(value) ? withCouchRequestErrors(value) : value
-    },
-  })
+): Scope => new Proxy(scope, { get: readWithCouchRequestErrors })
