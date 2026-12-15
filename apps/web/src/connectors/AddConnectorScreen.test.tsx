@@ -20,14 +20,14 @@ vi.mock(
   }),
 )
 
-import { AppRouter } from "../navigation/appHistory"
+import { NavigationRouter } from "@oboku/react-router-navigation"
 import { ROUTES } from "../navigation/routes"
 import { AddConnectorScreen } from "./AddConnectorScreen"
 
 function renderAddConnectorScreen(path: string) {
   window.history.replaceState(null, "", path)
   render(
-    <AppRouter>
+    <NavigationRouter>
       <Routes>
         <Route
           path={ROUTES.INTEGRATION_CONNECTORS_NEW}
@@ -38,7 +38,7 @@ function renderAddConnectorScreen(path: string) {
           element={<div>Synology Drive page</div>}
         />
       </Routes>
-    </AppRouter>,
+    </NavigationRouter>,
   )
 }
 

@@ -9,8 +9,8 @@ import {
   useNavigationType,
 } from "react-router"
 import { afterEach, describe, expect, it } from "vitest"
-import { queueHistoryChange } from "./appHistory"
-import { AppRouter } from "./AppRouter"
+import { queueHistoryChange } from "./navigationHistory"
+import { NavigationRouter } from "./NavigationRouter"
 
 let latestNavigate: ReturnType<typeof useNavigate>
 
@@ -29,7 +29,7 @@ function Probe() {
 function renderApp() {
   render(
     <StrictMode>
-      <AppRouter>
+      <NavigationRouter>
         <Routes>
           <Route
             path="*"
@@ -43,7 +43,7 @@ function renderApp() {
             }
           />
         </Routes>
-      </AppRouter>
+      </NavigationRouter>
     </StrictMode>,
   )
 }
@@ -66,7 +66,7 @@ afterEach(() => {
   cleanup()
 })
 
-describe("AppRouter", () => {
+describe("NavigationRouter", () => {
   it("renders the address and the state of the shown entry", async () => {
     window.history.replaceState(null, "", "/router/start")
     renderApp()

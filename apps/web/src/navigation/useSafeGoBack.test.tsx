@@ -1,13 +1,13 @@
 import { act, cleanup, render, waitFor } from "@testing-library/react"
 import { useLocation, useNavigate } from "react-router"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
-import { AppRouter } from "./appHistory"
+import { NavigationRouter } from "@oboku/react-router-navigation"
 import { ROUTES } from "./routes"
 import { useSafeGoBack } from "./useSafeGoBack"
 
 /**
  * `useSafeGoBack` reasons about the real history, so these tests drive the
- * `AppRouter` (a `MemoryRouter` never touches the history). An entry that the
+ * `NavigationRouter` (a `MemoryRouter` never touches the history). An entry that the
  * app did not write, like the one `renderAt` replaces, is the first entry of
  * the app, as a page opened by its address is.
  */
@@ -30,9 +30,9 @@ const renderAt = (url: string) => {
   window.history.replaceState(null, "", url)
 
   render(
-    <AppRouter>
+    <NavigationRouter>
       <Probe />
-    </AppRouter>,
+    </NavigationRouter>,
   )
 }
 

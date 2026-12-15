@@ -1,6 +1,6 @@
 export {
-  type AppHistorySnapshot,
-  canGoBackInApp,
+  type NavigationSnapshot,
+  canGoBack,
   type HistoryChange,
   type HistoryWriter,
   type LeaveScreenHook,
@@ -10,5 +10,5 @@ export {
   queueHistoryChange,
   traverseToEntry,
   updateShownEntryState,
-} from "./appHistory"
-export { AppRouter } from "./AppRouter"
+} from "./navigationHistory"
+export { NavigationRouter } from "./NavigationRouter"

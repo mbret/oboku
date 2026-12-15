@@ -6,17 +6,17 @@ import {
 } from "react"
 import { Router } from "react-router"
 import {
-  appNavigator,
+  navigationNavigator,
   getShownSnapshot,
   subscribeToShownEntry,
-} from "./appHistory"
+} from "./navigationHistory"
 
 /**
- * React Router's `<Router>`, fed by the app history. Like `BrowserRouter`, it
+ * React Router's `<Router>`, fed by the history this package keeps on the Navigation API. Like `BrowserRouter`, it
  * renders a new location in a transition: `useSyncExternalStore` would render
  * it synchronously, outside the transition.
  */
-export function AppRouter({ children }: { children: ReactNode }) {
+export function NavigationRouter({ children }: { children: ReactNode }) {
   const [snapshot, setSnapshot] = useState(getShownSnapshot)
 
   useLayoutEffect(function renderShownEntryInTransition() {
@@ -37,7 +37,7 @@ export function AppRouter({ children }: { children: ReactNode }) {
     <Router
       location={snapshot.location}
       navigationType={snapshot.navigationType}
-      navigator={appNavigator}
+      navigator={navigationNavigator}
     >
       {children}
     </Router>

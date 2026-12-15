@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate, Outlet } from "react-router"
-import { AppRouter } from "./appHistory"
+import { NavigationRouter } from "@oboku/react-router-navigation"
 import { HomeScreen } from "../pages/HomeScreen"
 import { LoginScreen } from "../pages/LoginScreen"
 import { ReaderScreen } from "../reader/ReaderScreen"
@@ -290,13 +290,13 @@ export const AppBrowserRouter = ({ children }: { children: ReactNode }) => {
   )
 
   return (
-    <AppRouter>
+    <NavigationRouter>
       {plugins.reduce((Comp, { Provider }, index) => {
         if (Provider) {
           return <Provider key={index}>{Comp}</Provider>
         }
         return Comp
       }, content)}
-    </AppRouter>
+    </NavigationRouter>
   )
 }

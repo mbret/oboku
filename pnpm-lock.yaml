@@ -558,6 +558,9 @@ importers:
       '@oboku/archive-metadata':
         specifier: workspace:*
         version: link:../../packages/archive-metadata
+      '@oboku/react-router-navigation':
+        specifier: workspace:*
+        version: link:../../packages/react-router-navigation
       '@oboku/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -788,6 +791,37 @@ importers:
         specifier: ^2.25.0
         version: 2.25.0
     devDependencies:
+      vite:
+        specifier: ^8.3.8
+        version: 8.3.8(@types/node@24.19.2)(esbuild@0.27.0)(jiti@2.7.0)(sugarss@5.0.2(postcss@8.5.33))(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1)
+
+  packages/react-router-navigation:
+    dependencies:
+      rxjs:
+        specifier: ^7.8.2
+        version: 7.8.2
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@testing-library/react':
+        specifier: ^16.3.3
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(patch_hash=38a2e5e69cb633fef9885c16f1ffd4884ef3e43087c990950b8d0490a850cfc6)(react@19.3.1))(react@19.3.1)
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.3.1(patch_hash=38a2e5e69cb633fef9885c16f1ffd4884ef3e43087c990950b8d0490a850cfc6)(react@19.3.1)
+      react-router:
+        specifier: ^8.5.2
+        version: 8.5.2(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(patch_hash=38a2e5e69cb633fef9885c16f1ffd4884ef3e43087c990950b8d0490a850cfc6)(react@19.3.1))(react@19.3.1)
       vite:
         specifier: ^8.3.8
         version: 8.3.8(@types/node@24.19.2)(esbuild@0.27.0)(jiti@2.7.0)(sugarss@5.0.2(postcss@8.5.33))(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1)
@@ -3328,8 +3362,8 @@ packages:
   '@maxim_mazurok/gapi.client.discovery-v1@0.7.20200806':
     resolution: {integrity: sha512-riyqpg72xKEGq/J0537prHI8MBKW7EnXrtoOkqWR+MJ+INP5v84GLIIt/NNZn8njtjO7UQyyisCa58YgQXJYGg==}
 
-  '@maxim_mazurok/gapi.client.drive-v3@0.5.20261117':
-    resolution: {integrity: sha512-2OVgNCeykmCcOwPg40WxSBw3WYWSJ94UMLsUpKe7mZDAiAYdYGVOaIAvJDtwHYsPh4vSIT4GjoLT9jqbT0gCjA==}
+  '@maxim_mazurok/gapi.client.drive-v3@0.5.20261208':
+    resolution: {integrity: sha512-B8iN31svA5yzSHJuYGdC5hua4hiO6Z65O0YKQyv8zUrTVmV/a8MGsEAKSw/OGGN3IbKW5bK8y4pyG2TMA3q5iA==}
 
   '@mermaid-js/parser@2.0.1':
     resolution: {integrity: sha512-j37dj/h6p6pots1L7pLPPNuABEEu9WP4OYg9pW1g+nYG331j0+3canE9OagtYdytYvdSAMG+2fKU5cxep6LgjA==}
@@ -16993,7 +17027,7 @@ snapshots:
       '@types/gapi.client': 1.0.8
       '@types/gapi.client.discovery-v1': 0.0.4
 
-  '@maxim_mazurok/gapi.client.drive-v3@0.5.20261117':
+  '@maxim_mazurok/gapi.client.drive-v3@0.5.20261208':
     dependencies:
       '@types/gapi.client': 1.0.8
       '@types/gapi.client.discovery-v1': 0.0.4
@@ -19618,7 +19652,7 @@ snapshots:
 
   '@types/gapi.client.drive-v3@0.0.5':
     dependencies:
-      '@maxim_mazurok/gapi.client.drive-v3': 0.5.20261117
+      '@maxim_mazurok/gapi.client.drive-v3': 0.5.20261208
 
   '@types/gapi.client@1.0.8': {}
 

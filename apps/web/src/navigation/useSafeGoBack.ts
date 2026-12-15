@@ -1,4 +1,4 @@
-import { queueHistoryChange } from "./appHistory"
+import { queueHistoryChange } from "@oboku/react-router-navigation"
 import { ROUTES } from "./routes"
 
 /**

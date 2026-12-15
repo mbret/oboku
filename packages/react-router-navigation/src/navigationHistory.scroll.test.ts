@@ -1,9 +1,9 @@
 import { expect, it } from "vitest"
 import {
-  appNavigator,
+  navigationNavigator,
   pushShownAddress,
   queueHistoryChange,
-} from "./appHistory"
+} from "./navigationHistory"
 
 // After a traversal, Chromium restores the scroll position of the shown entry
 // once the page is tall enough, even after a later push. This test needs a
@@ -20,7 +20,7 @@ function waitForQueuedChanges() {
 }
 
 it("keeps the scroll position and the focus on a push to the same address", async () => {
-  appNavigator.push("/scroll")
+  navigationNavigator.push("/scroll")
   await waitForQueuedChanges()
   const tallBlock = document.createElement("div")
   tallBlock.style.height = "5000px"

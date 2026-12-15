@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import {
-  appNavigator,
+  navigationNavigator,
   type LeaveScreenHook,
   onBeforeLeaveScreen,
   pushShownAddress,
   queueHistoryChange,
   traverseToEntry,
   updateShownEntryState,
-} from "./appHistory"
+} from "./navigationHistory"
 
 function waitForQueuedChanges() {
   const { promise, resolve } = Promise.withResolvers<void>()
@@ -32,7 +32,7 @@ function readShownKey() {
 }
 
 async function openFreshEntry(pathname: string) {
-  appNavigator.push(pathname, { screen: pathname })
+  navigationNavigator.push(pathname, { screen: pathname })
   await waitForQueuedChanges()
 }
 
@@ -74,7 +74,7 @@ describe("the history queue", () => {
     pushShownAddress(() => ({ overlay: true }))
     await waitForQueuedChanges()
 
-    appNavigator.go(-1)
+    navigationNavigator.go(-1)
     updateShownEntryState((state) => ({ ...Object(state), updated: true }))
     await waitForQueuedChanges()
 
@@ -148,7 +148,7 @@ describe("the history queue", () => {
     frame.contentWindow?.history.pushState(null, "")
     frame.remove()
 
-    appNavigator.go(-1)
+    navigationNavigator.go(-1)
     await waitForQueuedChanges()
 
     expect(readShownKey()).toBe(screenKey)
@@ -217,7 +217,7 @@ describe("leave-screen hooks", () => {
     const removeHook = onBeforeLeaveScreen(leaveScreen)
 
     pushShownAddress(() => ({ overlay: true, sameScreen: true }))
-    appNavigator.push("/leave-screen/destination")
+    navigationNavigator.push("/leave-screen/destination")
     await waitForQueuedChanges()
     removeHook()
 

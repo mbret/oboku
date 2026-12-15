@@ -17,7 +17,7 @@ import { z } from "zod"
  * are done, so it always acts on the entry that the browser shows.
  */
 
-export type AppHistorySnapshot = {
+export type NavigationSnapshot = {
   location: Location
   navigationType: NavigationType
 }
@@ -122,7 +122,7 @@ function readShownStoredEntry() {
   return readStoredEntry(readShownEntry())
 }
 
-function readSnapshot(navigationType: NavigationType): AppHistorySnapshot {
+function readSnapshot(navigationType: NavigationType): NavigationSnapshot {
   const shownEntry = readShownEntry()
   const { pathname, search, hash } = readEntryUrl(shownEntry)
 
@@ -133,7 +133,6 @@ function readSnapshot(navigationType: NavigationType): AppHistorySnapshot {
       hash,
       state: readStoredEntry(shownEntry).state ?? null,
       key: shownEntry.id,
-      mask: undefined,
     },
     navigationType,
   }
@@ -274,7 +273,7 @@ async function go(delta: number) {
  * the app. Read it in an event handler, never during render: React does not
  * render again when it changes. Inside a change, use the writer's `canGoBack`.
  */
-export function canGoBackInApp() {
+export function canGoBack() {
   return readShownStoredEntry().appIndex > 0
 }
 
@@ -298,7 +297,7 @@ const leaveScreenWriter: LeaveScreenWriter = {
   get shownState() {
     return readShownStoredEntry().state
   },
-  canGoBack: canGoBackInApp,
+  canGoBack: canGoBack,
   updateState,
   traverseTo,
   go,
@@ -355,7 +354,7 @@ const historyWriter: HistoryWriter = {
   get shownState() {
     return readShownStoredEntry().state
   },
-  canGoBack: canGoBackInApp,
+  canGoBack: canGoBack,
   updateState,
   traverseTo,
   go,
@@ -423,7 +422,7 @@ export function traverseToEntry(key: string) {
 }
 
 /** React Router's navigator: its changes go through the queue. */
-export const appNavigator: Navigator = {
+export const navigationNavigator: Navigator = {
   createHref,
   createURL: function createURL(to) {
     return new URL(createHref(to), window.location.origin)
