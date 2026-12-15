@@ -2,7 +2,6 @@ import { isFileSupported, toTopMostItems } from "@oboku/shared"
 import { Logger } from "@nestjs/common"
 import {
   browseSynologyDriveItems,
-  buildApiUrls,
   buildSynologyDriveGetItemParams,
   buildSynologyDriveLoginParams,
   getSynologyDriveDownloadUrls,
@@ -10,78 +9,28 @@ import {
   getSynologyDriveItemName,
   getSynologyDriveItemPath,
   getSynologyDriveItemType,
-  isSynologyDownloadErrorContentType,
-  isSynologySessionApiError,
-  isSynologySignInRefusedApiError,
   listAllSynologyDriveFolderItems,
   mapSynologyDriveItemToBrowseItem,
   mapSynologyDriveItemToMetadata,
-  parseSynologyDownloadErrorPayload,
   parseSynologyDriveGetItemPayload,
   parseSynologyDriveListPagePayload,
-  parseSynologyLoginPayload,
-  requestFirstAnsweringSynologyApiAddress,
-  SynologyApiError,
   type SynologyApiCredentials,
-  type SynologyApiEndpoint,
   type SynologyDriveBrowseNodeId,
   type SynologyDriveItem,
-  type SynologySession,
   type SynologySessionAuth,
 } from "@oboku/synology"
-import axios, { type AxiosError, AxiosResponse } from "axios"
-import { text as readText } from "node:stream/consumers"
 import type { SynchronizeAbleItem } from "../plugins/types.js"
+import { mapWithConcurrency } from "../plugins/mapWithConcurrency.js"
 import {
-  createStatusFailure,
-  isSuccessStatus,
-  readAnswer,
-  RemoteRequestError,
-} from "../../http/remoteRequestError.js"
-import { getUserAddressRequestOptions } from "../../http/userAddressAgents.js"
-import {
-  requestUserAddress,
-  toHeaderText,
-  UNCOMPRESSED_ANSWER_HEADERS,
-} from "../../http/userAddressRequest.js"
-import { toAxiosRequestFailure } from "../../http/requestFailure.js"
-
-export type SynologyDriveRequestSession = SynologySession & {
-  allowSelfSigned?: boolean
-}
+  downloadSynologyStream,
+  requestSynologyJson,
+  signInSynology,
+  type SynologyRequestSession,
+  throwItemReadFailure,
+} from "../plugins/synology/dsmRequests.js"
 
 const logger = new Logger("SynologyDriveClient")
 const SYNOLOGY_DRIVE_SYNC_CONCURRENCY = 2
-
-const isAxiosNetworkError = (error: unknown): error is AxiosError =>
-  axios.isAxiosError(error) && !error.response
-
-const mapWithConcurrency = async <TInput, TOutput>(
-  items: readonly TInput[],
-  mapper: (item: TInput) => Promise<TOutput>,
-  concurrency: number,
-) => {
-  const results: TOutput[] = []
-  let index = 0
-
-  const worker = async () => {
-    while (index < items.length) {
-      const currentIndex = index
-      index += 1
-      results[currentIndex] = await mapper(items[currentIndex] as TInput)
-    }
-  }
-
-  const workerCount = Math.min(concurrency, items.length)
-
-  await Promise.all(
-    Array.from({ length: workerCount }, async () => {
-      await worker()
-    }),
-  )
-
-  return results
-}
 
 const countSynchronizeAbleItems = (
   items: SynchronizeAbleItem<"synology-drive">[],
@@ -114,78 +63,6 @@ const isSupportedSynologyDriveItem = (item: SynologyDriveItem) => {
   })
 }
 
-const UNUSABLE_ANSWER =
-  "Synology Drive answered with an error or with a payload it does not know"
-
-const requestJson = async <T>({
-  allowSelfSigned,
-  baseUrl,
-  endpoint = "entry.cgi",
-  params,
-  parse,
-  signal,
-}: {
-  allowSelfSigned?: boolean
-  baseUrl: string
-  endpoint?: SynologyApiEndpoint
-  params: URLSearchParams
-  parse: (payload: unknown) => T
-  signal?: AbortSignal
-}) =>
-  requestFirstAnsweringSynologyApiAddress<URL, T>({
-    urls: buildApiUrls(baseUrl, endpoint),
-    request: async function requestApiAddress(url) {
-      url.search = params.toString()
-
-      let response: AxiosResponse<unknown>
-
-      try {
-        response = await axios.get(url.toString(), {
-          headers: {
-            Accept: "application/json",
-          },
-          ...getUserAddressRequestOptions({ allowSelfSigned }),
-          signal,
-          validateStatus: () => true,
-        })
-      } catch (error) {
-        if (!axios.isAxiosError(error)) {
-          throw error
-        }
-
-        const requestFailure = toAxiosRequestFailure(
-          `Synology Drive request failed for ${url.origin}`,
-          error,
-        )
-
-        if (isAxiosNetworkError(error)) {
-          return { type: "unreachable", error: requestFailure }
-        }
-
-        throw requestFailure
-      }
-
-      if (isSuccessStatus(response.status)) {
-        return {
-          type: "answered",
-          value: readAnswer(UNUSABLE_ANSWER, parse, response.data),
-        }
-      }
-
-      if (response.status === 404) return { type: "not-found" }
-
-      throw createStatusFailure(
-        `Synology Drive request failed with status ${response.status}`,
-        response.status,
-      )
-    },
-    toNotFoundError: () =>
-      new RemoteRequestError(
-        "unreadable-answer",
-        "Synology Drive answered 404 at every API address",
-      ),
-  })
-
 const toSessionAuth = (
   credentials: SynologyApiCredentials,
   connector: { url: string; username: string },
@@ -195,69 +72,16 @@ const toSessionAuth = (
   username: connector.username,
 })
 
-/** The error that DSM stated in the body of its answer, if it stated one. */
-const toAnsweredApiError = (error: unknown) =>
-  error instanceof RemoteRequestError &&
-  error.kind === "unreadable-answer" &&
-  error.cause instanceof SynologyApiError
-    ? error.cause
-    : undefined
-
-const isSignInRefusedAnswer = (error: unknown) =>
-  isSynologySignInRefusedApiError(toAnsweredApiError(error))
-
-/**
- * The failure of a read of items that DSM answers with an error code. A
- * session code refuses the read, as a 401 does. Any other code means that
- * Synology Drive could not read the item, such as a deleted one.
- */
-function throwItemReadFailure(error: unknown): never {
-  const answeredApiError = toAnsweredApiError(error)
-
-  if (!answeredApiError) throw error
-
-  throw isSynologySessionApiError(answeredApiError)
-    ? new RemoteRequestError("refused", "Synology Drive ended the session", {
-        cause: error,
-      })
-    : new RemoteRequestError(
-        "not-found",
-        "Synology Drive could not read the item",
-        {
-          cause: error,
-        },
-      )
-}
-
 export const signInSynologyDrive = async (
   auth: SynologySessionAuth,
   options?: { allowSelfSigned?: boolean; signal?: AbortSignal },
-): Promise<SynologyDriveRequestSession> => {
-  const { sid } = await requestJson({
-    allowSelfSigned: options?.allowSelfSigned,
-    baseUrl: auth.baseUrl,
-    endpoint: "auth.cgi",
-    params: buildSynologyDriveLoginParams(auth),
-    parse: parseSynologyLoginPayload,
-    signal: options?.signal,
-  }).catch(function throwSignInRefusal(error: unknown): never {
-    throw isSignInRefusedAnswer(error)
-      ? new RemoteRequestError(
-          "refused",
-          "Synology Drive refused the sign-in",
-          {
-            cause: error,
-          },
-        )
-      : error
-  })
-
-  return {
-    allowSelfSigned: options?.allowSelfSigned,
+) =>
+  signInSynology({
     auth,
-    sid,
-  }
-}
+    loginParams: buildSynologyDriveLoginParams(auth),
+    allowSelfSigned: options?.allowSelfSigned,
+    signal: options?.signal,
+  })
 
 export const getSynologyDriveSession = async ({
   connector,
@@ -275,12 +99,12 @@ const listFolderItems = async ({
   session,
 }: {
   path: string
-  session: SynologyDriveRequestSession
+  session: SynologyRequestSession
 }) =>
   listAllSynologyDriveFolderItems({
     path,
     requestPage: (params) =>
-      requestJson({
+      requestSynologyJson({
         allowSelfSigned: session.allowSelfSigned,
         baseUrl: session.auth.baseUrl,
         params,
@@ -295,10 +119,10 @@ const getSynologyDriveItem = async ({
   signal,
 }: {
   fileId: string
-  session: SynologyDriveRequestSession
+  session: SynologyRequestSession
   signal?: AbortSignal
 }) =>
-  requestJson({
+  requestSynologyJson({
     allowSelfSigned: session.allowSelfSigned,
     baseUrl: session.auth.baseUrl,
     params: buildSynologyDriveGetItemParams({
@@ -311,7 +135,7 @@ const getSynologyDriveItem = async ({
 
 export const getSynologyDriveBrowseItem = async (params: {
   fileId: string
-  session: SynologyDriveRequestSession
+  session: SynologyRequestSession
   signal?: AbortSignal
 }) => mapSynologyDriveItemToBrowseItem(await getSynologyDriveItem(params))
 
@@ -322,13 +146,13 @@ export const listSynologyDriveBrowseItems = async ({
   signal,
 }: {
   nodeId?: SynologyDriveBrowseNodeId
-  session: SynologyDriveRequestSession
+  session: SynologyRequestSession
   signal?: AbortSignal
 }) =>
   browseSynologyDriveItems({
     nodeId,
     requestPage: function requestListPage(params) {
-      return requestJson({
+      return requestSynologyJson({
         allowSelfSigned: session.allowSelfSigned,
         baseUrl: session.auth.baseUrl,
         params,
@@ -341,96 +165,21 @@ export const listSynologyDriveBrowseItems = async ({
 
 export const getSynologyDriveItemMetadata = async (params: {
   fileId: string
-  session: SynologyDriveRequestSession
+  session: SynologyRequestSession
   signal?: AbortSignal
 }) => mapSynologyDriveItemToMetadata(await getSynologyDriveItem(params))
-
-type DownloadedFile = Pick<
-  Awaited<ReturnType<typeof requestUserAddress>>,
-  "headers" | "stream"
->
-
-const parseDownloadErrorCode = (payloadText: string) => {
-  const payload = parseSynologyDownloadErrorPayload(JSON.parse(payloadText))
-
-  return payload.success === false ? payload.error?.code : undefined
-}
 
 export const downloadSynologyDriveStream = async ({
   fileId,
   session,
 }: {
   fileId: string
-  session: SynologyDriveRequestSession
-}) => {
-  return requestFirstAnsweringSynologyApiAddress<string, DownloadedFile>({
+  session: SynologyRequestSession
+}) =>
+  downloadSynologyStream({
+    allowSelfSigned: session.allowSelfSigned,
     urls: getSynologyDriveDownloadUrls({ fileId, session }),
-    request: async function downloadFromAddress(urlText) {
-      const url = new URL(urlText)
-      let answer: Awaited<ReturnType<typeof requestUserAddress>>
-
-      try {
-        answer = await requestUserAddress({
-          url,
-          request: `Synology Drive download from ${url.origin}`,
-          headers: {
-            Accept: "application/octet-stream",
-            ...UNCOMPRESSED_ANSWER_HEADERS,
-          },
-          allowSelfSigned: session.allowSelfSigned,
-        })
-      } catch (error) {
-        const isUnanswered =
-          error instanceof RemoteRequestError && error.kind === "no-answer"
-
-        if (!isUnanswered) throw error
-
-        return { type: "unreachable", error }
-      }
-
-      if (!isSuccessStatus(answer.status)) {
-        answer.stream.destroy()
-
-        if (answer.status === 404) return { type: "not-found" }
-
-        throw createStatusFailure(
-          `Synology Drive download failed with status ${answer.status}`,
-          answer.status,
-        )
-      }
-
-      if (
-        isSynologyDownloadErrorContentType(
-          toHeaderText(answer.headers["content-type"]),
-        )
-      ) {
-        const downloadErrorPayload = await readText(answer.stream)
-        const downloadErrorCode = readAnswer(
-          UNUSABLE_ANSWER,
-          parseDownloadErrorCode,
-          downloadErrorPayload,
-        )
-
-        throw new RemoteRequestError(
-          "unreadable-answer",
-          downloadErrorCode
-            ? `synology_drive_download_failed:${downloadErrorCode}`
-            : "synology_drive_download_failed",
-        )
-      }
-
-      return {
-        type: "answered",
-        value: { stream: answer.stream, headers: answer.headers },
-      }
-    },
-    toNotFoundError: () =>
-      new RemoteRequestError(
-        "unreadable-answer",
-        "Synology Drive answered 404 at every download address",
-      ),
   })
-}
 
 const toSynchronizeAbleItem = async ({
   connectorId,
@@ -439,7 +188,7 @@ const toSynchronizeAbleItem = async ({
 }: {
   connectorId: string
   item: SynologyDriveItem
-  session: SynologyDriveRequestSession
+  session: SynologyRequestSession
 }): Promise<SynchronizeAbleItem<"synology-drive"> | null> => {
   const fileId = getSynologyDriveItemFileId(item)
 
@@ -508,7 +257,7 @@ export const getSynchronizeAbleLibrarySyncFromItems = async ({
 }: {
   connectorId: string
   items: readonly string[]
-  session: SynologyDriveRequestSession
+  session: SynologyRequestSession
 }) => {
   const uniqueItems = Array.from(new Set(items))
 

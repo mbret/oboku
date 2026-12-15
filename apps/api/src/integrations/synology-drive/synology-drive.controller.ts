@@ -18,6 +18,7 @@ import {
   SIGN_IN_DEADLINE_MS,
 } from "../plugins/connectorHelpers.js"
 import { ConnectorLoginDto } from "../plugins/connector-login.dto.js"
+import type { SynologyRequestSession } from "../plugins/synology/dsmRequests.js"
 import {
   CONNECTOR_ERROR_CODES,
   listErrorCodes,
@@ -28,7 +29,6 @@ import {
   getSynologyDriveBrowseItem,
   listSynologyDriveBrowseItems,
   signInSynologyDrive,
-  type SynologyDriveRequestSession,
 } from "./client.js"
 import { streamSynologyDriveFile } from "./streamSynologyDriveFile.js"
 import {
@@ -46,7 +46,7 @@ const toRequestSession = ({
   url,
   sid,
   allowSelfSigned,
-}: SynologyDriveSessionDto): SynologyDriveRequestSession => ({
+}: SynologyDriveSessionDto): SynologyRequestSession => ({
   auth: { baseUrl: url },
   sid,
   allowSelfSigned,
