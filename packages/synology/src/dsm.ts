@@ -86,6 +86,24 @@ export const isSynologySessionApiError = (
   error instanceof SynologyApiError &&
   SESSION_API_ERROR_CODES.some((code) => code === error.apiErrorCode)
 
+/** The common error code of the DSM Web API for an API that the NAS does not have. */
+const NO_SUCH_API_ERROR_CODE = 102
+
+export const isSynologyNoSuchApiError = (
+  error: unknown,
+): error is SynologyApiError =>
+  error instanceof SynologyApiError &&
+  error.apiErrorCode === NO_SUCH_API_ERROR_CODE
+
+/** The error code that DSM answered: `error` or one of its causes, if one is a `SynologyApiError`. */
+export const findSynologyApiError = (
+  error: unknown,
+): SynologyApiError | undefined => {
+  if (error instanceof SynologyApiError) return error
+
+  return error instanceof Error ? findSynologyApiError(error.cause) : undefined
+}
+
 /**
  * The sign-in error codes of `SYNO.API.Auth`, from the DSM Login Web API
  * guide: no such account or a wrong password (400), a disabled account (401),

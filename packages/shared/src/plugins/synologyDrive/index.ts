@@ -1,15 +1,19 @@
 import { z } from "zod"
 import type { BaseLibrarySyncDocType } from "../../db/docTypes"
+import type { ConnectorLibrarySyncData } from "../../librarySyncs/connectorLibrarySyncData"
 
 export const PLUGIN_SYNOLOGY_DRIVE_TYPE = "synology-drive"
 
-/** Synology Drive library sync config: connector reference plus selected file/folder ids. */
+/**
+ * Synology Drive library sync config. Its picks are file ids. Everything
+ * covers every item at the top of My Drive and every team folder.
+ */
 export type SynologyDriveLibrarySyncDocType = Omit<
   BaseLibrarySyncDocType,
   "data_v2"
 > & {
   type: "synology-drive"
-  data_v2?: { connectorId?: string; items?: ReadonlyArray<string> }
+  data_v2?: ConnectorLibrarySyncData<string>
 }
 
 export type SynologyDriveConnectorDocType = {

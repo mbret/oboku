@@ -1,4 +1,5 @@
-import { isFileSupported } from "@oboku/shared"
+import { Logger } from "@nestjs/common"
+import { isFileSupported, type SynchronizeAbleLibrarySync } from "@oboku/shared"
 import {
   browseSynologyDriveItems,
   buildSynologyDriveGetItemParams,
@@ -9,6 +10,7 @@ import {
   getSynologyDriveItemPath,
   getSynologyDriveItemType,
   listAllSynologyDriveFolderItems,
+  listSynologyDriveTopItems,
   mapSynologyDriveItemToBrowseItem,
   mapSynologyDriveItemToMetadata,
   parseSynologyDriveGetItemPayload,
@@ -27,7 +29,10 @@ import {
 import {
   listSynologySynchronizeAbleItems,
   type SynologySyncEntry,
+  listSynologySynchronizeAbleTree,
 } from "../synology/listSynologySynchronizeAbleItems.js"
+
+const logger = new Logger("SynologyDriveClient")
 
 const isSupportedSynologyDriveItem = (item: SynologyDriveItem) => {
   const metadata = mapSynologyDriveItemToMetadata(item)
@@ -49,6 +54,20 @@ export const signInSynologyDrive = async (
     signal: options?.signal,
   })
 
+const toListPageRequest = (
+  session: SynologyRequestSession,
+  signal?: AbortSignal,
+) =>
+  function requestListPage(params: URLSearchParams) {
+    return requestSynologyJson({
+      allowSelfSigned: session.allowSelfSigned,
+      baseUrl: session.auth.baseUrl,
+      params,
+      parse: parseSynologyDriveListPagePayload,
+      signal,
+    }).catch(throwItemReadFailure)
+  }
+
 const listFolderItems = async ({
   path,
   session,
@@ -58,13 +77,7 @@ const listFolderItems = async ({
 }) =>
   listAllSynologyDriveFolderItems({
     path,
-    requestPage: (params) =>
-      requestSynologyJson({
-        allowSelfSigned: session.allowSelfSigned,
-        baseUrl: session.auth.baseUrl,
-        params,
-        parse: parseSynologyDriveListPagePayload,
-      }).catch(throwItemReadFailure),
+    requestPage: toListPageRequest(session),
     session,
   })
 
@@ -106,15 +119,7 @@ export const listSynologyDriveBrowseItems = async ({
 }) =>
   browseSynologyDriveItems({
     nodeId,
-    requestPage: function requestListPage(params) {
-      return requestSynologyJson({
-        allowSelfSigned: session.allowSelfSigned,
-        baseUrl: session.auth.baseUrl,
-        params,
-        parse: parseSynologyDriveListPagePayload,
-        signal,
-      }).catch(throwItemReadFailure)
-    },
+    requestPage: toListPageRequest(session, signal),
     session,
   })
 
@@ -172,11 +177,7 @@ const toSyncEntry = ({
   }
 }
 
-/**
- * The supported files of the items `items`, given by file id, and under them,
- * in their folders. A folder that holds no supported file is left out.
- */
-export const getSynchronizeAbleLibrarySyncFromItems = async ({
+const listPickedSyncItems = async ({
   connectorId,
   items,
   session,
@@ -184,8 +185,8 @@ export const getSynchronizeAbleLibrarySyncFromItems = async ({
   connectorId: string
   items: readonly string[]
   session: SynologyRequestSession
-}) => ({
-  items: await listSynologySynchronizeAbleItems({
+}) =>
+  listSynologySynchronizeAbleItems({
     picks: items,
     readPick: function readDriveItem(fileId) {
       return getSynologyDriveItem({ fileId, session })
@@ -194,5 +195,56 @@ export const getSynchronizeAbleLibrarySyncFromItems = async ({
     toSyncEntry: function toDriveSyncEntry(item) {
       return toSyncEntry({ connectorId, item, session })
     },
-  }),
-})
+  })
+
+const listEverythingSyncItems = async ({
+  connectorId,
+  session,
+}: {
+  connectorId: string
+  session: SynologyRequestSession
+}) => {
+  const { items, teamFoldersError } = await listSynologyDriveTopItems({
+    requestPage: toListPageRequest(session),
+    session,
+  })
+  const isPartial = teamFoldersError !== undefined
+
+  if (isPartial) {
+    logger.warn(
+      "Synology Drive did not list the team folders: the sync covers My Drive only",
+      teamFoldersError,
+    )
+  }
+
+  return {
+    items: await listSynologySynchronizeAbleTree({
+      items,
+      toSyncEntry: function toDriveSyncEntry(item) {
+        return toSyncEntry({ connectorId, item, session })
+      },
+    }),
+    isPartial,
+  }
+}
+
+/**
+ * The supported files of Everything, or of the picks in `items`, and under
+ * them, in their folders. A folder that holds no supported file is left out.
+ * With `everything`, the sync covers the items at the top of My Drive and the
+ * team folders, and ignores `items`.
+ */
+export const getSynchronizeAbleLibrarySync = async ({
+  connectorId,
+  everything,
+  items,
+  session,
+}: {
+  connectorId: string
+  everything: boolean
+  items: readonly string[]
+  session: SynologyRequestSession
+}): Promise<SynchronizeAbleLibrarySync<"synology-drive">> =>
+  everything
+    ? listEverythingSyncItems({ connectorId, session })
+    : { items: await listPickedSyncItems({ connectorId, items, session }) }
