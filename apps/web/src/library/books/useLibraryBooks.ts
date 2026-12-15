@@ -10,13 +10,14 @@ import { libraryStateSignal } from "./states"
 
 /**
  * The ids of the books the library shows, filtered and sorted by the library
- * state. The array keeps its reference while the ids stay the same, through
- * react-query's structural sharing of the `select` result.
+ * state, or `undefined` while the books load, and while the downloaded books
+ * load if the library shows only those. The array keeps its reference while
+ * the ids stay the same, through react-query's structural sharing of the
+ * `select` result.
  */
 export const useLibraryBooks = () => {
   const library = useSignalValue(libraryStateSignal)
-  const { data: downloadedBookIds = [] } =
-    useStoredDownloads(selectStoredBookIds)
+  const { data: downloadedBookIds } = useStoredDownloads(selectStoredBookIds)
   const {
     downloadState,
     isNotInterested,
@@ -24,8 +25,12 @@ export const useLibraryBooks = () => {
     sorting,
     tags: filteredTags,
   } = library
-  const downloadedBookIdsFilter =
-    downloadState === DownloadState.Downloaded ? downloadedBookIds : undefined
+  const isDownloadedFilterOn = downloadState === DownloadState.Downloaded
+  const isDownloadedFilterLoading =
+    isDownloadedFilterOn && downloadedBookIds === undefined
+  const downloadedBookIdsFilter = isDownloadedFilterOn
+    ? (downloadedBookIds ?? [])
+    : undefined
 
   const { data: bookIds } = useBooks({
     select: function selectVisibleBookIds(books) {
@@ -62,5 +67,5 @@ export const useLibraryBooks = () => {
     },
   })
 
-  return bookIds ?? []
+  return isDownloadedFilterLoading ? undefined : bookIds
 }
