@@ -199,6 +199,7 @@ Use one word for each concept, in code, in the UI and in the docs. Stored names 
 - Do not assume the File Station docs define the contract for `SYNO.SynologyDrive.*` endpoints.
 - The source of truth for Synology Drive API availability is the target NAS via `SYNO.API.Info`.
 - When typing `SYNO.SynologyDrive.*` responses, prefer shapes validated against live NAS responses over guessed or loosely related public documentation.
+- For `SYNO.FileStation.*`, the File Station API guide is the contract. Still check its request and answer shapes against a live NAS before code relies on them.
 
 ### React-query mutations: global error toast (web)
 
