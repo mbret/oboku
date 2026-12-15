@@ -4,38 +4,12 @@ import {
   type SynologyDriveBrowseItem,
   type SynologyDriveBrowseNodeId,
 } from "@oboku/synology"
-import {
-  IsBoolean,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  Matches,
-} from "class-validator"
+import { IsNotEmpty, IsOptional, IsString, Matches } from "class-validator"
+import { SynologySessionDto } from "../synology/synology.dto.js"
 
 const SYNOLOGY_DRIVE_BROWSE_ITEM_TYPES = ["file", "folder"] as const
 
-export class SynologyDriveSignInResponseDto {
-  /** The id of the session that the API opened on the NAS. */
-  sid!: string
-}
-
-/** A session that `POST connectors/synology-drive/sign-in` opened. */
-export class SynologyDriveSessionDto {
-  /** The http or https URL of the NAS that the session signed in to. */
-  @IsString()
-  @Matches(/^https?:\/\//i)
-  url!: string
-
-  @IsString()
-  @IsNotEmpty()
-  sid!: string
-
-  @IsOptional()
-  @IsBoolean()
-  allowSelfSigned?: boolean
-}
-
-export class ListSynologyDriveFilesDto extends SynologyDriveSessionDto {
+export class ListSynologyDriveFilesDto extends SynologySessionDto {
   /**
    * The folder to list: `root:my-drive`, `root:team-folders` or
    * `folder:<file id>`. Without it, the route lists the roots.
@@ -49,7 +23,7 @@ export class ListSynologyDriveFilesDto extends SynologyDriveSessionDto {
   nodeId?: SynologyDriveBrowseNodeId
 }
 
-export class SynologyDriveFileDto extends SynologyDriveSessionDto {
+export class SynologyDriveFileDto extends SynologySessionDto {
   @IsString()
   @IsNotEmpty()
   fileId!: string

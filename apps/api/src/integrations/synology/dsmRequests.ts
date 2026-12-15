@@ -31,6 +31,21 @@ export type SynologyRequestSession = SynologySession & {
   allowSelfSigned?: boolean
 }
 
+/** The session that the app sends to a Synology route of the API. */
+export const toSynologyRequestSession = ({
+  url,
+  sid,
+  allowSelfSigned,
+}: {
+  url: string
+  sid: string
+  allowSelfSigned?: boolean
+}): SynologyRequestSession => ({
+  auth: { baseUrl: url },
+  sid,
+  allowSelfSigned,
+})
+
 const isAxiosNetworkError = (error: unknown): error is AxiosError =>
   axios.isAxiosError(error) && !error.response
 
