@@ -66,7 +66,11 @@ export const listSynologySynchronizeAbleItems = async <
   }
 
   const pickedItems = await Promise.all(
-    Array.from(new Set(picks), (pick) => runWithinLimit(() => readPick(pick))),
+    Array.from(new Set(picks), function readPickWithinLimit(pick) {
+      return runWithinLimit(function readPickedItem() {
+        return readPick(pick)
+      })
+    }),
   )
 
   return toSyncItems(toTopMostItems(pickedItems, toPickPath))

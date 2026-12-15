@@ -187,8 +187,12 @@ export const getSynchronizeAbleLibrarySyncFromItems = async ({
 }) => ({
   items: await listSynologySynchronizeAbleItems({
     picks: items,
-    readPick: (fileId) => getSynologyDriveItem({ fileId, session }),
+    readPick: function readDriveItem(fileId) {
+      return getSynologyDriveItem({ fileId, session })
+    },
     toPickPath: getSynologyDriveItemPath,
-    toSyncEntry: (item) => toSyncEntry({ connectorId, item, session }),
+    toSyncEntry: function toDriveSyncEntry(item) {
+      return toSyncEntry({ connectorId, item, session })
+    },
   }),
 })
