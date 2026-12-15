@@ -8,8 +8,8 @@ import type { SynologyConnectorType } from "./useRequestSynologySession"
 
 /**
  * The label of a library sync of a Synology source: `<scheme>://<username>@<host>`
- * with its count of locations, or the name of the source while the connector
- * is unknown.
+ * with its count of locations, the name of the source while the connector is
+ * unknown, or none without a library sync.
  */
 export const useSynologyLibrarySyncInfo = ({
   connectorType,

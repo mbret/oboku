@@ -75,22 +75,26 @@ export function SynologyDownloadBook<TLinkData extends SynologyLinkData>({
   }
 
   const { mutate: downloadBook } = useMutation$({
-    mutationFn: ({
+    mutationFn: function downloadBookBlob({
       connectorId: connectorIdParam,
       onUnmount$,
     }: {
       connectorId: string
       onUnmount$: Observable<void>
-    }) => {
+    }) {
       const abortController = new AbortController()
 
       const cancel$ = merge(fromAbortSignal(signal), onUnmount$).pipe(
-        tap(() => abortController.abort()),
+        tap(function abortDownload() {
+          abortController.abort()
+        }),
       )
 
       return from(requestSession({ connectorId: connectorIdParam })).pipe(
-        mergeMap(async (session: SynologyConnectorSession) => {
-          return await downloadBlob({
+        mergeMap(function downloadWithSession(
+          session: SynologyConnectorSession,
+        ) {
+          return downloadBlob({
             download,
             httpClientApi,
             linkData: link.data,
@@ -100,11 +104,13 @@ export function SynologyDownloadBook<TLinkData extends SynologyLinkData>({
           })
         }),
         takeUntil(cancel$),
-        throwIfEmpty(() => new CancelError()),
+        throwIfEmpty(function toCancelError() {
+          return new CancelError()
+        }),
       )
     },
     onSuccess: onResolve,
-    onError: (error) => {
+    onError: function reportDownloadError(error) {
       if (error instanceof CancelError) {
         onError(error)
 
@@ -131,8 +137,8 @@ export function SynologyDownloadBook<TLinkData extends SynologyLinkData>({
   })
 
   useEffectWithUnmount$(
-    (onUnmount$) =>
-      scheduleDelayedEffect(() => {
+    function downloadOnceMounted(onUnmount$) {
+      return scheduleDelayedEffect(function downloadWithConnector() {
         if (!connectorId) {
           onErrorRef.current(ObokuErrorCode.ERROR_LINK_INVALID)
 
@@ -140,7 +146,8 @@ export function SynologyDownloadBook<TLinkData extends SynologyLinkData>({
         }
 
         downloadBook({ connectorId, onUnmount$ })
-      }, 1),
+      }, 1)
+    },
     [connectorId, downloadBook, onErrorRef],
   )
 
