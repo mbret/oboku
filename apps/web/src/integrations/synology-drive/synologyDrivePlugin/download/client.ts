@@ -1,4 +1,5 @@
 import { synologyDriveDownloadFile } from "@oboku/shared"
+import { getSynologyDriveDownloadUrls } from "@oboku/synology"
 import { readBlobReportingProgress } from "../../../../download/downloadThroughServerProxy"
 import type { HttpApiClientWeb } from "../../../../http"
 import type { Download } from "../../../../http/useDownload"
@@ -7,10 +8,7 @@ import {
   toServerSession,
 } from "../../../synology/client"
 import { downloadSynologyBlob } from "../../../synology/download"
-import {
-  getSynologyDriveBrowseItem,
-  getSynologyDriveDownloadUrls,
-} from "../client"
+import { getSynologyDriveBrowseItem } from "../client"
 
 export const downloadSynologyDriveBlob = async ({
   download,

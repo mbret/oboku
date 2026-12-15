@@ -2,7 +2,6 @@ import type {
   SettingsConnectorDocType,
   SettingsConnectorType,
 } from "@oboku/shared"
-import { useCallback } from "react"
 import { signal, type UseMutation$Options } from "reactjrx"
 import type { ConnectionParams } from "../../connectors/TestConnection"
 import {
@@ -92,48 +91,47 @@ export const useRequestSynologySession = (
   )
   const httpClientApi = useHttpClientApi()
 
-  return useCallback(
-    async (request: SynologySessionRequest) => {
-      const existingSession = sessionSignal.getValue()
-      const { data } = await extractConnectorData({
-        connectorId: request.connectorId,
+  return async function requestSynologySession(
+    request: SynologySessionRequest,
+  ) {
+    const existingSession = sessionSignal.getValue()
+    const { data } = await extractConnectorData({
+      connectorId: request.connectorId,
+    })
+
+    if (
+      existingSession &&
+      matchesSessionRequest(existingSession, request) &&
+      matchesSessionConnectorData(existingSession, data) &&
+      !isSynologySessionExpired(existingSession) &&
+      !request.forceRefresh
+    ) {
+      return existingSession
+    }
+
+    const signInWithConnector = async () => {
+      const session = await signIn({
+        connection: data,
+        httpClientApi,
       })
-
-      if (
-        existingSession &&
-        matchesSessionRequest(existingSession, request) &&
-        matchesSessionConnectorData(existingSession, data) &&
-        !isSynologySessionExpired(existingSession) &&
-        !request.forceRefresh
-      ) {
-        return existingSession
+      const sessionWithConnector = {
+        ...session,
+        connectorId: request.connectorId,
+        createdAt: new Date().toISOString(),
+        passwordAsSecretId: data.passwordAsSecretId,
       }
 
-      const signInWithConnector = async () => {
-        const session = await signIn({
-          connection: data,
-          httpClientApi,
-        })
-        const sessionWithConnector = {
-          ...session,
-          connectorId: request.connectorId,
-          createdAt: new Date().toISOString(),
-          passwordAsSecretId: data.passwordAsSecretId,
-        }
+      sessionSignal.update(sessionWithConnector)
 
-        sessionSignal.update(sessionWithConnector)
+      return sessionWithConnector
+    }
 
-        return sessionWithConnector
-      }
+    try {
+      return await signInWithConnector()
+    } catch (error) {
+      sessionSignal.update(undefined)
 
-      try {
-        return await signInWithConnector()
-      } catch (error) {
-        sessionSignal.update(undefined)
-
-        throw error
-      }
-    },
-    [extractConnectorData, httpClientApi, sessionSignal, signIn],
-  )
+      throw error
+    }
+  }
 }

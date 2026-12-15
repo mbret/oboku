@@ -8,7 +8,6 @@ import {
   browseSynologyDriveItems as browseSynologyDriveItemsShared,
   buildSynologyDriveGetItemParams as buildSynologyDriveGetItemParamsShared,
   buildSynologyDriveLoginParams,
-  getSynologyDriveDownloadUrls as getSynologyDriveDownloadUrlsShared,
   isSynologyDriveBrowseNodeId,
   mapSynologyDriveItemToBrowseItem,
   parseSynologyDriveGetItemPayload,
@@ -65,14 +64,6 @@ export const getSynologyDriveBrowseItem = async ({
       ),
   })
 }
-
-export const getSynologyDriveDownloadUrls = ({
-  fileId,
-  session,
-}: {
-  fileId: string
-  session: SynologyConnectorSession
-}) => getSynologyDriveDownloadUrlsShared({ fileId, session })
 
 /**
  * Signs in to the NAS of `connection`: from oboku's server when the
