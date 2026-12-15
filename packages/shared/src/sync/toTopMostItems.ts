@@ -24,10 +24,9 @@ export const toTopMostItems = <T>(
     if (path === undefined) return true
 
     const isListedEarlier = paths.slice(0, index).includes(path)
-    const isInsideOtherItem = paths.some(
-      (folderPath) =>
-        folderPath !== undefined && isInsideFolder(path, folderPath),
-    )
+    const isInsideOtherItem = paths.some(function holdsPath(folderPath) {
+      return folderPath !== undefined && isInsideFolder(path, folderPath)
+    })
 
     return !isListedEarlier && !isInsideOtherItem
   })
