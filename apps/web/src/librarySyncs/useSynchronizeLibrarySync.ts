@@ -1,21 +1,47 @@
-import { librarySyncsSync, ObokuErrorCode } from "@oboku/shared"
+import {
+  type LibrarySyncDocType,
+  librarySyncsSync,
+  ObokuErrorCode,
+  ObokuSharedError,
+} from "@oboku/shared"
 import { useNetworkState } from "react-use"
 import { useMutation$, isDefined } from "reactjrx"
+import type { RxDocument } from "rxdb"
 import { from, filter, switchMap, catchError, map, of } from "rxjs"
 import { fromCreateDialog } from "../common/dialogs/fromCreateDialog"
 import { createOfflineDialogOptions } from "../common/dialogs/presets"
 import { useHttpClientApi } from "../http"
 import { usePluginSynchronize } from "../integrations/plugins/usePluginSynchronize"
 import { useDatabase } from "../rxdb"
+import { awaitDocumentsPushed } from "../rxdb/replication/awaitDocumentsPushed"
 import { useLibrarySyncIncrementalPatch } from "./useLibrarySyncIncrementalPatch"
 import { Logger } from "../debug/logger.shared"
 import { isCancelError } from "../errors/errors.shared"
 import { isUnansweredRequestError } from "../http/httpClient.shared"
 
-const toSyncRequestErrorCode = (error: unknown) =>
-  isUnansweredRequestError(error)
+const toSyncRequestErrorCode = (error: unknown) => {
+  if (error instanceof ObokuSharedError) return error.code
+
+  return isUnansweredRequestError(error)
     ? ObokuErrorCode.ERROR_DATASOURCE_NETWORK_UNREACHABLE
     : ObokuErrorCode.ERROR_LIBRARY_SYNC_INTERNAL
+}
+
+/**
+ * oboku's server reads the library sync from CouchDB, so this device's changes
+ * to it must reach CouchDB before the sync request.
+ */
+const awaitLibrarySyncOnServer = (
+  librarySync: RxDocument<LibrarySyncDocType>,
+) =>
+  awaitDocumentsPushed([librarySync]).catch(function failAsServerUnreachable(
+    error: unknown,
+  ) {
+    throw new ObokuSharedError(
+      ObokuErrorCode.ERROR_DATASOURCE_NETWORK_UNREACHABLE,
+      error,
+    )
+  })
 
 export const useSynchronizeLibrarySync = () => {
   const httpClientApi = useHttpClientApi()
@@ -52,6 +78,8 @@ export const useSynchronizeLibrarySync = () => {
               },
             }),
           ).pipe(
+            filter(isDefined),
+            switchMap(awaitLibrarySyncOnServer),
             switchMap(() =>
               from(
                 librarySyncsSync({

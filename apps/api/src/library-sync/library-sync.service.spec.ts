@@ -76,9 +76,13 @@ const findDocuments = vi.fn(async function findLibrarySync(
   return { docs: [librarySyncNamed(String(query.selector._id))] }
 })
 
+const getDocument = vi.fn(async function getLibrarySync(id: string) {
+  return librarySyncNamed(id)
+})
+
 const userDatabase = {
   find: findDocuments,
-  get: async (id: string) => librarySyncNamed(id),
+  get: getDocument,
   insert: saveDocument,
 }
 
@@ -291,6 +295,24 @@ describe("LibrarySyncService", () => {
         lastSyncErrorCode:
           ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
       }),
+    )
+  })
+
+  it("rejects with the error of the sync, not the error of recording the failure, when the library sync is not in the user's database", async () => {
+    findDocuments.mockResolvedValueOnce({ docs: [] })
+    getDocument.mockRejectedValueOnce(
+      Object.assign(new Error("missing"), { statusCode: 404 }),
+    )
+    const service = await createService()
+
+    await expect(
+      service.sync({
+        dataSourceId: "library-sync-a",
+        providerCredentials: {},
+        user: READER,
+      }),
+    ).rejects.toThrow(
+      "Library sync library-sync-a is not in the user's database",
     )
   })
 

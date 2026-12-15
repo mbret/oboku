@@ -16,7 +16,11 @@ import type {
   LibrarySyncFormData,
   LibrarySyncFormInternalProps,
 } from "../../plugins/types"
-import { LibrarySyncLocations } from "./LibrarySyncLocations"
+import { LibrarySyncLocations } from "../../plugins/common/LibrarySyncLocations"
+import { useConnectKoofr } from "./connect"
+import { koofrLocationsTree } from "./locationsTree"
+
+const suppressGlobalErrorToast = { suppressGlobalErrorToast: true }
 
 type KoofrLibrarySyncData = NonNullable<KoofrLibrarySyncDocType["data_v2"]>
 
@@ -36,6 +40,7 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
   // TODO: drop this opt-out once React Compiler handles react-hook-form, and verify the form still tracks state correctly.
   "use no memo"
 
+  const connectKoofr = useConnectKoofr({ meta: suppressGlobalErrorToast })
   const { control, handleSubmit } = useForm<KoofrFormData>({
     mode: "onChange",
     defaultValues: {
@@ -106,13 +111,19 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
       />
       <LibrarySyncLocations
         key={connectorField.value}
+        plugin={koofrLocationsTree}
+        connect={connectKoofr}
         connectorId={connectorField.value}
-        everything={everythingField.value}
-        onEverythingChange={everythingField.onChange}
+        everything={{
+          isChecked: everythingField.value,
+          onChange: everythingField.onChange,
+        }}
         locations={locationsField.value}
         onLocationsChange={locationsField.onChange}
-        directives={directivesField.value}
-        onDirectivesChange={directivesField.onChange}
+        directives={{
+          stored: directivesField.value,
+          onChange: directivesField.onChange,
+        }}
         error={locationsFieldState.error?.message}
       />
     </LibrarySyncFormLayout>

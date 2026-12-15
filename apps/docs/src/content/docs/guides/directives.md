@@ -18,7 +18,7 @@ Due to some current limitation, you may need to re-download a book for some dire
 
 ## Set directives without renaming
 
-In the tree view of a [Koofr](/sources/koofr#sync-behavior) library sync, the directives button next to a folder or a file sets its directives, so you do not rename it. The library sync stores them, and they apply together with the directives in the name:
+The form of a library sync can show a tree view of what the sync covers, for example for [Koofr](/sources/koofr#sync-behavior). In that tree view, the directives button next to a folder or a file sets its directives, so you do not rename it. The library sync stores them, and they apply together with the directives in the name:
 
 - On a folder: `shelf`, `not-shelf` and `ignore`.
 - On a file: `ignore`.

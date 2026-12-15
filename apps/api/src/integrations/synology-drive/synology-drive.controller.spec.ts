@@ -1,4 +1,4 @@
-import { once } from "node:events"
+import { EventEmitter, once } from "node:events"
 import {
   createServer,
   type IncomingHttpHeaders,
@@ -343,7 +343,7 @@ describe("SynologyDriveController", () => {
       )
     })
 
-    it("answers 502 when the NAS refuses the session", async () => {
+    it("answers 400, as to a refused sign-in, when the NAS ended the session", async () => {
       const nas = await startNasWithBook({
         filesAnswer: { success: false, error: { code: 119 } },
       })
@@ -353,11 +353,27 @@ describe("SynologyDriveController", () => {
         nodeId: "root:my-drive",
       })
 
-      expect(response.status).toBe(502)
+      expect(response.status).toBe(400)
       expect(response.body).toEqual({
         errors: [
-          { code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE },
+          { code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED },
         ],
+      })
+    })
+
+    it("answers 404 when Synology Drive cannot read the file", async () => {
+      const nas = await startNasWithBook({
+        filesAnswer: { success: false, error: { code: 1002 } },
+      })
+
+      const response = await postToRoute("files/get", {
+        ...toSessionBody(nas.url),
+        fileId: "8",
+      })
+
+      expect(response.status).toBe(404)
+      expect(response.body).toEqual({
+        errors: [{ code: ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND }],
       })
     })
 
@@ -385,7 +401,7 @@ describe("SynologyDriveController", () => {
       expect(nas.receiveRequest).not.toHaveBeenCalled()
     })
 
-    it("downloads a file of the NAS with the session the app sends, reserving the size the NAS states on the reader's quota", async () => {
+    it("downloads a file of the NAS in one request with the session the app sends, reserving the length the download states on the reader's quota", async () => {
       const nas = await startNasWithBook()
 
       const response = await postToRoute("files/download", {
@@ -395,7 +411,7 @@ describe("SynologyDriveController", () => {
 
       expect(response.status).toBe(200)
       expect(response.body.toString()).toBe(BOOK_BYTES)
-      expect(nas.receiveRequest).toHaveBeenLastCalledWith(
+      expect(nas.receiveRequest).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({ method: "download", _sid: DSM_SESSION_ID }),
         expect.objectContaining({ "accept-encoding": "identity" }),
       )
@@ -407,25 +423,7 @@ describe("SynologyDriveController", () => {
       )
     })
 
-    it("answers 400 to the download of a folder, downloading nothing", async () => {
-      const nas = await startNasWithBook({
-        item: { ...BOOK_ITEM, type: "dir" },
-      })
-
-      const response = await postToRoute("files/download", {
-        ...toSessionBody(nas.url),
-        fileId: "8",
-      })
-
-      expect(response.status).toBe(400)
-      expect(nas.receiveRequest).not.toHaveBeenCalledWith(
-        expect.objectContaining({ method: "download" }),
-        expect.anything(),
-      )
-      expect(reserveWithinQuotas).not.toHaveBeenCalled()
-    })
-
-    it("reserves the size the item states when the NAS's download states no length", async () => {
+    it("reads the item with the session and reserves the size it states when the NAS's download states no length", async () => {
       const nas = await startNasWithBook({ statesDownloadLength: false })
 
       const response = await postToRoute("files/download", {
@@ -435,9 +433,65 @@ describe("SynologyDriveController", () => {
 
       expect(response.status).toBe(200)
       expect(response.body.toString()).toBe(BOOK_BYTES)
+      expect(nas.receiveRequest).toHaveBeenLastCalledWith(
+        expect.objectContaining({ method: "get", _sid: DSM_SESSION_ID }),
+        expect.anything(),
+      )
       expect(reserveWithinQuotas).toHaveBeenCalledWith(
         expect.objectContaining({ bytes: BOOK_ITEM.size }),
       )
+    })
+
+    it("answers 400 when the NAS's download states no length and the item read finds the session ended, reserving nothing", async () => {
+      const nas = await startNasWithBook({
+        statesDownloadLength: false,
+        filesAnswer: { success: false, error: { code: 119 } },
+      })
+
+      const response = await postToRoute("files/download", {
+        ...toSessionBody(nas.url),
+        fileId: "8",
+      })
+
+      expect(response.status).toBe(400)
+      expect(response.body).toEqual({
+        errors: [
+          { code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED },
+        ],
+      })
+      expect(reserveWithinQuotas).not.toHaveBeenCalled()
+    })
+
+    it("answers 502 when the NAS drops a download that states no length while the item is read, reserving nothing", async () => {
+      const itemReads = new EventEmitter()
+      const nas = await startNas(
+        function dropDownloadOnItemRead(params, response) {
+          if (params.method !== "download") {
+            itemReads.emit("read")
+
+            return
+          }
+
+          response.writeHead(200, { "content-type": "application/epub+zip" })
+          response.write("epub")
+          void once(itemReads, "read").then(function dropDownload() {
+            response.destroy()
+          })
+        },
+      )
+
+      const response = await postToRoute("files/download", {
+        ...toSessionBody(nas.url),
+        fileId: "8",
+      })
+
+      expect(response.status).toBe(502)
+      expect(response.body).toEqual({
+        errors: [
+          { code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE },
+        ],
+      })
+      expect(reserveWithinQuotas).not.toHaveBeenCalled()
     })
 
     it("answers 502 once the NAS sends more than the size the item states", async () => {
