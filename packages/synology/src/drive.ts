@@ -2,7 +2,9 @@ import { z } from "zod"
 import {
   buildSynologyEntryUrls,
   buildSynologyLoginParams,
-  isSynologyMissingApiError,
+  findSynologyApiError,
+  isSynologyNoSuchApiError,
+  isSynologySessionApiError,
   listAllSynologyPages,
   parseSynologyResponseData,
   type SynologyListPage,
@@ -265,7 +267,13 @@ const listSynologyDriveTeamFolders = (params: {
       return { items, error: undefined }
     },
     function toUnlistedTeamFolders(error: unknown) {
-      const hasNoTeamFoldersApi = isSynologyMissingApiError(error)
+      const apiError = findSynologyApiError(error)
+      const isRefusedByDsm =
+        apiError !== undefined && !isSynologySessionApiError(apiError)
+
+      if (!isRefusedByDsm) throw error
+
+      const hasNoTeamFoldersApi = isSynologyNoSuchApiError(apiError)
 
       return { items: [], error: hasNoTeamFoldersApi ? undefined : error }
     },
@@ -278,8 +286,11 @@ const listSynologyDriveMyDriveItems = (params: {
 
 /**
  * The items of My Drive, then the team folders. `teamFoldersError` is the
- * failure of the NAS to list the team folders, if any. A NAS without the team
- * folders API has no team folders, and no such failure.
+ * error code that DSM answered to the list of the team folders, if any. A NAS
+ * without the team folders API (102) has no team folders, and no such error.
+ *
+ * @throws the error of the list of My Drive, and an error of the list of the
+ * team folders that is not an error code of DSM, or is a session error code.
  */
 export const listSynologyDriveTopItems = async (params: {
   requestPage: SynologyDriveListPageRequest
