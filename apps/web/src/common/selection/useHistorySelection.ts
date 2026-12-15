@@ -37,7 +37,7 @@ export function useHistorySelection<ItemId extends string>(
   overlay: HistoryOverlay<HistorySelection>,
   visibleItemIds: readonly ItemId[] | undefined,
 ) {
-  const { value, close, update } = useHistoryOverlay(overlay)
+  const { value, open, close, update } = useHistoryOverlay(overlay)
   const selectedIds = keepVisibleIds(value?.ids, visibleItemIds)
   const selectedItems = Object.fromEntries(selectedIds.map((id) => [id, true]))
   const isSelectionMode = selectedIds.length > 0
@@ -82,9 +82,16 @@ export function useHistorySelection<ItemId extends string>(
     })
   }
 
+  function selectAll() {
+    if (!visibleItemIds?.length) return
+
+    open({ ids: [...visibleItemIds] })
+  }
+
   return {
     clearSelection: close,
     isSelectionMode,
+    selectAll,
     selectedCount: selectedIds.length,
     selectedIds,
     selectedItems,
