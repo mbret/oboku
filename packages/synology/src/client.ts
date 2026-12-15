@@ -123,6 +123,19 @@ export class SynologyDriveApiError extends Error {
   }
 }
 
+/**
+ * The session errors among the common error codes of the DSM Web API: no
+ * permission (105), session timeout (106), session interrupted by a duplicate
+ * sign-in (107) and SID not found (119).
+ */
+const SESSION_API_ERROR_CODES = [105, 106, 107, 119]
+
+export const isSynologyDriveSessionApiError = (
+  error: unknown,
+): error is SynologyDriveApiError =>
+  error instanceof SynologyDriveApiError &&
+  SESSION_API_ERROR_CODES.some((code) => code === error.apiErrorCode)
+
 const parseSynologyDriveResponseData = <T>(
   payload: unknown,
   dataSchema: z.ZodType<T>,
