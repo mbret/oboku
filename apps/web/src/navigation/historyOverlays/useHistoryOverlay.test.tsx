@@ -502,7 +502,7 @@ describe("leaving the screen", () => {
     await waitForQueuedChanges()
 
     expect(window.location.pathname).toBe(pageBeforeScreen)
-    expect(reportError).toHaveBeenCalledTimes(1)
+    expect(reportError).not.toHaveBeenCalled()
   })
 
   it("opens the destination when the browser holds no entry beneath the screen's overlays", async () => {
