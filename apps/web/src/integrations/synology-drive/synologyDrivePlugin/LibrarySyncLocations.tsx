@@ -70,6 +70,7 @@ export function LibrarySyncLocations({
   const connectError = connection.error ?? picksQuery.error ?? undefined
   const locationIds = Array.from(new Set(locations))
   const roots = picksQuery.data && toPickNodes(picksQuery.data, locationIds)
+  const pickedLocations = locationIds.map(toPickedLocation)
 
   return (
     <LibrarySyncLocationsSection
@@ -84,7 +85,7 @@ export function LibrarySyncLocations({
           ? {
               initialItems: browser.rootNodes,
               onLoadChildren: loadFolder,
-              picks: locationIds.map(toPickedLocation),
+              picks: pickedLocations,
               onConfirm: function pickLocations(picks) {
                 onLocationsChange(picks.map((pick) => pick.id))
               },
