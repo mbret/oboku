@@ -778,6 +778,9 @@ importers:
       '@jsquash/avif':
         specifier: 2.1.1
         version: 2.1.1
+      '@oboku/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@prose-reader/archive-reader':
         specifier: catalog:prose-reader
         version: 47.0.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)

@@ -122,7 +122,7 @@ Use one word for each concept, in code, in the UI and in the docs. Stored names 
 ### Integrations: one folder each
 
 - Adding, changing or removing an integration only adds or removes its entry in the lists that enumerate integrations. Generic code changes only to fix, improve or consolidate it.
-- An integration's code lives in its own folders: `apps/api/src/integrations/<source>/` (its source plugin, and the Nest module and routes that only it uses) and `apps/web/src/integrations/<source>/`. Code that several integrations share lives in `integrations/plugins/`.
+- An integration's code lives in its own folders: `apps/api/src/integrations/<source>/` (its source plugin, and the Nest module and routes that only it uses) and `apps/web/src/integrations/<source>/`. Code that several integrations share lives in `integrations/plugins/`, unless only the sources of one vendor share it: then it lives in `integrations/<vendor>/`, such as `integrations/synology/` for Synology Drive and Synology File Station.
 - Generic code reads a fact about a source from its plugin, through the registry, never from its own table, `switch` or route.
 
 ### Web source plugins: members named `use*` are hooks

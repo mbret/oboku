@@ -1,3 +1,4 @@
+import { mapWithConcurrency } from "@oboku/shared"
 import {
   type EditableArchive,
   type EntryContent,
@@ -12,7 +13,6 @@ import {
   replaceExtensionWithConvertedFormat,
 } from "./paths"
 import { createImageCompressionPool } from "./compressionPool"
-import { mapWithConcurrency } from "../utils/mapWithConcurrency"
 import { rewriteImageReferences } from "./rewriteReferences"
 import type {
   ConvertedImageOutputMode,
@@ -158,7 +158,6 @@ export const compressArchiveImages = async (
   try {
     await mapWithConcurrency(
       images,
-      compressionConcurrency,
       async function compressImage(image) {
         if (collidingNames.has(image.path)) {
           skippedCount += 1
@@ -200,6 +199,7 @@ export const compressArchiveImages = async (
         completed += 1
         onProgress?.(completed, total)
       },
+      compressionConcurrency,
     )
   } finally {
     pool.terminate()

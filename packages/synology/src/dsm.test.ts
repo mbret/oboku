@@ -4,6 +4,7 @@ import {
   isSynologySessionApiError,
   isSynologySignInRefusedApiError,
   normalizeSynologyBaseUrl,
+  parseSynologyDownloadFailure,
   parseSynologyLoginPayload,
   requestFirstAnsweringSynologyApiAddress,
   type SynologyApiAddressAnswer,
@@ -29,6 +30,21 @@ describe("DSM helpers", () => {
     "tells a download error from a file by its content type: $contentType",
     ({ contentType, isError }) => {
       expect(isSynologyDownloadErrorContentType(contentType)).toBe(isError)
+    },
+  )
+
+  it.each([
+    {
+      payload: { success: false, error: { code: 408 } },
+      failure: { code: 408 },
+    },
+    { payload: { success: false }, failure: { code: undefined } },
+    { payload: { success: true }, failure: undefined },
+    { payload: "not a DSM answer", failure: undefined },
+  ])(
+    "reads the failure of a refused download: $payload",
+    ({ payload, failure }) => {
+      expect(parseSynologyDownloadFailure(payload)).toEqual(failure)
     },
   )
 

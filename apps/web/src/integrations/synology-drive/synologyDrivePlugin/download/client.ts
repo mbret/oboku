@@ -1,7 +1,7 @@
 import { synologyDriveDownloadFile } from "@oboku/shared"
 import {
   isSynologyDownloadErrorContentType,
-  parseSynologyDownloadErrorPayload,
+  parseSynologyDownloadFailure,
   requestFirstAnsweringSynologyApiAddress,
 } from "@oboku/synology"
 import { readBlobReportingProgress } from "../../../../download/downloadThroughServerProxy"
@@ -15,20 +15,12 @@ import {
   toServerSession,
 } from "../client"
 
-const tryParseDownloadErrorPayload = (payload: unknown) => {
-  try {
-    return parseSynologyDownloadErrorPayload(payload)
-  } catch {
-    return undefined
-  }
-}
-
 const throwDownloadError = async (blob: Blob) => {
-  const payload = tryParseDownloadErrorPayload(JSON.parse(await blob.text()))
+  const failure = parseSynologyDownloadFailure(JSON.parse(await blob.text()))
 
-  if (payload?.success === false) {
+  if (failure) {
     throw new Error(
-      `Synology Drive download failed${payload.error?.code ? ` (${payload.error.code})` : ""}.`,
+      `Synology Drive download failed${failure.code ? ` (${failure.code})` : ""}.`,
     )
   }
 
