@@ -1,4 +1,9 @@
-import type { SettingsConnectorType, StoredDirectives } from "@oboku/shared"
+import {
+  type ConnectorLibrarySyncData,
+  isEverythingOrPicked,
+  type SettingsConnectorType,
+  type StoredDirectives,
+} from "@oboku/shared"
 import { useController, useForm } from "react-hook-form"
 import { errorToHelperText } from "../../../common/forms/errorToHelperText"
 import { ConnectorSelector } from "../../../connectors/ConnectorSelector"
@@ -17,11 +22,7 @@ import type { LocationsTreePlugin } from "./locationsTreePlugin"
 
 type ConnectorLibrarySync<Location> = FormDefaultsSource & {
   readonly directives?: ReadonlyArray<StoredDirectives>
-  readonly data_v2?: {
-    readonly connectorId?: string
-    readonly everything?: boolean
-    readonly items?: ReadonlyArray<Location>
-  }
+  readonly data_v2?: Readonly<ConnectorLibrarySyncData<Location>>
 }
 
 type ConnectorLibrarySyncFormData<Location> = LibrarySyncFormData<{
@@ -31,13 +32,12 @@ type ConnectorLibrarySyncFormData<Location> = LibrarySyncFormData<{
   directives: StoredDirectives[]
 }>
 
-function isEverythingOrPicked(
+function validateEverythingOrPicked(
   locations: ReadonlyArray<unknown>,
   { everything }: { everything: boolean },
 ) {
   return (
-    everything ||
-    locations.length > 0 ||
+    isEverythingOrPicked({ everything, items: locations }) ||
     "Pick at least one folder or file, or check Everything."
   )
 }
@@ -91,7 +91,7 @@ export function ConnectorLibrarySyncForm<Session, Location, Item>({
     useController({
       control,
       name: "locations",
-      rules: { validate: isEverythingOrPicked },
+      rules: { validate: validateEverythingOrPicked },
     })
 
   return (

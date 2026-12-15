@@ -8,7 +8,7 @@ We fully support it and its implementation is similar to how Google Drive or Dro
 
 A Synology Drive library sync covers either **Everything** or the folders and files that you pick.
 
-- **Everything** covers each folder and file at the top of **My Drive**, and each team folder. Each sync lists them again, so it also takes what you add later. If your Synology Drive has no team folders feature, Everything covers **My Drive** only. If the NAS fails to list your team folders, that sync covers **My Drive** only and takes no shelf out of the sync.
+- **Everything** covers each folder and file at the top of **My Drive**, and each team folder. Each sync lists them again, so it also takes what you add later. If your Synology Drive has no team folders feature, Everything covers **My Drive** only. If the NAS answers with an error when oboku lists your team folders, that sync covers **My Drive** only and takes no shelf out of the sync.
 - To pick folders and files, select **Pick folders and files**. oboku signs in with the connector first. Then the picker shows **My Drive** and, if you have team folders, **Team Folders**. You cannot pick **My Drive** or **Team Folders** as a whole: pick the folders and files in them.
 - A folder that you pick comes with everything inside it. If you pick a folder and also an item inside it, the sync ignores the second pick: the item comes with the folder.
 - To remove picks, tick them in the tree below the picker, then select the delete button. A pick that Synology Drive no longer finds, such as a deleted folder, stays in the tree as **Not found**, so you can remove it.
