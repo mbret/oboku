@@ -265,7 +265,7 @@ describe("CatalogSourcesSection", () => {
       ["Koofr", "/integrations/koofr"],
     ])
     expect(screen.getByText(/Google Drive/).textContent).toBe(
-      "Dropbox, Google Drive, Local file, OneDrive, OPDS catalog, Server files, Synology Drive, Web address",
+      "Dropbox, Google Drive, Local file, OneDrive, OPDS catalog, Server files, Synology Drive, Synology File Station, Web address",
     )
   })
 
@@ -286,7 +286,7 @@ describe("CatalogSourcesSection", () => {
     renderSection()
 
     expect(screen.getByText(/Dropbox/).textContent).toBe(
-      "Dropbox, Local file, OneDrive, OPDS catalog, Server files, Synology Drive, Web address",
+      "Dropbox, Local file, OneDrive, OPDS catalog, Server files, Synology Drive, Synology File Station, Web address",
     )
   })
 
@@ -295,7 +295,7 @@ describe("CatalogSourcesSection", () => {
     renderSection()
 
     expect(screen.getByText(/OneDrive/).textContent).toBe(
-      "Local file, OneDrive, OPDS catalog, Server files, Synology Drive, Web address",
+      "Local file, OneDrive, OPDS catalog, Server files, Synology Drive, Synology File Station, Web address",
     )
   })
 })
