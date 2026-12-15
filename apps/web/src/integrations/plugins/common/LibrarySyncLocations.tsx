@@ -218,11 +218,12 @@ export function LibrarySyncLocations<Session, Location, Item>({
                     onChange: function setDirectives(entries) {
                       directives.onChange([
                         ...directives.stored.filter(
-                          ({ target }) =>
-                            !directivesMapping.toNodeIdOfTarget(
+                          function isTargetOutsideSession({ target }) {
+                            return !directivesMapping.toNodeIdOfTarget(
                               session,
                               target,
-                            ),
+                            )
+                          },
                         ),
                         ...entries.flatMap(function toStoredDirectives({
                           id,
