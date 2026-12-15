@@ -1,34 +1,13 @@
-import { Alert } from "@mui/material"
-import { memo } from "react"
-import { ConnectorForm as GenericConnectorForm } from "../../../../connectors/ConnectorForm"
-import { useTestSynologyFileStationConnection } from "../useTestSynologyFileStationConnection"
+import { SynologyConnectorForm } from "../../../synology/SynologyConnectorForm"
+import type { ConnectorFormProps } from "../../../plugins/types"
+import { synologyFileStationSessionSource } from "../auth"
 
-export const ConnectorForm = memo(function ConnectorForm({
-  onSubmitSuccess,
-  children,
-  connectorId,
-}: {
-  onSubmitSuccess: () => void
-  children?: React.ReactNode
-  connectorId?: string
-}) {
-  const testConnection = useTestSynologyFileStationConnection()
-
+export function ConnectorForm(props: ConnectorFormProps) {
   return (
-    <GenericConnectorForm
-      connectorId={connectorId}
-      connectorType="synology-file-station"
-      onSubmitSuccess={onSubmitSuccess}
-      testConnection={testConnection}
-      topAlert={
-        <Alert severity="info">
-          Synology connectors store your NAS URL, username, and a reference to a
-          secret containing the password. Use an account that can open File
-          Station.
-        </Alert>
-      }
-    >
-      {children}
-    </GenericConnectorForm>
+    <SynologyConnectorForm
+      {...props}
+      appName="File Station"
+      sessionSource={synologyFileStationSessionSource}
+    />
   )
-})
+}
