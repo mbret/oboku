@@ -119,6 +119,12 @@ Use one word for each concept, in code, in the UI and in the docs. Stored names 
 - Never fill a pattern with `.replace` or a template string, and never hand-write a params type: both drift from the pattern without a type error.
 - A route whose path changes gets no redirect from its old path.
 
+### Web app history: one queue, on the Navigation API
+
+- The web app renders React Router's `<Router>` through `AppRouter`, fed by the app history in `apps/web/src/navigation/appHistory`. It requires the Navigation API and has no fallback.
+- Every history change runs in one queue, in order: React Router's `navigate()` and `<Link>`, and the changes a feature queues with `queueHistoryChange`. A change reads the history through its writer, never through `window.history` or a render's location, so it builds on the changes before it.
+- Entry state is Navigation API state (`getState()`). Never read `window.history.state`: React Router's `idx` and `usr` are not written any more.
+
 ### Integrations: one folder each
 
 - Adding, changing or removing an integration only adds or removes its entry in the lists that enumerate integrations. Generic code changes only to fix, improve or consolidate it.
