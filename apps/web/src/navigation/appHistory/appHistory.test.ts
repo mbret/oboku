@@ -148,21 +148,24 @@ describe("the history queue", () => {
   it("does not report a navigation that a newer one interrupted, and goes on", async () => {
     await openFreshEntry("/interrupted")
     const reportErrorSpy = vi.spyOn(window, "reportError")
-    const { promise: changeStarted, resolve: startChange } =
-      Promise.withResolvers<void>()
+    const onNavigateError = vi.fn()
+    navigation.addEventListener("navigateerror", onNavigateError, {
+      once: true,
+    })
 
     queueHistoryChange(function pushThenGetInterrupted(writer) {
-      const push = writer.push("/interrupted/first")
-
-      startChange()
+      const push = writer.pushState({ interrupted: true })
+      history.pushState(null, "", "/interrupted/second")
 
       return push
     })
-    await changeStarted
-    navigation.navigate("/interrupted/second")
     pushShownAddress(() => ({ afterInterruption: true }))
     await waitForQueuedChanges()
 
+    expect(onNavigateError).toHaveBeenCalledOnce()
+    expect(onNavigateError.mock.calls[0]?.[0].error).toMatchObject({
+      name: "AbortError",
+    })
     expect(reportErrorSpy).not.toHaveBeenCalled()
     expect(location.pathname).toBe("/interrupted/second")
     expect(readShownState()).toEqual({ afterInterruption: true })
@@ -219,19 +222,30 @@ describe("leave-screen hooks", () => {
 })
 
 describe("the navigate handler", () => {
-  it("intercepts a link inside the app", async () => {
+  it("lets a plain link load its page", async () => {
     await openFreshEntry("/link")
     const interceptSpy = vi.spyOn(NavigateEvent.prototype, "intercept")
+    const { promise: navigateSeen, resolve: seeNavigate } =
+      Promise.withResolvers<NavigateEvent>()
     const anchor = document.createElement("a")
     anchor.href = "/link/destination"
     document.body.append(anchor)
 
+    navigation.addEventListener(
+      "navigate",
+      function keepTestPageLoaded(event) {
+        event.preventDefault()
+        seeNavigate(event)
+      },
+      { once: true },
+    )
     anchor.click()
-    await waitForQueuedChanges()
+    const navigateEvent = await navigateSeen
     anchor.remove()
 
-    expect(interceptSpy).toHaveBeenCalledOnce()
-    expect(location.pathname).toBe("/link/destination")
+    expect(navigateEvent.navigationType).toBe("push")
+    expect(interceptSpy).not.toHaveBeenCalled()
+    expect(location.pathname).toBe("/link")
   })
 
   it("does not intercept a download link", async () => {

@@ -155,29 +155,22 @@ navigation.addEventListener(
   },
 )
 
-function isNavigationInsideApp(event: NavigateEvent) {
-  const isAddressChange =
-    event.navigationType === "push" || event.navigationType === "replace"
-  const isDownload = event.downloadRequest !== null
-  const isFormSubmission = event.formData !== null
+const appNavigationInfo = Symbol("app navigation")
 
-  return (
-    event.canIntercept && isAddressChange && !isDownload && !isFormSubmission
-  )
+function isAppNavigation(event: NavigateEvent) {
+  return event.info === appNavigationInfo && event.canIntercept
 }
 
 // An intercepted navigation scrolls to the top and moves the focus by default.
 // Opening an overlay pushes an entry with the same address, and neither should
-// happen then. Traversals are left to the browser, which restores the scroll
-// position as it does for `popstate`.
-navigation.addEventListener(
-  "navigate",
-  function interceptNavigationInsideApp(event) {
-    if (!isNavigationInsideApp(event)) return
+// happen then. Only the navigations the app starts are intercepted: a plain
+// link loads its page, and the browser restores the scroll position of a
+// traversal as it does for `popstate`.
+navigation.addEventListener("navigate", function interceptAppNavigation(event) {
+  if (!isAppNavigation(event)) return
 
-    event.intercept({ scroll: "manual", focusReset: "manual" })
-  },
-)
+  event.intercept({ scroll: "manual", focusReset: "manual" })
+})
 
 function isInterruptedNavigation(error: unknown) {
   return error instanceof DOMException && error.name === "AbortError"
@@ -296,6 +289,7 @@ async function navigateTo(
     navigation.navigate(destination.href, {
       state,
       history: historyBehavior,
+      info: appNavigationInfo,
     }),
   )
 }
@@ -319,6 +313,7 @@ const historyWriter: HistoryWriter = {
       navigation.navigate(readEntryUrl(readShownEntry()).href, {
         state,
         history: "push",
+        info: appNavigationInfo,
       }),
     )
   },
