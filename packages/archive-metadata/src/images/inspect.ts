@@ -1,6 +1,6 @@
+import { mapWithConcurrency } from "@oboku/shared"
 import type { Archive, ArchiveFileRecord } from "../archive/types"
 import { isFileRecord } from "../archive/types"
-import { mapWithConcurrency } from "../utils/mapWithConcurrency"
 import { isImagePath } from "./paths"
 
 export const listImageEntries = (archive: Archive): ArchiveFileRecord[] =>
@@ -36,7 +36,6 @@ export const measureAverageImageResolution = async (
 
   await mapWithConcurrency(
     sample,
-    RESOLUTION_MEASURE_CONCURRENCY,
     async function measureImageResolution(record) {
       try {
         const bitmap = await createImageBitmap(await record.blob())
@@ -46,6 +45,7 @@ export const measureAverageImageResolution = async (
         // Undecodable formats (e.g. AVIF on some browsers) are skipped.
       }
     },
+    RESOLUTION_MEASURE_CONCURRENCY,
   )
 
   if (measured.length === 0) return undefined

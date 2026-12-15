@@ -260,8 +260,16 @@ export const isSynologyDownloadErrorContentType = (
   contentType: string | null | undefined,
 ) => !!contentType && contentType.toLowerCase().includes("json")
 
-export const parseSynologyDownloadErrorPayload = (payload: unknown) =>
-  synologyDownloadErrorSchema.parse(payload)
+/**
+ * The failure of a download that DSM refused, read from the JSON it answers in
+ * place of the file, or `undefined` when that JSON is no DSM failure.
+ */
+export const parseSynologyDownloadFailure = (payload: unknown) => {
+  const answer = synologyDownloadErrorSchema.safeParse(payload)
+  const isDsmFailure = answer.success && answer.data.success === false
+
+  return isDsmFailure ? { code: answer.data.error?.code } : undefined
+}
 
 /** A DSM date, in Unix seconds or as a date string, as an ISO date. */
 export const toSynologyModifiedAt = (value: number | string | undefined) => {

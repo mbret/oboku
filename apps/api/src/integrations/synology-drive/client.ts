@@ -1,4 +1,8 @@
-import { isFileSupported, toTopMostItems } from "@oboku/shared"
+import {
+  isFileSupported,
+  mapWithConcurrency,
+  toTopMostItems,
+} from "@oboku/shared"
 import { Logger } from "@nestjs/common"
 import {
   browseSynologyDriveItems,
@@ -20,14 +24,13 @@ import {
   type SynologySessionAuth,
 } from "@oboku/synology"
 import type { SynchronizeAbleItem } from "../plugins/types.js"
-import { mapWithConcurrency } from "../plugins/mapWithConcurrency.js"
 import {
   downloadSynologyStream,
   requestSynologyJson,
   signInSynology,
   type SynologyRequestSession,
   throwItemReadFailure,
-} from "../plugins/synology/dsmRequests.js"
+} from "../synology/dsmRequests.js"
 
 const logger = new Logger("SynologyDriveClient")
 const SYNOLOGY_DRIVE_SYNC_CONCURRENCY = 2

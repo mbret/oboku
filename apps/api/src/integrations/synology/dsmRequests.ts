@@ -3,7 +3,7 @@ import {
   isSynologyDownloadErrorContentType,
   isSynologySessionApiError,
   isSynologySignInRefusedApiError,
-  parseSynologyDownloadErrorPayload,
+  parseSynologyDownloadFailure,
   parseSynologyLoginPayload,
   requestFirstAnsweringSynologyApiAddress,
   SynologyApiError,
@@ -18,14 +18,14 @@ import {
   isSuccessStatus,
   readAnswer,
   RemoteRequestError,
-} from "../../../http/remoteRequestError.js"
-import { toAxiosRequestFailure } from "../../../http/requestFailure.js"
-import { getUserAddressRequestOptions } from "../../../http/userAddressAgents.js"
+} from "../../http/remoteRequestError.js"
+import { toAxiosRequestFailure } from "../../http/requestFailure.js"
+import { getUserAddressRequestOptions } from "../../http/userAddressAgents.js"
 import {
   requestUserAddress,
   toHeaderText,
   UNCOMPRESSED_ANSWER_HEADERS,
-} from "../../../http/userAddressRequest.js"
+} from "../../http/userAddressRequest.js"
 
 export type SynologyRequestSession = SynologySession & {
   allowSelfSigned?: boolean
@@ -182,11 +182,8 @@ type DownloadedFile = Pick<
   "headers" | "stream"
 >
 
-const parseDownloadErrorCode = (payloadText: string) => {
-  const payload = parseSynologyDownloadErrorPayload(JSON.parse(payloadText))
-
-  return payload.success === false ? payload.error?.code : undefined
-}
+const parseDownloadErrorCode = (payloadText: string) =>
+  parseSynologyDownloadFailure(JSON.parse(payloadText))?.code
 
 /**
  * The file stream of the first of `urls` that answers other than 404. DSM

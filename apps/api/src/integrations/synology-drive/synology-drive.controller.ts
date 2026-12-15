@@ -18,7 +18,7 @@ import {
   SIGN_IN_DEADLINE_MS,
 } from "../plugins/connectorHelpers.js"
 import { ConnectorLoginDto } from "../plugins/connector-login.dto.js"
-import type { SynologyRequestSession } from "../plugins/synology/dsmRequests.js"
+import type { SynologyRequestSession } from "../synology/dsmRequests.js"
 import {
   CONNECTOR_ERROR_CODES,
   listErrorCodes,

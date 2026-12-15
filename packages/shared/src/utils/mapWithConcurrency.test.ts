@@ -1,4 +1,10 @@
-import { mapWithConcurrency } from "./mapWithConcurrency.js"
+import { describe, expect, it, vi } from "vitest"
+import { mapWithConcurrency } from "./mapWithConcurrency"
+
+const wait = (delay: number) =>
+  new Promise(function resolveAfterDelay(resolve) {
+    setTimeout(resolve, delay)
+  })
 
 describe("mapWithConcurrency", () => {
   it("gives the results in the order of the items, whatever order the calls end in", async () => {
@@ -7,7 +13,7 @@ describe("mapWithConcurrency", () => {
     const results = await mapWithConcurrency(
       delays,
       async function waitThenDouble(delay) {
-        await new Promise((resolve) => setTimeout(resolve, delay))
+        await wait(delay)
 
         return delay * 2
       },
@@ -26,7 +32,7 @@ describe("mapWithConcurrency", () => {
       async function countRunningCalls() {
         running += 1
         runningCounts(running)
-        await new Promise((resolve) => setTimeout(resolve, 5))
+        await wait(5)
         running -= 1
       },
       2,

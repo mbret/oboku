@@ -1,8 +1,8 @@
 import { once } from "node:events"
 import type { Readable } from "node:stream"
-import type { AnswerHeaders } from "../../../http/userAddressRequest.js"
-import { CONNECTOR_READ_DEADLINE_MS } from "../connectorHelpers.js"
-import { toAnswerFile, toStatedLength } from "../sourceFile.js"
+import type { AnswerHeaders } from "../../http/userAddressRequest.js"
+import { CONNECTOR_READ_DEADLINE_MS } from "../plugins/connectorHelpers.js"
+import { toAnswerFile, toStatedLength } from "../plugins/sourceFile.js"
 
 /**
  * `read`'s result, or the error of `stream` when the stream fails first. An

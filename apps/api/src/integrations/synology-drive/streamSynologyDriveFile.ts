@@ -1,5 +1,5 @@
-import type { SynologyRequestSession } from "../plugins/synology/dsmRequests.js"
-import { toSynologyAnswerFile } from "../plugins/synology/toSynologyAnswerFile.js"
+import type { SynologyRequestSession } from "../synology/dsmRequests.js"
+import { toSynologyAnswerFile } from "../synology/toSynologyAnswerFile.js"
 import {
   downloadSynologyDriveStream,
   getSynologyDriveItemMetadata,
