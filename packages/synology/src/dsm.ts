@@ -271,6 +271,43 @@ export const buildSynologyEntryUrls = (
     },
   )
 
+/** One page of a DSM list. `total` counts the items of every page, when DSM states it. */
+export type SynologyListPage<TItem> = {
+  items: TItem[]
+  total?: number
+}
+
+/**
+ * Every item of a DSM list, read in pages of `limit` items until a page is
+ * short or the items reach the stated `total`.
+ */
+export const listAllSynologyPages = async <TItem>({
+  buildParams,
+  limit,
+  requestPage,
+}: {
+  buildParams: (pagination: {
+    limit: number
+    offset: number
+  }) => URLSearchParams
+  limit: number
+  requestPage: (params: URLSearchParams) => Promise<SynologyListPage<TItem>>
+}) => {
+  const items: TItem[] = []
+
+  while (true) {
+    const page = await requestPage(buildParams({ limit, offset: items.length }))
+
+    items.push(...page.items)
+
+    const isLastPage =
+      page.items.length < limit ||
+      (page.total !== undefined && items.length >= page.total)
+
+    if (isLastPage) return items
+  }
+}
+
 export const parseSynologyLoginPayload = (payload: unknown) =>
   parseSynologyResponseData(payload, synologyLoginDataSchema)
 

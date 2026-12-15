@@ -2,7 +2,9 @@ import { z } from "zod"
 import {
   buildSynologyEntryUrls,
   buildSynologyLoginParams,
+  listAllSynologyPages,
   parseSynologyResponseData,
+  type SynologyListPage,
   type SynologySession,
   type SynologySessionAuth,
   toSynologyModifiedAt,
@@ -49,10 +51,7 @@ export type SynologyDriveBrowseItem = {
   type: "file" | "folder"
 }
 
-export type SynologyDriveListPage = {
-  items: SynologyDriveItem[]
-  total?: number
-}
+export type SynologyDriveListPage = SynologyListPage<SynologyDriveItem>
 
 type SynologyDriveListPageRequest = (
   params: URLSearchParams,
@@ -210,32 +209,12 @@ export const listAllSynologyDriveItems = async ({
   }) => URLSearchParams
   requestPage: SynologyDriveListPageRequest
   session: SynologySession
-}) => {
-  const items: SynologyDriveItem[] = []
-  let offset = 0
-
-  while (true) {
-    const page = await requestPage(
-      buildParams({
-        limit: SYNOLOGY_DRIVE_LIST_PAGE_LIMIT,
-        offset,
-        session,
-      }),
-    )
-
-    items.push(...page.items)
-
-    if (page.items.length < SYNOLOGY_DRIVE_LIST_PAGE_LIMIT) {
-      return items
-    }
-
-    if (page.total !== undefined && offset + page.items.length >= page.total) {
-      return items
-    }
-
-    offset += page.items.length
-  }
-}
+}) =>
+  listAllSynologyPages({
+    buildParams: (pagination) => buildParams({ ...pagination, session }),
+    limit: SYNOLOGY_DRIVE_LIST_PAGE_LIMIT,
+    requestPage,
+  })
 
 export const listAllSynologyDriveFolderItems = async ({
   path,
