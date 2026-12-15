@@ -9,10 +9,36 @@ import {
   withSynologySessionParams,
 } from "./dsm"
 
+const SYNOLOGY_DRIVE_ROOT_NODE_IDS = [
+  "root:my-drive",
+  "root:team-folders",
+] as const
+
+export type SynologyDriveRootNodeId =
+  (typeof SYNOLOGY_DRIVE_ROOT_NODE_IDS)[number]
+
 export type SynologyDriveBrowseNodeId =
-  | `root:${"my-drive" | "team-folders"}`
+  | SynologyDriveRootNodeId
   | `folder:${string}`
   | `file:${string}`
+
+/** My Drive and Team Folders, which have no file id. */
+export const isSynologyDriveRootNodeId = (
+  nodeId: string,
+): nodeId is SynologyDriveRootNodeId =>
+  SYNOLOGY_DRIVE_ROOT_NODE_IDS.some((rootNodeId) => rootNodeId === nodeId)
+
+export const isSynologyDriveBrowseNodeId = (
+  nodeId: string,
+): nodeId is SynologyDriveBrowseNodeId =>
+  isSynologyDriveRootNodeId(nodeId) ||
+  nodeId.startsWith("folder:") ||
+  nodeId.startsWith("file:")
+
+/** Matches the browse node id of a folder: a root, or `folder:` and a file id. */
+export const SYNOLOGY_DRIVE_FOLDER_NODE_ID_PATTERN = new RegExp(
+  `^(${SYNOLOGY_DRIVE_ROOT_NODE_IDS.join("|")}|folder:\\S+)$`,
+)
 
 export type SynologyDriveBrowseItem = {
   fileId?: string

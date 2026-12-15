@@ -2,6 +2,7 @@ import { synologyDriveDownloadFile } from "@oboku/shared"
 import {
   isSynologyDownloadErrorContentType,
   parseSynologyDownloadErrorPayload,
+  requestFirstAnsweringSynologyApiAddress,
 } from "@oboku/synology"
 import { readBlobReportingProgress } from "../../../../download/downloadThroughServerProxy"
 import type { HttpApiClientWeb } from "../../../../http"
@@ -110,36 +111,32 @@ export const downloadSynologyDriveBlob = async ({
     }
   }
 
-  const urls = getSynologyDriveDownloadUrls({
-    fileId,
-    session,
+  const { data } = await requestFirstAnsweringSynologyApiAddress<
+    string,
+    Awaited<ReturnType<typeof downloadBlobFromUrl>>
+  >({
+    urls: getSynologyDriveDownloadUrls({ fileId, session }),
+    request: async function downloadFromAddress(url) {
+      try {
+        return {
+          type: "answered",
+          value: await downloadBlobFromUrl({
+            download,
+            onDownloadProgress,
+            signal,
+            url,
+          }),
+        }
+      } catch (error) {
+        const isNotFound = isXMLHttpResponseError(error) && error.status === 404
+
+        if (!isNotFound) throw error
+
+        return { type: "not-found" }
+      }
+    },
+    toNotFoundError: () => new Error("Synology Drive download failed."),
   })
 
-  let lastError: unknown
-
-  for (const url of urls) {
-    try {
-      const result = await downloadBlobFromUrl({
-        download,
-        onDownloadProgress,
-        signal,
-        url,
-      })
-
-      return {
-        ...result,
-        fileName,
-      }
-    } catch (error) {
-      lastError = error
-
-      if (isXMLHttpResponseError(error) && error.status === 404) {
-        continue
-      }
-
-      throw error
-    }
-  }
-
-  throw lastError ?? new Error("Synology Drive download failed.")
+  return { data, fileName }
 }

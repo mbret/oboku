@@ -1,9 +1,12 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import {
   isSynologyDownloadErrorContentType,
   isSynologySessionApiError,
+  isSynologySignInRefusedApiError,
   normalizeSynologyBaseUrl,
   parseSynologyLoginPayload,
+  requestFirstAnsweringSynologyApiAddress,
+  type SynologyApiAddressAnswer,
   SynologyApiError,
 } from "./dsm"
 
@@ -61,4 +64,110 @@ describe("DSM helpers", () => {
       ).toBe(isSessionError)
     },
   )
+
+  it.each([
+    { apiErrorCode: 400, isSignInRefused: true },
+    { apiErrorCode: 403, isSignInRefused: true },
+    { apiErrorCode: 407, isSignInRefused: true },
+    { apiErrorCode: 410, isSignInRefused: true },
+    { apiErrorCode: 405, isSignInRefused: false },
+    { apiErrorCode: 119, isSignInRefused: false },
+    { apiErrorCode: undefined, isSignInRefused: false },
+  ])(
+    "tells a refused sign-in by its code: $apiErrorCode",
+    ({ apiErrorCode, isSignInRefused }) => {
+      expect(
+        isSynologySignInRefusedApiError(new SynologyApiError(apiErrorCode)),
+      ).toBe(isSignInRefused)
+    },
+  )
+})
+
+describe("requestFirstAnsweringSynologyApiAddress", () => {
+  const notFoundError = new Error("404 at every address")
+
+  const requestAddresses = (
+    answers: Record<string, SynologyApiAddressAnswer<string>>,
+  ) => {
+    const request = vi.fn(async (url: string) => {
+      const answer = answers[url]
+
+      if (!answer) throw new Error(`no answer for ${url}`)
+
+      return answer
+    })
+
+    return {
+      request,
+      result: requestFirstAnsweringSynologyApiAddress({
+        request,
+        toNotFoundError: () => notFoundError,
+        urls: Object.keys(answers),
+      }),
+    }
+  }
+
+  it("gives the value of the first address that answers", async () => {
+    const { request, result } = requestAddresses({
+      primary: { type: "not-found" },
+      fallback: { type: "answered", value: "items" },
+    })
+
+    await expect(result).resolves.toBe("items")
+    expect(request.mock.calls).toEqual([["primary"], ["fallback"]])
+  })
+
+  it("stops at the first address that answers", async () => {
+    const { request, result } = requestAddresses({
+      primary: { type: "answered", value: "items" },
+      fallback: { type: "answered", value: "other items" },
+    })
+
+    await expect(result).resolves.toBe("items")
+    expect(request.mock.calls).toEqual([["primary"]])
+  })
+
+  it("tries the next address when one is unreachable", async () => {
+    const { result } = requestAddresses({
+      primary: { type: "unreachable", error: new Error("unreachable") },
+      fallback: { type: "answered", value: "items" },
+    })
+
+    await expect(result).resolves.toBe("items")
+  })
+
+  it("fails with the last unreachable address before a 404", async () => {
+    const unreachable = new Error("unreachable")
+    const { result } = requestAddresses({
+      primary: { type: "unreachable", error: unreachable },
+      fallback: { type: "not-found" },
+    })
+
+    await expect(result).rejects.toBe(unreachable)
+  })
+
+  it("fails with the error of toNotFoundError when every address answers 404", async () => {
+    const { result } = requestAddresses({
+      primary: { type: "not-found" },
+      fallback: { type: "not-found" },
+    })
+
+    await expect(result).rejects.toBe(notFoundError)
+  })
+
+  it("fails with what the request throws", async () => {
+    const failure = new Error("status 500")
+    const request = vi.fn(async () => {
+      throw failure
+    })
+
+    await expect(
+      requestFirstAnsweringSynologyApiAddress({
+        request,
+        toNotFoundError: () => notFoundError,
+        urls: ["primary", "fallback"],
+      }),
+    ).rejects.toBe(failure)
+    expect(request).toHaveBeenCalledTimes(1)
+  })
 })

@@ -12,10 +12,13 @@ import {
   buildSynologyDriveGetItemParams as buildSynologyDriveGetItemParamsShared,
   buildSynologyDriveLoginParams,
   getSynologyDriveDownloadUrls as getSynologyDriveDownloadUrlsShared,
+  isSynologyDriveBrowseNodeId,
   mapSynologyDriveItemToBrowseItem,
   parseSynologyDriveGetItemPayload,
   parseSynologyDriveListPagePayload,
   parseSynologyLoginPayload,
+  requestFirstAnsweringSynologyApiAddress,
+  type SynologyApiEndpoint,
   type SynologyDriveBrowseItem,
   type SynologyDriveBrowseNodeId,
   type SynologySessionAuth,
@@ -23,7 +26,6 @@ import {
 import type { ConnectionParams } from "../../../connectors/TestConnection"
 import { hasApiErrorCode } from "../../../errors/errors.shared"
 import type { HttpApiClientWeb } from "../../../http"
-import { isSynologyDriveBrowseNodeId } from "./browsing/tree"
 
 type SynologyDriveStoredSessionAuth = Omit<
   SynologySessionAuth,
@@ -104,75 +106,69 @@ const requestJson = async <T>({
   parse,
 }: {
   baseUrl: string
-  endpoint?: "auth.cgi" | "entry.cgi"
+  endpoint?: SynologyApiEndpoint
   params: URLSearchParams
   parse: (payload: unknown) => T
-}) => {
-  const urls = buildApiUrls(baseUrl, endpoint)
-  let lastResponse: Response | undefined
-  let lastError: Error | undefined
+}) =>
+  requestFirstAnsweringSynologyApiAddress<URL, T>({
+    urls: buildApiUrls(baseUrl, endpoint),
+    request: async function requestApiAddress(url) {
+      /**
+       * We intentionally serialize Synology params into the URL for the browser
+       * flow because the shared helpers model the request shape we have validated
+       * against target NAS instances.
+       *
+       * This includes:
+       * - `passwd` during login
+       * - `_sid` on authenticated follow-up requests
+       *
+       * This is not ideal from a secrecy perspective, but we should not switch
+       * transport shape speculatively. If we later confirm a body-based or
+       * header-based contract for these Synology Drive endpoints, this is one of
+       * the places that should be updated together with
+       * `packages/synology/src/dsm.ts`.
+       */
+      url.search = params.toString()
 
-  for (const url of urls) {
-    /**
-     * We intentionally serialize Synology params into the URL for the browser
-     * flow because the shared helpers model the request shape we have validated
-     * against target NAS instances.
-     *
-     * This includes:
-     * - `passwd` during login
-     * - `_sid` on authenticated follow-up requests
-     *
-     * This is not ideal from a secrecy perspective, but we should not switch
-     * transport shape speculatively. If we later confirm a body-based or
-     * header-based contract for these Synology Drive endpoints, this is one of
-     * the places that should be updated together with
-     * `packages/synology/src/dsm.ts`.
-     */
-    url.search = params.toString()
+      let response: Response
 
-    try {
-      const response = await fetch(url, {
-        credentials: "omit",
-        headers: {
-          Accept: "application/json",
-        },
-      })
+      try {
+        response = await fetch(url, {
+          credentials: "omit",
+          headers: {
+            Accept: "application/json",
+          },
+        })
+      } catch (error) {
+        const isUnreachable = error instanceof TypeError
 
-      lastResponse = response
+        if (!isUnreachable) throw error
+
+        return {
+          type: "unreachable",
+          error: new Error(
+            "The browser could not reach your Synology NAS directly. Check the NAS URL, HTTPS certificate trust, and CORS configuration.",
+          ),
+        }
+      }
 
       if (response.ok) {
-        return parse(await response.json())
+        return { type: "answered", value: parse(await response.json()) }
       }
 
       if (response.status === 401 || response.status === 403) {
         throw new SynologyDriveAuthenticationError(response.status)
       }
 
-      if (response.status !== 404) {
-        throw new Error(
-          `Synology Drive request failed with status ${response.status}`,
-        )
-      }
-    } catch (error) {
-      if (error instanceof Error && error.name === "TypeError") {
-        lastError = new Error(
-          "The browser could not reach your Synology NAS directly. Check the NAS URL, HTTPS certificate trust, and CORS configuration.",
-        )
-        continue
-      }
+      if (response.status === 404) return { type: "not-found" }
 
-      throw error
-    }
-  }
-
-  if (lastError) {
-    throw lastError
-  }
-
-  throw new Error(
-    `Synology Drive request failed with status ${lastResponse?.status ?? "unknown"}`,
-  )
-}
+      throw new Error(
+        `Synology Drive request failed with status ${response.status}`,
+      )
+    },
+    toNotFoundError: () =>
+      new Error("Synology Drive request failed with status 404"),
+  })
 
 export const getSynologyDriveBrowseItem = async ({
   fileId,

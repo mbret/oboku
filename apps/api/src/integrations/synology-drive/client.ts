@@ -12,6 +12,7 @@ import {
   getSynologyDriveItemType,
   isSynologyDownloadErrorContentType,
   isSynologySessionApiError,
+  isSynologySignInRefusedApiError,
   listAllSynologyDriveFolderItems,
   mapSynologyDriveItemToBrowseItem,
   mapSynologyDriveItemToMetadata,
@@ -19,8 +20,10 @@ import {
   parseSynologyDriveGetItemPayload,
   parseSynologyDriveListPagePayload,
   parseSynologyLoginPayload,
+  requestFirstAnsweringSynologyApiAddress,
   SynologyApiError,
   type SynologyApiCredentials,
+  type SynologyApiEndpoint,
   type SynologyDriveBrowseNodeId,
   type SynologyDriveItem,
   type SynologySession,
@@ -124,67 +127,64 @@ const requestJson = async <T>({
 }: {
   allowSelfSigned?: boolean
   baseUrl: string
-  endpoint?: "auth.cgi" | "entry.cgi"
+  endpoint?: SynologyApiEndpoint
   params: URLSearchParams
   parse: (payload: unknown) => T
   signal?: AbortSignal
-}) => {
-  const urls = buildApiUrls(baseUrl, endpoint)
-  let lastError: Error | undefined
+}) =>
+  requestFirstAnsweringSynologyApiAddress<URL, T>({
+    urls: buildApiUrls(baseUrl, endpoint),
+    request: async function requestApiAddress(url) {
+      url.search = params.toString()
 
-  for (const url of urls) {
-    url.search = params.toString()
+      let response: AxiosResponse<unknown>
 
-    let response: AxiosResponse<unknown>
+      try {
+        response = await axios.get(url.toString(), {
+          headers: {
+            Accept: "application/json",
+          },
+          ...getUserAddressRequestOptions({ allowSelfSigned }),
+          signal,
+          validateStatus: () => true,
+        })
+      } catch (error) {
+        if (!axios.isAxiosError(error)) {
+          throw error
+        }
 
-    try {
-      response = await axios.get(url.toString(), {
-        headers: {
-          Accept: "application/json",
-        },
-        ...getUserAddressRequestOptions({ allowSelfSigned }),
-        signal,
-        validateStatus: () => true,
-      })
-    } catch (error) {
-      if (!axios.isAxiosError(error)) {
-        throw error
+        const requestFailure = toAxiosRequestFailure(
+          `Synology Drive request failed for ${url.origin}`,
+          error,
+        )
+
+        if (isAxiosNetworkError(error)) {
+          return { type: "unreachable", error: requestFailure }
+        }
+
+        throw requestFailure
       }
 
-      const requestFailure = toAxiosRequestFailure(
-        `Synology Drive request failed for ${url.origin}`,
-        error,
-      )
-
-      if (isAxiosNetworkError(error)) {
-        lastError = requestFailure
-        continue
+      if (isSuccessStatus(response.status)) {
+        return {
+          type: "answered",
+          value: readAnswer(UNUSABLE_ANSWER, parse, response.data),
+        }
       }
 
-      throw requestFailure
-    }
+      if (response.status === 404) return { type: "not-found" }
 
-    if (isSuccessStatus(response.status)) {
-      return readAnswer(UNUSABLE_ANSWER, parse, response.data)
-    }
-
-    if (response.status !== 404) {
       throw createStatusFailure(
         `Synology Drive request failed with status ${response.status}`,
         response.status,
       )
-    }
-  }
-
-  if (lastError) {
-    throw lastError
-  }
-
-  throw new RemoteRequestError(
-    "unreadable-answer",
-    "Synology Drive answered 404 at every API address",
-  )
-}
+    },
+    toNotFoundError: () =>
+      new RemoteRequestError(
+        "unreadable-answer",
+        "Synology Drive answered 404 at every API address",
+      ),
+  })
 
 const toSessionAuth = (
   credentials: SynologyApiCredentials,
@@ -195,18 +195,6 @@ const toSessionAuth = (
   username: connector.username,
 })
 
-/**
- * The sign-in error codes of DSM's `SYNO.API.Auth`, from the DSM Login Web API
- * guide: no such account or a wrong password (400), a disabled account (401),
- * a denied permission (402), a 2-step verification code that is missing or
- * wrong (403, 404), a 2-step verification that the account must set up (406),
- * a blocked IP address (407), and an expired password, or one that must change
- * (408, 409, 410).
- */
-const SIGN_IN_REFUSED_API_ERROR_CODES = [
-  400, 401, 402, 403, 404, 406, 407, 408, 409, 410,
-]
-
 /** The error that DSM stated in the body of its answer, if it stated one. */
 const toAnsweredApiError = (error: unknown) =>
   error instanceof RemoteRequestError &&
@@ -215,14 +203,8 @@ const toAnsweredApiError = (error: unknown) =>
     ? error.cause
     : undefined
 
-const isSignInRefusedAnswer = (error: unknown) => {
-  const apiErrorCode = toAnsweredApiError(error)?.apiErrorCode
-
-  return (
-    apiErrorCode !== undefined &&
-    SIGN_IN_REFUSED_API_ERROR_CODES.includes(apiErrorCode)
-  )
-}
+const isSignInRefusedAnswer = (error: unknown) =>
+  isSynologySignInRefusedApiError(toAnsweredApiError(error))
 
 /**
  * The failure of a read of items that DSM answers with an error code. A
@@ -363,6 +345,11 @@ export const getSynologyDriveItemMetadata = async (params: {
   signal?: AbortSignal
 }) => mapSynologyDriveItemToMetadata(await getSynologyDriveItem(params))
 
+type DownloadedFile = Pick<
+  Awaited<ReturnType<typeof requestUserAddress>>,
+  "headers" | "stream"
+>
+
 const parseDownloadErrorCode = (payloadText: string) => {
   const payload = parseSynologyDownloadErrorPayload(JSON.parse(payloadText))
 
@@ -376,80 +363,73 @@ export const downloadSynologyDriveStream = async ({
   fileId: string
   session: SynologyDriveRequestSession
 }) => {
-  const urls = getSynologyDriveDownloadUrls({
-    fileId,
-    session,
-  })
+  return requestFirstAnsweringSynologyApiAddress<string, DownloadedFile>({
+    urls: getSynologyDriveDownloadUrls({ fileId, session }),
+    request: async function downloadFromAddress(urlText) {
+      const url = new URL(urlText)
+      let answer: Awaited<ReturnType<typeof requestUserAddress>>
 
-  let lastError: Error | undefined
+      try {
+        answer = await requestUserAddress({
+          url,
+          request: `Synology Drive download from ${url.origin}`,
+          headers: {
+            Accept: "application/octet-stream",
+            ...UNCOMPRESSED_ANSWER_HEADERS,
+          },
+          allowSelfSigned: session.allowSelfSigned,
+        })
+      } catch (error) {
+        const isUnanswered =
+          error instanceof RemoteRequestError && error.kind === "no-answer"
 
-  for (const url of urls.map((url) => new URL(url))) {
-    let answer: Awaited<ReturnType<typeof requestUserAddress>>
+        if (!isUnanswered) throw error
 
-    try {
-      answer = await requestUserAddress({
-        url,
-        request: `Synology Drive download from ${url.origin}`,
-        headers: {
-          Accept: "application/octet-stream",
-          ...UNCOMPRESSED_ANSWER_HEADERS,
-        },
-        allowSelfSigned: session.allowSelfSigned,
-      })
-    } catch (error) {
-      const isUnanswered =
-        error instanceof RemoteRequestError && error.kind === "no-answer"
-
-      if (!isUnanswered) throw error
-
-      lastError = error
-      continue
-    }
-
-    if (!isSuccessStatus(answer.status)) {
-      answer.stream.destroy()
-
-      if (answer.status === 404) {
-        continue
+        return { type: "unreachable", error }
       }
 
-      throw createStatusFailure(
-        `Synology Drive download failed with status ${answer.status}`,
-        answer.status,
-      )
-    }
+      if (!isSuccessStatus(answer.status)) {
+        answer.stream.destroy()
 
-    if (
-      isSynologyDownloadErrorContentType(
-        toHeaderText(answer.headers["content-type"]),
-      )
-    ) {
-      const downloadErrorPayload = await readText(answer.stream)
-      const downloadErrorCode = readAnswer(
-        UNUSABLE_ANSWER,
-        parseDownloadErrorCode,
-        downloadErrorPayload,
-      )
+        if (answer.status === 404) return { type: "not-found" }
 
-      throw new RemoteRequestError(
+        throw createStatusFailure(
+          `Synology Drive download failed with status ${answer.status}`,
+          answer.status,
+        )
+      }
+
+      if (
+        isSynologyDownloadErrorContentType(
+          toHeaderText(answer.headers["content-type"]),
+        )
+      ) {
+        const downloadErrorPayload = await readText(answer.stream)
+        const downloadErrorCode = readAnswer(
+          UNUSABLE_ANSWER,
+          parseDownloadErrorCode,
+          downloadErrorPayload,
+        )
+
+        throw new RemoteRequestError(
+          "unreadable-answer",
+          downloadErrorCode
+            ? `synology_drive_download_failed:${downloadErrorCode}`
+            : "synology_drive_download_failed",
+        )
+      }
+
+      return {
+        type: "answered",
+        value: { stream: answer.stream, headers: answer.headers },
+      }
+    },
+    toNotFoundError: () =>
+      new RemoteRequestError(
         "unreadable-answer",
-        downloadErrorCode
-          ? `synology_drive_download_failed:${downloadErrorCode}`
-          : "synology_drive_download_failed",
-      )
-    }
-
-    return { stream: answer.stream, headers: answer.headers }
-  }
-
-  if (lastError) {
-    throw lastError
-  }
-
-  throw new RemoteRequestError(
-    "unreadable-answer",
-    "Synology Drive answered 404 at every download address",
-  )
+        "Synology Drive answered 404 at every download address",
+      ),
+  })
 }
 
 const toSynchronizeAbleItem = async ({
