@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { SynologyApiError } from "./dsm"
 import {
   buildSynologyDriveListFolderParams,
   browseSynologyDriveItems,
@@ -6,6 +7,7 @@ import {
   isSynologyDriveBrowseNodeId,
   isSynologyDriveRootNodeId,
   listAllSynologyDriveFolderItems,
+  listSynologyDriveTopItems,
   parseSynologyDriveListPagePayload,
   SYNOLOGY_DRIVE_FOLDER_NODE_ID_PATTERN,
 } from "./drive"
@@ -165,4 +167,74 @@ describe("Synology Drive helpers", () => {
       expect(SYNOLOGY_DRIVE_FOLDER_NODE_ID_PATTERN.test(nodeId)).toBe(isFolder)
     },
   )
+
+  describe("listSynologyDriveTopItems", () => {
+    const session = {
+      auth: {
+        baseUrl: "https://nas.example.com",
+        password: "secret",
+        username: "max",
+      },
+      sid: "sid",
+    }
+    const myDriveFolder = { file_id: "1", is_dir: true, name: "Books" }
+    const teamFolder = { file_id: "2", is_dir: true, name: "Shared" }
+
+    it("lists the items of My Drive, then the team folders", async () => {
+      const listing = await listSynologyDriveTopItems({
+        requestPage: async function answerAsNas(params) {
+          if (params.get("api") === "SYNO.SynologyDrive.TeamFolders") {
+            return { items: [teamFolder], total: 1 }
+          }
+
+          expect(params.get("path")).toBe("/mydrive/")
+
+          return { items: [myDriveFolder], total: 1 }
+        },
+        session,
+      })
+
+      expect(listing).toEqual({
+        items: [myDriveFolder, teamFolder],
+        teamFoldersError: undefined,
+      })
+    })
+
+    it("lists My Drive alone, with the error, when the NAS fails to list the team folders", async () => {
+      const teamFoldersError = new Error("team folders unavailable")
+      const listing = await listSynologyDriveTopItems({
+        requestPage: async function answerAsNasWithoutTeamFolders(params) {
+          if (params.get("api") === "SYNO.SynologyDrive.TeamFolders") {
+            throw teamFoldersError
+          }
+
+          return { items: [myDriveFolder], total: 1 }
+        },
+        session,
+      })
+
+      expect(listing).toEqual({ items: [myDriveFolder], teamFoldersError })
+    })
+
+    it("lists My Drive alone, without an error, when the NAS has no team folders API", async () => {
+      const NO_SUCH_API = 102
+      const listing = await listSynologyDriveTopItems({
+        requestPage: async function answerAsNasWithoutTeamFoldersApi(params) {
+          if (params.get("api") === "SYNO.SynologyDrive.TeamFolders") {
+            throw new Error("Synology Drive could not read the item", {
+              cause: new SynologyApiError(NO_SUCH_API),
+            })
+          }
+
+          return { items: [myDriveFolder], total: 1 }
+        },
+        session,
+      })
+
+      expect(listing).toEqual({
+        items: [myDriveFolder],
+        teamFoldersError: undefined,
+      })
+    })
+  })
 })

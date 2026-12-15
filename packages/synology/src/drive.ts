@@ -2,6 +2,7 @@ import { z } from "zod"
 import {
   buildSynologyEntryUrls,
   buildSynologyLoginParams,
+  isSynologyMissingApiError,
   listAllSynologyPages,
   parseSynologyResponseData,
   type SynologyListPage,
@@ -255,6 +256,46 @@ export const listAllSynologyDriveTeamFolderItems = async ({
     session,
   })
 
+const listSynologyDriveTeamFolders = (params: {
+  requestPage: SynologyDriveListPageRequest
+  session: SynologySession
+}) =>
+  listAllSynologyDriveTeamFolderItems(params).then(
+    function toListedTeamFolders(items) {
+      return { items, error: undefined }
+    },
+    function toUnlistedTeamFolders(error: unknown) {
+      const hasNoTeamFoldersApi = isSynologyMissingApiError(error)
+
+      return { items: [], error: hasNoTeamFoldersApi ? undefined : error }
+    },
+  )
+
+const listSynologyDriveMyDriveItems = (params: {
+  requestPage: SynologyDriveListPageRequest
+  session: SynologySession
+}) => listAllSynologyDriveFolderItems({ ...params, path: "/mydrive/" })
+
+/**
+ * The items of My Drive, then the team folders. `teamFoldersError` is the
+ * failure of the NAS to list the team folders, if any. A NAS without the team
+ * folders API has no team folders, and no such failure.
+ */
+export const listSynologyDriveTopItems = async (params: {
+  requestPage: SynologyDriveListPageRequest
+  session: SynologySession
+}) => {
+  const [myDriveItems, teamFolders] = await Promise.all([
+    listSynologyDriveMyDriveItems(params),
+    listSynologyDriveTeamFolders(params),
+  ])
+
+  return {
+    items: [...myDriveItems, ...teamFolders.items],
+    teamFoldersError: teamFolders.error,
+  }
+}
+
 export const browseSynologyDriveItems = async ({
   nodeId,
   requestPage,
@@ -265,24 +306,20 @@ export const browseSynologyDriveItems = async ({
   session: SynologySession
 }): Promise<SynologyDriveBrowseItem[]> => {
   if (!nodeId) {
-    const teamFolders = await listAllSynologyDriveTeamFolderItems({
+    const teamFolders = await listSynologyDriveTeamFolders({
       requestPage,
       session,
-    }).catch(() => [])
+    })
 
     return buildSynologyDriveRootBrowseItems({
-      hasTeamFolders: teamFolders.length > 0,
+      hasTeamFolders: teamFolders.items.length > 0,
     })
   }
 
   if (nodeId === "root:my-drive") {
-    return (
-      await listAllSynologyDriveFolderItems({
-        path: "/mydrive/",
-        requestPage,
-        session,
-      })
-    ).map(mapSynologyDriveItemToBrowseItem)
+    return (await listSynologyDriveMyDriveItems({ requestPage, session })).map(
+      mapSynologyDriveItemToBrowseItem,
+    )
   }
 
   if (nodeId === "root:team-folders") {
