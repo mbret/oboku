@@ -31,6 +31,21 @@ export type SynologyRequestSession = SynologySession & {
   allowSelfSigned?: boolean
 }
 
+/** The session that the app sends to a Synology route of the API. */
+export const toSynologyRequestSession = ({
+  url,
+  sid,
+  allowSelfSigned,
+}: {
+  url: string
+  sid: string
+  allowSelfSigned?: boolean
+}): SynologyRequestSession => ({
+  auth: { baseUrl: url },
+  sid,
+  allowSelfSigned,
+})
+
 const isAxiosNetworkError = (error: unknown): error is AxiosError =>
   axios.isAxiosError(error) && !error.response
 
@@ -103,11 +118,12 @@ export const requestSynologyJson = async <T>({
         response.status,
       )
     },
-    toNotFoundError: () =>
-      new RemoteRequestError(
+    toNotFoundError: function toApiNotFoundError() {
+      return new RemoteRequestError(
         "unreadable-answer",
         "DSM answered 404 at every API address",
-      ),
+      )
+    },
   })
 
 /** The error that DSM stated in the body of its answer, if it stated one. */
@@ -257,10 +273,11 @@ export const downloadSynologyStream = async ({
         value: { stream: answer.stream, headers: answer.headers },
       }
     },
-    toNotFoundError: () =>
-      new RemoteRequestError(
+    toNotFoundError: function toDownloadNotFoundError() {
+      return new RemoteRequestError(
         "unreadable-answer",
         "DSM answered 404 at every download address",
-      ),
+      )
+    },
   })
 }

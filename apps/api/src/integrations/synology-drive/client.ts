@@ -1,9 +1,4 @@
-import {
-  isFileSupported,
-  mapWithConcurrency,
-  toTopMostItems,
-} from "@oboku/shared"
-import { Logger } from "@nestjs/common"
+import { isFileSupported } from "@oboku/shared"
 import {
   browseSynologyDriveItems,
   buildSynologyDriveGetItemParams,
@@ -18,12 +13,10 @@ import {
   mapSynologyDriveItemToMetadata,
   parseSynologyDriveGetItemPayload,
   parseSynologyDriveListPagePayload,
-  type SynologyApiCredentials,
   type SynologyDriveBrowseNodeId,
   type SynologyDriveItem,
   type SynologySessionAuth,
 } from "@oboku/synology"
-import type { SynchronizeAbleItem } from "../plugins/types.js"
 import {
   downloadSynologyStream,
   requestSynologyJson,
@@ -31,31 +24,10 @@ import {
   type SynologyRequestSession,
   throwItemReadFailure,
 } from "../synology/dsmRequests.js"
-
-const logger = new Logger("SynologyDriveClient")
-const SYNOLOGY_DRIVE_SYNC_CONCURRENCY = 2
-
-const countSynchronizeAbleItems = (
-  items: SynchronizeAbleItem<"synology-drive">[],
-): { files: number; folders: number } =>
-  items.reduce(
-    (acc, item) => {
-      if (item.type === "file") {
-        return {
-          files: acc.files + 1,
-          folders: acc.folders,
-        }
-      }
-
-      const childCounts = countSynchronizeAbleItems(item.items ?? [])
-
-      return {
-        files: acc.files + childCounts.files,
-        folders: acc.folders + 1 + childCounts.folders,
-      }
-    },
-    { files: 0, folders: 0 },
-  )
+import {
+  listSynologySynchronizeAbleItems,
+  type SynologySyncEntry,
+} from "../synology/listSynologySynchronizeAbleItems.js"
 
 const isSupportedSynologyDriveItem = (item: SynologyDriveItem) => {
   const metadata = mapSynologyDriveItemToMetadata(item)
@@ -66,15 +38,6 @@ const isSupportedSynologyDriveItem = (item: SynologyDriveItem) => {
   })
 }
 
-const toSessionAuth = (
-  credentials: SynologyApiCredentials,
-  connector: { url: string; username: string },
-): SynologySessionAuth => ({
-  ...credentials,
-  baseUrl: connector.url,
-  username: connector.username,
-})
-
 export const signInSynologyDrive = async (
   auth: SynologySessionAuth,
   options?: { allowSelfSigned?: boolean; signal?: AbortSignal },
@@ -84,17 +47,6 @@ export const signInSynologyDrive = async (
     loginParams: buildSynologyDriveLoginParams(auth),
     allowSelfSigned: options?.allowSelfSigned,
     signal: options?.signal,
-  })
-
-export const getSynologyDriveSession = async ({
-  connector,
-  providerCredentials,
-}: {
-  connector: { allowSelfSigned?: boolean; url: string; username: string }
-  providerCredentials: SynologyApiCredentials
-}) =>
-  signInSynologyDrive(toSessionAuth(providerCredentials, connector), {
-    allowSelfSigned: connector.allowSelfSigned,
   })
 
 const listFolderItems = async ({
@@ -184,7 +136,7 @@ export const downloadSynologyDriveStream = async ({
     urls: getSynologyDriveDownloadUrls({ fileId, session }),
   })
 
-const toSynchronizeAbleItem = async ({
+const toSyncEntry = ({
   connectorId,
   item,
   session,
@@ -192,67 +144,38 @@ const toSynchronizeAbleItem = async ({
   connectorId: string
   item: SynologyDriveItem
   session: SynologyRequestSession
-}): Promise<SynchronizeAbleItem<"synology-drive"> | null> => {
+}): SynologySyncEntry<"synology-drive", SynologyDriveItem> => {
   const fileId = getSynologyDriveItemFileId(item)
 
-  if (!fileId) {
-    return null
-  }
+  if (!fileId) return undefined
 
-  const metadata = mapSynologyDriveItemToMetadata(item)
-  const modifiedAt = metadata.modifiedAt ?? new Date().toISOString()
+  const fields = {
+    linkData: { connectorId, fileId },
+    modifiedAt:
+      mapSynologyDriveItemToMetadata(item).modifiedAt ??
+      new Date().toISOString(),
+    name: getSynologyDriveItemName(item),
+  }
 
   if (getSynologyDriveItemType(item) === "file") {
-    if (!isSupportedSynologyDriveItem(item)) {
-      return null
-    }
-
-    return {
-      linkData: {
-        connectorId,
-        fileId,
-      },
-      modifiedAt,
-      name: getSynologyDriveItemName(item),
-      type: "file",
-    }
-  }
-
-  const children = await listFolderItems({
-    path: `id:${fileId}`,
-    session,
-  })
-  const childItems = (
-    await mapWithConcurrency(
-      children,
-      async (child) =>
-        toSynchronizeAbleItem({
-          connectorId,
-          item: child,
-          session,
-        }),
-      SYNOLOGY_DRIVE_SYNC_CONCURRENCY,
-    )
-  ).filter(
-    (child): child is SynchronizeAbleItem<"synology-drive"> => child !== null,
-  )
-
-  if (childItems.length === 0) {
-    return null
+    return isSupportedSynologyDriveItem(item)
+      ? { ...fields, type: "file" }
+      : undefined
   }
 
   return {
-    items: childItems,
-    linkData: {
-      connectorId,
-      fileId,
-    },
-    modifiedAt,
-    name: getSynologyDriveItemName(item),
+    ...fields,
     type: "folder",
+    listChildren: function listFolderChildren() {
+      return listFolderItems({ path: `id:${fileId}`, session })
+    },
   }
 }
 
+/**
+ * The supported files of the items `items`, given by file id, and under them,
+ * in their folders. A folder that holds no supported file is left out.
+ */
 export const getSynchronizeAbleLibrarySyncFromItems = async ({
   connectorId,
   items,
@@ -261,44 +184,15 @@ export const getSynchronizeAbleLibrarySyncFromItems = async ({
   connectorId: string
   items: readonly string[]
   session: SynologyRequestSession
-}) => {
-  const uniqueItems = Array.from(new Set(items))
-
-  logger.log(
-    `Starting Synology Drive browsing for ${uniqueItems.length} selected item(s)`,
-  )
-
-  const pickedItems = await mapWithConcurrency(
-    uniqueItems,
-    async (fileId) =>
-      getSynologyDriveItem({
-        fileId,
-        session,
-      }),
-    SYNOLOGY_DRIVE_SYNC_CONCURRENCY,
-  )
-  const synchronizeAbleItems = (
-    await mapWithConcurrency(
-      toTopMostItems(pickedItems, getSynologyDriveItemPath),
-      async (item) =>
-        toSynchronizeAbleItem({
-          connectorId,
-          item,
-          session,
-        }),
-      SYNOLOGY_DRIVE_SYNC_CONCURRENCY,
-    )
-  ).filter(
-    (item): item is SynchronizeAbleItem<"synology-drive"> => item !== null,
-  )
-
-  const counts = countSynchronizeAbleItems(synchronizeAbleItems)
-
-  logger.log(
-    `Retrieved ${counts.files} file(s) and ${counts.folders} folder(s) from Synology Drive`,
-  )
-
-  return {
-    items: synchronizeAbleItems,
-  }
-}
+}) => ({
+  items: await listSynologySynchronizeAbleItems({
+    picks: items,
+    readPick: function readDriveItem(fileId) {
+      return getSynologyDriveItem({ fileId, session })
+    },
+    toPickPath: getSynologyDriveItemPath,
+    toSyncEntry: function toDriveSyncEntry(item) {
+      return toSyncEntry({ connectorId, item, session })
+    },
+  }),
+})

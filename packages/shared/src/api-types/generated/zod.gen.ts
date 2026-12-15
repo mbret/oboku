@@ -577,7 +577,7 @@ export const zConnectorLoginDto = z.object({
     allowSelfSigned: z.boolean().optional()
 });
 
-export const zSynologyDriveSignInResponseDto = z.object({
+export const zSynologySignInResponseDto = z.object({
     sid: z.string()
 });
 
@@ -899,7 +899,7 @@ export const zWebdavListDirectoryResponse = zWebdavDirectoryResponseDto;
 
 export const zSynologyDriveSignInBody = zConnectorLoginDto;
 
-export const zSynologyDriveSignInResponse = zSynologyDriveSignInResponseDto;
+export const zSynologyDriveSignInResponse = zSynologySignInResponseDto;
 
 export const zSynologyDriveListFilesBody = zListSynologyDriveFilesDto;
 

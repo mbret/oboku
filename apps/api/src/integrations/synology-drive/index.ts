@@ -1,57 +1,51 @@
+import { Logger } from "@nestjs/common"
 import {
   getDataFromLibrarySync,
-  type LinkWithCredentials,
-  PLUGIN_SYNOLOGY_DRIVE_TYPE,
-  type SourceApiCredentials,
   itemIdentityFields,
+  PLUGIN_SYNOLOGY_DRIVE_TYPE,
 } from "@oboku/shared"
-import { Logger } from "@nestjs/common"
-import type createNano from "nano"
-import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../plugins/types.js"
-import { CONNECTOR_ERROR_CODES } from "../plugins/sourceErrorCodes.js"
 import { findNoMovedLinks, toConnectorIdentity } from "../plugins/helpers.js"
-import { findConnector } from "../plugins/connectorHelpers.js"
+import { CONNECTOR_ERROR_CODES } from "../plugins/sourceErrorCodes.js"
+import {
+  MODIFIED_AT_UNSUPPORTED,
+  type PluginMetadataParams,
+  type SourcePlugin,
+} from "../plugins/types.js"
+import {
+  openSynologyConnectorSession,
+  type SynologyConnectorSignIn,
+} from "../synology/openSynologyConnectorSession.js"
 import {
   downloadSynologyDriveStream,
-  getSynchronizeAbleLibrarySyncFromItems,
   getSynologyDriveItemMetadata,
-  getSynologyDriveSession,
+  getSynchronizeAbleLibrarySyncFromItems,
+  signInSynologyDrive,
 } from "./client.js"
 import { SynologyDriveIntegrationModule } from "./synology-drive-integration.module.js"
 
 const logger = new Logger("SynologyDrivePlugin")
 
-const openSynologyDriveSessionForLink = async ({
+const synologyDriveSignIn: SynologyConnectorSignIn = {
+  connectorType: PLUGIN_SYNOLOGY_DRIVE_TYPE,
+  signIn: signInSynologyDrive,
+}
+
+const openSessionForLink = async ({
   link,
   providerCredentials,
   db,
-}: {
-  link: LinkWithCredentials<"synology-drive">
-  providerCredentials: SourceApiCredentials<"synology-drive">
-  db?: createNano.DocumentScope<unknown>
-}) => {
-  const connectorId = link.data?.connectorId
-  if (!connectorId || !providerCredentials || !db) {
-    throw new Error(
-      "Synology Drive credentials (password) and connector are required",
-    )
-  }
-  const connector = await findConnector({
+}: Pick<
+  PluginMetadataParams<"synology-drive">,
+  "link" | "providerCredentials" | "db"
+>) => ({
+  fileId: link.data.fileId,
+  session: await openSynologyConnectorSession({
+    ...synologyDriveSignIn,
+    connectorId: link.data.connectorId,
     db,
-    connectorId,
-    type: "synology-drive",
-  })
-  const session = await getSynologyDriveSession({
-    connector: {
-      allowSelfSigned: connector.allowSelfSigned,
-      url: connector.url,
-      username: connector.username,
-    },
     providerCredentials,
-  })
-
-  return { session, fileId: link.data.fileId }
-}
+  }),
+})
 
 export const sourcePlugin: SourcePlugin<"synology-drive"> = {
   type: PLUGIN_SYNOLOGY_DRIVE_TYPE,
@@ -67,16 +61,10 @@ export const sourcePlugin: SourcePlugin<"synology-drive"> = {
       type: PLUGIN_SYNOLOGY_DRIVE_TYPE,
       data: itemIdentityFields["synology-drive"](item.linkData),
     }),
-  getFileMetadata: async ({ link, providerCredentials, db }) => {
-    const { session, fileId } = await openSynologyDriveSessionForLink({
-      link,
-      providerCredentials,
-      db,
-    })
-    const metadata = await getSynologyDriveItemMetadata({
-      fileId,
-      session,
-    })
+  getFileMetadata: async (params) => {
+    const metadata = await getSynologyDriveItemMetadata(
+      await openSessionForLink(params),
+    )
 
     return {
       bookMetadata: {
@@ -88,34 +76,20 @@ export const sourcePlugin: SourcePlugin<"synology-drive"> = {
       name: metadata.name,
     }
   },
-  getFolderMetadata: async ({ link, providerCredentials, db }) => {
-    const { session, fileId } = await openSynologyDriveSessionForLink({
-      link,
-      providerCredentials,
-      db,
-    })
-    const metadata = await getSynologyDriveItemMetadata({
-      fileId,
-      session,
-    })
+  getFolderMetadata: async (params) => {
+    const metadata = await getSynologyDriveItemMetadata(
+      await openSessionForLink(params),
+    )
 
     return {
       modifiedAt: metadata.modifiedAt,
       name: metadata.name,
     }
   },
-  download: async (link, providerCredentials, db) => {
-    const { session, fileId } = await openSynologyDriveSessionForLink({
-      link,
-      providerCredentials,
-      db,
-    })
-
-    return downloadSynologyDriveStream({
-      fileId,
-      session,
-    })
-  },
+  download: async (link, providerCredentials, db) =>
+    downloadSynologyDriveStream(
+      await openSessionForLink({ link, providerCredentials, db }),
+    ),
   findMovedLinks: findNoMovedLinks,
   sync: async ({ librarySync, dataSourceId, db, providerCredentials }) => {
     const { connectorId, items = [] } =
@@ -129,27 +103,15 @@ export const sourcePlugin: SourcePlugin<"synology-drive"> = {
       `Starting Synology Drive sync for library sync ${dataSourceId} with ${items.length} selected item(s)`,
     )
 
-    const connector = await findConnector({
-      db,
-      connectorId,
-      type: "synology-drive",
-    })
-
-    const session = await getSynologyDriveSession({
-      connector: {
-        allowSelfSigned: connector.allowSelfSigned,
-        url: connector.url,
-        username: connector.username,
-      },
-      providerCredentials,
-    })
-
-    logger.log("Synology Drive session created")
-
     return getSynchronizeAbleLibrarySyncFromItems({
       connectorId,
       items,
-      session,
+      session: await openSynologyConnectorSession({
+        ...synologyDriveSignIn,
+        connectorId,
+        db,
+        providerCredentials,
+      }),
     })
   },
 }

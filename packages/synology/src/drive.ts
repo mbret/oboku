@@ -1,8 +1,10 @@
 import { z } from "zod"
 import {
-  buildApiUrls,
+  buildSynologyEntryUrls,
   buildSynologyLoginParams,
+  listAllSynologyPages,
   parseSynologyResponseData,
+  type SynologyListPage,
   type SynologySession,
   type SynologySessionAuth,
   toSynologyModifiedAt,
@@ -49,10 +51,7 @@ export type SynologyDriveBrowseItem = {
   type: "file" | "folder"
 }
 
-export type SynologyDriveListPage = {
-  items: SynologyDriveItem[]
-  total?: number
-}
+export type SynologyDriveListPage = SynologyListPage<SynologyDriveItem>
 
 type SynologyDriveListPageRequest = (
   params: URLSearchParams,
@@ -175,18 +174,12 @@ export const getSynologyDriveDownloadUrls = ({
 }) => {
   const normalizedFileId = normalizeSynologyDriveFileId(fileId)
 
-  return buildApiUrls(session.auth.baseUrl, "entry.cgi").map((url) => {
-    const downloadUrl = new URL(url)
-
-    downloadUrl.search = withSynologySessionParams(session, {
-      api: "SYNO.SynologyDrive.Files",
-      files: JSON.stringify([`id:${normalizedFileId}`]),
-      force_download: "true",
-      method: "download",
-      version: SYNOLOGY_DRIVE_FILES_DOWNLOAD_VERSION,
-    }).toString()
-
-    return downloadUrl.toString()
+  return buildSynologyEntryUrls(session, {
+    api: "SYNO.SynologyDrive.Files",
+    files: JSON.stringify([`id:${normalizedFileId}`]),
+    force_download: "true",
+    method: "download",
+    version: SYNOLOGY_DRIVE_FILES_DOWNLOAD_VERSION,
   })
 }
 
@@ -216,32 +209,12 @@ export const listAllSynologyDriveItems = async ({
   }) => URLSearchParams
   requestPage: SynologyDriveListPageRequest
   session: SynologySession
-}) => {
-  const items: SynologyDriveItem[] = []
-  let offset = 0
-
-  while (true) {
-    const page = await requestPage(
-      buildParams({
-        limit: SYNOLOGY_DRIVE_LIST_PAGE_LIMIT,
-        offset,
-        session,
-      }),
-    )
-
-    items.push(...page.items)
-
-    if (page.items.length < SYNOLOGY_DRIVE_LIST_PAGE_LIMIT) {
-      return items
-    }
-
-    if (page.total !== undefined && offset + page.items.length >= page.total) {
-      return items
-    }
-
-    offset += page.items.length
-  }
-}
+}) =>
+  listAllSynologyPages({
+    buildParams: (pagination) => buildParams({ ...pagination, session }),
+    limit: SYNOLOGY_DRIVE_LIST_PAGE_LIMIT,
+    requestPage,
+  })
 
 export const listAllSynologyDriveFolderItems = async ({
   path,

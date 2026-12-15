@@ -574,7 +574,7 @@ export type ConnectorLoginDto = {
     allowSelfSigned?: boolean;
 };
 
-export type SynologyDriveSignInResponseDto = {
+export type SynologySignInResponseDto = {
     /**
      * The id of the session that the API opened on the NAS.
      */
@@ -2125,7 +2125,7 @@ export type SynologyDriveSignInErrors = {
 export type SynologyDriveSignInError = SynologyDriveSignInErrors[keyof SynologyDriveSignInErrors];
 
 export type SynologyDriveSignInResponses = {
-    200: SynologyDriveSignInResponseDto;
+    200: SynologySignInResponseDto;
 };
 
 export type SynologyDriveSignInResponse = SynologyDriveSignInResponses[keyof SynologyDriveSignInResponses];

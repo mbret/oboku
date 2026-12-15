@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 import {
+  buildSynologyEntryUrls,
   isSynologyDownloadErrorContentType,
   isSynologySessionApiError,
   isSynologySignInRefusedApiError,
@@ -18,6 +19,22 @@ describe("DSM helpers", () => {
         "https://nas.example.com:5001/drive/?foo=bar#hash",
       ),
     ).toBe("https://nas.example.com:5001/drive")
+  })
+
+  it("gives an entry URL with the query and the session for each API address", () => {
+    const urls = buildSynologyEntryUrls(
+      { auth: { baseUrl: "https://nas.example.com:5001/drive" }, sid: "sid-1" },
+      { api: "SYNO.SynologyDrive.Files", method: "download" },
+    ).map((url) => new URL(url))
+
+    expect(urls.map((url) => `${url.origin}${url.pathname}`)).toEqual([
+      "https://nas.example.com:5001/drive/webapi/entry.cgi",
+      "https://nas.example.com:5001/webapi/entry.cgi",
+    ])
+    expect(urls.map((url) => Object.fromEntries(url.searchParams))).toEqual([
+      { api: "SYNO.SynologyDrive.Files", method: "download", _sid: "sid-1" },
+      { api: "SYNO.SynologyDrive.Files", method: "download", _sid: "sid-1" },
+    ])
   })
 
   it.each([
