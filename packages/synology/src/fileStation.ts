@@ -1,6 +1,6 @@
 import { z } from "zod"
 import {
-  buildApiUrls,
+  buildSynologyEntryUrls,
   buildSynologyLoginParams,
   listAllSynologyPages,
   parseSynologyResponseData,
@@ -137,18 +137,12 @@ export const getSynologyFileStationDownloadUrls = ({
   path: string
   session: SynologySession
 }) =>
-  buildApiUrls(session.auth.baseUrl, "entry.cgi").map((url) => {
-    const downloadUrl = new URL(url)
-
-    downloadUrl.search = withSynologySessionParams(session, {
-      api: "SYNO.FileStation.Download",
-      method: "download",
-      mode: JSON.stringify("download"),
-      path: JSON.stringify([path]),
-      version: SYNOLOGY_FILE_STATION_API_VERSION,
-    }).toString()
-
-    return downloadUrl.toString()
+  buildSynologyEntryUrls(session, {
+    api: "SYNO.FileStation.Download",
+    method: "download",
+    mode: JSON.stringify("download"),
+    path: JSON.stringify([path]),
+    version: SYNOLOGY_FILE_STATION_API_VERSION,
   })
 
 /** A page of `list_share` or of `list`. */
