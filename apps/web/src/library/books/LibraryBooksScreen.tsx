@@ -6,7 +6,7 @@ import {
   useState,
   type CSSProperties,
 } from "react"
-import { BookList, SortByDialog } from "../../books/lists"
+import { BookList, bookSelectionOverlay, SortByDialog } from "../../books/lists"
 import { Button, Stack, Box } from "@mui/material"
 import { LibraryFiltersDrawer } from "../LibraryFiltersDrawer"
 import EmptyLibraryAsset from "../../assets/empty-library.svg"
@@ -26,11 +26,13 @@ import {
   useMarkBooksAsUnread,
 } from "../../books/useMarkBookAs"
 import { useRemoveHandler } from "../../books/useRemoveHandler"
-import { SelectionToolbar, useSelectionState } from "../../common/selection"
+import { SelectionToolbar, useHistorySelection } from "../../common/selection"
 import { useLayeredEscape } from "../../common/useLayeredEscape"
 import { DeleteRounded } from "@mui/icons-material"
 import { IconButton } from "@mui/material"
 import { MarkAsReadsIcon, UnreadIcon } from "../../common/icon"
+
+const EMPTY_BOOK_IDS: string[] = []
 
 const bookListStyle = {
   height: "100%",
@@ -44,7 +46,8 @@ export const LibraryBooksScreen = memo(function LibraryBooksScreen() {
   const [isSortingDialogOpened, setIsSortingDialogOpened] = useState(false)
   const library = useSignalValue(libraryStateSignal)
   const resetFilters = useResetFilters()
-  const books = useLibraryBooks()
+  const bookIds = useLibraryBooks()
+  const books = bookIds ?? EMPTY_BOOK_IDS
   const {
     clearSelection,
     isSelectionMode,
@@ -53,15 +56,7 @@ export const LibraryBooksScreen = memo(function LibraryBooksScreen() {
     selectedItems: selectedBooks,
     startSelection,
     toggleSelection,
-  } = useSelectionState(books, {
-    /**
-     * Ephemeral selection for the bulk-actions toolbar: when the
-     * user filters or a book leaves the visible list, dropping it
-     * from the selection is the right UX (the action would no
-     * longer apply to it).
-     */
-    pruneInvisibleItems: true,
-  })
+  } = useHistorySelection(bookSelectionOverlay, bookIds)
   const {
     mutate: markBooksAsFinished,
     isPending: isMarkBooksAsFinishedPending,

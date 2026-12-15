@@ -4,8 +4,19 @@ import { act, renderHook, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { SIGNAL_RESET } from "reactjrx"
 import { BehaviorSubject } from "rxjs"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { Dexie } from "dexie"
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest"
+import { useBooks } from "../../books/states"
 import { DownloadState } from "../../download/states"
+import type { StoredDownload } from "../../download/useStoredDownloads"
 import { dexieDb } from "../../rxdb/dexie"
 import { libraryStateSignal } from "./states"
 import { useLibraryBooks } from "./useLibraryBooks"
@@ -194,5 +205,38 @@ describe("useLibraryBooks", () => {
     await waitFor(function waitForNewerBook() {
       expect(result.current).toEqual(["newer"])
     })
+  })
+
+  it("lists no book while the stored books load under the downloaded filter", async () => {
+    libraryStateSignal.update(function filterDownloadedBooks(state) {
+      return { ...state, downloadState: DownloadState.Downloaded }
+    })
+    const storedDownloads = Promise.withResolvers<StoredDownload[]>()
+    vi.spyOn(dexieDb.downloads, "toArray").mockReturnValueOnce(
+      Dexie.Promise.resolve(storedDownloads.promise),
+    )
+    onTestFinished(function restoreDownloads() {
+      vi.restoreAllMocks()
+    })
+    const onBookIds = vi.fn()
+
+    const { result } = renderHook(
+      function useRenderedLibraryBooks() {
+        const bookIds = useLibraryBooks()
+        onBookIds(bookIds)
+        return { bookIds, books: useBooks().data }
+      },
+      { wrapper: QueryClientWrapper },
+    )
+
+    await waitFor(() => expect(result.current.books).toHaveLength(2))
+    expect(result.current.bookIds).toBeUndefined()
+
+    storedDownloads.resolve([
+      { id: "older", data: new Blob(["book"]), filename: "older.epub" },
+    ])
+
+    await waitFor(() => expect(result.current.bookIds).toEqual(["older"]))
+    expect(onBookIds).not.toHaveBeenCalledWith([])
   })
 })

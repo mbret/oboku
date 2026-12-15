@@ -77,13 +77,6 @@ export function useFilteredSelection<T extends ListFilterItem>({
     toRemove,
   } = useSelectionState(itemIds, {
     initialSelectedIds: persistedIds ?? EMPTY_IDS,
-    /**
-     * The user's in-progress selection lives as a diff against
-     * `persistedIds`; we MUST keep it stable across visible-items
-     * churn (e.g. items briefly returning `[]` from the cache on
-     * remount, or StrictMode double-firing the mount effects).
-     */
-    pruneInvisibleItems: false,
   })
 
   const seededForKeyRef = useRef<string | null>(null)
