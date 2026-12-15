@@ -50,7 +50,7 @@ describe("AddConnectorScreen", () => {
   it("shows the form of the connector type and returns to its integration page once saved", async () => {
     renderAddConnectorScreen("/integrations/synology-drive/connectors/new")
 
-    expect(screen.getByText("Synology: New connector")).toBeDefined()
+    expect(screen.getByText("Synology Drive: New connector")).toBeDefined()
 
     await userEvent.click(
       screen.getByRole("button", { name: "Save connector" }),

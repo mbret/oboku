@@ -42,6 +42,7 @@ import { OpdsServersScreen } from "../integrations/opds/servers/OpdsServersScree
 import { OpdsCatalogsScreen } from "../integrations/opds/catalogs/OpdsCatalogsScreen"
 import { ServerIntegrationScreen } from "../integrations/server/ServerIntegrationScreen"
 import { SynologyDriveIntegrationScreen } from "../integrations/synology-drive/SynologyDriveIntegrationScreen"
+import { SynologyFileStationIntegrationScreen } from "../integrations/synology-file-station/SynologyFileStationIntegrationScreen"
 import { WebdavIntegrationScreen } from "../integrations/webdav/WebdavIntegrationScreen"
 import { KoofrIntegrationScreen } from "../integrations/koofr/KoofrIntegrationScreen"
 import { ROUTES } from "./routes"
@@ -220,6 +221,10 @@ export const AppBrowserRouter = ({ children }: { children: ReactNode }) => {
               <Route
                 path={ROUTES.INTEGRATION_SYNOLOGY_DRIVE.slice(1)}
                 element={<SynologyDriveIntegrationScreen />}
+              />
+              <Route
+                path={ROUTES.INTEGRATION_SYNOLOGY_FILE_STATION.slice(1)}
+                element={<SynologyFileStationIntegrationScreen />}
               />
               <Route
                 path={ROUTES.INTEGRATION_WEBDAV.slice(1)}

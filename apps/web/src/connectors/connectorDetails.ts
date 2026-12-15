@@ -15,8 +15,14 @@ export const CONNECTOR_DETAILS: Record<
   }
 > = {
   "synology-drive": {
-    label: "Synology",
+    label: "Synology Drive",
     integrationRoute: ROUTES.INTEGRATION_SYNOLOGY_DRIVE,
+    hasUrl: true,
+    canProxyThroughServer: true,
+  },
+  "synology-file-station": {
+    label: "Synology File Station",
+    integrationRoute: ROUTES.INTEGRATION_SYNOLOGY_FILE_STATION,
     hasUrl: true,
     canProxyThroughServer: true,
   },

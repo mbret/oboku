@@ -3,6 +3,7 @@ import {
   buildSynologyFileStationGetInfoParams,
   buildSynologyFileStationLoginParams,
   getSynologyFileStationDownloadUrls,
+  listAllSynologyFileStationFolderItems,
   mapSynologyFileStationItemToBrowseItem,
   mapSynologyFileStationItemToMetadata,
   parseSynologyFileStationGetInfoPayload,
@@ -28,7 +29,7 @@ export const signInSynologyFileStation = async (
     signal: options?.signal,
   })
 
-const getSynologyFileStationItem = async ({
+export const getSynologyFileStationItem = async ({
   path,
   session,
   signal,
@@ -61,6 +62,23 @@ export const getSynologyFileStationItemMetadata = async (params: {
 }) =>
   mapSynologyFileStationItemToMetadata(await getSynologyFileStationItem(params))
 
+const toListPageRequest = ({
+  session,
+  signal,
+}: {
+  session: SynologyRequestSession
+  signal?: AbortSignal
+}) =>
+  function requestListPage(params: URLSearchParams) {
+    return requestSynologyJson({
+      allowSelfSigned: session.allowSelfSigned,
+      baseUrl: session.auth.baseUrl,
+      params,
+      parse: parseSynologyFileStationListPagePayload,
+      signal,
+    }).catch(throwItemReadFailure)
+  }
+
 export const listSynologyFileStationBrowseItems = async ({
   folderPath,
   session,
@@ -72,15 +90,20 @@ export const listSynologyFileStationBrowseItems = async ({
 }) =>
   browseSynologyFileStationItems({
     folderPath,
-    requestPage: function requestListPage(params) {
-      return requestSynologyJson({
-        allowSelfSigned: session.allowSelfSigned,
-        baseUrl: session.auth.baseUrl,
-        params,
-        parse: parseSynologyFileStationListPagePayload,
-        signal,
-      }).catch(throwItemReadFailure)
-    },
+    requestPage: toListPageRequest({ session, signal }),
+    session,
+  })
+
+export const listSynologyFileStationFolderItems = async ({
+  folderPath,
+  session,
+}: {
+  folderPath: string
+  session: SynologyRequestSession
+}) =>
+  listAllSynologyFileStationFolderItems({
+    folderPath,
+    requestPage: toListPageRequest({ session }),
     session,
   })
 

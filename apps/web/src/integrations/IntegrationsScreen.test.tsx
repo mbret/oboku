@@ -39,6 +39,7 @@ const INTEGRATION_HREF_BY_NAME = {
   "OPDS catalogs": "/integrations/opds/catalogs",
   "Server files": "/integrations/server",
   "Synology Drive": "/integrations/synology-drive",
+  "Synology File Station": "/integrations/synology-file-station",
   WebDAV: "/integrations/webdav",
 }
 

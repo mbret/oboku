@@ -20,6 +20,7 @@ import { plugin as oneDrivePlugin } from "./one-drive/oneDrivePlugin"
 import { plugin as opdsPlugin } from "./opds/opdsPlugin"
 import { plugin as serverPlugin } from "./server/serverPlugin"
 import { plugin as synologyDrivePlugin } from "./synology-drive/synologyDrivePlugin"
+import { plugin as synologyFileStationPlugin } from "./synology-file-station/synologyFileStationPlugin"
 import webdavPlugin from "./webdav/webdavPlugin"
 
 function IntegrationListItem({
@@ -105,6 +106,13 @@ export function IntegrationsScreen() {
             description="Browse a Synology Drive library and add books by stable file id"
             Icon={synologyDrivePlugin.Icon}
             plugin={synologyDrivePlugin}
+          />
+          <IntegrationListItem
+            to={ROUTES.INTEGRATION_SYNOLOGY_FILE_STATION}
+            name="Synology File Station"
+            description="Browse the shared folders of a Synology NAS and add books by path"
+            Icon={synologyFileStationPlugin.Icon}
+            plugin={synologyFileStationPlugin}
           />
           <IntegrationListItem
             to={ROUTES.INTEGRATION_WEBDAV}

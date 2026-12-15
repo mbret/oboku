@@ -6,6 +6,7 @@ import { sourcePlugin as koofrSourcePlugin } from "../koofr/index.js"
 import { sourcePlugin as urlSourcePlugin } from "../uri/index.js"
 import { sourcePlugin as webdavSourcePlugin } from "../webdav/index.js"
 import { sourcePlugin as synologyDriveSourcePlugin } from "../synology-drive/index.js"
+import { sourcePlugin as synologyFileStationSourcePlugin } from "../synology-file-station/index.js"
 import { sourcePlugin as fileSourcePlugin } from "../file/index.js"
 import { sourcePlugin as serverSourcePlugin } from "../server/index.js"
 import { sourcePlugin as opdsSourcePlugin } from "../opds/index.js"
@@ -29,6 +30,7 @@ export const plugins: SourcePlugins & ConnectablePlugins = {
   URI: urlSourcePlugin,
   webdav: webdavSourcePlugin,
   "synology-drive": synologyDriveSourcePlugin,
+  "synology-file-station": synologyFileStationSourcePlugin,
   file: fileSourcePlugin,
   server: serverSourcePlugin,
   opds: opdsSourcePlugin,

@@ -8,6 +8,7 @@ import { plugin as oneDrive } from "../one-drive/oneDrivePlugin"
 import { plugin as opds } from "../opds/opdsPlugin"
 import { plugin as server } from "../server/serverPlugin"
 import { plugin as synologyDrive } from "../synology-drive/synologyDrivePlugin"
+import { plugin as synologyFileStation } from "../synology-file-station/synologyFileStationPlugin"
 import uri from "./uri"
 import webdav from "../webdav/webdavPlugin"
 
@@ -25,6 +26,7 @@ export const pluginsByType: PluginsByType = {
   opds,
   server,
   "synology-drive": synologyDrive,
+  "synology-file-station": synologyFileStation,
   webdav,
 }
 

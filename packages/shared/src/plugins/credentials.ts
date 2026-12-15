@@ -7,6 +7,7 @@ import { oneDriveApiCredentialsSchema } from "./oneDrive"
 import { opdsApiCredentialsSchema } from "./opds"
 import { serverApiCredentialsSchema } from "./server"
 import { synologyDriveApiCredentialsSchema } from "./synologyDrive"
+import { synologyFileStationApiCredentialsSchema } from "./synologyFileStation"
 import { webdavApiCredentialsSchema } from "./webdav"
 
 /**
@@ -23,6 +24,7 @@ export type NoSourceApiCredentials = z.infer<
 export const sourceApiCredentialsSchemas = {
   webdav: webdavApiCredentialsSchema,
   "synology-drive": synologyDriveApiCredentialsSchema,
+  "synology-file-station": synologyFileStationApiCredentialsSchema,
   koofr: koofrApiCredentialsSchema,
   DRIVE: driveApiCredentialsSchema,
   "one-drive": oneDriveApiCredentialsSchema,
@@ -59,6 +61,8 @@ const sourceApiCredentialsParsers: {
     webdavApiCredentialsSchema.parse(providerCredentials),
   "synology-drive": (providerCredentials) =>
     synologyDriveApiCredentialsSchema.parse(providerCredentials),
+  "synology-file-station": (providerCredentials) =>
+    synologyFileStationApiCredentialsSchema.parse(providerCredentials),
   koofr: (providerCredentials) =>
     koofrApiCredentialsSchema.parse(providerCredentials),
   DRIVE: (providerCredentials) =>

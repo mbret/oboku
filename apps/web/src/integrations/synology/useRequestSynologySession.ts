@@ -14,7 +14,7 @@ import type { SynologyConnectorSession } from "./client"
 
 export type SynologyConnectorType = Extract<
   SettingsConnectorType,
-  "synology-drive"
+  "synology-drive" | "synology-file-station"
 >
 
 type SynologyConnectorDocType = Extract<
