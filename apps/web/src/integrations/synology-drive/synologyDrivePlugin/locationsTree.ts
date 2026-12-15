@@ -1,7 +1,7 @@
 import { ObokuErrorCode, toItemIdentity, toTopMostItems } from "@oboku/shared"
 import {
-  isSynologyDriveSessionApiError,
-  SynologyDriveApiError,
+  isSynologySessionApiError,
+  SynologyApiError,
   type SynologyDriveBrowseItem,
 } from "@oboku/synology"
 import type { TreeNode } from "../../../common/FileTreeView"
@@ -51,8 +51,7 @@ export const useConnectSynologyDrive = (
 }
 
 const isItemNotReadableError = (error: unknown) =>
-  (error instanceof SynologyDriveApiError &&
-    !isSynologyDriveSessionApiError(error)) ||
+  (error instanceof SynologyApiError && !isSynologySessionApiError(error)) ||
   hasApiErrorCode(error, ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND)
 
 const toLocationNode = ({

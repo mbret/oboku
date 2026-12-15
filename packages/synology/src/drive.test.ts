@@ -2,51 +2,20 @@ import { describe, expect, it } from "vitest"
 import {
   buildSynologyDriveListFolderParams,
   browseSynologyDriveItems,
-  isSynologyDriveDownloadErrorContentType,
+  buildSynologyDriveLoginParams,
   listAllSynologyDriveFolderItems,
-  normalizeSynologyDriveBaseUrl,
   parseSynologyDriveListPagePayload,
-  parseSynologyDriveLoginPayload,
-  SynologyDriveApiError,
-} from "./client"
+} from "./drive"
 
-describe("Synology package helpers", () => {
-  it("normalizes trailing slashes and strips search params", () => {
-    expect(
-      normalizeSynologyDriveBaseUrl(
-        "https://nas.example.com:5001/drive/?foo=bar#hash",
-      ),
-    ).toBe("https://nas.example.com:5001/drive")
-  })
+describe("Synology Drive helpers", () => {
+  it("signs in to the SynologyDrive session", () => {
+    const params = buildSynologyDriveLoginParams({
+      baseUrl: "https://nas.example.com",
+      password: "secret",
+      username: "max",
+    })
 
-  it.each([
-    { contentType: "application/json; charset=utf-8", isError: true },
-    { contentType: "Application/JSON", isError: true },
-    { contentType: "application/octet-stream", isError: false },
-    { contentType: null, isError: false },
-    { contentType: undefined, isError: false },
-  ])(
-    "tells a download error from a file by its content type: $contentType",
-    ({ contentType, isError }) => {
-      expect(isSynologyDriveDownloadErrorContentType(contentType)).toBe(isError)
-    },
-  )
-
-  it("names the error code of an answer that failed", () => {
-    function parseRefusedLogin() {
-      return parseSynologyDriveLoginPayload({
-        success: false,
-        error: { code: 400 },
-      })
-    }
-
-    expect(parseRefusedLogin).toThrow(SynologyDriveApiError)
-    expect(parseRefusedLogin).toThrow(
-      expect.objectContaining({
-        apiErrorCode: 400,
-        message: "synology_drive_request_failed:400",
-      }),
-    )
+    expect(params.get("session")).toBe("SynologyDrive")
   })
 
   it("parses paged list payloads with items and total", () => {

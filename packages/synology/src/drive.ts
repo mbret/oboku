@@ -1,14 +1,13 @@
 import { z } from "zod"
-
-export type SynologyDriveApiCredentials = {
-  otpCode?: string
-  password: string
-}
-
-export type SynologyDriveSessionAuth = SynologyDriveApiCredentials & {
-  baseUrl: string
-  username: string
-}
+import {
+  buildApiUrls,
+  buildSynologyLoginParams,
+  parseSynologyResponseData,
+  type SynologySession,
+  type SynologySessionAuth,
+  toSynologyModifiedAt,
+  withSynologySessionParams,
+} from "./dsm"
 
 export type SynologyDriveBrowseNodeId =
   | `root:${"my-drive" | "team-folders"}`
@@ -33,22 +32,6 @@ type SynologyDriveListPageRequest = (
   params: URLSearchParams,
 ) => Promise<SynologyDriveListPage>
 
-export const normalizeSynologyDriveBaseUrl = (baseUrl: string) => {
-  const url = new URL(baseUrl)
-
-  url.pathname = url.pathname.replace(/\/+$/, "")
-  url.search = ""
-  url.hash = ""
-
-  return url.toString().replace(/\/+$/, "")
-}
-
-export type SynologyDriveSession = {
-  auth: Pick<SynologyDriveSessionAuth, "baseUrl">
-  sid: string
-}
-
-export const SYNOLOGY_DRIVE_AUTH_VERSION = "6"
 export const SYNOLOGY_DRIVE_FILES_LIST_VERSION = "2"
 export const SYNOLOGY_DRIVE_FILES_GET_VERSION = "3"
 export const SYNOLOGY_DRIVE_FILES_DOWNLOAD_VERSION = "2"
@@ -77,78 +60,6 @@ export const synologyDriveItemSchema = z
 
 export type SynologyDriveItem = z.infer<typeof synologyDriveItemSchema>
 
-const synologyDriveErrorSchema = z
-  .object({
-    code: z.number().optional(),
-    errors: z.array(z.unknown()).optional(),
-  })
-  .partial()
-
-const synologyDriveDownloadErrorSchema = z
-  .object({
-    error: z
-      .object({
-        code: z.number().optional(),
-      })
-      .partial()
-      .optional(),
-    success: z.boolean().optional(),
-  })
-  .passthrough()
-
-const createSynologyDriveResponseSchema = <T>(dataSchema: z.ZodType<T>) =>
-  z.union([
-    z.object({
-      data: dataSchema,
-      success: z.literal(true),
-    }),
-    z.object({
-      error: synologyDriveErrorSchema.optional(),
-      success: z.literal(false),
-    }),
-  ])
-
-/** An answer with `success: false`. `apiErrorCode` is the code of its `error`, when it has one. */
-export class SynologyDriveApiError extends Error {
-  readonly apiErrorCode: number | undefined
-
-  constructor(apiErrorCode: number | undefined) {
-    super(
-      apiErrorCode
-        ? `synology_drive_request_failed:${apiErrorCode}`
-        : "synology_drive_request_failed",
-    )
-    this.name = "SynologyDriveApiError"
-    this.apiErrorCode = apiErrorCode
-  }
-}
-
-/**
- * The session errors among the common error codes of the DSM Web API: no
- * permission (105), session timeout (106), session interrupted by a duplicate
- * sign-in (107) and SID not found (119).
- */
-const SESSION_API_ERROR_CODES = [105, 106, 107, 119]
-
-export const isSynologyDriveSessionApiError = (
-  error: unknown,
-): error is SynologyDriveApiError =>
-  error instanceof SynologyDriveApiError &&
-  SESSION_API_ERROR_CODES.some((code) => code === error.apiErrorCode)
-
-const parseSynologyDriveResponseData = <T>(
-  payload: unknown,
-  dataSchema: z.ZodType<T>,
-) => {
-  const response = createSynologyDriveResponseSchema(dataSchema).parse(payload)
-
-  if (!response.success) {
-    throw new SynologyDriveApiError(response.error?.code)
-  }
-
-  return response.data
-}
-
 const synologyDriveListDataSchema = z
   .object({
     items: z.array(synologyDriveItemSchema).optional(),
@@ -161,91 +72,8 @@ const synologyDriveGetDataSchema = synologyDriveItemSchema.extend({
   items: z.array(synologyDriveItemSchema).optional(),
 })
 
-const synologyDriveLoginDataSchema = z.object({
-  sid: z.string(),
-})
-
-export const buildApiUrls = (
-  baseUrl: string,
-  endpoint: "auth.cgi" | "entry.cgi",
-) => {
-  const normalizedBaseUrl = normalizeSynologyDriveBaseUrl(baseUrl)
-  const primaryUrl = new URL(
-    `./webapi/${endpoint}`,
-    normalizedBaseUrl.endsWith("/")
-      ? normalizedBaseUrl
-      : `${normalizedBaseUrl}/`,
-  )
-  const rootUrl = new URL(normalizedBaseUrl)
-  const fallbackUrl = new URL(`/webapi/${endpoint}`, rootUrl.origin)
-
-  if (primaryUrl.toString() === fallbackUrl.toString()) {
-    return [primaryUrl]
-  }
-
-  return [primaryUrl, fallbackUrl]
-}
-
-export const buildSynologyDriveLoginParams = (
-  auth: SynologyDriveSessionAuth,
-) => {
-  /**
-   * Synology Drive login currently sends credentials as query parameters.
-   *
-   * Why this is intentional:
-   * - The browser flow talks directly to the NAS, not to our API.
-   * - For `SYNO.API.Auth`, we only rely on the URL-parameter form that we have
-   *   observed working against target NAS instances.
-   * - We do not currently have a verified contract showing that the same
-   *   endpoint accepts credentials in a POST body for the Synology Drive flow.
-   *
-   * Why we keep it centralized here:
-   * - This makes the transport choice explicit and easy to revisit.
-   * - If we later validate a safer body-based contract on real NAS targets, we
-   *   should change this helper in one place instead of having multiple ad hoc
-   *   request shapes across the app.
-   *
-   * Security note:
-   * - Query parameters are less desirable because they can appear in browser
-   *   tooling, proxy logs, or NAS logs.
-   * - Until we have a verified alternative, compatibility with the NAS login
-   *   endpoint takes priority here.
-   */
-  const params = new URLSearchParams({
-    account: auth.username,
-    api: "SYNO.API.Auth",
-    format: "sid",
-    method: "login",
-    passwd: auth.password,
-    session: "SynologyDrive",
-    version: SYNOLOGY_DRIVE_AUTH_VERSION,
-  })
-
-  if (auth.otpCode) {
-    params.set("otp_code", auth.otpCode)
-  }
-
-  return params
-}
-
-const withSessionParams = (
-  session: SynologyDriveSession,
-  params: Record<string, string>,
-) =>
-  /**
-   * Synology Drive follow-up requests currently keep `_sid` in query params for
-   * the same reason as login: this is the contract shape we have validated for
-   * the direct-to-NAS browser flow.
-   *
-   * Do not silently move `_sid` into headers or request bodies unless that
-   * behavior has been confirmed against real Synology Drive endpoints.
-   * If a safer transport is validated later, update this helper so all request
-   * builders move together.
-   */
-  new URLSearchParams({
-    ...params,
-    _sid: session.sid,
-  })
+export const buildSynologyDriveLoginParams = (auth: SynologySessionAuth) =>
+  buildSynologyLoginParams(auth, "SynologyDrive")
 
 export const buildSynologyDriveListFolderParams = ({
   limit = SYNOLOGY_DRIVE_LIST_PAGE_LIMIT,
@@ -256,9 +84,9 @@ export const buildSynologyDriveListFolderParams = ({
   limit?: number
   offset?: number
   path: string
-  session: SynologyDriveSession
+  session: SynologySession
 }) =>
-  withSessionParams(session, {
+  withSynologySessionParams(session, {
     api: "SYNO.SynologyDrive.Files",
     limit: `${limit}`,
     method: "list",
@@ -276,9 +104,9 @@ export const buildSynologyDriveListTeamFoldersParams = ({
 }: {
   limit?: number
   offset?: number
-  session: SynologyDriveSession
+  session: SynologySession
 }) =>
-  withSessionParams(session, {
+  withSynologySessionParams(session, {
     api: "SYNO.SynologyDrive.TeamFolders",
     limit: `${limit}`,
     method: "list",
@@ -303,9 +131,9 @@ export const buildSynologyDriveGetItemParams = ({
   session,
 }: {
   fileId: string
-  session: SynologyDriveSession
+  session: SynologySession
 }) =>
-  withSessionParams(session, {
+  withSynologySessionParams(session, {
     api: "SYNO.SynologyDrive.Files",
     method: "get",
     path: `id:${normalizeSynologyDriveFileId(fileId)}`,
@@ -317,14 +145,14 @@ export const getSynologyDriveDownloadUrls = ({
   session,
 }: {
   fileId: string
-  session: SynologyDriveSession
+  session: SynologySession
 }) => {
   const normalizedFileId = normalizeSynologyDriveFileId(fileId)
 
   return buildApiUrls(session.auth.baseUrl, "entry.cgi").map((url) => {
     const downloadUrl = new URL(url)
 
-    downloadUrl.search = withSessionParams(session, {
+    downloadUrl.search = withSynologySessionParams(session, {
       api: "SYNO.SynologyDrive.Files",
       files: JSON.stringify([`id:${normalizedFileId}`]),
       force_download: "true",
@@ -336,16 +164,10 @@ export const getSynologyDriveDownloadUrls = ({
   })
 }
 
-export const parseSynologyDriveLoginPayload = (payload: unknown) =>
-  parseSynologyDriveResponseData(payload, synologyDriveLoginDataSchema)
-
 export const parseSynologyDriveListPagePayload = (
   payload: unknown,
 ): SynologyDriveListPage => {
-  const data = parseSynologyDriveResponseData(
-    payload,
-    synologyDriveListDataSchema,
-  )
+  const data = parseSynologyResponseData(payload, synologyDriveListDataSchema)
 
   return {
     items: data.items ?? data.list ?? [],
@@ -364,10 +186,10 @@ export const listAllSynologyDriveItems = async ({
   buildParams: (pagination: {
     limit: number
     offset: number
-    session: SynologyDriveSession
+    session: SynologySession
   }) => URLSearchParams
   requestPage: SynologyDriveListPageRequest
-  session: SynologyDriveSession
+  session: SynologySession
 }) => {
   const items: SynologyDriveItem[] = []
   let offset = 0
@@ -402,7 +224,7 @@ export const listAllSynologyDriveFolderItems = async ({
 }: {
   path: string
   requestPage: SynologyDriveListPageRequest
-  session: SynologyDriveSession
+  session: SynologySession
 }) =>
   listAllSynologyDriveItems({
     buildParams: ({ limit, offset, session }) =>
@@ -421,7 +243,7 @@ export const listAllSynologyDriveTeamFolderItems = async ({
   session,
 }: {
   requestPage: SynologyDriveListPageRequest
-  session: SynologyDriveSession
+  session: SynologySession
 }) =>
   listAllSynologyDriveItems({
     buildParams: ({ limit, offset, session }) =>
@@ -441,7 +263,7 @@ export const browseSynologyDriveItems = async ({
 }: {
   nodeId?: SynologyDriveBrowseNodeId
   requestPage: SynologyDriveListPageRequest
-  session: SynologyDriveSession
+  session: SynologySession
 }): Promise<SynologyDriveBrowseItem[]> => {
   if (!nodeId) {
     const teamFolders = await listAllSynologyDriveTeamFolderItems({
@@ -487,20 +309,10 @@ export const browseSynologyDriveItems = async ({
 }
 
 export const parseSynologyDriveGetItemPayload = (payload: unknown) => {
-  const data = parseSynologyDriveResponseData(
-    payload,
-    synologyDriveGetDataSchema,
-  )
+  const data = parseSynologyResponseData(payload, synologyDriveGetDataSchema)
 
   return data.items?.[0] ?? data
 }
-
-export const isSynologyDriveDownloadErrorContentType = (
-  contentType: string | null | undefined,
-) => !!contentType && contentType.toLowerCase().includes("json")
-
-export const parseSynologyDriveDownloadErrorPayload = (payload: unknown) =>
-  synologyDriveDownloadErrorSchema.parse(payload)
 
 export const buildSynologyDriveRootBrowseItems = ({
   hasTeamFolders,
@@ -567,34 +379,10 @@ export const mapSynologyDriveItemToBrowseItem = (
   }
 }
 
-export const toSynologyDriveModifiedAt = (
-  value: number | string | undefined,
-) => {
-  if (typeof value === "number") {
-    return new Date(value * 1000).toISOString()
-  }
-
-  if (typeof value === "string") {
-    const numericValue = Number(value)
-
-    if (!Number.isNaN(numericValue)) {
-      return new Date(numericValue * 1000).toISOString()
-    }
-
-    const dateValue = new Date(value)
-
-    if (!Number.isNaN(dateValue.getTime())) {
-      return dateValue.toISOString()
-    }
-  }
-
-  return undefined
-}
-
 export const mapSynologyDriveItemToMetadata = (item: SynologyDriveItem) => ({
   canDownload: getSynologyDriveItemType(item) === "file",
   contentType: item.mime_type,
-  modifiedAt: toSynologyDriveModifiedAt(item.modified_at ?? item.mtime),
+  modifiedAt: toSynologyModifiedAt(item.modified_at ?? item.mtime),
   name: getSynologyDriveItemName(item),
   size: item.size,
   type: getSynologyDriveItemType(item),
