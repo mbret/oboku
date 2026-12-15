@@ -1,4 +1,4 @@
-import { SIGNAL_RESET, signal, useSignalValue } from "reactjrx"
+import { SIGNAL_RESET, signal } from "reactjrx"
 import { CancelError } from "../../errors/errors.shared"
 import { addSeconds } from "../../common/date/addSeconds"
 
@@ -134,8 +134,4 @@ export const getTokenExpirationDate = (accessToken: GoogleAccessToken) => {
   const expiresInSeconds = Number.parseInt(accessToken.expires_in, 10)
 
   return addSeconds(accessToken.created_at, expiresInSeconds)
-}
-
-export const useAccessToken = () => {
-  return useSignalValue(googleAccessTokenSignal)
 }
