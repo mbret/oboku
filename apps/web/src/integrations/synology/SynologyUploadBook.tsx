@@ -43,7 +43,7 @@ function SynologyUploadBrowseStep<T extends SourceType, TItem>({
   }) {
   const httpClientApi = useHttpClientApi()
 
-  const loadFolderOrNotify = async (nodeId: string) => {
+  async function loadFolderOrNotify(nodeId: string) {
     try {
       return await loadFolder({ httpClientApi, session }, nodeId)
     } catch (error) {
@@ -53,7 +53,7 @@ function SynologyUploadBrowseStep<T extends SourceType, TItem>({
     }
   }
 
-  const addBooks = (selectedFiles: TreeNode[]) => {
+  function addBooks(selectedFiles: TreeNode[]) {
     onClose(
       selectedFiles.map(function toBookToAdd(file) {
         return {
@@ -64,13 +64,17 @@ function SynologyUploadBrowseStep<T extends SourceType, TItem>({
     )
   }
 
+  function closeWithoutBooks() {
+    onClose()
+  }
+
   return (
     <AddBookFileBrowseStep
       headerSubtitle={session.auth.baseUrl}
       initialItems={toNodes(items)}
       onAddBooks={addBooks}
       onBack={onAccountChange}
-      onCancel={() => onClose()}
+      onCancel={closeWithoutBooks}
       onLoadChildren={loadFolderOrNotify}
     />
   )
@@ -92,13 +96,17 @@ export function SynologyUploadBook<T extends SourceType, TItem>({
     SynologyAuthResult<TItem> | undefined
   >(undefined)
 
-  const changeAccount = () => {
+  function changeAccount() {
     sessionSource.sessionSignal.update(undefined)
     setAuthResult(undefined)
   }
 
+  function closeWithoutBooks() {
+    onClose()
+  }
+
   return (
-    <Dialog fullScreen onClose={() => onClose()} open>
+    <Dialog fullScreen onClose={closeWithoutBooks} open>
       <DialogTitle>{title}</DialogTitle>
       {authResult ? (
         <SynologyUploadBrowseStep
