@@ -1,6 +1,7 @@
 import { Logger } from "@nestjs/common"
 import {
   getDataFromLibrarySync,
+  isEverythingOrPicked,
   itemIdentityFields,
   PLUGIN_SYNOLOGY_DRIVE_TYPE,
 } from "@oboku/shared"
@@ -97,9 +98,12 @@ export const sourcePlugin: SourcePlugin<"synology-drive"> = {
       everything = false,
       items = [],
     } = getDataFromLibrarySync<"synology-drive">(librarySync) ?? {}
-    const hasLocations = everything || items.length > 0
 
-    if (!connectorId || !hasLocations || !providerCredentials) {
+    if (
+      !connectorId ||
+      !isEverythingOrPicked({ everything, items }) ||
+      !providerCredentials
+    ) {
       throw new Error("library sync not found or invalid")
     }
 

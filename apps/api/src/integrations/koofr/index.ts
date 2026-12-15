@@ -2,6 +2,7 @@ import { Readable } from "node:stream"
 import type { ReadableStream as NodeReadableStream } from "node:stream/web"
 import {
   getDataFromLibrarySync,
+  isEverythingOrPicked,
   type KoofrApiCredentials,
   type KoofrConnectorDocType,
   type KoofrCredentials,
@@ -198,7 +199,7 @@ export const sourcePlugin: SourcePlugin<"koofr"> &
       items = [],
     } = getDataFromLibrarySync<"koofr">(librarySync) ?? {}
 
-    if (!everything && items.length === 0) {
+    if (!isEverythingOrPicked({ everything, items })) {
       throw new Error("The Koofr library sync has no item to sync")
     }
 
