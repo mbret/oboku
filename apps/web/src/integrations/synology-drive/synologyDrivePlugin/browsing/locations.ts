@@ -22,7 +22,7 @@ export const toSynologyDriveNodes = (
       if (item.fileId) return [{ ...node, id: item.fileId }]
 
       return isSynologyDriveRootNodeId(item.id)
-        ? [{ ...node, id: item.id, isGroup: true }]
+        ? [{ ...node, id: item.id, canSelect: false }]
         : []
     })
 
