@@ -19,7 +19,7 @@ import {
   clearSynologyDriveSession,
   useRequestSynologyDriveSession,
 } from "./auth/auth"
-import type { SynologyDriveSession } from "./client"
+import type { SynologyConnectorSession } from "../../synology/client"
 import { useHttpClientApi } from "../../../http"
 import { isXMLHttpResponseError } from "../../../http/httpClient.web"
 import { useDownload } from "../../../http/useDownload"
@@ -62,7 +62,7 @@ export const DownloadBook = memo(function DownloadBook({
           connectorId: connectorIdParam,
         }),
       ).pipe(
-        mergeMap(async (session: SynologyDriveSession) => {
+        mergeMap(async (session: SynologyConnectorSession) => {
           return await downloadSynologyDriveBlob({
             download: downloadBlob,
             fileId,
