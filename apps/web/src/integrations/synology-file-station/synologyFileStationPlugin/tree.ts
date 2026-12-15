@@ -1,6 +1,8 @@
 import { isFileSupported } from "@oboku/shared"
 import type { SynologyFileStationBrowseItem } from "@oboku/synology"
 import type { TreeNode } from "../../../common/FileTreeView"
+import type { SynologyFolderLoader } from "../../synology/useConnectSynology"
+import { browseSynologyFileStation } from "./client"
 
 /** The folders and supported files of `items`, each with its path as id. */
 export const toSynologyFileStationNodes = (
@@ -16,3 +18,13 @@ export const toSynologyFileStationNodes = (
       label: item.name,
       type: item.type,
     }))
+
+export const loadSynologyFileStationFolder: SynologyFolderLoader =
+  async function loadSynologyFileStationFolder(
+    { httpClientApi, session },
+    folderPath,
+  ) {
+    return toSynologyFileStationNodes(
+      await browseSynologyFileStation({ folderPath, httpClientApi, session }),
+    )
+  }

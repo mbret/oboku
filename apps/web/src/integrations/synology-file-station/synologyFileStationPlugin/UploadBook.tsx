@@ -1,40 +1,29 @@
-import { Dialog, DialogTitle } from "@mui/material"
-import type { SynologyFileStationBrowseItem } from "@oboku/synology"
-import { memo, useState } from "react"
-import {
-  type SynologyAuthResult,
-  SynologyConnectorSelectionStep,
-} from "../../synology/SynologyConnectorSelectionStep"
+import { PLUGIN_SYNOLOGY_FILE_STATION_TYPE } from "@oboku/shared"
+import { SynologyUploadBook } from "../../synology/SynologyUploadBook"
 import type { UploadBookComponentProps } from "../../plugins/types"
 import { synologyFileStationSessionSource } from "./auth"
 import { browseSynologyFileStation } from "./client"
-import { UploadFileBrowseStep } from "./upload/UploadFileBrowseStep"
+import {
+  loadSynologyFileStationFolder,
+  toSynologyFileStationNodes,
+} from "./tree"
 
-export const UploadBook = memo(function UploadBook({
-  onClose,
-  title,
-}: UploadBookComponentProps<"synology-file-station">) {
-  const [authResult, setAuthResult] = useState<
-    SynologyAuthResult<SynologyFileStationBrowseItem> | undefined
-  >(undefined)
-
+export function UploadBook(
+  props: UploadBookComponentProps<"synology-file-station">,
+) {
   return (
-    <Dialog fullScreen onClose={() => onClose()} open>
-      <DialogTitle>{title}</DialogTitle>
-      {authResult ? (
-        <UploadFileBrowseStep
-          authResult={authResult}
-          onAccountChange={() => setAuthResult(undefined)}
-          onClose={onClose}
-        />
-      ) : (
-        <SynologyConnectorSelectionStep
-          browseRoot={browseSynologyFileStation}
-          onAuthenticated={setAuthResult}
-          onClose={onClose}
-          sessionSource={synologyFileStationSessionSource}
-        />
-      )}
-    </Dialog>
+    <SynologyUploadBook
+      {...props}
+      browseRoot={browseSynologyFileStation}
+      loadFolder={loadSynologyFileStationFolder}
+      sessionSource={synologyFileStationSessionSource}
+      toLink={function toSynologyFileStationLink(connectorId, filePath) {
+        return {
+          type: PLUGIN_SYNOLOGY_FILE_STATION_TYPE,
+          data: { connectorId, filePath },
+        }
+      }}
+      toNodes={toSynologyFileStationNodes}
+    />
   )
-})
+}
