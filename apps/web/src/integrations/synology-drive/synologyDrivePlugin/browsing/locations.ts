@@ -17,8 +17,8 @@ const isSynologyDriveRootNodeId = (
 
 /**
  * A node's id is the file id of its item, because a library sync stores its
- * locations by file id. My Drive and Team Folders have no file id, so they
- * keep their browse id.
+ * locations and the targets of its directives by file id. My Drive and Team
+ * Folders have no file id, so they keep their browse id.
  */
 export const toSynologyDriveNodes = (
   items: ReadonlyArray<SynologyDriveBrowseItem>,

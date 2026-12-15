@@ -1,4 +1,4 @@
-import { ObokuErrorCode, toTopMostItems } from "@oboku/shared"
+import { ObokuErrorCode, toItemIdentity, toTopMostItems } from "@oboku/shared"
 import {
   isSynologyDriveSessionApiError,
   SynologyDriveApiError,
@@ -21,6 +21,7 @@ import {
 import { isSynologyDriveSessionError, toSynologyDriveUserError } from "./errors"
 
 type SynologyDriveBrowseSession = {
+  connectorId: string
   httpClientApi: HttpApiClientWeb
   session: SynologyDriveSession
   rootItems: SynologyDriveBrowseItem[]
@@ -45,7 +46,7 @@ export const useConnectSynologyDrive = (
     })
     const { items } = await browseSynologyDrive({ httpClientApi, session })
 
-    return { httpClientApi, session, rootItems: items }
+    return { connectorId, httpClientApi, session, rootItems: items }
   }
 }
 
@@ -64,6 +65,7 @@ const toLocationNode = ({
         id: fileId,
         label: `Not found: ${fileId}`,
         type: "file",
+        isNotFound: true,
         children: [],
       }
 
@@ -100,6 +102,12 @@ export const synologyDriveLocationsTree: LocationsTreePlugin<
   /** A library sync stores no type, so each location counts as a file. */
   toPickedLocation: (fileId) => ({ id: fileId, type: "file" }),
   toLocations: (picks) => picks.map((pick) => pick.id),
+  directives: {
+    toTarget: ({ connectorId }, fileId) =>
+      toItemIdentity("synology-drive", { connectorId, fileId }),
+    toNodeIdOfTarget: ({ connectorId }, target) =>
+      target.connectorId === connectorId ? target.fileId : undefined,
+  },
   isSessionError: isSynologyDriveSessionError,
   toUserError: toSynologyDriveUserError,
 }

@@ -1,5 +1,8 @@
 import { memo } from "react"
-import type { SynologyDriveLibrarySyncDocType } from "@oboku/shared"
+import type {
+  StoredDirectives,
+  SynologyDriveLibrarySyncDocType,
+} from "@oboku/shared"
 import { useController, useForm } from "react-hook-form"
 import { errorToHelperText } from "../../../common/forms/errorToHelperText"
 import { ConnectorSelector } from "../../../connectors/ConnectorSelector"
@@ -27,6 +30,7 @@ type SynologyDriveLibrarySyncData = NonNullable<
 type SynologyDriveFormData = LibrarySyncFormData<{
   connectorId: string
   locations: string[]
+  directives: StoredDirectives[]
 }>
 
 export const LibrarySyncForm = memo(function LibrarySyncForm({
@@ -47,6 +51,7 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
       ...getLibrarySyncFormBaseDefaults(librarySync),
       connectorId: librarySync?.data_v2?.connectorId ?? "",
       locations: [...(librarySync?.data_v2?.items ?? [])],
+      directives: [...(librarySync?.directives ?? [])],
     },
   })
   const { field: connectorField, fieldState: connectorFieldState } =
@@ -54,6 +59,10 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
   const { field: locationsField } = useController({
     control,
     name: "locations",
+  })
+  const { field: directivesField } = useController({
+    control,
+    name: "directives",
   })
 
   return (
@@ -65,7 +74,10 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
           items: data.locations,
         }
 
-        onSubmit(buildLibrarySyncSubmitPayload(data, data_v2))
+        onSubmit({
+          ...buildLibrarySyncSubmitPayload(data, data_v2),
+          directives: data.directives,
+        })
       })}
       submitLabel={submitLabel}
     >
@@ -74,6 +86,7 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
         connectorType="synology-drive"
         onChange={function selectConnector(event) {
           locationsField.onChange([])
+          directivesField.onChange([])
           connectorField.onChange(event)
         }}
         helperText={
@@ -90,6 +103,10 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
         connectorId={connectorField.value}
         locations={locationsField.value}
         onLocationsChange={locationsField.onChange}
+        directives={{
+          stored: directivesField.value,
+          onChange: directivesField.onChange,
+        }}
       />
     </LibrarySyncFormLayout>
   )

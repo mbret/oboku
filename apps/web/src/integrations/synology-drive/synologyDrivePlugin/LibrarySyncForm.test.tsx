@@ -1,7 +1,9 @@
 import {
   createApiClient,
   ObokuErrorCode,
+  type StoredDirectives,
   type SynologyDriveConnectorDocType,
+  toItemIdentity,
 } from "@oboku/shared"
 import {
   buildSynologyDriveRootBrowseItems,
@@ -291,6 +293,27 @@ const serveSynologyDriveThroughOboku = (
     })
 }
 
+const toTargetOf = (
+  item: Parameters<typeof getSynologyDriveItemFileId>[0],
+  connectorId = synologyDriveConnector.id,
+) =>
+  toItemIdentity("synology-drive", {
+    connectorId,
+    fileId: getSynologyDriveItemFileId(item),
+  })
+
+const storedFor = (
+  item: Parameters<typeof getSynologyDriveItemFileId>[0],
+  directives: string[],
+  connectorId?: string,
+): StoredDirectives => {
+  const target = toTargetOf(item, connectorId)
+
+  if (!target) throw new Error("The item has no identity")
+
+  return { target, directives }
+}
+
 // The form reaches oboku's API only through `sdkClient`, for a connector that
 // uses it as a proxy. The double cast lets that client stand in for the full one.
 const httpClientApi = {
@@ -317,7 +340,10 @@ const httpClientApi = {
   }),
 } as unknown as HttpApiClientWeb
 
-const renderForm = (items: ReadonlyArray<string> = []) => {
+const renderForm = (
+  items: ReadonlyArray<string> = [],
+  directives: ReadonlyArray<StoredDirectives> = [],
+) => {
   const onSubmit = vi.fn()
 
   render(
@@ -335,6 +361,7 @@ const renderForm = (items: ReadonlyArray<string> = []) => {
             lastSyncedAt: null,
             syncStatus: null,
             data_v2: { connectorId: synologyDriveConnector.id, items },
+            directives,
           }}
           onSubmit={onSubmit}
           submitLabel="Save"
@@ -342,7 +369,9 @@ const renderForm = (items: ReadonlyArray<string> = []) => {
       </HttpClientApiContext.Provider>
     </QueryClientProvider>,
   )
-  return { onSubmit }
+  const toSavedDirectives = () => onSubmit.mock.lastCall?.[0]?.directives
+
+  return { onSubmit, toSavedDirectives }
 }
 
 const answerConnectorData = () => {
@@ -381,6 +410,22 @@ const ownChipsOf = (treeItem: HTMLElement) =>
     .queryAllByText(/^(Shelf|Not a shelf|Ignored)$/)
     .filter((chip) => chip.closest('[role="treeitem"]') === treeItem)
     .map((chip) => chip.textContent)
+
+const chooseShelf = async (
+  itemName: string,
+  choice: "Default" | "Shelf" | "Not a shelf",
+) => {
+  fireEvent.click(
+    screen.getByRole("button", { name: `Directives of ${itemName}` }),
+  )
+  const dialog = await screen.findByRole("dialog", {
+    name: `Directives of ${itemName}`,
+  })
+
+  fireEvent.mouseDown(within(dialog).getByRole("combobox", { name: "Shelf" }))
+  fireEvent.click(await screen.findByRole("option", { name: choice }))
+  fireEvent.click(within(dialog).getByRole("button", { name: "Apply" }))
+}
 
 const save = async (onSubmit: ReturnType<typeof vi.fn>) => {
   fireEvent.click(screen.getByRole("button", { name: "Save" }))
@@ -437,6 +482,7 @@ describe("LibrarySyncForm (Synology Drive)", () => {
           connectorId: synologyDriveConnector.id,
           items: [getSynologyDriveItemFileId(BOOKS)],
         },
+        directives: [],
       }),
     )
   })
@@ -629,8 +675,11 @@ describe("LibrarySyncForm (Synology Drive)", () => {
     expect(screen.queryByRole("dialog")).toBeNull()
   })
 
-  it("clears the picks when the connector changes", async () => {
-    const { onSubmit } = renderForm([getSynologyDriveItemFileId(BOOKS)])
+  it("clears the picks and the directives when the connector changes", async () => {
+    const { onSubmit } = renderForm(
+      [getSynologyDriveItemFileId(BOOKS)],
+      [storedFor(BOOKS, ["not-shelf"])],
+    )
 
     fireEvent.click(
       screen.getByRole("button", { name: "Select another connector" }),
@@ -640,6 +689,7 @@ describe("LibrarySyncForm (Synology Drive)", () => {
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
         data_v2: { connectorId: "other-synology-connector", items: [] },
+        directives: [],
       }),
     )
   })
@@ -654,15 +704,75 @@ describe("LibrarySyncForm (Synology Drive)", () => {
     expect(mocks.extractConnectorData).toHaveBeenCalledTimes(1)
   })
 
-  it("shows a pick that Synology Drive no longer finds, so that the user can remove it", async () => {
+  it("stores a directive under the identity that the API's Synology Drive plugin gives the item", async () => {
+    const { onSubmit, toSavedDirectives } = renderForm([
+      getSynologyDriveItemFileId(BOOKS),
+    ])
+
+    await connectWithSynologyDrive()
+    fireEvent.click(within(await findTreeViewItem(/^Books/)).getByText("Books"))
+    await findTreeViewItem(/^Sci-Fi/)
+    await chooseShelf("Sci-Fi", "Shelf")
+    await save(onSubmit)
+
+    expect(toSavedDirectives()).toEqual([storedFor(SCI_FI, ["shelf"])])
+  })
+
+  it("shows the stored directives on their items, and keeps those of another connector", async () => {
+    const otherConnectorDirective = storedFor(BOOKS, ["ignore"], "other")
+    const { onSubmit, toSavedDirectives } = renderForm(
+      [getSynologyDriveItemFileId(BOOKS)],
+      [otherConnectorDirective, storedFor(BOOKS, ["not-shelf"])],
+    )
+
+    await connectWithSynologyDrive()
+    const booksItem = await findTreeViewItem(/^Books/)
+
+    expect(ownChipsOf(booksItem)).toEqual(["Not a shelf"])
+
+    fireEvent.click(within(booksItem).getByText("Books"))
+
+    expect(ownChipsOf(await findTreeViewItem(/^Sci-Fi/))).toEqual(["Shelf"])
+
+    await chooseShelf("Books", "Default")
+    await save(onSubmit)
+
+    expect(toSavedDirectives()).toEqual([otherConnectorDirective])
+  })
+
+  it("keeps the folders the user opened when a directive changes", async () => {
+    renderForm([getSynologyDriveItemFileId(BOOKS)])
+
+    await connectWithSynologyDrive()
+    const booksItem = await findTreeViewItem(/^Books/)
+    fireEvent.click(within(booksItem).getByText("Books"))
+    await findTreeViewItem(/^Sci-Fi/)
+
+    await chooseShelf("Sci-Fi", "Not a shelf")
+
+    await waitFor(async function expectSciFiNotAShelf() {
+      expect(ownChipsOf(await findTreeViewItem(/^Sci-Fi/))).toEqual([
+        "Not a shelf",
+      ])
+    })
+    expect(booksItem.getAttribute("aria-expanded")).toBe("true")
+  })
+
+  it("shows a pick that Synology Drive no longer finds, without directives, so that the user can remove it", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true)
     const kept = getSynologyDriveItemFileId(COMICS)
     const { onSubmit } = renderForm(["999", kept])
 
     await connectWithSynologyDrive()
     const missingItem = await findTreeViewItem(/^Not found: 999/)
+    const comicsItem = await findTreeViewItem(/^Comics/)
 
-    expect(await findTreeViewItem(/^Comics/)).toBeTruthy()
+    expect(
+      within(comicsItem).queryByRole("button", { name: /^Directives of/ }),
+    ).toBeTruthy()
+    expect(
+      within(missingItem).queryByRole("button", { name: /^Directives of/ }),
+    ).toBeNull()
 
     fireEvent.click(within(missingItem).getByRole("checkbox", { hidden: true }))
     fireEvent.click(
