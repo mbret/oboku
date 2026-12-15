@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react"
 import { userEvent } from "vitest/browser"
-import { MemoryRouter, Route, Routes } from "react-router"
+import { Route, Routes } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 vi.mock(
@@ -20,12 +20,14 @@ vi.mock(
   }),
 )
 
+import { NavigationRouter } from "@oboku/react-router-navigation"
 import { ROUTES } from "../navigation/routes"
 import { AddConnectorScreen } from "./AddConnectorScreen"
 
 function renderAddConnectorScreen(path: string) {
+  window.history.replaceState(null, "", path)
   render(
-    <MemoryRouter initialEntries={[path]}>
+    <NavigationRouter>
       <Routes>
         <Route
           path={ROUTES.INTEGRATION_CONNECTORS_NEW}
@@ -36,7 +38,7 @@ function renderAddConnectorScreen(path: string) {
           element={<div>Synology Drive page</div>}
         />
       </Routes>
-    </MemoryRouter>,
+    </NavigationRouter>,
   )
 }
 

@@ -18,6 +18,8 @@ import {
   SIGN_IN_DEADLINE_MS,
 } from "../plugins/connectorHelpers.js"
 import { ConnectorLoginDto } from "../plugins/connector-login.dto.js"
+import { toSynologyRequestSession } from "../synology/dsmRequests.js"
+import { SynologySignInResponseDto } from "../synology/synology.dto.js"
 import {
   CONNECTOR_ERROR_CODES,
   listErrorCodes,
@@ -28,7 +30,6 @@ import {
   getSynologyDriveBrowseItem,
   listSynologyDriveBrowseItems,
   signInSynologyDrive,
-  type SynologyDriveRequestSession,
 } from "./client.js"
 import { streamSynologyDriveFile } from "./streamSynologyDriveFile.js"
 import {
@@ -36,21 +37,9 @@ import {
   SynologyDriveBrowseItemDto,
   SynologyDriveFilesResponseDto,
   SynologyDriveFileDto,
-  type SynologyDriveSessionDto,
-  SynologyDriveSignInResponseDto,
 } from "./synology-drive.dto.js"
 
 const SIGN_IN_ERROR_CODES = toSignInErrorCodes(CONNECTOR_ERROR_CODES)
-
-const toRequestSession = ({
-  url,
-  sid,
-  allowSelfSigned,
-}: SynologyDriveSessionDto): SynologyDriveRequestSession => ({
-  auth: { baseUrl: url },
-  sid,
-  allowSelfSigned,
-})
 
 /**
  * Reads a NAS for the app when its connector uses oboku's server as a proxy.
@@ -78,7 +67,7 @@ export class SynologyDriveController {
       providerCredentials,
       allowSelfSigned,
     }: ConnectorLoginDto,
-  ): Promise<SynologyDriveSignInResponseDto> {
+  ): Promise<SynologySignInResponseDto> {
     const { sid } = await signInSynologyDrive(
       { baseUrl: url, username, password: providerCredentials.password },
       { allowSelfSigned, signal: AbortSignal.timeout(SIGN_IN_DEADLINE_MS) },
@@ -99,7 +88,7 @@ export class SynologyDriveController {
   ): Promise<SynologyDriveFilesResponseDto> {
     const items = await listSynologyDriveBrowseItems({
       nodeId,
-      session: toRequestSession(session),
+      session: toSynologyRequestSession(session),
       signal: AbortSignal.timeout(CONNECTOR_READ_DEADLINE_MS),
     }).catch(throwWithErrorCode(CONNECTOR_ERROR_CODES))
 
@@ -115,7 +104,7 @@ export class SynologyDriveController {
   ): Promise<SynologyDriveBrowseItemDto> {
     return getSynologyDriveBrowseItem({
       fileId,
-      session: toRequestSession(session),
+      session: toSynologyRequestSession(session),
       signal: AbortSignal.timeout(CONNECTOR_READ_DEADLINE_MS),
     }).catch(throwWithErrorCode(CONNECTOR_ERROR_CODES))
   }
@@ -139,7 +128,7 @@ export class SynologyDriveController {
   ): Promise<StreamableFile> {
     const file = await streamSynologyDriveFile({
       fileId,
-      session: toRequestSession(session),
+      session: toSynologyRequestSession(session),
     }).catch(throwWithErrorCode(CONNECTOR_ERROR_CODES))
 
     return this.proxiedDownloadQuotaService.deliver({

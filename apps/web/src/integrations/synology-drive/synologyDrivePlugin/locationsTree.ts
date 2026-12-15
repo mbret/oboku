@@ -1,7 +1,7 @@
 import { ObokuErrorCode, toItemIdentity, toTopMostItems } from "@oboku/shared"
 import {
-  isSynologyDriveSessionApiError,
-  SynologyDriveApiError,
+  isSynologySessionApiError,
+  SynologyApiError,
   type SynologyDriveBrowseItem,
 } from "@oboku/synology"
 import type { TreeNode } from "../../../common/FileTreeView"
@@ -13,17 +13,17 @@ import type {
 } from "../../plugins/common/locationsTreePlugin"
 import { useRequestSynologyDriveSession } from "./auth/auth"
 import { toBrowseNodeId, toSynologyDriveNodes } from "./browsing/locations"
+import { browseSynologyDrive, getSynologyDriveBrowseItem } from "./client"
+import type { SynologyConnectorSession } from "../../synology/client"
 import {
-  browseSynologyDrive,
-  getSynologyDriveBrowseItem,
-  type SynologyDriveSession,
-} from "./client"
-import { isSynologyDriveSessionError, toSynologyDriveUserError } from "./errors"
+  isSynologySessionError,
+  toSynologyUserError,
+} from "../../synology/errors"
 
 type SynologyDriveBrowseSession = {
   connectorId: string
   httpClientApi: HttpApiClientWeb
-  session: SynologyDriveSession
+  session: SynologyConnectorSession
   rootItems: SynologyDriveBrowseItem[]
 }
 
@@ -51,8 +51,7 @@ export const useConnectSynologyDrive = (
 }
 
 const isItemNotReadableError = (error: unknown) =>
-  (error instanceof SynologyDriveApiError &&
-    !isSynologyDriveSessionApiError(error)) ||
+  (error instanceof SynologyApiError && !isSynologySessionApiError(error)) ||
   hasApiErrorCode(error, ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND)
 
 const toLocationNode = ({
@@ -108,6 +107,6 @@ export const synologyDriveLocationsTree: LocationsTreePlugin<
     toNodeIdOfTarget: ({ connectorId }, target) =>
       target.connectorId === connectorId ? target.fileId : undefined,
   },
-  isSessionError: isSynologyDriveSessionError,
-  toUserError: toSynologyDriveUserError,
+  isSessionError: isSynologySessionError,
+  toUserError: toSynologyUserError,
 }

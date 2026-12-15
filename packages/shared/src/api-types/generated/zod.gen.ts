@@ -577,12 +577,12 @@ export const zConnectorLoginDto = z.object({
     allowSelfSigned: z.boolean().optional()
 });
 
-export const zSynologyDriveSignInResponseDto = z.object({
+export const zSynologySignInResponseDto = z.object({
     sid: z.string()
 });
 
 export const zListSynologyDriveFilesDto = z.object({
-    nodeId: z.string().regex(/^(root:(my-drive|team-folders)|folder:\S+)$/).optional(),
+    nodeId: z.string().regex(/^(root:my-drive|root:team-folders|folder:\S+)$/).optional(),
     url: z.string().regex(/^https?:\/\//),
     sid: z.string(),
     allowSelfSigned: z.boolean().optional()
@@ -899,7 +899,7 @@ export const zWebdavListDirectoryResponse = zWebdavDirectoryResponseDto;
 
 export const zSynologyDriveSignInBody = zConnectorLoginDto;
 
-export const zSynologyDriveSignInResponse = zSynologyDriveSignInResponseDto;
+export const zSynologyDriveSignInResponse = zSynologySignInResponseDto;
 
 export const zSynologyDriveListFilesBody = zListSynologyDriveFilesDto;
 

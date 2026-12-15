@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router"
+import { Routes, Route, Navigate, Outlet } from "react-router"
+import { NavigationRouter } from "@oboku/react-router-navigation"
 import { HomeScreen } from "../pages/HomeScreen"
 import { LoginScreen } from "../pages/LoginScreen"
 import { ReaderScreen } from "../reader/ReaderScreen"
@@ -55,7 +56,6 @@ import { SignUpCompleteScreen } from "../pages/SignUpCompleteScreen"
 import { MagicLinkCompleteScreen } from "../pages/MagicLinkCompleteScreen"
 import { NotificationsScreen } from "../notifications/inbox/NotificationsScreen"
 import { ReLoginScreen } from "../pages/ReloginScreen"
-import { ModalHistoryProvider } from "./modalHistory"
 
 const AppShell = ({ children }: { children: ReactNode }) => {
   const theme = useTheme()
@@ -95,7 +95,7 @@ export const AppBrowserRouter = ({ children }: { children: ReactNode }) => {
   const hasSession = !!useActiveProfile().data
 
   const content = (
-    <ModalHistoryProvider>
+    <>
       <Routes>
         <Route
           path={ROUTES.LOGIN_MAGIC_LINK}
@@ -285,17 +285,17 @@ export const AppBrowserRouter = ({ children }: { children: ReactNode }) => {
         )}
       </Routes>
       {children}
-    </ModalHistoryProvider>
+    </>
   )
 
   return (
-    <BrowserRouter>
+    <NavigationRouter>
       {plugins.reduce((Comp, { Provider }, index) => {
         if (Provider) {
           return <Provider key={index}>{Comp}</Provider>
         }
         return Comp
       }, content)}
-    </BrowserRouter>
+    </NavigationRouter>
   )
 }

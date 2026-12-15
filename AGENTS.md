@@ -119,10 +119,25 @@ Use one word for each concept, in code, in the UI and in the docs. Stored names 
 - Never fill a pattern with `.replace` or a template string, and never hand-write a params type: both drift from the pattern without a type error.
 - A route whose path changes gets no redirect from its old path.
 
+### Web app history: one queue, on the Navigation API
+
+- The web app renders `NavigationRouter` from `@oboku/react-router-navigation` (`packages/react-router-navigation`): React Router's `<Router>`, fed by a history on the Navigation API. It requires the Navigation API and has no fallback. The package knows nothing of oboku: it imports no app code.
+- Every history change runs in one queue, in order: React Router's `navigate()` and `<Link>`, and the changes a feature queues with `queueHistoryChange`. A change reads the history through its writer, never through `window.history` or a render's location, so it builds on the changes before it.
+- The history stores each entry's state in the Navigation API, with the count of app entries before it. Read the state as `location.state` in render or `writer.shownState` in a change, never through `getState()` or `window.history.state`.
+
+### Web app overlays: their state is their history entry
+
+- A drawer, a dialog or a selection that back closes keeps its state in its history entry. Declare it with `defineHistoryOverlay(key, schema)` from `apps/web/src/navigation/historyOverlays`, and use it through `useHistoryOverlay`, or `useHistorySelection` for a selection. No React state or signal decides whether it is open.
+- Change an overlay only through `useHistoryOverlay`. Each change is a change in the app history queue, and acts on the entry that the browser shows when it runs. A change that builds on the value uses `update`, never the value of the last render.
+- An overlay's value lives in the entry that opened it. A change to an overlay closes the overlays opened after it first.
+- Its value is plain JSON: the ids and flags the overlay reads its data with. Never a secret: the browser keeps the history through a reload and when it restores a closed tab.
+- An overlay whose document is removed closes itself with `useCloseWhenRemoved`. A screen whose document is removed goes back with `useGoBackWhenRemoved`.
+- Leaving a screen ends its overlays: every push or replace to another screen, such as a `navigate()` or a `<Link>`, goes back over their entries first. Back from the destination shows the screen without them.
+
 ### Integrations: one folder each
 
 - Adding, changing or removing an integration only adds or removes its entry in the lists that enumerate integrations. Generic code changes only to fix, improve or consolidate it.
-- An integration's code lives in its own folders: `apps/api/src/integrations/<source>/` (its source plugin, and the Nest module and routes that only it uses) and `apps/web/src/integrations/<source>/`. Code that several integrations share lives in `integrations/plugins/`.
+- An integration's code lives in its own folders: `apps/api/src/integrations/<source>/` (its source plugin, and the Nest module and routes that only it uses) and `apps/web/src/integrations/<source>/`. Code that several integrations share lives in `integrations/plugins/`, unless only the sources of one vendor share it: then it lives in `integrations/<vendor>/`, such as `integrations/synology/` for Synology Drive and Synology File Station.
 - Generic code reads a fact about a source from its plugin, through the registry, never from its own table, `switch` or route.
 
 ### Web source plugins: members named `use*` are hooks
@@ -193,6 +208,7 @@ Use one word for each concept, in code, in the UI and in the docs. Stored names 
 - Do not assume the File Station docs define the contract for `SYNO.SynologyDrive.*` endpoints.
 - The source of truth for Synology Drive API availability is the target NAS via `SYNO.API.Info`.
 - When typing `SYNO.SynologyDrive.*` responses, prefer shapes validated against live NAS responses over guessed or loosely related public documentation.
+- For `SYNO.FileStation.*`, the File Station API guide is the contract. Still check its request and answer shapes against a live NAS before code relies on them.
 
 ### React-query mutations: global error toast (web)
 
@@ -214,9 +230,9 @@ Use one word for each concept, in code, in the UI and in the docs. Stored names 
 - The compiler bails out per function, never per file, so a function it cannot compile silently keeps its current behaviour. A bailout is either a Rules of React violation (most often a ref read or written during render) or a gap in what the compiler can lower yet; the message tells you which.
 - **Render must be pure.** A value a compiled function reads during render from outside React (`Date.now()`, storage, a module variable, a mutable instance) is treated as a constant: it is computed again only when a prop, state or hook value it is combined with changes, or once per mount when there is none. The compiler does not flag these reads. Read such a value through a hook or state, or opt the function out.
 - `"use no memo"` opts one function out. It must be the **first statement inside the function body**. A directive on a function the compiler already bails out of changes nothing, because validation runs before the opt-out is consulted, so an opt-out only does real work on a function that would otherwise compile. At file level it opts the whole file out only as the file's first statement, above the imports; after them it is a plain string and is silently ignored.
-- Web deliberately opts out three groups, each with a reason and a `TODO` on the directive: every `react-hook-form` component and hook (the compiler treats the library as incompatible but only flags some call sites itself), every function the compiler currently bails out of, and the modal-history mechanism (`ModalHistory`, `useDismissibleOverlay`) whose controllers are mutated in place and tracked by identity. Drop an opt-out when its reason is gone — do not add new ones without one.
+- Web deliberately opts out two groups, each with a reason and a `TODO` on the directive: every `react-hook-form` component and hook (the compiler treats the library as incompatible but only flags some call sites itself), and every function the compiler currently bails out of. Drop an opt-out when its reason is gone — do not add new ones without one.
 - A compiled hook starts with a `_c()` cache call, so it can only run inside a render. Test hooks through `renderHook` from `@testing-library/react`; calling a hook as a plain function no longer works even when all of its own hooks are mocked.
-- `packages/*` hold no React today and declare no `react` dependency, so nothing there is compiled. The React apps read package sources, not `dist`: web and admin through the `source` export condition, landing through the Turbopack alias for `@oboku/shared` in `next.config.mjs`. Each compiles the package code it pulls in, landing in its client bundles only. Only `apps/api` consumes the built `dist`, which `config/vite.lib.ts` builds without the compiler, so React code added to a package is compiled by every app that renders it.
+- `packages/react-router-navigation` is the only package with React. It declares `react` and `react-router` as peer dependencies, and the web app compiles it from source. The other `packages/*` hold no React and declare no `react` dependency. The React apps read package sources, not `dist`: web and admin through the `source` export condition, landing through the Turbopack alias for `@oboku/shared` in `next.config.mjs`. Each compiles the package code it pulls in, landing in its client bundles only. Only `apps/api` consumes the built `dist`, which `config/vite.lib.ts` builds without the compiler, so React code added to a package is compiled by every app that renders it.
 
 ### Web app tests: a real browser, one page per file
 

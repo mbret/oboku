@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@jsquash/avif": "2.1.1",
+    "@oboku/shared": "workspace:*",
     "@prose-reader/archive-reader": "catalog:prose-reader",
     "@prose-reader/shared": "catalog:prose-reader",
     "@zip.js/zip.js": "^2.25.0"

@@ -1,9 +1,9 @@
-import { SynologyDriveApiError } from "@oboku/synology"
+import { SynologyApiError } from "@oboku/synology"
 import { describe, expect, it } from "vitest"
-import { SynologyDriveAuthenticationError } from "./client"
-import { toSynologyDriveUserError } from "./errors"
+import { SynologyAuthenticationError } from "./client"
+import { toSynologyUserError } from "./errors"
 
-describe("toSynologyDriveUserError", () => {
+describe("toSynologyUserError", () => {
   it.each([
     {
       apiErrorCode: 119,
@@ -12,21 +12,21 @@ describe("toSynologyDriveUserError", () => {
     },
     {
       apiErrorCode: 1002,
-      message: "Synology Drive answered with error code 1002.",
+      message: "The Synology NAS answered with error code 1002.",
     },
     {
       apiErrorCode: undefined,
-      message: "Synology Drive answered with an error.",
+      message: "The Synology NAS answered with an error.",
     },
   ])("explains the error code $apiErrorCode", ({ apiErrorCode, message }) => {
     expect(
-      toSynologyDriveUserError(new SynologyDriveApiError(apiErrorCode)),
+      toSynologyUserError(new SynologyApiError(apiErrorCode)),
     ).toHaveProperty("message", message)
   })
 
   it("explains a refused session as a session error", () => {
     expect(
-      toSynologyDriveUserError(new SynologyDriveAuthenticationError(401)),
+      toSynologyUserError(new SynologyAuthenticationError(401)),
     ).toHaveProperty(
       "message",
       "The Synology NAS refused the session, for example because the NAS restarted. Connect again.",
@@ -36,6 +36,6 @@ describe("toSynologyDriveUserError", () => {
   it("leaves any other error to the app", () => {
     const error = new Error("NAS is down")
 
-    expect(toSynologyDriveUserError(error)).toBe(error)
+    expect(toSynologyUserError(error)).toBe(error)
   })
 })

@@ -18,6 +18,7 @@
     "@mui/utils": "^9.5.0",
     "@mui/x-tree-view": "^9.18.0",
     "@oboku/archive-metadata": "workspace:*",
+    "@oboku/react-router-navigation": "workspace:*",
     "@oboku/shared": "workspace:*",
     "@oboku/synology": "workspace:*",
     "@prose-reader/archive-reader": "catalog:prose-reader",

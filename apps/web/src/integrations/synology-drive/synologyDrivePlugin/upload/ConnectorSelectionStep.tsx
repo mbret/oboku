@@ -11,15 +11,15 @@ import {
   useRequestSynologyDriveSession,
 } from "../auth/auth"
 import {
-  browseSynologyDrive,
-  isSynologyDriveAuthenticationError,
-  type SynologyDriveSession,
-} from "../client"
+  isSynologyAuthenticationError,
+  type SynologyConnectorSession,
+} from "../../../synology/client"
+import { browseSynologyDrive } from "../client"
 
 export type SynologyAuthResult = {
   connectorId: string
   items: SynologyDriveBrowseItem[]
-  session: SynologyDriveSession
+  session: SynologyConnectorSession
 }
 
 export const ConnectorSelectionStep = memo(function ConnectorSelectionStep(
@@ -42,7 +42,7 @@ export const ConnectorSelectionStep = memo(function ConnectorSelectionStep(
         session,
       }
     } catch (error) {
-      if (!isSynologyDriveAuthenticationError(error)) {
+      if (!isSynologyAuthenticationError(error)) {
         throw error
       }
 
