@@ -25,9 +25,13 @@ type SynologyDriveBrowseSession = {
   httpClientApi: HttpApiClientWeb
   session: SynologyConnectorSession
   /** My Drive and, if the NAS has team folders, Team Folders. */
-  rootItems: SynologyDriveBrowseItem[]
-  /** The items at the top of My Drive, then the team folders: what Everything covers. */
-  everythingItems: SynologyDriveBrowseItem[]
+  roots: SynologyDriveRoot[]
+}
+
+type SynologyDriveRoot = {
+  item: SynologyDriveBrowseItem
+  /** The items at its top, which Everything covers. */
+  items: SynologyDriveBrowseItem[]
 }
 
 /**
@@ -51,23 +55,19 @@ export const useConnectSynologyDrive = (
       httpClientApi,
       session,
     })
-    const listedRoots = await Promise.all(
-      rootItems.map(function listRootItems(rootItem) {
-        return browseSynologyDrive({
+    const roots = await Promise.all(
+      rootItems.map(async function listRoot(item): Promise<SynologyDriveRoot> {
+        const { items } = await browseSynologyDrive({
           httpClientApi,
-          nodeId: rootItem.id,
+          nodeId: item.id,
           session,
         })
+
+        return { item, items }
       }),
     )
 
-    return {
-      connectorId,
-      httpClientApi,
-      session,
-      rootItems,
-      everythingItems: listedRoots.flatMap(({ items }) => items),
-    }
+    return { connectorId, httpClientApi, session, roots }
   }
 }
 
@@ -89,18 +89,26 @@ const toLocationNode = ({
         children: [],
       }
 
+const toGroupsWithItems = ({ roots }: SynologyDriveBrowseSession) =>
+  roots.flatMap(function toGroupWithItems({ item, items }): TreeNode[] {
+    return toSynologyDriveNodes([item]).map(function withItems(group) {
+      return { ...group, children: toSynologyDriveNodes(items) }
+    })
+  })
+
 /**
  * A library sync stores the file id of each location, so the tree reads each
  * one from the NAS. The tree shows the locations themselves at the top. For
- * Everything, it shows the items at the top of My Drive and the team folders,
- * as if the user picked each one.
+ * Everything, it shows My Drive and Team Folders as groups, open, with the
+ * items at their top as the top of the library.
  */
 export const synologyDriveLocationsTree: LocationsTreePlugin<
   SynologyDriveBrowseSession,
   string,
   SynologyDriveBrowseItem
 > = {
-  toPickerRoots: ({ rootItems }) => toSynologyDriveNodes(rootItems),
+  toPickerRoots: ({ roots }) =>
+    toSynologyDriveNodes(roots.map(({ item }) => item)),
   loadFolder: async ({ httpClientApi, session }, nodeId) => {
     const { items } = await browseSynologyDrive({
       httpClientApi,
@@ -120,7 +128,7 @@ export const synologyDriveLocationsTree: LocationsTreePlugin<
     ),
   toTreeRoots: (session, locations, { everything }) =>
     everything
-      ? toSynologyDriveNodes(session.everythingItems)
+      ? toGroupsWithItems(session)
       : toTopMostItems(locations, ({ item }) => item?.path).map(toLocationNode),
   toNodeId: (fileId) => fileId,
   /** A library sync stores no type, so each location counts as a file. */

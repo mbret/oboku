@@ -544,19 +544,28 @@ describe("LibrarySyncForm (Synology Drive)", () => {
     })
   })
 
-  it("shows the items at the top of My Drive and the team folders for Everything, each at the top of the library", async () => {
+  it("shows My Drive and Team Folders for Everything as locked Not a shelf, with each item in them at the top of the library", async () => {
     renderForm([], [], { everything: true })
 
     await connectWithSynologyDrive()
 
+    for (const name of [/^My Drive/, /^Team Folders/]) {
+      const groupItem = await findTreeViewItem(name)
+
+      expect(ownChipsOf(groupItem)).toEqual(["Not a shelf"])
+      expect(within(groupItem).getByTestId("LockRoundedIcon")).toBeTruthy()
+    }
     for (const name of [/^Books/, /^Comics/, /^Shared/]) {
       expect(ownChipsOf(await findTreeViewItem(name))).toEqual(["Shelf"])
+    }
+    for (const groupName of ["My Drive", "Team Folders"]) {
+      expect(
+        screen.queryByRole("button", { name: `Directives of ${groupName}` }),
+      ).toBeNull()
     }
     expect(
       screen.getByRole("button", { name: "Directives of Shared" }),
     ).toBeTruthy()
-    expect(screen.queryByRole("treeitem", { name: /^My Drive/ })).toBeNull()
-    expect(screen.queryByRole("treeitem", { name: /^Team Folders/ })).toBeNull()
   })
 
   it("reads no stored pick from the NAS while Everything is checked", async () => {
