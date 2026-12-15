@@ -6,7 +6,7 @@ import type { LibrarySyncSubmitPayload } from "../types"
  * fields are optional so the same helper works for both create (no
  * `librarySync`) and edit flows.
  */
-type FormDefaultsSource = {
+export type FormDefaultsSource = {
   readonly name?: string | null
   readonly tags?: readonly string[]
   readonly metadataFileDownloadEnabled?: boolean | null
@@ -35,21 +35,6 @@ export const getLibrarySyncFormBaseDefaults = (
   tags: [...(librarySync?.tags ?? [])],
   metadataFileDownloadEnabled: librarySync?.metadataFileDownloadEnabled ?? null,
 })
-
-/**
- * The validation of the locations of a library sync form that offers
- * Everything: it needs a pick, or Everything checked.
- */
-export function isEverythingOrPicked(
-  locations: ReadonlyArray<unknown>,
-  { everything }: { everything: boolean },
-) {
-  return (
-    everything ||
-    locations.length > 0 ||
-    "Pick at least one folder or file, or check Everything."
-  )
-}
 
 /**
  * Assembles the submit payload from a plugin form's `data` and source
