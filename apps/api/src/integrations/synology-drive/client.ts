@@ -1,4 +1,4 @@
-import { isFileSupported } from "@oboku/shared"
+import { isFileSupported, toTopMostItems } from "@oboku/shared"
 import { Logger } from "@nestjs/common"
 import {
   browseSynologyDriveItems,
@@ -20,7 +20,6 @@ import {
   parseSynologyDriveListPagePayload,
   parseSynologyDriveLoginPayload,
   SynologyDriveApiError,
-  toTopMostSynologyDriveItems,
   type SynologyDriveApiCredentials,
   type SynologyDriveBrowseNodeId,
   type SynologyDriveItem,
@@ -550,7 +549,7 @@ export const getSynchronizeAbleLibrarySyncFromItems = async ({
   )
   const synchronizeAbleItems = (
     await mapWithConcurrency(
-      toTopMostSynologyDriveItems(pickedItems, getSynologyDriveItemPath),
+      toTopMostItems(pickedItems, getSynologyDriveItemPath),
       async (item) =>
         toSynchronizeAbleItem({
           connectorId,
