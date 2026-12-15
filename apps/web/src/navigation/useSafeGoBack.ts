@@ -1,32 +1,30 @@
-import { useCallback, useMemo } from "react"
 import { useLocation, useNavigate } from "react-router"
+import { queueHistoryChange } from "./appHistory"
 import { ROUTES } from "./routes"
 
 /**
- * react-router stores the history entry position under `idx` and rebuilds the
- * whole history state object on every push/replace, so custom keys cannot be
- * stamped alongside it. `idx > 0` means this app pushed an entry we can pop.
+ * `goBack` goes back one entry if the app has one. Otherwise it opens
+ * `defaultTo`, or the home screen, in place of the shown entry, or leaves the
+ * app from the home screen. It decides once the history changes queued before
+ * it are done, and navigates through the router.
  */
-const hasPoppableHistoryEntry = () => {
-  const entryIndex: unknown = window.history.state?.idx
-
-  return typeof entryIndex === "number" && entryIndex > 0
-}
-
-export const useSafeGoBack = () => {
+export function useSafeGoBack() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
 
-  const goBack = useCallback(
-    (defaultTo?: string) => {
-      if (!hasPoppableHistoryEntry() && pathname !== ROUTES.HOME) {
-        navigate(defaultTo ?? ROUTES.HOME, { replace: true })
-      } else {
-        navigate(-1)
-      }
-    },
-    [navigate, pathname],
-  )
+  function goBack(defaultTo: string = ROUTES.HOME) {
+    queueHistoryChange(function goBackOrOpenDefault(writer) {
+      const isHomeScreen = pathname === ROUTES.HOME
 
-  return useMemo(() => ({ goBack }), [goBack])
+      if (!writer.canGoBack() && !isHomeScreen) {
+        navigate(defaultTo, { replace: true })
+
+        return
+      }
+
+      navigate(-1)
+    })
+  }
+
+  return { goBack }
 }

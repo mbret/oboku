@@ -1,15 +1,15 @@
 import { act, cleanup, render, waitFor } from "@testing-library/react"
-import { BrowserRouter, useLocation, useNavigate } from "react-router"
+import { useLocation, useNavigate } from "react-router"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { AppRouter } from "./appHistory"
 import { ROUTES } from "./routes"
 import { useSafeGoBack } from "./useSafeGoBack"
 
 /**
- * `useSafeGoBack` reasons about the real `window.history` stack, so these tests
- * drive a `BrowserRouter` (a `MemoryRouter` never touches `window.history`).
- * The test page keeps one history stack per file, so each test starts by
- * wiping the current entry's state, which makes the router re-seed it at
- * index 0. That is the situation of a deep link opened in a fresh tab.
+ * `useSafeGoBack` reasons about the real history, so these tests drive the
+ * `AppRouter` (a `MemoryRouter` never touches the history). The test page
+ * keeps one history per file, and no test can remove its entries: the tests
+ * without an entry to go back to run first, and only replace entries.
  */
 
 const BOOK_OPTIMIZE_PATH = "/books/book-1/optimize"
@@ -30,9 +30,9 @@ const renderAt = (url: string) => {
   window.history.replaceState(null, "", url)
 
   render(
-    <BrowserRouter>
+    <AppRouter>
       <Probe />
-    </BrowserRouter>,
+    </AppRouter>,
   )
 }
 
