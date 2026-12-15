@@ -1,4 +1,5 @@
 import {
+  ObokuErrorCode,
   synologyDriveGetFile,
   synologyDriveListFiles,
   synologyDriveSignIn,
@@ -20,6 +21,7 @@ import {
   type SynologyDriveSessionAuth as SharedSynologyDriveSessionAuth,
 } from "@oboku/synology"
 import type { ConnectionParams } from "../../../connectors/TestConnection"
+import { hasApiErrorCode } from "../../../errors/errors.shared"
 import type { HttpApiClientWeb } from "../../../http"
 import { isSynologyDriveBrowseNodeId } from "./browsing/tree"
 
@@ -42,9 +44,18 @@ export type SynologyDriveSession = {
   passwordAsSecretId?: string
 }
 
+/**
+ * The NAS refused the session: it answered 401 or 403, or oboku's server says
+ * that it ended the session. `status` is the status of the NAS's answer, when
+ * the browser read it.
+ */
 export class SynologyDriveAuthenticationError extends Error {
-  constructor(public readonly status: number) {
-    super(`Synology Drive request failed with status ${status}`)
+  constructor(public readonly status?: number) {
+    super(
+      status
+        ? `Synology Drive request failed with status ${status}`
+        : "Synology Drive refused the session",
+    )
     this.name = "SynologyDriveAuthenticationError"
   }
 }
@@ -53,6 +64,19 @@ export const isSynologyDriveAuthenticationError = (
   error: unknown,
 ): error is SynologyDriveAuthenticationError =>
   error instanceof SynologyDriveAuthenticationError
+
+/**
+ * oboku's server answers a read with `ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED`
+ * when the NAS ended the session, so a proxied read fails as a direct one does.
+ */
+function throwAsDirectReadFailure(error: unknown): never {
+  const isSessionRefused = hasApiErrorCode(
+    error,
+    ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
+  )
+
+  throw isSessionRefused ? new SynologyDriveAuthenticationError() : error
+}
 
 /** The session as the Synology Drive routes of oboku's server take it. */
 export const toServerSession = ({
@@ -163,7 +187,7 @@ export const getSynologyDriveBrowseItem = async ({
     const { data } = await synologyDriveGetFile({
       client: httpClientApi.sdkClient,
       body: { ...toServerSession(session), fileId },
-    })
+    }).catch(throwAsDirectReadFailure)
 
     return toSynologyDriveBrowseItem(data)
   }
@@ -247,7 +271,7 @@ export const browseSynologyDrive = async ({
     const { data } = await synologyDriveListFiles({
       client: httpClientApi.sdkClient,
       body: { ...toServerSession(session), nodeId },
-    })
+    }).catch(throwAsDirectReadFailure)
 
     return { items: data.items.map(toSynologyDriveBrowseItem) }
   }

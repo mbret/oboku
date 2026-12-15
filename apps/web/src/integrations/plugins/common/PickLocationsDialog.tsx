@@ -20,13 +20,28 @@ const toTypeEntry = ({
   type,
 }: Pick<TreeNode, "id" | "type">): [string, TreeNode["type"]] => [id, type]
 
-function isNeverSelectionDisabled() {
-  return false
+function isNotSelectable(item: TreeNode) {
+  return item.canSelect === false
 }
+
+const toIdsInsidePicks = (
+  nodes: ReadonlyArray<TreeNode>,
+  selectedIds: ReadonlySet<string>,
+  isInsidePick = false,
+): string[] =>
+  nodes.flatMap(function toPickedIdsInside(node) {
+    const isPicked = selectedIds.has(node.id)
+
+    return [
+      ...(isPicked && isInsidePick ? [node.id] : []),
+      ...toIdsInsidePicks(node.children, selectedIds, isInsidePick || isPicked),
+    ]
+  })
 
 /**
  * Lets the user pick the folders and files that a library sync covers. A pick
- * that is not in the loaded tree stays picked.
+ * that is not in the loaded tree stays picked. A pick inside another pick of
+ * the loaded tree is dropped. An item with `canSelect: false` cannot be picked.
  */
 export function PickLocationsDialog({
   initialItems,
@@ -51,9 +66,12 @@ export function PickLocationsDialog({
       ...picks.map(toTypeEntry),
       ...collectSelectedNodes(tree, selectedIds).map(toTypeEntry),
     ])
+    const idsInsidePicks = new Set(toIdsInsidePicks(tree, new Set(selectedIds)))
 
     onConfirm(
       selectedIds.flatMap(function toPickedLocation(id) {
+        if (idsInsidePicks.has(id)) return []
+
         const type = typesById.get(id)
 
         return type ? [{ id, type }] : []
@@ -73,7 +91,7 @@ export function PickLocationsDialog({
           onSelectedItemsChange={function selectItems(_event, itemIds) {
             setSelectedIds(itemIds)
           }}
-          isItemSelectionDisabled={isNeverSelectionDisabled}
+          isItemSelectionDisabled={isNotSelectable}
         />
       </DialogContent>
       <DialogActions>
