@@ -188,9 +188,7 @@ export function LibrarySyncLocations<Session, Location, Item>({
             librarySyncSession.connect()
           },
           isConnecting:
-            librarySyncSession.isConnecting ||
-            locationsQuery.isLoading ||
-            locationsQuery.isPlaceholderData,
+            librarySyncSession.isConnecting || locationsQuery.isFetching,
           isDisabled: isConnectorMissing,
           ...(connectError
             ? { error: errorToMessage(plugin.toUserError(connectError)) }

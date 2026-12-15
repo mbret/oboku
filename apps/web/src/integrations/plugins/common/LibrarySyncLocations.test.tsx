@@ -194,7 +194,6 @@ describe("LibrarySyncLocations", () => {
     await waitFor(function expectConnectAgain() {
       expect(screen.queryByRole("tree")).toBeNull()
     })
-    expect(screen.getByRole("button", { name: "Connect" })).toBeTruthy()
     expect(onToast).toHaveBeenCalledWith(
       expect.objectContaining({
         description: "The source ended the session.",
@@ -202,5 +201,9 @@ describe("LibrarySyncLocations", () => {
       }),
     )
     subscription.unsubscribe()
+
+    await connectToSource()
+
+    expect(await findTreeViewItem(/^Books/)).toBeTruthy()
   })
 })
