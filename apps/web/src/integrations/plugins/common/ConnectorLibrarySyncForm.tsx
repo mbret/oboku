@@ -98,12 +98,14 @@ export function ConnectorLibrarySyncForm<Session, Location, Item>({
     <LibrarySyncFormLayout
       control={control}
       onSubmit={handleSubmit(function submitLibrarySync(data) {
+        const data_v2: ConnectorLibrarySyncData<Location> = {
+          connectorId: data.connectorId,
+          everything: data.everything,
+          items: data.locations,
+        }
+
         onSubmit({
-          ...buildLibrarySyncSubmitPayload(data, {
-            connectorId: data.connectorId,
-            everything: data.everything,
-            items: data.locations,
-          }),
+          ...buildLibrarySyncSubmitPayload(data, data_v2),
           directives: data.directives,
         })
       })}
