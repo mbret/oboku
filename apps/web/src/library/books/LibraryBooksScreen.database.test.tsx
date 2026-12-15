@@ -99,6 +99,27 @@ async function renderLibraryWithDuneSelected() {
 describe("LibraryBooksScreen", () => {
   afterEach(cleanup)
 
+  it("covers the library's top bar while books are selected", async () => {
+    await renderLibraryWithDuneSelected()
+
+    expect(screen.queryByRole("button", { name: "Sync library" })).toBeNull()
+
+    fireEvent.keyDown(window, { key: "Escape" })
+
+    await vi.waitFor(function expectTopBarShown() {
+      expect(screen.getByRole("button", { name: "Sync library" })).toBeTruthy()
+    })
+    expect(screen.queryByText("1 selected")).toBeNull()
+  })
+
+  it("selects every book of the library when the user selects all", async () => {
+    await renderLibraryWithDuneSelected()
+
+    fireEvent.click(screen.getByRole("button", { name: "Select all" }))
+
+    await screen.findByText("2 selected")
+  })
+
   it("keeps the selection when the user cancels the removal of its books", async () => {
     await renderLibraryWithDuneSelected()
     const traverseTo = vi.spyOn(navigation, "traverseTo")
@@ -106,9 +127,7 @@ describe("LibraryBooksScreen", () => {
       vi.restoreAllMocks()
     })
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Delete selected books" }),
-    )
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }))
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }))
 
     await vi.waitFor(function expectDialogClosed() {

@@ -8,6 +8,7 @@ import {
   IconButton,
   Stack,
   Toolbar as MuiToolbar,
+  Tooltip,
   Typography,
 } from "@mui/material"
 
@@ -52,17 +53,21 @@ export function SelectionToolbar({
   return (
     <MuiToolbar variant={variant}>
       {onCancel && (
-        <IconButton
-          edge="start"
-          onClick={onCancel}
-          color="primary"
-          disabled={isActionPending}
-          aria-label="Cancel selection"
-          aria-keyshortcuts="Escape"
-          sx={{ mr: 1 }}
-        >
-          <CloseRounded />
-        </IconButton>
+        <Tooltip title="Cancel selection">
+          <span>
+            <IconButton
+              aria-label="Cancel selection"
+              edge="start"
+              onClick={onCancel}
+              color="primary"
+              disabled={isActionPending}
+              aria-keyshortcuts="Escape"
+              sx={{ mr: 1 }}
+            >
+              <CloseRounded />
+            </IconButton>
+          </span>
+        </Tooltip>
       )}
       <Stack
         sx={{
@@ -84,24 +89,32 @@ export function SelectionToolbar({
         }}
       >
         {onSelectAll && (
-          <IconButton
-            onClick={onSelectAll}
-            color="primary"
-            disabled={selectAllDisabled}
-            aria-label="Select all"
-          >
-            <SelectAllRounded />
-          </IconButton>
+          <Tooltip title="Select all">
+            <span>
+              <IconButton
+                aria-label="Select all"
+                onClick={onSelectAll}
+                color="primary"
+                disabled={selectAllDisabled}
+              >
+                <SelectAllRounded />
+              </IconButton>
+            </span>
+          </Tooltip>
         )}
         {onUnselectAll && (
-          <IconButton
-            onClick={onUnselectAll}
-            color="primary"
-            disabled={unselectAllDisabled}
-            aria-label="Unselect all"
-          >
-            <DeselectRounded />
-          </IconButton>
+          <Tooltip title="Unselect all">
+            <span>
+              <IconButton
+                aria-label="Unselect all"
+                onClick={onUnselectAll}
+                color="primary"
+                disabled={unselectAllDisabled}
+              >
+                <DeselectRounded />
+              </IconButton>
+            </span>
+          </Tooltip>
         )}
         {actions}
       </Stack>
