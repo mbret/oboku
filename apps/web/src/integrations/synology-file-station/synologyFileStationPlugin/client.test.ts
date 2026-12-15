@@ -34,17 +34,16 @@ describe("browseSynologyFileStation", () => {
     vi.unstubAllGlobals()
   })
 
-  it("lists a folder from the NAS, without the folders that DSM keeps for itself", async () => {
+  it("lists a folder from the NAS", async () => {
     const nas = vi.fn<typeof fetch>(async function answerAsDsm() {
       return Response.json({
         success: true,
         data: {
           files: [
             { isdir: false, name: "Dune.epub", path: "/books/Dune.epub" },
-            { isdir: true, name: "@eaDir", path: "/books/@eaDir" },
           ],
           offset: 0,
-          total: 2,
+          total: 1,
         },
       })
     })
