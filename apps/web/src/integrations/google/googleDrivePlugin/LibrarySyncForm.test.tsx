@@ -185,7 +185,11 @@ const renderForm = (
   const onSubmit = vi.fn()
 
   const { unmount } = render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })
+      }
+    >
       <HttpClientApiContext.Provider value={httpClientApi}>
         <LibrarySyncForm
           librarySync={{
@@ -392,7 +396,24 @@ describe("LibrarySyncForm (Google Drive)", () => {
     expect(screen.getByRole("button", { name: "Grant" })).toBeTruthy()
   })
 
-  it("shows the message of Drive when it cannot read a pick", async () => {
+  it("reads a pick again when Drive limits the rate", async () => {
+    mocks.getFile.mockRejectedValueOnce({
+      status: 403,
+      result: {
+        error: {
+          code: 403,
+          message: "User rate limit exceeded.",
+          errors: [{ reason: "userRateLimitExceeded" }],
+        },
+      },
+    })
+    renderForm([BOOKS.id])
+
+    expect(await findTreeViewItem(/^Books/)).toBeTruthy()
+    expect(mocks.getFile).toHaveBeenCalledTimes(2)
+  })
+
+  it("shows the message of Drive when it still cannot read a pick after 3 more reads", async () => {
     mocks.getFile.mockRejectedValue({
       status: 500,
       result: { error: { code: 500, message: "Backend Error" } },
@@ -400,6 +421,7 @@ describe("LibrarySyncForm (Google Drive)", () => {
     renderForm([BOOKS.id])
 
     expect(await screen.findByText("Backend Error")).toBeTruthy()
+    expect(mocks.getFile).toHaveBeenCalledTimes(4)
   })
 
   it("keeps the picks and shows no error when the user cancels the Google Picker", async () => {

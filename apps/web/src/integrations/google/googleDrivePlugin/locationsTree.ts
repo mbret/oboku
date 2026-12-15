@@ -12,7 +12,10 @@ import type { LibrarySyncConnection } from "../../plugins/common/useLibrarySyncS
 import { useRequestPopupDialog } from "../../plugins/useRequestPopupDialog"
 import { googleAccessTokenSignal } from "../auth"
 import { GOOGLE_DRIVE_FILE_SCOPES, PLUGIN_NAME } from "./lib/constants"
-import { toGoogleDriveUserError } from "./lib/errors"
+import {
+  isTemporaryGoogleDriveError,
+  toGoogleDriveUserError,
+} from "./lib/errors"
 import { areGoogleScriptsLoaded, useGoogleScripts } from "./lib/scripts"
 import { type DrivePickerOptions, useDrivePicker } from "./lib/useDrivePicker"
 import { isDriveResponseError } from "./lib/useDriveFilesGet"
@@ -157,5 +160,6 @@ export const googleDriveLocationsTree: LocationsTreePlugin<
     toTarget: (_session, fileId) => toItemIdentity("DRIVE", { fileId }),
     toNodeIdOfTarget: (_session, { fileId }) => fileId,
   },
+  isTemporaryError: isTemporaryGoogleDriveError,
   toUserError: toGoogleDriveUserError,
 }
