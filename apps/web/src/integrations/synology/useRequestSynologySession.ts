@@ -12,7 +12,10 @@ import { useExtractConnectorData } from "../../connectors/useExtractConnectorDat
 import { type HttpApiClientWeb, useHttpClientApi } from "../../http"
 import type { SynologyConnectorSession } from "./client"
 
-type SynologyConnectorType = Extract<SettingsConnectorType, "synology-drive">
+export type SynologyConnectorType = Extract<
+  SettingsConnectorType,
+  "synology-drive"
+>
 
 type SynologyConnectorDocType = Extract<
   SettingsConnectorDocType,
@@ -30,7 +33,19 @@ export const createSynologySessionSignal = () =>
     default: undefined,
   })
 
-type SynologySessionSignal = ReturnType<typeof createSynologySessionSignal>
+export type SynologySessionSignal = ReturnType<
+  typeof createSynologySessionSignal
+>
+
+/** A Synology source's sessions: where it keeps the last one, and how it opens one. */
+export type SynologySessionSource = {
+  connectorType: SynologyConnectorType
+  sessionSignal: SynologySessionSignal
+  signIn: (params: {
+    connection: ConnectionParams
+    httpClientApi: HttpApiClientWeb
+  }) => Promise<SynologyConnectorSession>
+}
 
 // Synology does not expose session expiry to the browser client, so we refresh
 // cached SIDs conservatively before they can linger indefinitely.
@@ -71,18 +86,7 @@ export const isSynologySessionExpired = (session: SynologyConnectorSession) => {
  * from `signIn`, which `sessionSignal` then holds.
  */
 export const useRequestSynologySession = (
-  {
-    connectorType,
-    sessionSignal,
-    signIn,
-  }: {
-    connectorType: SynologyConnectorType
-    sessionSignal: SynologySessionSignal
-    signIn: (params: {
-      connection: ConnectionParams
-      httpClientApi: HttpApiClientWeb
-    }) => Promise<SynologyConnectorSession>
-  },
+  { connectorType, sessionSignal, signIn }: SynologySessionSource,
   options?: Pick<UseMutation$Options<unknown>, "meta">,
 ) => {
   const { mutateAsync: extractConnectorData } = useExtractConnectorData(
