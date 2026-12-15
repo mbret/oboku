@@ -11,6 +11,7 @@ import { LibrarySyncFormLayout } from "../../plugins/common/LibrarySyncFormLayou
 import {
   buildLibrarySyncSubmitPayload,
   getLibrarySyncFormBaseDefaults,
+  isEverythingOrPicked,
 } from "../../plugins/common/librarySyncFormHelpers"
 import type {
   LibrarySyncFormData,
@@ -66,15 +67,7 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
     useController({
       control,
       name: "locations",
-      rules: {
-        validate: function isEverythingOrPicked(locations, { everything }) {
-          return (
-            everything ||
-            locations.length > 0 ||
-            "Pick at least one folder or file, or check Everything."
-          )
-        },
-      },
+      rules: { validate: isEverythingOrPicked },
     })
 
   return (

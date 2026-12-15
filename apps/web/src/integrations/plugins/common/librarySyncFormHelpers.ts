@@ -37,6 +37,21 @@ export const getLibrarySyncFormBaseDefaults = (
 })
 
 /**
+ * The validation of the locations of a library sync form that offers
+ * Everything: it needs a pick, or Everything checked.
+ */
+export function isEverythingOrPicked(
+  locations: ReadonlyArray<unknown>,
+  { everything }: { everything: boolean },
+) {
+  return (
+    everything ||
+    locations.length > 0 ||
+    "Pick at least one folder or file, or check Everything."
+  )
+}
+
+/**
  * Assembles the submit payload from a plugin form's `data` and source
  * specific `data_v2`. Lets each plugin focus on its own `data_v2` shape and
  * keeps the shared base fields in one place.

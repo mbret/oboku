@@ -45,6 +45,13 @@ type DirectivesEntry = { id: string; directives: ReadonlyArray<string> }
 const toNodeIds = (nodes: ReadonlyArray<TreeNode>): string[] =>
   nodes.flatMap((node) => [node.id, ...toNodeIds(node.children)])
 
+const toTopLevelItemsOfLibrary = (nodes: ReadonlyArray<TreeNode>): TreeNode[] =>
+  nodes.flatMap(function toItemsOfLibrary(node) {
+    if (node.isNotFound) return []
+
+    return node.isGroup ? toTopLevelItemsOfLibrary(node.children) : [node]
+  })
+
 const toSameKey = (id: string) => id
 
 export type LocationsTreeViewDirectives = {
@@ -87,14 +94,17 @@ export function LocationsTreeView({
   })
   const rolesById = new Map(
     Array.from(
-      toLibrarySyncItemRoles(tree, function toTreeItem(node) {
-        return {
-          name: node.label,
-          type: node.type ?? "file",
-          directives: findStoredEntry(node.id)?.directives,
-          children: node.children,
-        }
-      }),
+      toLibrarySyncItemRoles(
+        toTopLevelItemsOfLibrary(tree),
+        function toTreeItem(node) {
+          return {
+            name: node.label,
+            type: node.type ?? "file",
+            directives: findStoredEntry(node.id)?.directives,
+            children: node.children,
+          }
+        },
+      ),
       ([node, role]) => [node.id, role],
     ),
   )
@@ -129,7 +139,7 @@ export function LocationsTreeView({
         return !removal?.locationIds.includes(item.id)
       }}
       renderItemEnd={function renderRoleAndDirectives(item) {
-        const role = item.isNotFound ? undefined : rolesById.get(item.id)
+        const role = rolesById.get(item.id)
         const storedDirectives = findStoredEntry(item.id)?.directives ?? []
         const nameValues = directiveParser.extractDirectivesFromName(item.label)
         const { isNotAShelf } = directiveParser.extractDirectivesOfItem({

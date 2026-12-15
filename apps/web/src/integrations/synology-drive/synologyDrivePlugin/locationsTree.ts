@@ -68,16 +68,20 @@ const toLocationNode = ({
         children: [],
       }
 
+const toRootNodes = ({ rootItems }: SynologyDriveBrowseSession) =>
+  toSynologyDriveNodes(rootItems)
+
 /**
  * A library sync stores the file id of each location, so the tree reads each
- * one from the NAS. The tree shows the locations themselves at the top.
+ * one from the NAS. The tree shows the locations themselves at the top, or My
+ * Drive and Team Folders for Everything.
  */
 export const synologyDriveLocationsTree: LocationsTreePlugin<
   SynologyDriveBrowseSession,
   string,
   SynologyDriveBrowseItem
 > = {
-  toPickerRoots: ({ rootItems }) => toSynologyDriveNodes(rootItems),
+  toPickerRoots: toRootNodes,
   loadFolder: async ({ httpClientApi, session }, nodeId) => {
     const { items } = await browseSynologyDrive({
       httpClientApi,
@@ -95,8 +99,10 @@ export const synologyDriveLocationsTree: LocationsTreePlugin<
         return undefined
       },
     ),
-  toTreeRoots: (_session, locations) =>
-    toTopMostItems(locations, ({ item }) => item?.path).map(toLocationNode),
+  toTreeRoots: (session, locations, { everything }) =>
+    everything
+      ? toRootNodes(session)
+      : toTopMostItems(locations, ({ item }) => item?.path).map(toLocationNode),
   toNodeId: (fileId) => fileId,
   /** A library sync stores no type, so each location counts as a file. */
   toPickedLocation: (fileId) => ({ id: fileId, type: "file" }),

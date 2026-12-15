@@ -10,6 +10,7 @@ import { LibrarySyncFormLayout } from "../../plugins/common/LibrarySyncFormLayou
 import {
   buildLibrarySyncSubmitPayload,
   getLibrarySyncFormBaseDefaults,
+  isEverythingOrPicked,
 } from "../../plugins/common/librarySyncFormHelpers"
 import type {
   LibrarySyncFormData,
@@ -29,6 +30,7 @@ type SynologyDriveLibrarySyncData = NonNullable<
 
 type SynologyDriveFormData = LibrarySyncFormData<{
   connectorId: string
+  everything: boolean
   locations: string[]
   directives: StoredDirectives[]
 }>
@@ -50,20 +52,28 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
     defaultValues: {
       ...getLibrarySyncFormBaseDefaults(librarySync),
       connectorId: librarySync?.data_v2?.connectorId ?? "",
+      everything: librarySync?.data_v2?.everything ?? false,
       locations: [...(librarySync?.data_v2?.items ?? [])],
       directives: [...(librarySync?.directives ?? [])],
     },
   })
   const { field: connectorField, fieldState: connectorFieldState } =
     useController({ control, name: "connectorId", rules: { required: true } })
-  const { field: locationsField } = useController({
-    control,
-    name: "locations",
-  })
   const { field: directivesField } = useController({
     control,
     name: "directives",
   })
+  const { field: everythingField } = useController({
+    control,
+    name: "everything",
+    rules: { deps: ["locations"] },
+  })
+  const { field: locationsField, fieldState: locationsFieldState } =
+    useController({
+      control,
+      name: "locations",
+      rules: { validate: isEverythingOrPicked },
+    })
 
   return (
     <LibrarySyncFormLayout
@@ -71,6 +81,7 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
       onSubmit={handleSubmit(function submitSynologyDriveLibrarySync(data) {
         const data_v2: SynologyDriveLibrarySyncData = {
           connectorId: data.connectorId,
+          everything: data.everything,
           items: data.locations,
         }
 
@@ -101,12 +112,17 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
         plugin={synologyDriveLocationsTree}
         connect={connectSynologyDrive}
         connectorId={connectorField.value}
+        everything={{
+          isChecked: everythingField.value,
+          onChange: everythingField.onChange,
+        }}
         locations={locationsField.value}
         onLocationsChange={locationsField.onChange}
         directives={{
           stored: directivesField.value,
           onChange: directivesField.onChange,
         }}
+        error={locationsFieldState.error?.message}
       />
     </LibrarySyncFormLayout>
   )

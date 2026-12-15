@@ -61,7 +61,7 @@ const toUniqueBy = <T,>(items: ReadonlyArray<T>, toKey: (item: T) => string) =>
  *   `useConnectKoofr`: a component cannot call a hook that a prop gives,
  *   because the prop can change between renders.
  * - Each stored location is read once per session, so an edit reads only the
- *   new locations.
+ *   new locations. While Everything is checked, none is read.
  */
 export function LibrarySyncLocations<Session, Location, Item>({
   plugin,
@@ -98,6 +98,7 @@ export function LibrarySyncLocations<Session, Location, Item>({
   })
   const session = librarySyncSession.data?.session
   const { connectStartedAt } = librarySyncSession
+  const isEverythingChecked = everything?.isChecked ?? false
   const locationsQuery = useQuery({
     queryKey: [
       "library-sync-locations",
@@ -105,30 +106,31 @@ export function LibrarySyncLocations<Session, Location, Item>({
       connectStartedAt,
       locations,
     ],
-    queryFn: session
-      ? function readLocations() {
-          return Promise.all(
-            toUniqueBy(locations, plugin.toNodeId).map(
-              function readLocationOnce(location) {
-                return queryClient.ensureQueryData({
-                  queryKey: [
-                    "library-sync-location",
-                    connectorId,
-                    connectStartedAt,
-                    plugin.toNodeId(location),
-                  ],
-                  queryFn: async function readLocation() {
-                    return {
-                      location,
-                      item: await plugin.readLocation(session, location),
-                    }
-                  },
-                })
-              },
-            ),
-          )
-        }
-      : skipToken,
+    queryFn:
+      session && !isEverythingChecked
+        ? function readLocations() {
+            return Promise.all(
+              toUniqueBy(locations, plugin.toNodeId).map(
+                function readLocationOnce(location) {
+                  return queryClient.ensureQueryData({
+                    queryKey: [
+                      "library-sync-location",
+                      connectorId,
+                      connectStartedAt,
+                      plugin.toNodeId(location),
+                    ],
+                    queryFn: async function readLocation() {
+                      return {
+                        location,
+                        item: await plugin.readLocation(session, location),
+                      }
+                    },
+                  })
+                },
+              ),
+            )
+          }
+        : skipToken,
     placeholderData: keepPreviousData,
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
@@ -143,11 +145,12 @@ export function LibrarySyncLocations<Session, Location, Item>({
       return nodeIds.includes(plugin.toNodeId(location))
     },
   )
+  const treeLocations = isEverythingChecked ? [] : locationsWithItems
   const roots =
     session &&
-    locationsWithItems &&
-    plugin.toTreeRoots(session, locationsWithItems, {
-      everything: everything?.isChecked ?? false,
+    treeLocations &&
+    plugin.toTreeRoots(session, treeLocations, {
+      everything: isEverythingChecked,
     })
   const pickedLocations = uniqueLocations.map(plugin.toPickedLocation)
   const loadFolder =
@@ -160,8 +163,8 @@ export function LibrarySyncLocations<Session, Location, Item>({
         librarySyncSession.disconnect()
       },
     })
-  const connectError =
-    librarySyncSession.error ?? locationsQuery.error ?? undefined
+  const locationsError = isEverythingChecked ? null : locationsQuery.error
+  const connectError = librarySyncSession.error ?? locationsError ?? undefined
   const directivesMapping = plugin.directives
   const isConnectorMissing = !connectorId
 
