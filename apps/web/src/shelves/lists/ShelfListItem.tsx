@@ -10,7 +10,8 @@ import {
 } from "@mui/material"
 import { LockRounded, MoreVert } from "@mui/icons-material"
 import { ShelfListItemCover } from "./ShelfListItemCover"
-import { useShelfActionsDrawer } from "../ShelfActionsDrawer/useShelfActionsDrawer"
+import { shelfActionsDrawerOverlay } from "../ShelfActionsDrawer/ShelfActionsDrawer"
+import { useHistoryOverlay } from "../../navigation/historyOverlays"
 import { getShelfComputedMetadata } from "../getShelfComputedMetadata"
 import { useShelf } from "../useShelf"
 import { useShelfDisplayTitle } from "../useShelfDisplayTitle"
@@ -49,7 +50,9 @@ export const ShelfListItem = memo(function ShelfListItem({
   })
   const navigate = useNavigate()
   const metadata = getShelfComputedMetadata(item)
-  const { open: openActionDrawer } = useShelfActionsDrawer(id)
+  const { open: openActionDrawer } = useHistoryOverlay(
+    shelfActionsDrawerOverlay,
+  )
   const title = useShelfDisplayTitle(metadata.title)
   const isEmptyShelf = id === config?.SHELF_EMPTY_ID
   const { data: heldBookIds } = useBookIds({
@@ -82,7 +85,7 @@ export const ShelfListItem = memo(function ShelfListItem({
           onClick={(e) => {
             if (!isEmptyShelf) {
               e.stopPropagation()
-              openActionDrawer()
+              openActionDrawer({ shelfId: id })
             }
           }}
           sx={{
