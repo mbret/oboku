@@ -75,11 +75,11 @@ describe("Synology Drive source plugin", () => {
     })
   }
 
-  beforeEach(() => {
+  beforeEach(function allowRequestsToTheFakeNas() {
     setPrivateNetworkRequestsAllowed(true)
   })
 
-  afterEach(() => {
+  afterEach(function disallowPrivateNetworkRequests() {
     setPrivateNetworkRequestsAllowed(false)
   })
 

@@ -86,19 +86,22 @@ export const isSynologySessionApiError = (
   error instanceof SynologyApiError &&
   SESSION_API_ERROR_CODES.some((code) => code === error.apiErrorCode)
 
-/**
- * The common error codes of the DSM Web API for an API that the NAS does not
- * have: no such API (102), no such method (103) and no such version (104).
- */
-const MISSING_API_ERROR_CODES = [102, 103, 104]
+/** The common error code of the DSM Web API for an API that the NAS does not have. */
+const NO_SUCH_API_ERROR_CODE = 102
 
-/** DSM answered that it has no such API, method or version, in `error` or in one of its causes. */
-export const isSynologyMissingApiError = (error: unknown): boolean => {
-  if (error instanceof SynologyApiError) {
-    return MISSING_API_ERROR_CODES.some((code) => code === error.apiErrorCode)
-  }
+export const isSynologyNoSuchApiError = (
+  error: unknown,
+): error is SynologyApiError =>
+  error instanceof SynologyApiError &&
+  error.apiErrorCode === NO_SUCH_API_ERROR_CODE
 
-  return error instanceof Error && isSynologyMissingApiError(error.cause)
+/** The error code that DSM answered: `error` or one of its causes, if one is a `SynologyApiError`. */
+export const findSynologyApiError = (
+  error: unknown,
+): SynologyApiError | undefined => {
+  if (error instanceof SynologyApiError) return error
+
+  return error instanceof Error ? findSynologyApiError(error.cause) : undefined
 }
 
 /**

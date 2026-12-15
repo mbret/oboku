@@ -15,6 +15,7 @@ import { getSynchronizeAbleLibrarySync } from "./client.js"
 const sid = "dsm-session-id-9012"
 const SYNOLOGY_UNKNOWN_ERROR = 100
 const SYNOLOGY_NO_SUCH_API = 102
+const SYNOLOGY_SESSION_TIMEOUT = 106
 
 function answerJson(status: number, payload: unknown): RequestListener {
   return function answerWithJson(_request, response) {
@@ -215,6 +216,15 @@ describe("with a NAS on a private network", () => {
 
       expect(isPartial).toBe(false)
       expect(items).toEqual([expect.objectContaining({ name: "Books" })])
+    })
+
+    it("fails when DSM ends the session while it lists the team folders", async () => {
+      await expect(
+        synchronize({
+          success: false,
+          error: { code: SYNOLOGY_SESSION_TIMEOUT },
+        }),
+      ).rejects.toThrow("DSM ended the session")
     })
   })
 })

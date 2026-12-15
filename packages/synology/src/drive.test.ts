@@ -200,9 +200,8 @@ describe("Synology Drive helpers", () => {
       })
     })
 
-    it("lists My Drive alone, with the error, when the NAS fails to list the team folders", async () => {
-      const teamFoldersError = new Error("team folders unavailable")
-      const listing = await listSynologyDriveTopItems({
+    const listWithTeamFoldersFailure = (teamFoldersError: Error) =>
+      listSynologyDriveTopItems({
         requestPage: async function answerAsNasWithoutTeamFolders(params) {
           if (params.get("api") === "SYNO.SynologyDrive.TeamFolders") {
             throw teamFoldersError
@@ -213,8 +212,40 @@ describe("Synology Drive helpers", () => {
         session,
       })
 
-      expect(listing).toEqual({ items: [myDriveFolder], teamFoldersError })
-    })
+    it.each([
+      { code: 100, meaning: "unknown error" },
+      { code: 103, meaning: "no such method" },
+      { code: 104, meaning: "no such version" },
+    ])(
+      "lists My Drive alone, with the error, when DSM answers $code ($meaning) to the team folders",
+      async ({ code }) => {
+        const teamFoldersError = new Error("DSM could not read the item", {
+          cause: new SynologyApiError(code),
+        })
+
+        await expect(
+          listWithTeamFoldersFailure(teamFoldersError),
+        ).resolves.toEqual({ items: [myDriveFolder], teamFoldersError })
+      },
+    )
+
+    it.each([
+      {
+        failure: "the NAS is unreachable",
+        error: new TypeError("fetch failed"),
+      },
+      {
+        failure: "DSM ended the session (106)",
+        error: new Error("DSM ended the session", {
+          cause: new SynologyApiError(106),
+        }),
+      },
+    ])(
+      "fails when $failure while it lists the team folders",
+      async ({ error }) => {
+        await expect(listWithTeamFoldersFailure(error)).rejects.toBe(error)
+      },
+    )
 
     it("lists My Drive alone, without an error, when the NAS has no team folders API", async () => {
       const NO_SUCH_API = 102
