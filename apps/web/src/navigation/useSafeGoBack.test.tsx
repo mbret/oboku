@@ -7,9 +7,9 @@ import { useSafeGoBack } from "./useSafeGoBack"
 
 /**
  * `useSafeGoBack` reasons about the real history, so these tests drive the
- * `AppRouter` (a `MemoryRouter` never touches the history). The test page
- * keeps one history per file, and no test can remove its entries: the tests
- * without an entry to go back to run first, and only replace entries.
+ * `AppRouter` (a `MemoryRouter` never touches the history). An entry that the
+ * app did not write, like the one `renderAt` replaces, is the first entry of
+ * the app, as a page opened by its address is.
  */
 
 const BOOK_OPTIMIZE_PATH = "/books/book-1/optimize"
@@ -73,6 +73,30 @@ describe("useSafeGoBack", () => {
 
       await waitFor(() => expect(currentUrl()).toBe(ROUTES.HOME))
       expect(window.history.length).toBe(lengthBeforeFallback)
+    })
+  })
+
+  describe("on a page opened by its address after another page of the app", () => {
+    it("opens the default instead of going back to the other page", async () => {
+      renderAt("/books/book-1")
+
+      act(() => latestNavigate("/profile/secrets"))
+      await waitFor(() => expect(currentUrl()).toBe("/profile/secrets"))
+
+      act(() => {
+        window.history.pushState(
+          null,
+          "",
+          "/integrations/server/connectors/new",
+        )
+      })
+      await waitFor(() =>
+        expect(currentUrl()).toBe("/integrations/server/connectors/new"),
+      )
+
+      act(() => latestGoBack("/integrations/server"))
+
+      await waitFor(() => expect(currentUrl()).toBe("/integrations/server"))
     })
   })
 

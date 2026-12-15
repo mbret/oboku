@@ -78,7 +78,10 @@ describe("AppRouter", () => {
     await waitFor(() =>
       expect(readProbe()).toBe('/router/linked?tab=1 PUSH {"from":"link"}'),
     )
-    expect(navigation.currentEntry?.getState()).toEqual({ from: "link" })
+    expect(navigation.currentEntry?.getState()).toEqual({
+      appIndex: 1,
+      state: { from: "link" },
+    })
   })
 
   it("adds one entry per navigate() under StrictMode, and goes back", async () => {

@@ -123,7 +123,7 @@ Use one word for each concept, in code, in the UI and in the docs. Stored names 
 
 - The web app renders React Router's `<Router>` through `AppRouter`, fed by the app history in `apps/web/src/navigation/appHistory`. It requires the Navigation API and has no fallback.
 - Every history change runs in one queue, in order: React Router's `navigate()` and `<Link>`, and the changes a feature queues with `queueHistoryChange`. A change reads the history through its writer, never through `window.history` or a render's location, so it builds on the changes before it.
-- Entry state is Navigation API state (`getState()`). Never read `window.history.state`: React Router's `idx` and `usr` are not written any more.
+- The app history stores each entry's state in the Navigation API, with the count of app entries before it. Read the state as `location.state` in render or `writer.shownState` in a change, never through `getState()` or `window.history.state`.
 
 ### Integrations: one folder each
 

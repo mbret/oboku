@@ -6,6 +6,7 @@ import {
   type To,
 } from "react-router"
 import { catchError, concatMap, defer, EMPTY, Subject } from "rxjs"
+import { z } from "zod"
 
 /**
  * The browser history of the app, built on the Navigation API.
@@ -23,13 +24,18 @@ export type AppHistorySnapshot = {
 
 /**
  * What a change can do to the history. Each call acts at once on the entry
- * that the browser shows, and resolves once the browser is done with it.
+ * that the browser shows. A navigation resolves once the browser is done with
+ * it: `true` when the browser shows the entry it went to, `false` when a newer
+ * navigation, such as the user's back, took the browser elsewhere. A change
+ * with several steps stops at a `false`.
  */
 export type HistoryWriter = {
   /** The entry that the browser shows now. */
   readonly shownEntry: NavigationHistoryEntry
   /** The address of the shown entry. */
   readonly shownUrl: URL
+  /** The state of the shown entry: what React Router reads as `location.state`. */
+  readonly shownState: unknown
   /** Whether going back one entry stays in the app. */
   canGoBack: () => boolean
   /**
@@ -41,21 +47,21 @@ export type HistoryWriter = {
    * Adds an entry. When `to` is another screen, the leave-screen hooks run
    * first.
    */
-  push: (to: To, state?: unknown) => Promise<void>
+  push: (to: To, state?: unknown) => Promise<boolean>
   /** Adds an entry with the address of the shown entry and a new state. */
-  pushState: (state: unknown) => Promise<void>
+  pushState: (state: unknown) => Promise<boolean>
   /**
    * Replaces the shown entry. When `to` is another screen, the leave-screen
    * hooks run first.
    */
-  replace: (to: To, state?: unknown) => Promise<void>
+  replace: (to: To, state?: unknown) => Promise<boolean>
   /** Goes to the entry of the app's window with this key. */
-  traverseTo: (key: string) => Promise<void>
+  traverseTo: (key: string) => Promise<boolean>
   /**
    * Goes `delta` entries back or forward. A delta past the app's entries
-   * leaves the app, through `history.go`.
+   * leaves the app, through `history.go`, and resolves `false`.
    */
-  go: (delta: number) => Promise<void>
+  go: (delta: number) => Promise<boolean>
 }
 
 /** What a leave-screen hook can do: everything but adding an entry. */
@@ -67,9 +73,9 @@ export type LeaveScreenWriter = Omit<
 export type LeaveScreenHook = (
   writer: LeaveScreenWriter,
   destination: URL,
-) => Promise<void> | void
+) => unknown
 
-export type HistoryChange = (writer: HistoryWriter) => Promise<void> | void
+export type HistoryChange = (writer: HistoryWriter) => unknown
 
 function readShownEntry() {
   const shownEntry = navigation.currentEntry
@@ -90,10 +96,32 @@ function readEntryUrl(entry: NavigationHistoryEntry) {
 }
 
 /**
- * Entries saved before the app stored its state in the Navigation API hold
- * React Router's state in `history.state`. `getState()` returns `undefined`
- * for them, so they read as having no state.
+ * What the app stores as the Navigation API state of an entry it writes.
+ * `appIndex` counts the entries the app wrote before it since the page
+ * loaded, so back can tell whether it stays in the app.
  */
+const storedEntrySchema = z.object({
+  appIndex: z.number().int().nonnegative(),
+  state: z.unknown(),
+})
+
+/**
+ * An entry the app did not write reads as the first entry of the app, with no
+ * state: an entry opened by its address, written by another script, or saved
+ * before the app stored its state in the Navigation API.
+ */
+function readStoredEntry(entry: NavigationHistoryEntry) {
+  const storedEntry = storedEntrySchema.safeParse(entry.getState())
+
+  return storedEntry.success
+    ? storedEntry.data
+    : { appIndex: 0, state: undefined }
+}
+
+function readShownStoredEntry() {
+  return readStoredEntry(readShownEntry())
+}
+
 function readSnapshot(navigationType: NavigationType): AppHistorySnapshot {
   const shownEntry = readShownEntry()
   const { pathname, search, hash } = readEntryUrl(shownEntry)
@@ -103,7 +131,7 @@ function readSnapshot(navigationType: NavigationType): AppHistorySnapshot {
       pathname,
       search,
       hash,
-      state: shownEntry.getState() ?? null,
+      state: readStoredEntry(shownEntry).state ?? null,
       key: shownEntry.id,
       mask: undefined,
     },
@@ -177,8 +205,9 @@ function isInterruptedNavigation(error: unknown) {
 }
 
 /**
- * Resolves once the navigation is done. A navigation that a newer one
- * interrupted is done too: the newer one is what the user wanted.
+ * Resolves once the navigation is done, with whether the browser still shows
+ * the entry it went to. A navigation that a newer one interrupted is done too,
+ * with `false`: the newer one is what the user wanted.
  */
 async function waitForNavigation({ committed, finished }: NavigationResult) {
   // TypeScript's DOM types mark both optional, as in a dictionary.
@@ -191,9 +220,13 @@ async function waitForNavigation({ committed, finished }: NavigationResult) {
   committed.catch(function ignoreCommitErrorThatFinishedRejectsWith() {})
 
   try {
-    await finished
+    const reachedEntry = await finished
+
+    return readShownEntry().id === reachedEntry.id
   } catch (error) {
     if (!isInterruptedNavigation(error)) throw error
+
+    return false
   }
 }
 
@@ -230,10 +263,10 @@ async function go(delta: number) {
   if (!target) {
     history.go(delta)
 
-    return
+    return false
   }
 
-  await traverseTo(target.key)
+  return traverseTo(target.key)
 }
 
 /**
@@ -242,12 +275,14 @@ async function go(delta: number) {
  * render again when it changes. Inside a change, use the writer's `canGoBack`.
  */
 export function canGoBackInApp() {
-  return readShownEntry().index > 0
+  return readShownStoredEntry().appIndex > 0
 }
 
 function updateState(updater: (state: unknown) => unknown) {
+  const { appIndex, state } = readShownStoredEntry()
+
   navigation.updateCurrentEntry({
-    state: updater(readShownEntry().getState()),
+    state: { appIndex, state: updater(state) },
   })
   // `updateCurrentEntry` sends no `currententrychange`.
   publishShownEntry(NavigationType.Replace)
@@ -259,6 +294,9 @@ const leaveScreenWriter: LeaveScreenWriter = {
   },
   get shownUrl() {
     return readEntryUrl(readShownEntry())
+  },
+  get shownState() {
+    return readShownStoredEntry().state
   },
   canGoBack: canGoBackInApp,
   updateState,
@@ -280,14 +318,27 @@ async function leaveScreenIfDestinationIsAnother(destination: URL) {
 async function navigateTo(
   to: To,
   state: unknown,
-  historyBehavior: NavigationHistoryBehavior,
+  historyBehavior: "push" | "replace",
 ) {
   const destination = resolveDestination(to)
 
   await leaveScreenIfDestinationIsAnother(destination)
-  await waitForNavigation(
+
+  return navigateToUrl(destination, state, historyBehavior)
+}
+
+function navigateToUrl(
+  destination: URL,
+  state: unknown,
+  historyBehavior: "push" | "replace",
+) {
+  const shownAppIndex = readShownStoredEntry().appIndex
+  const appIndex =
+    historyBehavior === "push" ? shownAppIndex + 1 : shownAppIndex
+
+  return waitForNavigation(
     navigation.navigate(destination.href, {
-      state,
+      state: { appIndex, state },
       history: historyBehavior,
       info: appNavigationInfo,
     }),
@@ -301,6 +352,9 @@ const historyWriter: HistoryWriter = {
   get shownUrl() {
     return readEntryUrl(readShownEntry())
   },
+  get shownState() {
+    return readShownStoredEntry().state
+  },
   canGoBack: canGoBackInApp,
   updateState,
   traverseTo,
@@ -309,13 +363,7 @@ const historyWriter: HistoryWriter = {
     return navigateTo(to, state, "push")
   },
   pushState: function pushState(state) {
-    return waitForNavigation(
-      navigation.navigate(readEntryUrl(readShownEntry()).href, {
-        state,
-        history: "push",
-        info: appNavigationInfo,
-      }),
-    )
+    return navigateToUrl(readEntryUrl(readShownEntry()), state, "push")
   },
   replace: function replace(to, state) {
     return navigateTo(to, state, "replace")
@@ -363,7 +411,7 @@ export function updateShownEntryState(updater: (state: unknown) => unknown) {
 /** Queues an entry with the address of the shown entry and a new state. */
 export function pushShownAddress(stateOf: (shownState: unknown) => unknown) {
   queueHistoryChange(function pushShownAddressWithState(writer) {
-    return writer.pushState(stateOf(writer.shownEntry.getState()))
+    return writer.pushState(stateOf(writer.shownState))
   })
 }
 

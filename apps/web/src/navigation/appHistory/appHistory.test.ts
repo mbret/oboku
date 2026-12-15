@@ -19,8 +19,12 @@ function waitForQueuedChanges() {
   return promise
 }
 
+function readStoredState(entry: NavigationHistoryEntry | null | undefined) {
+  return Object(entry?.getState()).state
+}
+
 function readShownState() {
-  return navigation.currentEntry?.getState()
+  return readStoredState(navigation.currentEntry)
 }
 
 function readShownKey() {
@@ -59,7 +63,7 @@ describe("the history queue", () => {
     const entries = navigation.entries()
     const shownIndex = navigation.currentEntry?.index ?? -1
 
-    expect(entries[shownIndex - 1]?.getState()).toEqual({ step: 1 })
+    expect(readStoredState(entries[shownIndex - 1])).toEqual({ step: 1 })
     expect(entries[shownIndex - 2]?.key).toBe(screenKey)
   })
 
@@ -116,10 +120,15 @@ describe("the history queue", () => {
 
     if (!screenKey) throw new Error("The screen entry has no key")
 
-    traverseToEntry(screenKey)
+    const onTraversed = vi.fn()
+
+    queueHistoryChange(function traverseToScreenEntry(writer) {
+      return writer.traverseTo(screenKey).then(onTraversed)
+    })
     await waitForQueuedChanges()
 
     expect(readShownKey()).toBe(screenKey)
+    expect(onTraversed).toHaveBeenCalledWith(true)
   })
 
   it("goes back one entry of the app over the entry of a removed frame", async () => {
@@ -153,8 +162,10 @@ describe("the history queue", () => {
       once: true,
     })
 
+    const onPushDone = vi.fn()
+
     queueHistoryChange(function pushThenGetInterrupted(writer) {
-      const push = writer.pushState({ interrupted: true })
+      const push = writer.pushState({ interrupted: true }).then(onPushDone)
       history.pushState(null, "", "/interrupted/second")
 
       return push
@@ -166,6 +177,7 @@ describe("the history queue", () => {
     expect(onNavigateError.mock.calls[0]?.[0].error).toMatchObject({
       name: "AbortError",
     })
+    expect(onPushDone).toHaveBeenCalledWith(false)
     expect(reportErrorSpy).not.toHaveBeenCalled()
     expect(location.pathname).toBe("/interrupted/second")
     expect(readShownState()).toEqual({ afterInterruption: true })
