@@ -7,6 +7,7 @@ import {
   buildSynologyFileStationListSharesParams,
   buildSynologyFileStationLoginParams,
   getSynologyFileStationDownloadUrls,
+  isSynologyFileStationNoSuchFileError,
   listAllSynologyFileStationFolderItems,
   mapSynologyFileStationItemToMetadata,
   parseSynologyFileStationGetInfoPayload,
@@ -242,6 +243,18 @@ describe("File Station answers", () => {
       new SynologyApiError(408),
     )
   })
+
+  it.each([
+    { error: new SynologyApiError(408), isNoSuchFile: true },
+    { error: new SynologyApiError(407), isNoSuchFile: false },
+    { error: new SynologyApiError(undefined), isNoSuchFile: false },
+    { error: new Error("synology_request_failed:408"), isNoSuchFile: false },
+  ])(
+    "tells a path that does not exist from other failures: $error",
+    ({ error, isNoSuchFile }) => {
+      expect(isSynologyFileStationNoSuchFileError(error)).toBe(isNoSuchFile)
+    },
+  )
 })
 
 describe("listAllSynologyFileStationFolderItems", () => {

@@ -19,6 +19,7 @@ import {
  */
 export const SYNOLOGY_FILE_STATION_API_VERSION = "2"
 export const SYNOLOGY_FILE_STATION_LIST_PAGE_LIMIT = 1000
+const NO_SUCH_FILE_API_ERROR_CODE = 408
 
 const ITEM_ADDITIONAL_FIELDS = JSON.stringify(["size", "time"])
 
@@ -54,7 +55,6 @@ type SynologyFileStationListPageRequest = (
   params: URLSearchParams,
 ) => Promise<SynologyFileStationListPage>
 
-/** The data of `list_share`, which holds `shares`, or of `list`, which holds `files`. */
 const synologyFileStationListDataSchema = z.object({
   files: z.array(synologyFileStationItemSchema).optional(),
   shares: z.array(synologyFileStationItemSchema).optional(),
@@ -170,7 +170,8 @@ export const parseSynologyFileStationListPagePayload = (
  * The item of a `getinfo` answer for one path.
  *
  * @throws `SynologyApiError` when DSM answers an error code, for the request
- * or for the path, such as 408 for a path that does not exist.
+ * or for the path, such as 408 for a path that does not exist, or answers no
+ * entry.
  */
 export const parseSynologyFileStationGetInfoPayload = (
   payload: unknown,
@@ -186,6 +187,11 @@ export const parseSynologyFileStationGetInfoPayload = (
 
   return entry
 }
+
+/** The error of a File Station path that does not exist, "No such file or directory". */
+export const isSynologyFileStationNoSuchFileError = (error: unknown) =>
+  error instanceof SynologyApiError &&
+  error.apiErrorCode === NO_SUCH_FILE_API_ERROR_CODE
 
 /**
  * The folders that DSM keeps for itself inside a shared folder: the recycle
