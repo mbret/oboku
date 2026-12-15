@@ -119,7 +119,11 @@ export class LibrarySyncService implements OnModuleInit {
         { db },
       )
 
-      if (!librarySync) throw new Error("Library sync not found")
+      if (!librarySync) {
+        throw new Error(
+          `Library sync ${dataSourceId} is not in the user's database`,
+        )
+      }
 
       const { type } = librarySync
       parsedSourceCredentials = parseSourceApiCredentials(
@@ -213,11 +217,18 @@ export class LibrarySyncService implements OnModuleInit {
 
       syncReport.fail(lastSyncErrorCode)
 
-      await atomicUpdate(db, "datasource", dataSourceId, (old) => ({
-        ...old,
-        lastSyncErrorCode,
-        syncStatus: null,
-      }))
+      try {
+        await atomicUpdate(db, "datasource", dataSourceId, (old) => ({
+          ...old,
+          lastSyncErrorCode,
+          syncStatus: null,
+        }))
+      } catch (error) {
+        this.logger.error(
+          `Unable to record the failure on library sync ${dataSourceId}`,
+          error,
+        )
+      }
 
       throw e
     } finally {
