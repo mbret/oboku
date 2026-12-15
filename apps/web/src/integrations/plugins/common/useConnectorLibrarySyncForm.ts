@@ -113,8 +113,8 @@ export function useConnectorLibrarySyncForm<Location>({
       })
     }),
     connectorSelector,
+    connectorId: connectorField.value,
     locations: {
-      connectorId: connectorField.value,
       everything: {
         isChecked: everythingField.value,
         onChange: everythingField.onChange,

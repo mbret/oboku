@@ -12,6 +12,7 @@ import {
   LocationsTreeView,
   type LocationsTreeViewDirectives,
 } from "./LocationsTreeView"
+import { ResolveLocationsAccessAlert } from "./ResolveLocationsAccessAlert"
 
 const TreeViewStack = styled(Stack)(function styleTreeViewStack({ theme }) {
   return {
@@ -40,6 +41,9 @@ export function LibrarySyncLocationsSection({
   locationsCount,
   onPick,
   isPickDisabled,
+  isPickPending,
+  pickHelperText,
+  grantAccess,
   error,
   tree,
   connect,
@@ -49,6 +53,10 @@ export function LibrarySyncLocationsSection({
   /** Opens the picker, and connects first when the source is not connected. */
   onPick: () => void
   isPickDisabled: boolean
+  isPickPending: boolean
+  pickHelperText?: string
+  /** Asks the user for access to the locations that the source does not find. */
+  grantAccess?: { onGrant: () => void; isGranting: boolean }
   error?: string
   tree?: {
     roots: TreeNode[]
@@ -91,7 +99,7 @@ export function LibrarySyncLocationsSection({
       <Button
         variant="outlined"
         disabled={isPickDisabled || isEverythingChecked}
-        loading={connect.isConnecting}
+        loading={connect.isConnecting || isPickPending}
         onClick={onPick}
       >
         Pick folders and files
@@ -101,10 +109,19 @@ export function LibrarySyncLocationsSection({
           You picked {locationsCount} location(s)
         </Typography>
       )}
+      {pickHelperText ? (
+        <FormHelperText>{pickHelperText}</FormHelperText>
+      ) : null}
       {error ? (
         <Typography color="error" variant="caption">
           {error}
         </Typography>
+      ) : null}
+      {grantAccess ? (
+        <ResolveLocationsAccessAlert
+          isLoading={grantAccess.isGranting}
+          onAction={grantAccess.onGrant}
+        />
       ) : null}
       <TreeViewStack>
         {tree ? (

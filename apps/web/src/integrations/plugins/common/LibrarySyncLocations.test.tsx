@@ -9,31 +9,22 @@ import {
 } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { TreeNode } from "../../../common/FileTreeView"
+import { CancelError } from "../../../errors/errors.shared"
 import { type AppToast, toastsSubject } from "../../../notifications/toasts"
 import { LibrarySyncLocations } from "./LibrarySyncLocations"
 import type { LocationsTreePlugin } from "./locationsTreePlugin"
+import type { LibrarySyncConnection } from "./useLibrarySyncSession"
 
 const mocks = vi.hoisted(function createLibrarySyncLocationsMocks() {
   return {
-    isMasterKeyRemembered: vi.fn(() => false),
     readLocation: vi.fn(),
     loadFolder: vi.fn(),
+    pick: vi.fn(),
+    grantAccess: vi.fn(),
   }
 })
 
-vi.mock(
-  "../../../auth/AuthorizeActionDialog",
-  async function mockAuthorizeActionDialog(importOriginal) {
-    return {
-      ...(await importOriginal<
-        typeof import("../../../auth/AuthorizeActionDialog")
-      >()),
-      isMasterKeyRemembered: mocks.isMasterKeyRemembered,
-    }
-  },
-)
-
-type FakeSession = { connectorId: string }
+type FakeSession = { name: string }
 
 type FakeItem = { name: string }
 
@@ -54,8 +45,13 @@ const toFolderNode = (id: string): TreeNode => ({
 
 /** Each location is a root, so that the tree also shows a pick inside another pick at the top. */
 const fakePlugin: LocationsTreePlugin<FakeSession, string, FakeItem> = {
-  toPickerRoots: () => [],
-  loadFolder: mocks.loadFolder,
+  browsing: {
+    type: "tree",
+    toPickerRoots: () => [],
+    loadFolder: mocks.loadFolder,
+    toPickedLocation: (id) => ({ id, type: "folder" }),
+    toLocations: (picks) => picks.map((pick) => pick.id),
+  },
   readLocation: mocks.readLocation,
   toTreeRoots: (_session, locations) =>
     locations.map(function toRoot({ location, item }) {
@@ -64,32 +60,58 @@ const fakePlugin: LocationsTreePlugin<FakeSession, string, FakeItem> = {
         : { ...toFolderNode(location), label: `Not found: ${location}` }
     }),
   toNodeId: (id) => id,
-  toPickedLocation: (id) => ({ id, type: "folder" }),
-  toLocations: (picks) => picks.map((pick) => pick.id),
   isSessionError: (error) => error instanceof SessionEndedError,
   toUserError: (error) => error,
 }
 
-const connect = async (connectorId: string): Promise<FakeSession> => ({
-  connectorId,
+const fakeSourcePickerPlugin: LocationsTreePlugin<
+  FakeSession,
+  string,
+  FakeItem
+> = {
+  ...fakePlugin,
+  browsing: {
+    type: "source-picker",
+    pick: mocks.pick,
+    grantAccess: mocks.grantAccess,
+  },
+}
+
+const createConnection = ({
+  canConnectWithoutUser = false,
+}: {
+  canConnectWithoutUser?: boolean
+} = {}): LibrarySyncConnection<FakeSession> => ({
+  connect: async () => ({ name: "session" }),
+  canConnectWithoutUser: () => canConnectWithoutUser,
 })
 
-const renderLocations = (locations: string[]) => {
+const renderLocations = (
+  locations: string[],
+  {
+    plugin = fakePlugin,
+    connection = createConnection(),
+  }: {
+    plugin?: LocationsTreePlugin<FakeSession, string, FakeItem>
+    connection?: LibrarySyncConnection<FakeSession>
+  } = {},
+) => {
   const queryClient = new QueryClient()
+  const onLocationsChange = vi.fn<(locations: string[]) => void>()
   const toElement = (locations: string[]) => (
     <QueryClientProvider client={queryClient}>
       <LibrarySyncLocations
-        plugin={fakePlugin}
-        connect={connect}
-        connectorId="connector"
+        plugin={plugin}
+        connection={connection}
         locations={locations}
-        onLocationsChange={vi.fn()}
+        onLocationsChange={onLocationsChange}
       />
     </QueryClientProvider>
   )
   const { rerender } = render(toElement(locations))
 
   return {
+    onLocationsChange,
     setLocations: (locations: string[]) => rerender(toElement(locations)),
   }
 }
@@ -205,5 +227,114 @@ describe("LibrarySyncLocations", () => {
     await connectToSource()
 
     expect(await findTreeViewItem(/^Books/)).toBeTruthy()
+  })
+
+  it("connects on its own when the connection needs nothing from the user", async () => {
+    renderLocations(["books"], {
+      connection: createConnection({ canConnectWithoutUser: true }),
+    })
+
+    expect(await findTreeViewItem(/^Books/)).toBeTruthy()
+  })
+
+  describe("with the picker of the source", () => {
+    it("adds the picks of the source to the locations, once each", async () => {
+      mocks.pick.mockResolvedValue(["books", "emma"])
+      const { onLocationsChange } = renderLocations(["books"], {
+        plugin: fakeSourcePickerPlugin,
+      })
+
+      fireEvent.click(
+        screen.getByRole("button", { name: "Pick folders and files" }),
+      )
+
+      await waitFor(function expectPicksAdded() {
+        expect(onLocationsChange).toHaveBeenCalledWith(["books", "emma"])
+      })
+      expect(mocks.pick).toHaveBeenCalledWith({ name: "session" })
+    })
+
+    it("shows no folder content beyond the locations", async () => {
+      renderLocations(["books"], { plugin: fakeSourcePickerPlugin })
+
+      await connectToSource()
+      const booksItem = await findTreeViewItem(/^Books/)
+      expect(booksItem.getAttribute("aria-expanded")).toBe("false")
+      fireEvent.click(within(booksItem).getByText("Books"))
+
+      await waitFor(function expectFolderWithoutContent() {
+        expect(booksItem.hasAttribute("aria-expanded")).toBe(false)
+      })
+      expect(within(booksItem).queryAllByRole("treeitem")).toHaveLength(0)
+    })
+
+    it("asks for access to the locations that the source does not find, then reads them again", async () => {
+      const grantedItems: Record<string, FakeItem> = {}
+      mocks.readLocation.mockImplementation(
+        async function readFromItemsOrGranted(_session, location: string) {
+          return ITEMS[location] ?? grantedItems[location]
+        },
+      )
+      mocks.grantAccess.mockImplementation(async function grantAccess() {
+        grantedItems.gone = { name: "Gone" }
+      })
+      renderLocations(["books", "gone"], { plugin: fakeSourcePickerPlugin })
+
+      await connectToSource()
+      await findTreeViewItem(/^Not found: gone/)
+      fireEvent.click(screen.getByRole("button", { name: "Grant" }))
+
+      expect(await findTreeViewItem(/^gone/)).toBeTruthy()
+      expect(mocks.grantAccess).toHaveBeenCalledWith({ name: "session" }, [
+        "gone",
+      ])
+      expect(screen.queryByRole("button", { name: "Grant" })).toBeNull()
+      expect(
+        mocks.readLocation.mock.calls.map(([, location]) => location),
+      ).toEqual(["books", "gone", "gone"])
+    })
+
+    it("shows that the picker of the source is open on the pick button", async () => {
+      const picked = Promise.withResolvers<string[]>()
+      mocks.pick.mockReturnValue(picked.promise)
+      renderLocations([], { plugin: fakeSourcePickerPlugin })
+      await connectToSource()
+      const pickButton = screen.getByRole("button", {
+        name: "Pick folders and files",
+      })
+
+      fireEvent.click(pickButton)
+
+      await waitFor(function expectPickerOpened() {
+        expect(mocks.pick).toHaveBeenCalled()
+      })
+      await waitFor(function expectPickButtonBusy() {
+        expect(pickButton.hasAttribute("disabled")).toBe(true)
+      })
+      picked.resolve([])
+      await waitFor(function expectPickButtonFree() {
+        expect(pickButton.hasAttribute("disabled")).toBe(false)
+      })
+    })
+
+    it("shows no error when the user cancels the picker", async () => {
+      const onToast = vi.fn<(toast: AppToast) => void>()
+      const subscription = toastsSubject.subscribe(onToast)
+      mocks.pick.mockRejectedValue(new CancelError())
+      const { onLocationsChange } = renderLocations([], {
+        plugin: fakeSourcePickerPlugin,
+      })
+
+      fireEvent.click(
+        screen.getByRole("button", { name: "Pick folders and files" }),
+      )
+
+      await waitFor(function expectPickerCalled() {
+        expect(mocks.pick).toHaveBeenCalled()
+      })
+      expect(onToast).not.toHaveBeenCalled()
+      expect(onLocationsChange).not.toHaveBeenCalled()
+      subscription.unsubscribe()
+    })
   })
 })
