@@ -78,7 +78,6 @@ export const getSynologyFileStationItemMetadata = async (params: {
 }) =>
   mapSynologyFileStationItemToMetadata(await getSynologyFileStationItem(params))
 
-/** The items of the folder at `folderPath`, or the shared folders without it. */
 export const listSynologyFileStationBrowseItems = async ({
   folderPath,
   session,

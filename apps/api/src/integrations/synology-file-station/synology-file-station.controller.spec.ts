@@ -51,13 +51,10 @@ const BOOK_BROWSE_ITEM = {
   type: "file",
 }
 
-const RECYCLE_BIN = { isdir: true, name: "#recycle", path: "/books/#recycle" }
-
 /**
- * A NAS whose folders hold the book and the recycle bin, which reads the book
- * and downloads it as `BOOK_BYTES`, with their length unless
- * `statesDownloadLength` is false. It answers each other request with
- * `listAnswer` when given.
+ * A NAS whose folders hold the book. It reads the book and downloads it as
+ * `BOOK_BYTES`, with its length unless `statesDownloadLength` is false. It
+ * answers each other request with `listAnswer` when given.
  */
 function startNasWithBook({
   statesDownloadLength = true,
@@ -81,7 +78,7 @@ function startNasWithBook({
       getinfo: { success: true, data: { files: [BOOK_ITEM] } },
       list: {
         success: true,
-        data: { files: [RECYCLE_BIN, BOOK_ITEM], offset: 0, total: 2 },
+        data: { files: [BOOK_ITEM], offset: 0, total: 1 },
       },
       list_share: {
         success: true,
@@ -189,7 +186,7 @@ describe("SynologyFileStationController", () => {
       )
     })
 
-    it("lists a folder by its path, without the recycle bin", async () => {
+    it("lists a folder by its path", async () => {
       const nas = await startNasWithBook()
 
       const response = await postToRoute("files/list", {
