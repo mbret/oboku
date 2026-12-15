@@ -88,7 +88,13 @@ export const listSynchronizeAbleItems = ({
 }) =>
   listSynologySynchronizeAbleItems({
     picks: paths,
-    readPick: (path) => getSynologyFileStationItem({ path, session }),
-    toPickPath: (item) => item.path,
-    toSyncEntry: (item) => toSyncEntry({ connectorId, item, session }),
+    readPick: function readFileStationItem(path) {
+      return getSynologyFileStationItem({ path, session })
+    },
+    toPickPath: function toItemPath(item) {
+      return item.path
+    },
+    toSyncEntry: function toFileStationSyncEntry(item) {
+      return toSyncEntry({ connectorId, item, session })
+    },
   })
