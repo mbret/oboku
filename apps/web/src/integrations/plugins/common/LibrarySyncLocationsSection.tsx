@@ -12,6 +12,8 @@ import {
   LocationsTreeView,
   type LocationsTreeViewDirectives,
 } from "./LocationsTreeView"
+import { type PickedLocation, PickLocationsDialog } from "./PickLocationsDialog"
+import type { LibrarySyncConnection } from "./useLibrarySyncConnection"
 
 const TreeViewStack = styled(Stack)(function styleTreeViewStack({ theme }) {
   return {
@@ -32,36 +34,44 @@ const ConnectStack = styled(Stack)(function styleConnectStack({ theme }) {
 
 /**
  * The locations of a library sync: an optional Everything checkbox, the
- * picks, and a tree view of what the library will hold, in a frame. Until the
- * source is connected, the frame invites the user to connect.
+ * picker, and a tree view of what the library will hold, in a frame. Until
+ * the source is connected, the frame invites the user to connect.
  */
 export function LibrarySyncLocationsSection({
   everything,
   locationsCount,
-  onPick,
-  isPickDisabled,
   error,
+  connection,
+  connectError,
+  picker,
   tree,
-  connect,
 }: {
   everything?: { isChecked: boolean; onChange: (isChecked: boolean) => void }
   locationsCount: number
-  /** Opens the picker, and connects first when the source is not connected. */
-  onPick: () => void
-  isPickDisabled: boolean
   error?: string
+  connection: Pick<
+    LibrarySyncConnection,
+    | "isDisabled"
+    | "isConnecting"
+    | "connect"
+    | "openPicker"
+    | "isPickerOpen"
+    | "closePicker"
+  >
+  connectError?: string
+  /** The content of the picker, once the source is connected. */
+  picker?: {
+    initialItems: TreeNode[]
+    onLoadChildren: (nodeId: string) => Promise<TreeNode[]>
+    picks: ReadonlyArray<PickedLocation>
+    onConfirm: (picks: PickedLocation[]) => void
+  }
   tree?: {
     roots: TreeNode[]
     onLoadChildren: (nodeId: string) => Promise<TreeNode[]>
     locationIds: ReadonlyArray<string>
     onRemoveLocations: (locationIds: string[]) => void
     directives?: LocationsTreeViewDirectives
-  }
-  connect: {
-    onConnect: () => void
-    isConnecting: boolean
-    isDisabled: boolean
-    error?: string
   }
 }) {
   const isEverythingChecked = everything?.isChecked ?? false
@@ -90,9 +100,9 @@ export function LibrarySyncLocationsSection({
       ) : null}
       <Button
         variant="outlined"
-        disabled={isPickDisabled || isEverythingChecked}
-        loading={connect.isConnecting}
-        onClick={onPick}
+        disabled={connection.isDisabled || isEverythingChecked}
+        loading={connection.isConnecting}
+        onClick={connection.openPicker}
       >
         Pick folders and files
       </Button>
@@ -125,22 +135,34 @@ export function LibrarySyncLocationsSection({
           <ConnectStack>
             <Typography
               variant="body2"
-              sx={{ color: connect.error ? "error.main" : "text.secondary" }}
+              sx={{ color: connectError ? "error.main" : "text.secondary" }}
             >
-              {connect.error ??
+              {connectError ??
                 "Connect to see the tree of what this sync covers, and to pick folders and files."}
             </Typography>
             <Button
               variant="contained"
-              disabled={connect.isDisabled}
-              loading={connect.isConnecting}
-              onClick={connect.onConnect}
+              disabled={connection.isDisabled}
+              loading={connection.isConnecting}
+              onClick={connection.connect}
             >
               Connect
             </Button>
           </ConnectStack>
         )}
       </TreeViewStack>
+      {connection.isPickerOpen && picker ? (
+        <PickLocationsDialog
+          initialItems={picker.initialItems}
+          onLoadChildren={picker.onLoadChildren}
+          picks={picker.picks}
+          onClose={connection.closePicker}
+          onConfirm={function pickLocations(picks) {
+            picker.onConfirm(picks)
+            connection.closePicker()
+          }}
+        />
+      ) : null}
     </Stack>
   )
 }

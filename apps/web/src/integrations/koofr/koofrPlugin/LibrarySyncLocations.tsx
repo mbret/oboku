@@ -4,15 +4,9 @@ import {
   toKoofrLooseLocationKey,
   toTopMostKoofrLocations,
 } from "@oboku/shared"
-import { useMutation } from "@tanstack/react-query"
-import { useEffect, useState } from "react"
-import { isMasterKeyRemembered } from "../../../auth/AuthorizeActionDialog"
-import { isCancelError } from "../../../errors/errors.shared"
 import { LibrarySyncLocationsSection } from "../../plugins/common/LibrarySyncLocationsSection"
-import {
-  type PickedLocation,
-  PickLocationsDialog,
-} from "../../plugins/common/PickLocationsDialog"
+import type { PickedLocation } from "../../plugins/common/PickLocationsDialog"
+import { useLibrarySyncConnection } from "../../plugins/common/useLibrarySyncConnection"
 import {
   toKoofrLocation,
   toKoofrLocationOfTarget,
@@ -39,10 +33,8 @@ const toKoofrLibrarySyncLocation = ({
 })
 
 /**
- * The Everything checkbox, the picks and the tree view of a Koofr library
- * sync. It connects on mount when the app password is remembered. Give it a
- * `key` per connector: its connection and its pending picker belong to one
- * connector.
+ * The Everything checkbox, the picker and the tree view of a Koofr library
+ * sync. Give it a `key` per connector, as `useLibrarySyncConnection` asks.
  */
 export function LibrarySyncLocations({
   connectorId,
@@ -64,8 +56,9 @@ export function LibrarySyncLocations({
   error?: string
 }) {
   const connectKoofr = useConnectKoofr({ meta: suppressGlobalErrorToast })
-  const connectMutation = useMutation({
-    mutationFn: async function connectAndBrowse(connectorId: string) {
+  const connection = useLibrarySyncConnection({
+    connectorId,
+    connect: async function connectAndBrowse(connectorId: string) {
       const { places, credentials } = await connectKoofr(connectorId)
 
       return {
@@ -74,23 +67,8 @@ export function LibrarySyncLocations({
         loadFolder: createKoofrFolderLoader(credentials),
       }
     },
-    meta: suppressGlobalErrorToast,
   })
-  const [isPicking, setIsPicking] = useState(false)
-
-  useEffect(
-    function connectWhenAppPasswordIsRemembered() {
-      if (connectorId && isMasterKeyRemembered()) {
-        connectMutation.mutate(connectorId)
-      }
-    },
-    [connectorId, connectMutation.mutate],
-  )
-  const browser = connectMutation.data
-  const connectError =
-    connectMutation.error && !isCancelError(connectMutation.error)
-      ? connectMutation.error
-      : undefined
+  const browser = connection.data
   const roots =
     browser &&
     toLocationsTreeNodes(browser.places, { everything, items: locations })
@@ -101,98 +79,75 @@ export function LibrarySyncLocations({
   }
 
   return (
-    <>
-      <LibrarySyncLocationsSection
-        everything={{ isChecked: everything, onChange: onEverythingChange }}
-        locationsCount={locations.length}
-        onPick={function openPicker() {
-          if (browser) {
-            setIsPicking(true)
-            return
-          }
+    <LibrarySyncLocationsSection
+      everything={{ isChecked: everything, onChange: onEverythingChange }}
+      locationsCount={locations.length}
+      error={error}
+      connection={connection}
+      connectError={connection.error?.message}
+      picker={
+        browser
+          ? {
+              initialItems: browser.placeNodes,
+              onLoadChildren: browser.loadFolder,
+              picks: locations.map(toPickedLocation),
+              onConfirm: function pickLocations(picks) {
+                onLocationsChange(
+                  toTopMostKoofrLocations(
+                    picks.map(toKoofrLibrarySyncLocation),
+                  ),
+                )
+              },
+            }
+          : undefined
+      }
+      tree={
+        browser && roots
+          ? {
+              roots,
+              onLoadChildren: browser.loadFolder,
+              locationIds: locations.map(toKoofrNodeId),
+              directives: {
+                entries: directives.flatMap(function toEntry(stored) {
+                  const location = toLocationInTree(stored)
 
-          connectMutation.mutate(connectorId, {
-            onSuccess: function openPickerOnceConnected() {
-              setIsPicking(true)
-            },
-          })
-        }}
-        isPickDisabled={!connectorId}
-        connect={{
-          onConnect: function connect() {
-            connectMutation.mutate(connectorId)
-          },
-          isConnecting: connectMutation.isPending,
-          isDisabled: !connectorId,
-          ...(connectError ? { error: connectError.message } : {}),
-        }}
-        error={error}
-        tree={
-          browser && roots
-            ? {
-                roots,
-                onLoadChildren: browser.loadFolder,
-                locationIds: locations.map(toKoofrNodeId),
-                directives: {
-                  entries: directives.flatMap(function toEntry(stored) {
-                    const location = toLocationInTree(stored)
+                  return location
+                    ? [
+                        {
+                          id: toKoofrNodeId(location),
+                          directives: stored.directives,
+                        },
+                      ]
+                    : []
+                }),
+                toLooseKey: toKoofrLooseLocationKey,
+                onChange: function setDirectives(entries) {
+                  onDirectivesChange([
+                    ...directives.filter((stored) => !toLocationInTree(stored)),
+                    ...entries.flatMap(function toStoredDirectives({
+                      id,
+                      directives,
+                    }) {
+                      const target = toKoofrTarget(
+                        toKoofrLocation(id),
+                        connectorId,
+                      )
 
-                    return location
-                      ? [
-                          {
-                            id: toKoofrNodeId(location),
-                            directives: stored.directives,
-                          },
-                        ]
-                      : []
-                  }),
-                  toLooseKey: toKoofrLooseLocationKey,
-                  onChange: function setDirectives(entries) {
-                    onDirectivesChange([
-                      ...directives.filter(
-                        (stored) => !toLocationInTree(stored),
-                      ),
-                      ...entries.flatMap(function toStoredDirectives({
-                        id,
-                        directives,
-                      }) {
-                        const target = toKoofrTarget(
-                          toKoofrLocation(id),
-                          connectorId,
-                        )
-
-                        return target ? [{ target, directives }] : []
-                      }),
-                    ])
-                  },
-                },
-                onRemoveLocations: function removeLocations(locationIds) {
-                  onLocationsChange(
-                    locations.filter(function isKept(location) {
-                      return !locationIds.includes(toKoofrNodeId(location))
+                      return target ? [{ target, directives }] : []
                     }),
-                  )
+                  ])
                 },
-              }
-            : undefined
-        }
-      />
-      {isPicking && browser ? (
-        <PickLocationsDialog
-          initialItems={browser.placeNodes}
-          onLoadChildren={browser.loadFolder}
-          picks={locations.map(toPickedLocation)}
-          onClose={function closePicker() {
-            setIsPicking(false)
-          }}
-          onConfirm={function pickLocations(picks) {
-            onLocationsChange(
-              toTopMostKoofrLocations(picks.map(toKoofrLibrarySyncLocation)),
-            )
-            setIsPicking(false)
-          }}
-        />
-      ) : null}
-    </>
+              },
+              onRemoveLocations: function removeLocations(locationIds) {
+                onLocationsChange(
+                  locations.filter(function isKept(location) {
+                    return !locationIds.includes(toKoofrNodeId(location))
+                  }),
+                )
+              },
+            }
+          : undefined
+      }
+    />
   )
 }
