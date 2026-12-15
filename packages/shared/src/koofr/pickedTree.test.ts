@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest"
-import { type KoofrPickedTreeNode, toKoofrPickedTree } from "./pickedTree"
+import {
+  type KoofrPickedTreeNode,
+  toKoofrPickedTree,
+  toTopMostKoofrLocations,
+} from "./pickedTree"
 
 const MOUNT_ID = "4c1b5a3e-0000-4000-8000-000000000001"
 const DRIVE_MOUNT_ID = "4c1b5a3e-0000-4000-8000-000000000002"
@@ -63,6 +67,18 @@ describe("toKoofrPickedTree", () => {
         ...node("/", "Google Drive", { isPicked: true }),
         location: { mountId: DRIVE_MOUNT_ID, path: "/" },
       },
+    ])
+  })
+})
+
+describe("toTopMostKoofrLocations", () => {
+  it("keeps a location under the same path of another place", () => {
+    const books = { mountId: MOUNT_ID, path: "/Books" }
+    const driveSciFi = { mountId: DRIVE_MOUNT_ID, path: "/Books/Sci-Fi" }
+
+    expect(toTopMostKoofrLocations([books, driveSciFi])).toEqual([
+      books,
+      driveSciFi,
     ])
   })
 })
