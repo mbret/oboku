@@ -7,7 +7,7 @@ import {
   styled,
   Typography,
 } from "@mui/material"
-import type { TreeNode } from "../../../common/FileTreeView"
+import type { FolderLoader, TreeNode } from "../../../common/FileTreeView"
 import {
   LocationsTreeView,
   type LocationsTreeViewDirectives,
@@ -60,7 +60,7 @@ export function LibrarySyncLocationsSection({
   error?: string
   tree?: {
     roots: TreeNode[]
-    onLoadChildren: (nodeId: string) => Promise<TreeNode[]>
+    onLoadChildren?: FolderLoader
     locationIds: ReadonlyArray<string>
     onRemoveLocations: (locationIds: string[]) => void
     directives?: LocationsTreeViewDirectives

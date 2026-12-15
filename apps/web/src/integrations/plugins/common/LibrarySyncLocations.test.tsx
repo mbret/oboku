@@ -292,17 +292,13 @@ describe("LibrarySyncLocations", () => {
       expect(mocks.pick).toHaveBeenCalledWith({ name: "session" })
     })
 
-    it("shows no folder content beyond the locations", async () => {
+    it("shows a folder without locations inside it with no expand arrow", async () => {
       renderLocations(["books"], { plugin: fakeSourcePickerPlugin })
 
       await connectToSource()
       const booksItem = await findTreeViewItem(/^Books/)
-      expect(booksItem.getAttribute("aria-expanded")).toBe("false")
-      fireEvent.click(within(booksItem).getByText("Books"))
 
-      await waitFor(function expectFolderWithoutContent() {
-        expect(booksItem.hasAttribute("aria-expanded")).toBe(false)
-      })
+      expect(booksItem.hasAttribute("aria-expanded")).toBe(false)
       expect(within(booksItem).queryAllByRole("treeitem")).toHaveLength(0)
     })
 

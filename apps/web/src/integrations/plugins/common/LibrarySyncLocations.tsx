@@ -8,7 +8,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 import { useId, useState } from "react"
-import type { LazyTreeViewProps, TreeNode } from "../../../common/FileTreeView"
+import type { FolderLoader, TreeNode } from "../../../common/FileTreeView"
 import { errorToMessage } from "../../../errors/ErrorMessage"
 import { isCancelError } from "../../../errors/errors.shared"
 import { notifyError } from "../../../notifications/toasts"
@@ -61,9 +61,9 @@ const toLocationQueryOptions = <Session, Location, Item>({
 
 /** Each node shows once, at the top, such as a pick inside another pick. */
 const toFolderLoaderWithoutRoots = (
-  loadFolder: LazyTreeViewProps["onLoadChildren"],
+  loadFolder: FolderLoader,
   roots: ReadonlyArray<TreeNode>,
-): LazyTreeViewProps["onLoadChildren"] =>
+): FolderLoader =>
   async function loadFolderWithoutRoots(nodeId) {
     const children = await loadFolder(nodeId)
 
@@ -71,8 +71,6 @@ const toFolderLoaderWithoutRoots = (
       return !roots.some((root) => root.id === child.id)
     })
   }
-
-const loadNoChildren = async (): Promise<TreeNode[]> => []
 
 const toUniqueBy = <T,>(items: ReadonlyArray<T>, toKey: (item: T) => string) =>
   items.filter(function isFirstWithItsKey(item, index) {
@@ -90,7 +88,7 @@ function TreePickerDialog<Session, Location>({
   browsing: TreeBrowsing<Session, Location>
   session: Session
   locations: ReadonlyArray<Location>
-  loadFolder: LazyTreeViewProps["onLoadChildren"]
+  loadFolder: FolderLoader
   onClose: () => void
   onLocationsChange: (locations: Location[]) => void
 }) {
@@ -281,7 +279,7 @@ export function LibrarySyncLocations<Session, Location, Item>({
           open: function openSourcePicker(session: Session) {
             pickInSourceMutation.mutate({ browsing, session })
           },
-          loadFolder: loadNoChildren,
+          loadFolder: undefined,
           isPending: pickInSourceMutation.isPending,
           helperText: SOURCE_PICKER_HELPER_TEXT,
         }
@@ -335,10 +333,11 @@ export function LibrarySyncLocations<Session, Location, Item>({
         grantAccess={grantAccess}
         error={error}
         tree={
-          session && loadFolder && roots
+          session && roots
             ? {
                 roots,
-                onLoadChildren: toFolderLoaderWithoutRoots(loadFolder, roots),
+                onLoadChildren:
+                  loadFolder && toFolderLoaderWithoutRoots(loadFolder, roots),
                 locationIds: nodeIds,
                 directives: directives &&
                   directivesMapping && {
