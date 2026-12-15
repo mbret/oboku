@@ -3,8 +3,8 @@ import { cleanup, renderHook } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { HttpClientApiContext, type HttpApiClientWeb } from "../../../http"
-
-import { useTestSynologyDriveConnection } from "./useTestSynologyDriveConnection"
+import { useTestSynologyConnection } from "../../synology/useTestSynologyConnection"
+import { signInSynologyDrive } from "./client"
 
 const API_URL = "https://api.oboku.test"
 
@@ -35,7 +35,7 @@ const renderTestSynologyDriveConnection = (api: typeof fetch) => {
     }),
   } as unknown as HttpApiClientWeb
 
-  return renderHook(useTestSynologyDriveConnection, {
+  return renderHook(() => useTestSynologyConnection(signInSynologyDrive), {
     wrapper: function HttpClientApiWrapper({
       children,
     }: {
@@ -50,7 +50,7 @@ const renderTestSynologyDriveConnection = (api: typeof fetch) => {
   })
 }
 
-describe("useTestSynologyDriveConnection", () => {
+describe("Synology Drive connection test", () => {
   afterEach(() => {
     cleanup()
     vi.unstubAllGlobals()
