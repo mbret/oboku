@@ -1,7 +1,7 @@
 import { synologyDriveDownloadFile } from "@oboku/shared"
 import {
-  isSynologyDriveDownloadErrorContentType,
-  parseSynologyDriveDownloadErrorPayload,
+  isSynologyDownloadErrorContentType,
+  parseSynologyDownloadErrorPayload,
 } from "@oboku/synology"
 import { readBlobReportingProgress } from "../../../../download/downloadThroughServerProxy"
 import type { HttpApiClientWeb } from "../../../../http"
@@ -16,7 +16,7 @@ import {
 
 const tryParseDownloadErrorPayload = (payload: unknown) => {
   try {
-    return parseSynologyDriveDownloadErrorPayload(payload)
+    return parseSynologyDownloadErrorPayload(payload)
   } catch {
     return undefined
   }
@@ -63,7 +63,7 @@ const downloadBlobFromUrl = async ({
 
   const contentType = response.headers["content-type"] ?? response.data.type
 
-  if (isSynologyDriveDownloadErrorContentType(contentType)) {
+  if (isSynologyDownloadErrorContentType(contentType)) {
     await throwDownloadError(response.data)
   }
 

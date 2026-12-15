@@ -10,21 +10,21 @@ import {
   getSynologyDriveItemName,
   getSynologyDriveItemPath,
   getSynologyDriveItemType,
-  isSynologyDriveDownloadErrorContentType,
-  isSynologyDriveSessionApiError,
+  isSynologyDownloadErrorContentType,
+  isSynologySessionApiError,
   listAllSynologyDriveFolderItems,
   mapSynologyDriveItemToBrowseItem,
   mapSynologyDriveItemToMetadata,
-  parseSynologyDriveDownloadErrorPayload,
+  parseSynologyDownloadErrorPayload,
   parseSynologyDriveGetItemPayload,
   parseSynologyDriveListPagePayload,
-  parseSynologyDriveLoginPayload,
-  SynologyDriveApiError,
-  type SynologyDriveApiCredentials,
+  parseSynologyLoginPayload,
+  SynologyApiError,
+  type SynologyApiCredentials,
   type SynologyDriveBrowseNodeId,
   type SynologyDriveItem,
-  type SynologyDriveSession,
-  type SynologyDriveSessionAuth,
+  type SynologySession,
+  type SynologySessionAuth,
 } from "@oboku/synology"
 import axios, { type AxiosError, AxiosResponse } from "axios"
 import { text as readText } from "node:stream/consumers"
@@ -43,7 +43,7 @@ import {
 } from "../../http/userAddressRequest.js"
 import { toAxiosRequestFailure } from "../../http/requestFailure.js"
 
-export type SynologyDriveRequestSession = SynologyDriveSession & {
+export type SynologyDriveRequestSession = SynologySession & {
   allowSelfSigned?: boolean
 }
 
@@ -187,9 +187,9 @@ const requestJson = async <T>({
 }
 
 const toSessionAuth = (
-  credentials: SynologyDriveApiCredentials,
+  credentials: SynologyApiCredentials,
   connector: { url: string; username: string },
-): SynologyDriveSessionAuth => ({
+): SynologySessionAuth => ({
   ...credentials,
   baseUrl: connector.url,
   username: connector.username,
@@ -211,7 +211,7 @@ const SIGN_IN_REFUSED_API_ERROR_CODES = [
 const toAnsweredApiError = (error: unknown) =>
   error instanceof RemoteRequestError &&
   error.kind === "unreadable-answer" &&
-  error.cause instanceof SynologyDriveApiError
+  error.cause instanceof SynologyApiError
     ? error.cause
     : undefined
 
@@ -234,7 +234,7 @@ function throwItemReadFailure(error: unknown): never {
 
   if (!answeredApiError) throw error
 
-  throw isSynologyDriveSessionApiError(answeredApiError)
+  throw isSynologySessionApiError(answeredApiError)
     ? new RemoteRequestError("refused", "Synology Drive ended the session", {
         cause: error,
       })
@@ -248,7 +248,7 @@ function throwItemReadFailure(error: unknown): never {
 }
 
 export const signInSynologyDrive = async (
-  auth: SynologyDriveSessionAuth,
+  auth: SynologySessionAuth,
   options?: { allowSelfSigned?: boolean; signal?: AbortSignal },
 ): Promise<SynologyDriveRequestSession> => {
   const { sid } = await requestJson({
@@ -256,7 +256,7 @@ export const signInSynologyDrive = async (
     baseUrl: auth.baseUrl,
     endpoint: "auth.cgi",
     params: buildSynologyDriveLoginParams(auth),
-    parse: parseSynologyDriveLoginPayload,
+    parse: parseSynologyLoginPayload,
     signal: options?.signal,
   }).catch(function throwSignInRefusal(error: unknown): never {
     throw isSignInRefusedAnswer(error)
@@ -282,7 +282,7 @@ export const getSynologyDriveSession = async ({
   providerCredentials,
 }: {
   connector: { allowSelfSigned?: boolean; url: string; username: string }
-  providerCredentials: SynologyDriveApiCredentials
+  providerCredentials: SynologyApiCredentials
 }) =>
   signInSynologyDrive(toSessionAuth(providerCredentials, connector), {
     allowSelfSigned: connector.allowSelfSigned,
@@ -364,9 +364,7 @@ export const getSynologyDriveItemMetadata = async (params: {
 }) => mapSynologyDriveItemToMetadata(await getSynologyDriveItem(params))
 
 const parseDownloadErrorCode = (payloadText: string) => {
-  const payload = parseSynologyDriveDownloadErrorPayload(
-    JSON.parse(payloadText),
-  )
+  const payload = parseSynologyDownloadErrorPayload(JSON.parse(payloadText))
 
   return payload.success === false ? payload.error?.code : undefined
 }
@@ -422,7 +420,7 @@ export const downloadSynologyDriveStream = async ({
     }
 
     if (
-      isSynologyDriveDownloadErrorContentType(
+      isSynologyDownloadErrorContentType(
         toHeaderText(answer.headers["content-type"]),
       )
     ) {

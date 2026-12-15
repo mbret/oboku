@@ -1,4 +1,4 @@
-import type { SynologyDriveSession } from "@oboku/synology"
+import type { SynologySession } from "@oboku/synology"
 import { once } from "node:events"
 import {
   createServer,
@@ -63,7 +63,7 @@ async function getError(operation: Promise<unknown>) {
   }
 }
 
-async function readDownloadedFile(session: SynologyDriveSession) {
+async function readDownloadedFile(session: SynologySession) {
   const { stream } = await downloadSynologyDriveStream({
     fileId: "42",
     session,

@@ -6,7 +6,7 @@ import {
   type SynologyDriveBrowseItemDto,
 } from "@oboku/shared"
 import {
-  type SynologyDriveApiCredentials,
+  type SynologyApiCredentials,
   browseSynologyDriveItems as browseSynologyDriveItemsShared,
   buildApiUrls,
   buildSynologyDriveGetItemParams as buildSynologyDriveGetItemParamsShared,
@@ -15,10 +15,10 @@ import {
   mapSynologyDriveItemToBrowseItem,
   parseSynologyDriveGetItemPayload,
   parseSynologyDriveListPagePayload,
-  parseSynologyDriveLoginPayload,
+  parseSynologyLoginPayload,
   type SynologyDriveBrowseItem,
   type SynologyDriveBrowseNodeId,
-  type SynologyDriveSessionAuth as SharedSynologyDriveSessionAuth,
+  type SynologySessionAuth,
 } from "@oboku/synology"
 import type { ConnectionParams } from "../../../connectors/TestConnection"
 import { hasApiErrorCode } from "../../../errors/errors.shared"
@@ -26,8 +26,8 @@ import type { HttpApiClientWeb } from "../../../http"
 import { isSynologyDriveBrowseNodeId } from "./browsing/tree"
 
 type SynologyDriveStoredSessionAuth = Omit<
-  SharedSynologyDriveSessionAuth,
-  keyof SynologyDriveApiCredentials
+  SynologySessionAuth,
+  keyof SynologyApiCredentials
 >
 
 export type SynologyDriveSession = {
@@ -126,7 +126,7 @@ const requestJson = async <T>({
      * transport shape speculatively. If we later confirm a body-based or
      * header-based contract for these Synology Drive endpoints, this is one of
      * the places that should be updated together with
-     * `packages/synology/src/client.ts`.
+     * `packages/synology/src/dsm.ts`.
      */
     url.search = params.toString()
 
@@ -247,7 +247,7 @@ export const signInSynologyDrive = async ({
           password,
           username,
         }),
-        parse: parseSynologyDriveLoginPayload,
+        parse: parseSynologyLoginPayload,
       })
 
   return {

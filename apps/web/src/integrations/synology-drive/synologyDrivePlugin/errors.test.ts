@@ -1,4 +1,4 @@
-import { SynologyDriveApiError } from "@oboku/synology"
+import { SynologyApiError } from "@oboku/synology"
 import { describe, expect, it } from "vitest"
 import { SynologyDriveAuthenticationError } from "./client"
 import { toSynologyDriveUserError } from "./errors"
@@ -20,7 +20,7 @@ describe("toSynologyDriveUserError", () => {
     },
   ])("explains the error code $apiErrorCode", ({ apiErrorCode, message }) => {
     expect(
-      toSynologyDriveUserError(new SynologyDriveApiError(apiErrorCode)),
+      toSynologyDriveUserError(new SynologyApiError(apiErrorCode)),
     ).toHaveProperty("message", message)
   })
 
