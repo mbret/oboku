@@ -31,7 +31,6 @@ export type SynologyFileStationConnectorDocType = {
 
 export const synologyFileStationApiCredentialsSchema = z.object({
   password: z.string().min(1),
-  otpCode: z.string().min(1).optional(),
 })
 
 export type SynologyFileStationApiCredentials = z.infer<

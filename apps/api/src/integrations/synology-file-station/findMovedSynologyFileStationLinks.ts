@@ -1,42 +1,44 @@
-import { posix } from "node:path"
+import { isSynologyFileStationNoSuchFileError } from "@oboku/synology"
 import type { LinkDocTypeForSource } from "@oboku/shared"
 import type createNano from "nano"
+import { defer, firstValueFrom, shareReplay } from "rxjs"
 import { find } from "../../couch/dbHelpers.js"
-import { toRemoteRequestKind } from "../../http/remoteRequestError.js"
-import {
-  findMovedLinksByFingerprint,
-  toFileFactsFingerprint,
-} from "../plugins/findMovedLinksByFingerprint.js"
-import type { SynologyRequestSession } from "../synology/dsmRequests.js"
+import { findMovedLinksByFilePath } from "../plugins/findMovedLinksByFingerprint.js"
 import type { MovedLink, SyncListing } from "../plugins/types.js"
+import {
+  type SynologyRequestSession,
+  toItemReadApiError,
+} from "../synology/dsmRequests.js"
 import { getSynologyFileStationItem } from "./client.js"
 
 /**
  * The connector's book files whose file moved or was renamed since the last
  * sync, found by the size, last-modified date and extension of their file. A
  * book file is gone when its path is in a folder of the library sync, which
- * the listing covers whole, or when DSM cannot read it.
+ * the listing covers whole, or when DSM answers that its path does not exist.
+ * It signs in to DSM only when a book file outside the library sync needs a
+ * check.
  *
  * @throws the `RemoteRequestError` of the request when DSM fails for another
- * reason than an item it cannot read.
+ * reason than a path that does not exist.
  */
 export const findMovedSynologyFileStationLinks = async ({
   files,
   bookFiles,
   connectorId,
   pickedPaths,
-  session,
+  openSession,
   db,
 }: SyncListing<"synology-file-station"> & {
   connectorId: string
   /** The paths of the files and folders that the library sync covers. */
   pickedPaths: ReadonlyArray<string>
-  session: SynologyRequestSession
+  openSession: () => Promise<SynologyRequestSession>
   db: createNano.DocumentScope<unknown>
 }): Promise<MovedLink<"synology-file-station">[]> => {
-  const pickedFolders = pickedPaths.map((path) => posix.join(path, "/"))
+  const session$ = defer(openSession).pipe(shareReplay(1))
 
-  return findMovedLinksByFingerprint({
+  return findMovedLinksByFilePath({
     db,
     links: await find<"link", LinkDocTypeForSource<"synology-file-station">>(
       db,
@@ -45,26 +47,20 @@ export const findMovedSynologyFileStationLinks = async ({
     ),
     files,
     bookFiles,
-    toFingerprint: toFileFactsFingerprint,
-    toPathKey: ({ filePath }) => filePath,
-    isGone: async function isGoneFromNas(link) {
-      const isInPickedFolder = pickedFolders.some((folder) =>
-        link.data.filePath.startsWith(folder),
-      )
+    listedFolders: pickedPaths,
+    isMissing: async function isMissingOnNas(filePath) {
+      const session = await firstValueFrom(session$)
 
-      if (isInPickedFolder) return true
-
-      return getSynologyFileStationItem({
-        path: link.data.filePath,
-        session,
-      }).then(
+      return getSynologyFileStationItem({ path: filePath, session }).then(
         function isFound() {
           return false
         },
-        function isMissing(error: unknown) {
-          const isNotFound = toRemoteRequestKind(error) === "not-found"
+        function isMissingOrThrow(error: unknown) {
+          const isNoSuchFile = isSynologyFileStationNoSuchFileError(
+            toItemReadApiError(error),
+          )
 
-          if (isNotFound) return true
+          if (isNoSuchFile) return true
 
           throw error
         },

@@ -58,6 +58,8 @@ const NAS_ITEMS = [
 ]
 
 const NO_SUCH_FILE = 408
+const OPERATION_NOT_PERMITTED = 407
+const UNREADABLE_PATH = "/private/Dune.epub"
 
 function answerAsFileStation(params: DsmParams, response: ServerResponse) {
   if (params.api === "SYNO.API.Auth") {
@@ -69,10 +71,12 @@ function answerAsFileStation(params: DsmParams, response: ServerResponse) {
   if (params.method === "getinfo") {
     const [path] = JSON.parse(params.path ?? "[]")
     const item = NAS_ITEMS.find((candidate) => candidate.path === path)
+    const code =
+      path === UNREADABLE_PATH ? OPERATION_NOT_PERMITTED : NO_SUCH_FILE
 
     answerJson(response, {
       success: true,
-      data: { files: [item ?? { code: NO_SUCH_FILE, path }] },
+      data: { files: [item ?? { code, path }] },
     })
 
     return
@@ -231,6 +235,21 @@ describe("Synology File Station source plugin", () => {
       })
     })
 
+    it("lists a picked file by its path, with its size and date", async () => {
+      const nas = await startNas(answerAsFileStation)
+
+      const listing = await sourcePlugin.sync(
+        toSyncContext({
+          db: createUserDb({ nasUrl: nas.url }),
+          pickedPaths: ["/books/Sci-Fi/Foundation.epub"],
+        }),
+      )
+
+      expect(listing).toEqual({
+        items: [toBookFile("/books/Sci-Fi/Foundation.epub")],
+      })
+    })
+
     it("fails when a picked path no longer exists on the NAS", async () => {
       const nas = await startNas(answerAsFileStation)
 
@@ -250,7 +269,7 @@ describe("Synology File Station source plugin", () => {
   })
 
   describe("findMovedLinks", () => {
-    it("finds the book file of a file renamed in a picked folder without asking the NAS about it", async () => {
+    it("finds the book file of a file renamed in a picked folder without signing in to the NAS", async () => {
       const nas = await startNas(answerAsFileStation)
       const link = toLink("dune", "/books/Old Dune.epub")
       const renamedFile = toBookFile("/books/Dune.epub")
@@ -262,10 +281,7 @@ describe("Synology File Station source plugin", () => {
       )
 
       expect(movedLinks).toEqual([{ link, linkData: renamedFile.linkData }])
-      expect(nas.receiveRequest).not.toHaveBeenCalledWith(
-        expect.objectContaining({ method: "getinfo" }),
-        expect.anything(),
-      )
+      expect(nas.receiveRequest).not.toHaveBeenCalled()
     })
 
     it("asks the NAS about a book file outside the picked folders", async () => {
@@ -293,6 +309,59 @@ describe("Synology File Station source plugin", () => {
         JSON.stringify(["/archive/Dune.epub"]),
         JSON.stringify(["/books/Sci-Fi/Foundation.epub"]),
       ])
+    })
+
+    it("fails when DSM refuses to read a book file for another reason than a missing path", async () => {
+      const nas = await startNas(answerAsFileStation)
+      const movedFile = toBookFile("/books/Dune.epub")
+
+      const findMovedLinks = sourcePlugin.findMovedLinks(
+        { files: [movedFile], bookFiles: [movedFile] },
+        toSyncContext({
+          db: createUserDb({
+            nasUrl: nas.url,
+            links: [toLink("private", UNREADABLE_PATH)],
+          }),
+          pickedPaths: ["/books"],
+        }),
+      )
+
+      await expect(findMovedLinks).rejects.toThrow(
+        "DSM could not read the item",
+      )
+    })
+  })
+
+  describe("getFileMetadata", () => {
+    it("reads the name, size and date of a book file from its path", async () => {
+      const nas = await startNas(answerAsFileStation)
+
+      const metadata = await sourcePlugin.getFileMetadata({
+        link: toLink("dune", "/books/Dune.epub"),
+        providerCredentials: { password: "dsm-password" },
+        db: createUserDb({ nasUrl: nas.url }),
+      })
+
+      expect(metadata).toEqual({
+        bookMetadata: { size: String(DUNE_SIZE) },
+        canDownload: true,
+        modifiedAt: MODIFIED_AT,
+        name: "Dune.epub",
+      })
+    })
+  })
+
+  describe("getFolderMetadata", () => {
+    it("reads the name and date of a folder from its path", async () => {
+      const nas = await startNas(answerAsFileStation)
+
+      const metadata = await sourcePlugin.getFolderMetadata({
+        link: toLink("sci-fi", "/books/Sci-Fi"),
+        providerCredentials: { password: "dsm-password" },
+        db: createUserDb({ nasUrl: nas.url }),
+      })
+
+      expect(metadata).toEqual({ modifiedAt: MODIFIED_AT, name: "Sci-Fi" })
     })
   })
 })

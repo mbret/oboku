@@ -54,6 +54,21 @@ describe("settings collection", () => {
     ])
   })
 
+  it("stores a Synology File Station connector", async () => {
+    const database = await openTestDatabase()
+
+    const settings = await database.settings.postConnector({
+      type: "synology-file-station",
+      url: "https://nas.example.com:5001",
+      username: "reader",
+      passwordAsSecretId: "password-secret",
+    })
+
+    expect(settings.connectors).toMatchObject([
+      { type: "synology-file-station", url: "https://nas.example.com:5001" },
+    ])
+  })
+
   it("stores a Koofr connector, which has no URL", async () => {
     const database = await openTestDatabase()
 

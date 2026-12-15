@@ -65,7 +65,7 @@ const openSessionForLink = async ({
   return { session, path: link.data.filePath }
 }
 
-const openLibrarySyncSession = async ({
+const readLibrarySync = ({
   librarySync,
   db,
   providerCredentials,
@@ -77,9 +77,13 @@ const openLibrarySyncSession = async ({
     throw new Error("library sync not found or invalid")
   }
 
-  const session = await openSession({ connectorId, db, providerCredentials })
-
-  return { connectorId, pickedPaths: items, session }
+  return {
+    connectorId,
+    pickedPaths: items,
+    openLibrarySyncSession: function openLibrarySyncSession() {
+      return openSession({ connectorId, db, providerCredentials })
+    },
+  }
 }
 
 export const sourcePlugin: SourcePlugin<"synology-file-station"> = {
@@ -125,20 +129,21 @@ export const sourcePlugin: SourcePlugin<"synology-file-station"> = {
       await openSessionForLink({ link, providerCredentials, db }),
     ),
   findMovedLinks: async (listing, ctx) => {
-    const { connectorId, pickedPaths, session } =
-      await openLibrarySyncSession(ctx)
+    const { connectorId, pickedPaths, openLibrarySyncSession } =
+      readLibrarySync(ctx)
 
     return findMovedSynologyFileStationLinks({
       ...listing,
       connectorId,
       pickedPaths,
-      session,
+      openSession: openLibrarySyncSession,
       db: ctx.db,
     })
   },
   sync: async (ctx) => {
-    const { connectorId, pickedPaths, session } =
-      await openLibrarySyncSession(ctx)
+    const { connectorId, pickedPaths, openLibrarySyncSession } =
+      readLibrarySync(ctx)
+    const session = await openLibrarySyncSession()
 
     logger.log(
       `Starting Synology File Station sync for library sync ${ctx.dataSourceId} with ${pickedPaths.length} selected item(s)`,
