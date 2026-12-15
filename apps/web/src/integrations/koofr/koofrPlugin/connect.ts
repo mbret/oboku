@@ -43,6 +43,15 @@ export const useConnectKoofr = (
   }
 }
 
+export const listKoofrFolder = async (
+  credentials: KoofrCredentials,
+  nodeId: string,
+) => {
+  const folder = toKoofrLocation(nodeId)
+
+  return toFileNodes(folder, await listKoofrFiles(credentials, folder))
+}
+
 /**
  * Lists a folder of a tree of the Koofr account. A failure shows a toast and
  * lists nothing.
@@ -51,10 +60,8 @@ export const createKoofrFolderLoader = (
   credentials: KoofrCredentials,
 ): LazyTreeViewProps["onLoadChildren"] =>
   async function loadKoofrFolder(nodeId) {
-    const folder = toKoofrLocation(nodeId)
-
     try {
-      return toFileNodes(folder, await listKoofrFiles(credentials, folder))
+      return await listKoofrFolder(credentials, nodeId)
     } catch (error) {
       notifyError(toKoofrUserError(error))
       return []

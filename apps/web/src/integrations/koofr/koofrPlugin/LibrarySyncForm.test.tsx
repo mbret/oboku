@@ -277,6 +277,24 @@ describe("LibrarySyncForm (Koofr)", () => {
     ).toBeNull()
   })
 
+  it("asks to check the app password when Koofr refuses it", async () => {
+    mocks.extractConnectorData.mockResolvedValue({
+      data: { ...koofrConnector, password: "wrong-app-password" },
+    })
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(null, { status: 401 }),
+    )
+    renderForm()
+
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }))
+
+    expect(
+      await screen.findByText(
+        "Koofr refused the app password. Check the email and app password of the connector.",
+      ),
+    ).toBeTruthy()
+  })
+
   it("leaves the picker closed when the connector changes while Pick connects", async () => {
     const heldConnection = Promise.withResolvers<{
       data: KoofrConnectorDocType & { password: string }

@@ -15,7 +15,13 @@ import type {
   LibrarySyncFormData,
   LibrarySyncFormInternalProps,
 } from "../../plugins/types"
-import { LibrarySyncLocations } from "./LibrarySyncLocations"
+import { LibrarySyncLocations } from "../../plugins/common/LibrarySyncLocations"
+import {
+  synologyDriveLocationsTree,
+  useConnectSynologyDrive,
+} from "./locationsTree"
+
+const suppressGlobalErrorToast = { suppressGlobalErrorToast: true }
 
 type SynologyDriveLibrarySyncData = NonNullable<
   SynologyDriveLibrarySyncDocType["data_v2"]
@@ -36,6 +42,9 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
   // TODO: drop this opt-out once React Compiler handles react-hook-form, and verify the form still tracks state correctly.
   "use no memo"
 
+  const connectSynologyDrive = useConnectSynologyDrive({
+    meta: suppressGlobalErrorToast,
+  })
   const { control, handleSubmit } = useForm<SynologyDriveFormData>({
     mode: "onChange",
     defaultValues: {
@@ -89,11 +98,15 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
       />
       <LibrarySyncLocations
         key={connectorField.value}
+        plugin={synologyDriveLocationsTree}
+        connect={connectSynologyDrive}
         connectorId={connectorField.value}
         locations={locationsField.value}
         onLocationsChange={locationsField.onChange}
-        directives={directivesField.value}
-        onDirectivesChange={directivesField.onChange}
+        directives={{
+          stored: directivesField.value,
+          onChange: directivesField.onChange,
+        }}
       />
     </LibrarySyncFormLayout>
   )

@@ -8,7 +8,6 @@ import {
   parseSynologyDriveListPagePayload,
   parseSynologyDriveLoginPayload,
   SynologyDriveApiError,
-  toTopMostSynologyDriveItems,
 } from "./client"
 
 describe("Synology package helpers", () => {
@@ -162,21 +161,5 @@ describe("Synology package helpers", () => {
         type: "folder",
       },
     ])
-  })
-
-  it("leaves out the items inside another item of the list, by path", () => {
-    const items = [
-      { name: "Sci-Fi", path: "/mydrive/Books/Sci-Fi" },
-      { name: "Books", path: "/mydrive/Books/" },
-      { name: "Books 2", path: "/mydrive/Books 2" },
-      { name: "Dune.epub", path: "/mydrive/Books/Sci-Fi/Dune.epub" },
-      { name: "No path", path: undefined },
-    ]
-
-    expect(
-      toTopMostSynologyDriveItems(items, (item) => item.path).map(
-        (item) => item.name,
-      ),
-    ).toEqual(["Books", "Books 2", "No path"])
   })
 })
