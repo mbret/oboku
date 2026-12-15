@@ -87,6 +87,25 @@ export const isSynologySessionApiError = (
   SESSION_API_ERROR_CODES.some((code) => code === error.apiErrorCode)
 
 /**
+ * The sign-in error codes of `SYNO.API.Auth`, from the DSM Login Web API
+ * guide: no such account or a wrong password (400), a disabled account (401),
+ * a denied permission (402), a 2-step verification code that is missing or
+ * wrong (403, 404), a 2-step verification that the account must set up (406),
+ * a blocked IP address (407), and an expired password, or one that must change
+ * (408, 409, 410).
+ */
+const SIGN_IN_REFUSED_API_ERROR_CODES = [
+  400, 401, 402, 403, 404, 406, 407, 408, 409, 410,
+]
+
+/** DSM refused the sign-in for the account, its password or its address. */
+export const isSynologySignInRefusedApiError = (
+  error: unknown,
+): error is SynologyApiError =>
+  error instanceof SynologyApiError &&
+  SIGN_IN_REFUSED_API_ERROR_CODES.some((code) => code === error.apiErrorCode)
+
+/**
  * The `data` of a DSM answer.
  *
  * @throws `SynologyApiError` for an answer with `success: false`.
@@ -108,9 +127,11 @@ const synologyLoginDataSchema = z.object({
   sid: z.string(),
 })
 
+export type SynologyApiEndpoint = "auth.cgi" | "entry.cgi"
+
 export const buildApiUrls = (
   baseUrl: string,
-  endpoint: "auth.cgi" | "entry.cgi",
+  endpoint: SynologyApiEndpoint,
 ) => {
   const normalizedBaseUrl = normalizeSynologyBaseUrl(baseUrl)
   const primaryUrl = new URL(
@@ -127,6 +148,43 @@ export const buildApiUrls = (
   }
 
   return [primaryUrl, fallbackUrl]
+}
+
+/** What one address of the DSM API gave back to a request. */
+export type SynologyApiAddressAnswer<T> =
+  | { type: "answered"; value: T }
+  | { type: "not-found" }
+  | { type: "unreachable"; error: unknown }
+
+/**
+ * The value of the first of `urls` that answers, in order. DSM serves its API
+ * either under the address of the NAS or at the root of its host, so
+ * `buildApiUrls` gives both and the other one answers 404. An address that
+ * the request cannot reach is skipped too: the next one can answer.
+ *
+ * @throws what `request` throws, else the error of the last address that the
+ * request could not reach, else the error of `toNotFoundError`.
+ */
+export const requestFirstAnsweringSynologyApiAddress = async <TUrl, T>({
+  request,
+  toNotFoundError,
+  urls,
+}: {
+  request: (url: TUrl) => Promise<SynologyApiAddressAnswer<T>>
+  toNotFoundError: () => Error
+  urls: ReadonlyArray<TUrl>
+}) => {
+  let lastUnreachableError: unknown
+
+  for (const url of urls) {
+    const answer = await request(url)
+
+    if (answer.type === "answered") return answer.value
+
+    if (answer.type === "unreachable") lastUnreachableError = answer.error
+  }
+
+  throw lastUnreachableError ?? toNotFoundError()
 }
 
 /**

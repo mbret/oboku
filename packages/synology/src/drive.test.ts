@@ -3,8 +3,11 @@ import {
   buildSynologyDriveListFolderParams,
   browseSynologyDriveItems,
   buildSynologyDriveLoginParams,
+  isSynologyDriveBrowseNodeId,
+  isSynologyDriveRootNodeId,
   listAllSynologyDriveFolderItems,
   parseSynologyDriveListPagePayload,
+  SYNOLOGY_DRIVE_FOLDER_NODE_ID_PATTERN,
 } from "./drive"
 
 describe("Synology Drive helpers", () => {
@@ -131,4 +134,35 @@ describe("Synology Drive helpers", () => {
       },
     ])
   })
+
+  it.each([
+    {
+      nodeId: "root:my-drive",
+      isRoot: true,
+      isBrowseNode: true,
+      isFolder: true,
+    },
+    {
+      nodeId: "root:team-folders",
+      isRoot: true,
+      isBrowseNode: true,
+      isFolder: true,
+    },
+    {
+      nodeId: "root:other",
+      isRoot: false,
+      isBrowseNode: false,
+      isFolder: false,
+    },
+    { nodeId: "folder:42", isRoot: false, isBrowseNode: true, isFolder: true },
+    { nodeId: "file:42", isRoot: false, isBrowseNode: true, isFolder: false },
+    { nodeId: "42", isRoot: false, isBrowseNode: false, isFolder: false },
+  ])(
+    "reads the browse node id $nodeId",
+    ({ nodeId, isRoot, isBrowseNode, isFolder }) => {
+      expect(isSynologyDriveRootNodeId(nodeId)).toBe(isRoot)
+      expect(isSynologyDriveBrowseNodeId(nodeId)).toBe(isBrowseNode)
+      expect(SYNOLOGY_DRIVE_FOLDER_NODE_ID_PATTERN.test(nodeId)).toBe(isFolder)
+    },
+  )
 })

@@ -1,19 +1,10 @@
-import type {
-  SynologyDriveBrowseItem,
-  SynologyDriveBrowseNodeId,
+import {
+  isSynologyDriveRootNodeId,
+  type SynologyDriveBrowseItem,
+  type SynologyDriveBrowseNodeId,
 } from "@oboku/synology"
 import type { TreeNode } from "../../../../common/FileTreeView"
 import { isSynologyDriveFolderOrSupportedFile } from "./tree"
-
-type SynologyDriveRootNodeId = Extract<
-  SynologyDriveBrowseNodeId,
-  `root:${string}`
->
-
-const isSynologyDriveRootNodeId = (
-  nodeId: string,
-): nodeId is SynologyDriveRootNodeId =>
-  nodeId === "root:my-drive" || nodeId === "root:team-folders"
 
 /**
  * A node's id is the file id of its item, because a library sync stores its

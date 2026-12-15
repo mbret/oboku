@@ -30,10 +30,3 @@ export const toTreeNodeList = (
       label: item.name,
       type: item.type,
     }))
-
-export const isSynologyDriveBrowseNodeId = (
-  nodeId: string,
-): nodeId is SynologyDriveBrowseNodeId =>
-  nodeId.startsWith("root:") ||
-  nodeId.startsWith("folder:") ||
-  nodeId.startsWith("file:")

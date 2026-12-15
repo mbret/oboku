@@ -582,7 +582,7 @@ export const zSynologyDriveSignInResponseDto = z.object({
 });
 
 export const zListSynologyDriveFilesDto = z.object({
-    nodeId: z.string().regex(/^(root:(my-drive|team-folders)|folder:\S+)$/).optional(),
+    nodeId: z.string().regex(/^(root:my-drive|root:team-folders|folder:\S+)$/).optional(),
     url: z.string().regex(/^https?:\/\//),
     sid: z.string(),
     allowSelfSigned: z.boolean().optional()
