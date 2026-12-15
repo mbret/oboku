@@ -11,16 +11,16 @@ import { useSignalValue } from "reactjrx"
 import { ConnectorInfoSection } from "../../connectors/ConnectorInfoSection"
 import { useConnector } from "../../connectors/useConnector"
 import {
-  SYNOLOGY_DRIVE_SESSION_MAX_AGE_MS,
   clearSynologyDriveSession,
   synologyDriveSessionSignal,
 } from "./synologyDrivePlugin/auth/auth"
+import { SYNOLOGY_SESSION_MAX_AGE_MS } from "../synology/useRequestSynologySession"
 import { Page } from "../../common/Page"
 import { PageContainer } from "../../common/PageContainer"
 import { PageSection } from "../../common/PageSection"
 import { TopBarNavigation } from "../../navigation/TopBarNavigation"
 
-const SESSION_MAX_AGE_MINUTES = SYNOLOGY_DRIVE_SESSION_MAX_AGE_MS / (60 * 1000)
+const SESSION_MAX_AGE_MINUTES = SYNOLOGY_SESSION_MAX_AGE_MS / (60 * 1000)
 
 const CurrentSessionSection = () => {
   const session = useSignalValue(synologyDriveSessionSignal)
