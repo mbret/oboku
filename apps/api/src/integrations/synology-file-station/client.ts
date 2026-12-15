@@ -7,7 +7,6 @@ import {
   mapSynologyFileStationItemToMetadata,
   parseSynologyFileStationGetInfoPayload,
   parseSynologyFileStationListPagePayload,
-  type SynologyApiCredentials,
   type SynologySessionAuth,
 } from "@oboku/synology"
 import {
@@ -28,22 +27,6 @@ export const signInSynologyFileStation = async (
     allowSelfSigned: options?.allowSelfSigned,
     signal: options?.signal,
   })
-
-export const getSynologyFileStationSession = async ({
-  connector,
-  providerCredentials,
-}: {
-  connector: { allowSelfSigned?: boolean; url: string; username: string }
-  providerCredentials: SynologyApiCredentials
-}) =>
-  signInSynologyFileStation(
-    {
-      ...providerCredentials,
-      baseUrl: connector.url,
-      username: connector.username,
-    },
-    { allowSelfSigned: connector.allowSelfSigned },
-  )
 
 const getSynologyFileStationItem = async ({
   path,
