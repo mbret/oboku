@@ -7,7 +7,10 @@ import type createNano from "nano"
 import { findConnector } from "../plugins/connectorHelpers.js"
 import type { SynologyRequestSession } from "./dsmRequests.js"
 
-type SynologyConnectorType = Extract<SettingsConnectorType, "synology-drive">
+type SynologyConnectorType = Extract<
+  SettingsConnectorType,
+  "synology-drive" | "synology-file-station"
+>
 
 /** How a Synology source signs in to the NAS of one of its connectors. */
 export type SynologyConnectorSignIn = {

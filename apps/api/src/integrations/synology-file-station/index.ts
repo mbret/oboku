@@ -3,10 +3,7 @@ import {
   getDataFromLibrarySync,
   itemIdentityFields,
   PLUGIN_SYNOLOGY_FILE_STATION_TYPE,
-  type SourceApiCredentials,
 } from "@oboku/shared"
-import type createNano from "nano"
-import { findConnector } from "../plugins/connectorHelpers.js"
 import { toConnectorIdentity } from "../plugins/helpers.js"
 import { CONNECTOR_ERROR_CODES } from "../plugins/sourceErrorCodes.js"
 import {
@@ -16,9 +13,13 @@ import {
   type SyncContext,
 } from "../plugins/types.js"
 import {
+  openSynologyConnectorSession,
+  type SynologyConnectorSignIn,
+} from "../synology/openSynologyConnectorSession.js"
+import {
   downloadSynologyFileStationStream,
   getSynologyFileStationItemMetadata,
-  getSynologyFileStationSession,
+  signInSynologyFileStation,
 } from "./client.js"
 import { findMovedSynologyFileStationLinks } from "./findMovedSynologyFileStationLinks.js"
 import { listSynchronizeAbleItems } from "./listSynchronizeAbleItems.js"
@@ -26,23 +27,10 @@ import { SynologyFileStationIntegrationModule } from "./synology-file-station-in
 
 const logger = new Logger("SynologyFileStationPlugin")
 
-const openSession = async ({
-  connectorId,
-  db,
-  providerCredentials,
-}: {
-  connectorId: string
-  db: createNano.DocumentScope<unknown>
-  providerCredentials: SourceApiCredentials<"synology-file-station">
-}) =>
-  getSynologyFileStationSession({
-    connector: await findConnector({
-      db,
-      connectorId,
-      type: PLUGIN_SYNOLOGY_FILE_STATION_TYPE,
-    }),
-    providerCredentials,
-  })
+const synologyFileStationSignIn: SynologyConnectorSignIn = {
+  connectorType: PLUGIN_SYNOLOGY_FILE_STATION_TYPE,
+  signIn: signInSynologyFileStation,
+}
 
 const openSessionForLink = async ({
   link,
@@ -51,19 +39,15 @@ const openSessionForLink = async ({
 }: Pick<
   PluginMetadataParams<"synology-file-station">,
   "link" | "providerCredentials" | "db"
->) => {
-  const connectorId = link.data.connectorId
-
-  if (!connectorId || !providerCredentials || !db) {
-    throw new Error(
-      "Synology File Station credentials (password) and connector are required",
-    )
-  }
-
-  const session = await openSession({ connectorId, db, providerCredentials })
-
-  return { session, path: link.data.filePath }
-}
+>) => ({
+  path: link.data.filePath,
+  session: await openSynologyConnectorSession({
+    ...synologyFileStationSignIn,
+    connectorId: link.data.connectorId,
+    db,
+    providerCredentials,
+  }),
+})
 
 const readLibrarySync = ({
   librarySync,
@@ -81,7 +65,12 @@ const readLibrarySync = ({
     connectorId,
     pickedPaths: items,
     openLibrarySyncSession: function openLibrarySyncSession() {
-      return openSession({ connectorId, db, providerCredentials })
+      return openSynologyConnectorSession({
+        ...synologyFileStationSignIn,
+        connectorId,
+        db,
+        providerCredentials,
+      })
     },
   }
 }

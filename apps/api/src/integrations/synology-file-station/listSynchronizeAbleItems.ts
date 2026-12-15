@@ -1,22 +1,17 @@
-import {
-  isFileSupported,
-  mapWithConcurrency,
-  toTopMostItems,
-} from "@oboku/shared"
+import { isFileSupported } from "@oboku/shared"
 import {
   mapSynologyFileStationItemToMetadata,
   type SynologyFileStationItem,
 } from "@oboku/synology"
 import type { SynologyRequestSession } from "../synology/dsmRequests.js"
-import type { SynchronizeAbleItem } from "../plugins/types.js"
+import {
+  listSynologySynchronizeAbleItems,
+  type SynologySyncEntry,
+} from "../synology/listSynologySynchronizeAbleItems.js"
 import {
   getSynologyFileStationItem,
   listSynologyFileStationFolderItems,
 } from "./client.js"
-
-const SYNOLOGY_FILE_STATION_SYNC_CONCURRENCY = 2
-
-type FileStationSyncItem = SynchronizeAbleItem<"synology-file-station">
 
 /**
  * The size and last-modified date of a file, both absent unless DSM states
@@ -33,7 +28,7 @@ const toStatedFileFacts = ({
     ? { fileSize: size, fileModifiedAt: modifiedAt }
     : { fileSize: undefined, fileModifiedAt: undefined }
 
-const toSynchronizeAbleItem = async ({
+const toSyncEntry = ({
   connectorId,
   item,
   session,
@@ -41,61 +36,39 @@ const toSynchronizeAbleItem = async ({
   connectorId: string
   item: SynologyFileStationItem
   session: SynologyRequestSession
-}): Promise<FileStationSyncItem | null> => {
+}): SynologySyncEntry<"synology-file-station", SynologyFileStationItem> => {
   const metadata = mapSynologyFileStationItemToMetadata(item)
-  const modifiedAt = metadata.modifiedAt ?? new Date().toISOString()
+  const fields = {
+    modifiedAt: metadata.modifiedAt ?? new Date().toISOString(),
+    name: metadata.name,
+  }
 
   if (metadata.type === "file") {
-    if (!isFileSupported({ name: metadata.name })) return null
-
-    return {
-      linkData: {
-        connectorId,
-        filePath: metadata.path,
-        ...toStatedFileFacts(metadata),
-      },
-      modifiedAt,
-      name: metadata.name,
-      type: "file",
-    }
+    return isFileSupported({ name: metadata.name })
+      ? {
+          ...fields,
+          type: "file",
+          linkData: {
+            connectorId,
+            filePath: metadata.path,
+            ...toStatedFileFacts(metadata),
+          },
+        }
+      : undefined
   }
-
-  const childItems = await toSynchronizeAbleItems({
-    connectorId,
-    items: await listSynologyFileStationFolderItems({
-      folderPath: metadata.path,
-      session,
-    }),
-    session,
-  })
-
-  if (childItems.length === 0) return null
 
   return {
-    items: childItems,
-    linkData: { connectorId, filePath: metadata.path },
-    modifiedAt,
-    name: metadata.name,
+    ...fields,
     type: "folder",
+    linkData: { connectorId, filePath: metadata.path },
+    listChildren: function listFolderChildren() {
+      return listSynologyFileStationFolderItems({
+        folderPath: metadata.path,
+        session,
+      })
+    },
   }
 }
-
-const toSynchronizeAbleItems = async ({
-  connectorId,
-  items,
-  session,
-}: {
-  connectorId: string
-  items: ReadonlyArray<SynologyFileStationItem>
-  session: SynologyRequestSession
-}) =>
-  (
-    await mapWithConcurrency(
-      items,
-      (item) => toSynchronizeAbleItem({ connectorId, item, session }),
-      SYNOLOGY_FILE_STATION_SYNC_CONCURRENCY,
-    )
-  ).filter((item): item is FileStationSyncItem => item !== null)
 
 /**
  * The supported files at `paths` and under them, each once, in their folders.
@@ -104,7 +77,7 @@ const toSynchronizeAbleItems = async ({
  * @throws the `RemoteRequestError` of the first path that DSM cannot read,
  * such as a path that no longer exists.
  */
-export const listSynchronizeAbleItems = async ({
+export const listSynchronizeAbleItems = ({
   connectorId,
   paths,
   session,
@@ -112,16 +85,10 @@ export const listSynchronizeAbleItems = async ({
   connectorId: string
   paths: ReadonlyArray<string>
   session: SynologyRequestSession
-}) => {
-  const pickedItems = await mapWithConcurrency(
-    Array.from(new Set(paths)),
-    (path) => getSynologyFileStationItem({ path, session }),
-    SYNOLOGY_FILE_STATION_SYNC_CONCURRENCY,
-  )
-
-  return toSynchronizeAbleItems({
-    connectorId,
-    items: toTopMostItems(pickedItems, (item) => item.path),
-    session,
+}) =>
+  listSynologySynchronizeAbleItems({
+    picks: paths,
+    readPick: (path) => getSynologyFileStationItem({ path, session }),
+    toPickPath: (item) => item.path,
+    toSyncEntry: (item) => toSyncEntry({ connectorId, item, session }),
   })
-}
