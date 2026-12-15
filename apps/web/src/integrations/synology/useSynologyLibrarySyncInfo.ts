@@ -1,0 +1,51 @@
+import type { UseLibrarySyncInfo } from "../plugins/types"
+import { useConnector } from "../../connectors/useConnector"
+import {
+  getHostname,
+  getLabelWithLocationCount,
+} from "../plugins/common/librarySyncLabel"
+import type { SynologyConnectorType } from "./useRequestSynologySession"
+
+/**
+ * The label of a library sync of a Synology source: `<scheme>://<username>@<host>`
+ * with its count of locations, or the name of the source while the connector
+ * is unknown.
+ */
+export const useSynologyLibrarySyncInfo = ({
+  connectorType,
+  name,
+  scheme,
+  librarySync,
+  enabled,
+}: Parameters<UseLibrarySyncInfo<SynologyConnectorType>>[0] & {
+  connectorType: SynologyConnectorType
+  name: string
+  scheme: string
+}) => {
+  const { data: connector } = useConnector({
+    id: librarySync?.data_v2?.connectorId,
+    type: connectorType,
+    enabled,
+  })
+
+  if (!librarySync) {
+    return {
+      name: undefined,
+    }
+  }
+
+  const locationsCount = librarySync.data_v2?.items?.length ?? 0
+  const hostname = connector ? getHostname(connector.url) : undefined
+
+  if (!connector || !hostname) {
+    return {
+      name: getLabelWithLocationCount(name, locationsCount),
+    }
+  }
+
+  const baseLabel = `${scheme}://${connector.username}@${hostname}`
+
+  return {
+    name: getLabelWithLocationCount(baseLabel, locationsCount),
+  }
+}
