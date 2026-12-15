@@ -1,6 +1,6 @@
 import { z } from "zod"
 import {
-  buildApiUrls,
+  buildSynologyEntryUrls,
   buildSynologyLoginParams,
   parseSynologyResponseData,
   type SynologySession,
@@ -175,18 +175,12 @@ export const getSynologyDriveDownloadUrls = ({
 }) => {
   const normalizedFileId = normalizeSynologyDriveFileId(fileId)
 
-  return buildApiUrls(session.auth.baseUrl, "entry.cgi").map((url) => {
-    const downloadUrl = new URL(url)
-
-    downloadUrl.search = withSynologySessionParams(session, {
-      api: "SYNO.SynologyDrive.Files",
-      files: JSON.stringify([`id:${normalizedFileId}`]),
-      force_download: "true",
-      method: "download",
-      version: SYNOLOGY_DRIVE_FILES_DOWNLOAD_VERSION,
-    }).toString()
-
-    return downloadUrl.toString()
+  return buildSynologyEntryUrls(session, {
+    api: "SYNO.SynologyDrive.Files",
+    files: JSON.stringify([`id:${normalizedFileId}`]),
+    force_download: "true",
+    method: "download",
+    version: SYNOLOGY_DRIVE_FILES_DOWNLOAD_VERSION,
   })
 }
 

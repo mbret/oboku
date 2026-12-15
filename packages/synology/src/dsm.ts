@@ -253,6 +253,24 @@ export const withSynologySessionParams = (
     _sid: session.sid,
   })
 
+/**
+ * The `entry.cgi` URLs of the NAS of `session`, one for each API address of
+ * `buildApiUrls`, with `params` and the session in the query.
+ */
+export const buildSynologyEntryUrls = (
+  session: SynologySession,
+  params: Record<string, string>,
+) =>
+  buildApiUrls(session.auth.baseUrl, "entry.cgi").map(
+    function withSessionQuery(url) {
+      const entryUrl = new URL(url)
+
+      entryUrl.search = withSynologySessionParams(session, params).toString()
+
+      return entryUrl.toString()
+    },
+  )
+
 export const parseSynologyLoginPayload = (payload: unknown) =>
   parseSynologyResponseData(payload, synologyLoginDataSchema)
 
