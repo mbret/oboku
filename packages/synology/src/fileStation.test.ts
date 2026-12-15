@@ -10,8 +10,7 @@ import {
   listAllSynologyFileStationFolderItems,
   mapSynologyFileStationItemToMetadata,
   parseSynologyFileStationGetInfoPayload,
-  parseSynologyFileStationListFolderPayload,
-  parseSynologyFileStationListSharesPayload,
+  parseSynologyFileStationListPagePayload,
   type SynologyFileStationListPage,
 } from "./fileStation"
 
@@ -175,7 +174,7 @@ describe("File Station requests", () => {
 describe("File Station answers", () => {
   it("reads the shared folders of the guide's list_share answer", () => {
     expect(
-      parseSynologyFileStationListSharesPayload(GUIDE_LIST_SHARE_ANSWER),
+      parseSynologyFileStationListPagePayload(GUIDE_LIST_SHARE_ANSWER),
     ).toEqual({
       items: [
         {
@@ -196,9 +195,10 @@ describe("File Station answers", () => {
   })
 
   it("reads the items of the guide's list answer", () => {
-    expect(
-      parseSynologyFileStationListFolderPayload(GUIDE_LIST_ANSWER),
-    ).toEqual({ items: [READ_FOLDER, READ_FILE], total: 2 })
+    expect(parseSynologyFileStationListPagePayload(GUIDE_LIST_ANSWER)).toEqual({
+      items: [READ_FOLDER, READ_FILE],
+      total: 2,
+    })
   })
 
   it("gives a file its path, size and modification date", () => {
@@ -294,7 +294,7 @@ describe("browseSynologyFileStationItems", () => {
     const requestPage = vi.fn(async function answerShares(
       _params: URLSearchParams,
     ) {
-      return parseSynologyFileStationListSharesPayload(GUIDE_LIST_SHARE_ANSWER)
+      return parseSynologyFileStationListPagePayload(GUIDE_LIST_SHARE_ANSWER)
     })
 
     const items = await browseSynologyFileStationItems({ requestPage, session })
@@ -310,7 +310,7 @@ describe("browseSynologyFileStationItems", () => {
     const items = await browseSynologyFileStationItems({
       folderPath: "/video",
       requestPage: async function answerFolder() {
-        return parseSynologyFileStationListFolderPayload(GUIDE_LIST_ANSWER)
+        return parseSynologyFileStationListPagePayload(GUIDE_LIST_ANSWER)
       },
       session,
     })

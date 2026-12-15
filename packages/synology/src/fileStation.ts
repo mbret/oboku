@@ -54,19 +54,12 @@ type SynologyFileStationListPageRequest = (
   params: URLSearchParams,
 ) => Promise<SynologyFileStationListPage>
 
-const synologyFileStationSharesDataSchema = z
-  .object({
-    shares: z.array(synologyFileStationItemSchema),
-    total: z.number().optional(),
-  })
-  .passthrough()
-
-const synologyFileStationFilesDataSchema = z
-  .object({
-    files: z.array(synologyFileStationItemSchema),
-    total: z.number().optional(),
-  })
-  .passthrough()
+/** The data of `list_share`, which holds `shares`, or of `list`, which holds `files`. */
+const synologyFileStationListDataSchema = z.object({
+  files: z.array(synologyFileStationItemSchema).optional(),
+  shares: z.array(synologyFileStationItemSchema).optional(),
+  total: z.number().optional(),
+})
 
 const synologyFileStationInfoEntrySchema = z.union([
   z.object({ code: z.number() }),
@@ -158,26 +151,19 @@ export const getSynologyFileStationDownloadUrls = ({
     return downloadUrl.toString()
   })
 
-export const parseSynologyFileStationListSharesPayload = (
+/** A page of `list_share` or of `list`. */
+export const parseSynologyFileStationListPagePayload = (
   payload: unknown,
 ): SynologyFileStationListPage => {
-  const { shares, total } = parseSynologyResponseData(
+  const { files, shares, total } = parseSynologyResponseData(
     payload,
-    synologyFileStationSharesDataSchema,
+    synologyFileStationListDataSchema,
   )
 
-  return { items: shares, ...(total !== undefined ? { total } : {}) }
-}
-
-export const parseSynologyFileStationListFolderPayload = (
-  payload: unknown,
-): SynologyFileStationListPage => {
-  const { files, total } = parseSynologyResponseData(
-    payload,
-    synologyFileStationFilesDataSchema,
-  )
-
-  return { items: files, ...(total !== undefined ? { total } : {}) }
+  return {
+    items: shares ?? files ?? [],
+    ...(total !== undefined ? { total } : {}),
+  }
 }
 
 /**
