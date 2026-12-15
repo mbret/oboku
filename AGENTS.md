@@ -119,6 +119,12 @@ Use one word for each concept, in code, in the UI and in the docs. Stored names 
 - Never fill a pattern with `.replace` or a template string, and never hand-write a params type: both drift from the pattern without a type error.
 - A route whose path changes gets no redirect from its old path.
 
+### Web app history: one queue, on the Navigation API
+
+- The web app renders `NavigationRouter` from `@oboku/react-router-navigation` (`packages/react-router-navigation`): React Router's `<Router>`, fed by a history on the Navigation API. It requires the Navigation API and has no fallback. The package knows nothing of oboku: it imports no app code.
+- Every history change runs in one queue, in order: React Router's `navigate()` and `<Link>`, and the changes a feature queues with `queueHistoryChange`. A change reads the history through its writer, never through `window.history` or a render's location, so it builds on the changes before it.
+- The history stores each entry's state in the Navigation API, with the count of app entries before it. Read the state as `location.state` in render or `writer.shownState` in a change, never through `getState()` or `window.history.state`.
+
 ### Integrations: one folder each
 
 - Adding, changing or removing an integration only adds or removes its entry in the lists that enumerate integrations. Generic code changes only to fix, improve or consolidate it.
@@ -216,7 +222,7 @@ Use one word for each concept, in code, in the UI and in the docs. Stored names 
 - `"use no memo"` opts one function out. It must be the **first statement inside the function body**. A directive on a function the compiler already bails out of changes nothing, because validation runs before the opt-out is consulted, so an opt-out only does real work on a function that would otherwise compile. At file level it opts the whole file out only as the file's first statement, above the imports; after them it is a plain string and is silently ignored.
 - Web deliberately opts out three groups, each with a reason and a `TODO` on the directive: every `react-hook-form` component and hook (the compiler treats the library as incompatible but only flags some call sites itself), every function the compiler currently bails out of, and the modal-history mechanism (`ModalHistory`, `useDismissibleOverlay`) whose controllers are mutated in place and tracked by identity. Drop an opt-out when its reason is gone — do not add new ones without one.
 - A compiled hook starts with a `_c()` cache call, so it can only run inside a render. Test hooks through `renderHook` from `@testing-library/react`; calling a hook as a plain function no longer works even when all of its own hooks are mocked.
-- `packages/*` hold no React today and declare no `react` dependency, so nothing there is compiled. The React apps read package sources, not `dist`: web and admin through the `source` export condition, landing through the Turbopack alias for `@oboku/shared` in `next.config.mjs`. Each compiles the package code it pulls in, landing in its client bundles only. Only `apps/api` consumes the built `dist`, which `config/vite.lib.ts` builds without the compiler, so React code added to a package is compiled by every app that renders it.
+- `packages/react-router-navigation` is the only package with React. It declares `react` and `react-router` as peer dependencies, and the web app compiles it from source. The other `packages/*` hold no React and declare no `react` dependency. The React apps read package sources, not `dist`: web and admin through the `source` export condition, landing through the Turbopack alias for `@oboku/shared` in `next.config.mjs`. Each compiles the package code it pulls in, landing in its client bundles only. Only `apps/api` consumes the built `dist`, which `config/vite.lib.ts` builds without the compiler, so React code added to a package is compiled by every app that renders it.
 
 ### Web app tests: a real browser, one page per file
 

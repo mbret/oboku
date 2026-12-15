@@ -3,9 +3,10 @@ import { I18nProvider } from "@lingui/react"
 import { createBookDefaults } from "@oboku/shared"
 import type { CSSProperties } from "react"
 import { cleanup, render, screen } from "@testing-library/react"
-import { BrowserRouter, generatePath, Route, Routes } from "react-router"
+import { generatePath, Route, Routes } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { activateLocale } from "../../../i18n/activateLocale"
+import { NavigationRouter } from "@oboku/react-router-navigation"
 import { ModalHistoryProvider } from "../../../navigation/modalHistory"
 import { ROUTES } from "../../../navigation/routes"
 import { openAppTestDatabase } from "../../../rxdb/appDatabase.fixture"
@@ -55,7 +56,7 @@ async function renderShelfWithDuneAndEmma() {
     <DatabaseWrapper>
       <I18nProvider i18n={i18n}>
         <ThemeProvider>
-          <BrowserRouter>
+          <NavigationRouter>
             <ModalHistoryProvider>
               <div style={phoneSizedScreenStyle}>
                 <Routes>
@@ -66,7 +67,7 @@ async function renderShelfWithDuneAndEmma() {
                 </Routes>
               </div>
             </ModalHistoryProvider>
-          </BrowserRouter>
+          </NavigationRouter>
         </ThemeProvider>
       </I18nProvider>
     </DatabaseWrapper>,

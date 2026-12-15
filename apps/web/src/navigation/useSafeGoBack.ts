@@ -1,32 +1,24 @@
-import { useCallback, useMemo } from "react"
-import { useLocation, useNavigate } from "react-router"
+import { queueHistoryChange } from "@oboku/react-router-navigation"
 import { ROUTES } from "./routes"
 
 /**
- * react-router stores the history entry position under `idx` and rebuilds the
- * whole history state object on every push/replace, so custom keys cannot be
- * stamped alongside it. `idx > 0` means this app pushed an entry we can pop.
+ * `goBack` goes back one entry if the app has one. Otherwise it opens
+ * `defaultTo`, or the home screen, in place of the shown entry, or leaves the
+ * app from the home screen. It runs after the history changes queued before
+ * it.
  */
-const hasPoppableHistoryEntry = () => {
-  const entryIndex: unknown = window.history.state?.idx
+export function useSafeGoBack() {
+  function goBack(defaultTo: string = ROUTES.HOME) {
+    queueHistoryChange(function goBackOrOpenDefault(writer) {
+      const isHomeScreen = writer.shownUrl.pathname === ROUTES.HOME
 
-  return typeof entryIndex === "number" && entryIndex > 0
-}
-
-export const useSafeGoBack = () => {
-  const navigate = useNavigate()
-  const { pathname } = useLocation()
-
-  const goBack = useCallback(
-    (defaultTo?: string) => {
-      if (!hasPoppableHistoryEntry() && pathname !== ROUTES.HOME) {
-        navigate(defaultTo ?? ROUTES.HOME, { replace: true })
-      } else {
-        navigate(-1)
+      if (!writer.canGoBack() && !isHomeScreen) {
+        return writer.replace(defaultTo)
       }
-    },
-    [navigate, pathname],
-  )
 
-  return useMemo(() => ({ goBack }), [goBack])
+      return writer.go(-1)
+    })
+  }
+
+  return { goBack }
 }

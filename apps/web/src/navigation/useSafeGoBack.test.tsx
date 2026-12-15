@@ -1,15 +1,15 @@
 import { act, cleanup, render, waitFor } from "@testing-library/react"
-import { BrowserRouter, useLocation, useNavigate } from "react-router"
+import { useLocation, useNavigate } from "react-router"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { NavigationRouter } from "@oboku/react-router-navigation"
 import { ROUTES } from "./routes"
 import { useSafeGoBack } from "./useSafeGoBack"
 
 /**
- * `useSafeGoBack` reasons about the real `window.history` stack, so these tests
- * drive a `BrowserRouter` (a `MemoryRouter` never touches `window.history`).
- * The test page keeps one history stack per file, so each test starts by
- * wiping the current entry's state, which makes the router re-seed it at
- * index 0. That is the situation of a deep link opened in a fresh tab.
+ * `useSafeGoBack` reasons about the real history, so these tests drive the
+ * `NavigationRouter` (a `MemoryRouter` never touches the history). An entry that the
+ * app did not write, like the one `renderAt` replaces, is the first entry of
+ * the app, as a page opened by its address is.
  */
 
 const BOOK_OPTIMIZE_PATH = "/books/book-1/optimize"
@@ -30,9 +30,9 @@ const renderAt = (url: string) => {
   window.history.replaceState(null, "", url)
 
   render(
-    <BrowserRouter>
+    <NavigationRouter>
       <Probe />
-    </BrowserRouter>,
+    </NavigationRouter>,
   )
 }
 
@@ -73,6 +73,30 @@ describe("useSafeGoBack", () => {
 
       await waitFor(() => expect(currentUrl()).toBe(ROUTES.HOME))
       expect(window.history.length).toBe(lengthBeforeFallback)
+    })
+  })
+
+  describe("on a page opened by its address after another page of the app", () => {
+    it("opens the default instead of going back to the other page", async () => {
+      renderAt("/books/book-1")
+
+      act(() => latestNavigate("/profile/secrets"))
+      await waitFor(() => expect(currentUrl()).toBe("/profile/secrets"))
+
+      act(() => {
+        window.history.pushState(
+          null,
+          "",
+          "/integrations/server/connectors/new",
+        )
+      })
+      await waitFor(() =>
+        expect(currentUrl()).toBe("/integrations/server/connectors/new"),
+      )
+
+      act(() => latestGoBack("/integrations/server"))
+
+      await waitFor(() => expect(currentUrl()).toBe("/integrations/server"))
     })
   })
 
