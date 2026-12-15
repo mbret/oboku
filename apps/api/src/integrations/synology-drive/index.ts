@@ -17,8 +17,8 @@ import {
 } from "../synology/openSynologyConnectorSession.js"
 import {
   downloadSynologyDriveStream,
+  getSynchronizeAbleLibrarySync,
   getSynologyDriveItemMetadata,
-  getSynchronizeAbleLibrarySyncFromItems,
   signInSynologyDrive,
 } from "./client.js"
 import { SynologyDriveIntegrationModule } from "./synology-drive-integration.module.js"
@@ -92,19 +92,26 @@ export const sourcePlugin: SourcePlugin<"synology-drive"> = {
     ),
   findMovedLinks: findNoMovedLinks,
   sync: async ({ librarySync, dataSourceId, db, providerCredentials }) => {
-    const { connectorId, items = [] } =
-      getDataFromLibrarySync<"synology-drive">(librarySync) ?? {}
+    const {
+      connectorId,
+      everything = false,
+      items = [],
+    } = getDataFromLibrarySync<"synology-drive">(librarySync) ?? {}
+    const hasLocations = everything || items.length > 0
 
-    if (!connectorId || items.length === 0 || !providerCredentials) {
+    if (!connectorId || !hasLocations || !providerCredentials) {
       throw new Error("library sync not found or invalid")
     }
 
+    const scope = everything ? "everything" : `${items.length} picked item(s)`
+
     logger.log(
-      `Starting Synology Drive sync for library sync ${dataSourceId} with ${items.length} selected item(s)`,
+      `Starting Synology Drive sync for library sync ${dataSourceId} with ${scope}`,
     )
 
-    return getSynchronizeAbleLibrarySyncFromItems({
+    return getSynchronizeAbleLibrarySync({
       connectorId,
+      everything,
       items,
       session: await openSynologyConnectorSession({
         ...synologyDriveSignIn,

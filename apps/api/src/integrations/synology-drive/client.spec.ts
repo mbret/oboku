@@ -10,9 +10,11 @@ import type { AddressInfo } from "node:net"
 import { ObokuErrorCode } from "@oboku/shared"
 import { setPrivateNetworkRequestsAllowed } from "../../http/userAddressAgents.js"
 import { readSourceErrorCode } from "../plugins/throwSourceError.fixture.js"
-import { getSynchronizeAbleLibrarySyncFromItems } from "./client.js"
+import { getSynchronizeAbleLibrarySync } from "./client.js"
 
 const sid = "dsm-session-id-9012"
+const SYNOLOGY_UNKNOWN_ERROR = 100
+const SYNOLOGY_NO_SUCH_API = 102
 
 function answerJson(status: number, payload: unknown): RequestListener {
   return function answerWithJson(_request, response) {
@@ -49,7 +51,7 @@ describe("with a NAS on a private network", () => {
     await once(server, "close")
   })
 
-  describe("getSynchronizeAbleLibrarySyncFromItems", () => {
+  describe("getSynchronizeAbleLibrarySync of picks", () => {
     const books = {
       file_id: 101,
       name: "Books",
@@ -80,8 +82,9 @@ describe("with a NAS on a private network", () => {
     const synchronize = async (items: string[]) => {
       const baseUrl = await serve(answerAsDrive)
 
-      return getSynchronizeAbleLibrarySyncFromItems({
+      return getSynchronizeAbleLibrarySync({
         connectorId: "nas",
+        everything: false,
         items,
         session: { auth: { baseUrl }, sid },
       })
@@ -129,13 +132,89 @@ describe("with a NAS on a private network", () => {
       await expect(
         readSourceErrorCode(
           "synology-drive",
-          getSynchronizeAbleLibrarySyncFromItems({
+          getSynchronizeAbleLibrarySync({
             connectorId: "nas",
+            everything: false,
             items: ["101"],
             session: { auth: { baseUrl }, sid },
           }),
         ),
       ).resolves.toBe(ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND)
+    })
+  })
+
+  describe("getSynchronizeAbleLibrarySync of Everything", () => {
+    const books = { file_id: 101, name: "Books", type: "dir" }
+    const dune = { file_id: 102, name: "Dune.epub", type: "file" }
+    const shared = { file_id: 201, name: "Shared", type: "dir" }
+    const foundation = { file_id: 202, name: "Foundation.epub", type: "file" }
+    const folderItemsByPath: Record<string, unknown[]> = {
+      "/mydrive/": [books],
+      "id:101": [dune],
+      "id:201": [foundation],
+    }
+
+    const synchronize = async (teamFoldersAnswer: unknown) => {
+      const baseUrl = await serve(function answerAsDrive(request, response) {
+        const { searchParams } = new URL(request.url ?? "/", "http://nas")
+        const answer =
+          searchParams.get("api") === "SYNO.SynologyDrive.TeamFolders"
+            ? teamFoldersAnswer
+            : {
+                success: true,
+                data: {
+                  items: folderItemsByPath[searchParams.get("path") ?? ""],
+                },
+              }
+
+        answerJson(200, answer)(request, response)
+      })
+
+      return getSynchronizeAbleLibrarySync({
+        connectorId: "nas",
+        everything: true,
+        items: [],
+        session: { auth: { baseUrl }, sid },
+      })
+    }
+
+    it("covers every item at the top of My Drive and every team folder", async () => {
+      const { items, isPartial } = await synchronize({
+        success: true,
+        data: { items: [shared] },
+      })
+
+      expect(isPartial).toBe(false)
+      expect(items).toEqual([
+        expect.objectContaining({
+          name: "Books",
+          items: [expect.objectContaining({ name: "Dune.epub" })],
+        }),
+        expect.objectContaining({
+          name: "Shared",
+          items: [expect.objectContaining({ name: "Foundation.epub" })],
+        }),
+      ])
+    })
+
+    it("covers My Drive alone, as a partial listing, when Synology Drive fails to list the team folders", async () => {
+      const { items, isPartial } = await synchronize({
+        success: false,
+        error: { code: SYNOLOGY_UNKNOWN_ERROR },
+      })
+
+      expect(isPartial).toBe(true)
+      expect(items).toEqual([expect.objectContaining({ name: "Books" })])
+    })
+
+    it("covers My Drive alone, as a full listing, when Synology Drive has no team folders API", async () => {
+      const { items, isPartial } = await synchronize({
+        success: false,
+        error: { code: SYNOLOGY_NO_SUCH_API },
+      })
+
+      expect(isPartial).toBe(false)
+      expect(items).toEqual([expect.objectContaining({ name: "Books" })])
     })
   })
 })
