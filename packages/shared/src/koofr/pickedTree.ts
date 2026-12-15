@@ -1,28 +1,14 @@
 import type { KoofrLibrarySyncLocation } from "../plugins/koofr"
+import { toTopMostItems } from "../sync/toTopMostItems"
 import type { KoofrLocation, KoofrPlace } from "./index"
 
-const isInsideKoofrFolder = (location: KoofrLocation, folder: KoofrLocation) =>
-  location.mountId === folder.mountId &&
-  location.path !== folder.path &&
-  (folder.path === "/" || location.path.startsWith(`${folder.path}/`))
-
-const isSameKoofrLocation = (left: KoofrLocation, right: KoofrLocation) =>
-  left.mountId === right.mountId && left.path === right.path
+const toKoofrAccountPath = ({ mountId, path }: KoofrLocation) =>
+  `/${mountId}${path}`
 
 /** The locations that no other location of the list holds, each once. */
 export const toTopMostKoofrLocations = <T extends KoofrLocation>(
   locations: ReadonlyArray<T>,
-) =>
-  locations.filter(function isHeldByNoOtherLocation(location, index) {
-    const isListedEarlier = locations
-      .slice(0, index)
-      .some((other) => isSameKoofrLocation(other, location))
-    const isInsideOtherLocation = locations.some((other) =>
-      isInsideKoofrFolder(location, other),
-    )
-
-    return !isListedEarlier && !isInsideOtherLocation
-  })
+) => toTopMostItems(locations, toKoofrAccountPath)
 
 /**
  * The paths of the items directly in `folderPath` that are one of `paths` or
