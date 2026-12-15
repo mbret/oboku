@@ -30,6 +30,8 @@ type FakeItem = { name: string }
 
 class SessionEndedError extends Error {}
 
+class TemporaryError extends Error {}
+
 const ITEMS: Record<string, FakeItem> = {
   books: { name: "Books" },
   sciFi: { name: "Sci-Fi" },
@@ -96,7 +98,9 @@ const renderLocations = (
     connection?: LibrarySyncConnection<FakeSession>
   } = {},
 ) => {
-  const queryClient = new QueryClient()
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retryDelay: 0 } },
+  })
   const onLocationsChange = vi.fn<(locations: string[]) => void>()
   const toElement = (locations: string[]) => (
     <QueryClientProvider client={queryClient}>
@@ -184,6 +188,40 @@ describe("LibrarySyncLocations", () => {
     await connectToSource()
 
     expect(await findTreeViewItem(/^Books/)).toBeTruthy()
+  })
+
+  it("reads a location again after a temporary error", async () => {
+    mocks.readLocation.mockRejectedValueOnce(new TemporaryError())
+    renderLocations(["books"], {
+      plugin: {
+        ...fakePlugin,
+        isTemporaryError: (error) => error instanceof TemporaryError,
+      },
+    })
+
+    await connectToSource()
+
+    expect(await findTreeViewItem(/^Books/)).toBeTruthy()
+    expect(
+      mocks.readLocation.mock.calls.map(([, location]) => location),
+    ).toEqual(["books", "books"])
+  })
+
+  it("shows a temporary error once 3 more reads of the location fail", async () => {
+    mocks.readLocation.mockRejectedValue(
+      new TemporaryError("The source is busy."),
+    )
+    renderLocations(["books"], {
+      plugin: {
+        ...fakePlugin,
+        isTemporaryError: (error) => error instanceof TemporaryError,
+      },
+    })
+
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }))
+
+    expect(await screen.findByText("The source is busy.")).toBeTruthy()
+    expect(mocks.readLocation).toHaveBeenCalledTimes(4)
   })
 
   it("leaves a location out of the folder that holds it, since the location shows at the top", async () => {

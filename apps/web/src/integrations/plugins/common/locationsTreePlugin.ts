@@ -80,6 +80,11 @@ export type LocationsTreePlugin<Session, Location, Item> = {
     ) => string | undefined
     toLooseKey?: LocationsTreeViewDirectives["toLooseKey"]
   }
+  /**
+   * Whether a later read may succeed, such as after a rate limit, so the tree
+   * reads the location again. Without it, the tree reads each location once.
+   */
+  isTemporaryError?: (error: unknown) => boolean
   /** Whether the source ended the session, so the form must connect again. */
   isSessionError?: (error: unknown) => boolean
   /** The error to show for a failure of the source, as `errorToMessage` reads it. */

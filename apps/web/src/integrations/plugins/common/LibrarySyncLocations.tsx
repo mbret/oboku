@@ -27,6 +27,8 @@ import {
 
 const suppressGlobalErrorToast = { suppressGlobalErrorToast: true }
 
+const TEMPORARY_ERROR_RETRY_COUNT = 3
+
 const toLocationQueryOptions = <Session, Location, Item>({
   formId,
   connectStartedAt,
@@ -49,6 +51,11 @@ const toLocationQueryOptions = <Session, Location, Item>({
     ],
     queryFn: async function readLocation() {
       return { location, item: await plugin.readLocation(session, location) }
+    },
+    retry: function retryTemporaryError(failureCount, error) {
+      const isTemporary = plugin.isTemporaryError?.(error) ?? false
+
+      return isTemporary && failureCount < TEMPORARY_ERROR_RETRY_COUNT
     },
   })
 
