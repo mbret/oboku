@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import type { HttpApiClientWeb } from "../../../http"
 import type { Download } from "../../../http/useDownload"
 import type { SynologyConnectorSession } from "../../synology/client"
-import { downloadSynologyFileStationBlob } from "./client"
+import {
+  browseSynologyFileStation,
+  downloadSynologyFileStationBlob,
+} from "./client"
 
 const API_URL = "https://api.oboku.test"
 const BOOK_BYTES = "epub bytes"
@@ -25,6 +28,57 @@ const createHttpClientApi = (api: typeof fetch) =>
       fetch: api,
     }),
   }) as unknown as HttpApiClientWeb
+
+describe("browseSynologyFileStation", () => {
+  afterEach(function restoreFetch() {
+    vi.unstubAllGlobals()
+  })
+
+  it("lists a folder from the NAS, without the folders that DSM keeps for itself", async () => {
+    const nas = vi.fn<typeof fetch>(async function answerAsDsm() {
+      return Response.json({
+        success: true,
+        data: {
+          files: [
+            { isdir: false, name: "Dune.epub", path: "/books/Dune.epub" },
+            { isdir: true, name: "@eaDir", path: "/books/@eaDir" },
+          ],
+          offset: 0,
+          total: 2,
+        },
+      })
+    })
+    vi.stubGlobal("fetch", nas)
+    const api = vi.fn<typeof fetch>()
+
+    const items = await browseSynologyFileStation({
+      folderPath: "/books",
+      httpClientApi: createHttpClientApi(api),
+      session,
+    })
+
+    expect(items).toEqual([
+      {
+        hasChildren: false,
+        name: "Dune.epub",
+        path: "/books/Dune.epub",
+        type: "file",
+      },
+    ])
+    const requestedParams = nas.mock.calls.map(function readParams([input]) {
+      return Object.fromEntries(new URL(String(input)).searchParams)
+    })
+    expect(requestedParams).toEqual([
+      expect.objectContaining({
+        api: "SYNO.FileStation.List",
+        method: "list",
+        folder_path: JSON.stringify("/books"),
+        _sid: session.sid,
+      }),
+    ])
+    expect(api).not.toHaveBeenCalled()
+  })
+})
 
 describe("downloadSynologyFileStationBlob", () => {
   afterEach(function restoreFetch() {
