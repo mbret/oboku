@@ -832,28 +832,6 @@ export type SendBookToKindleDto = {
     };
 };
 
-export type AppGetHelloData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/';
-};
-
-export type AppGetHelloErrors = {
-    /**
-     * The request failed
-     */
-    default: HttpErrorResponseDto;
-};
-
-export type AppGetHelloError = AppGetHelloErrors[keyof AppGetHelloErrors];
-
-export type AppGetHelloResponses = {
-    200: string;
-};
-
-export type AppGetHelloResponse = AppGetHelloResponses[keyof AppGetHelloResponses];
-
 export type WebGetConfigData = {
     body?: never;
     path?: never;
