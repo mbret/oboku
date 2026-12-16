@@ -43,6 +43,9 @@ export const usePluginLibrarySyncLabel = (
   const synologyDrive = pluginsByType["synology-drive"].useLibrarySyncInfo(
     librarySyncArgs(librarySync, "synology-drive"),
   )
+  const synologyFileStation = pluginsByType[
+    "synology-file-station"
+  ].useLibrarySyncInfo(librarySyncArgs(librarySync, "synology-file-station"))
   const koofr = pluginsByType.koofr.useLibrarySyncInfo(
     librarySyncArgs(librarySync, "koofr"),
   )
@@ -72,6 +75,8 @@ export const usePluginLibrarySyncLabel = (
       return file?.name
     case "synology-drive":
       return synologyDrive?.name
+    case "synology-file-station":
+      return synologyFileStation?.name
     case "koofr":
       return koofr?.name
     case "URI":

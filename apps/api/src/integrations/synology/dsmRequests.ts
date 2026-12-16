@@ -156,6 +156,12 @@ export function throwItemReadFailure(error: unknown): never {
       })
 }
 
+/** The error code that DSM answered for an item read that `throwItemReadFailure` failed. */
+export const toItemReadApiError = (error: unknown) =>
+  error instanceof RemoteRequestError
+    ? toAnsweredApiError(error.cause)
+    : undefined
+
 /**
  * Opens a session on the NAS of `auth` with `loginParams`, the parameters of a
  * DSM sign-in to one session name.

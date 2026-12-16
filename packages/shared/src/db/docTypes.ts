@@ -32,6 +32,11 @@ import type {
   SynologyDriveLibrarySyncDocType,
   SynologyDriveLinkData,
 } from "../plugins/synologyDrive"
+import type {
+  SynologyFileStationConnectorDocType,
+  SynologyFileStationLibrarySyncDocType,
+  SynologyFileStationLinkData,
+} from "../plugins/synologyFileStation"
 import type { URILibrarySyncDocType, UriLinkData } from "../plugins/uri"
 import type {
   WebDAVLibrarySyncDocType,
@@ -50,6 +55,7 @@ export type LinkData =
   | WebdavLinkData
   | FileLinkData
   | SynologyDriveLinkData
+  | SynologyFileStationLinkData
   | KoofrLinkData
   | ServerLinkData
   | UriLinkData
@@ -72,17 +78,19 @@ export type LinkDataForSource<T extends SourceType> = T extends "DRIVE"
         ? WebdavLinkData
         : T extends "synology-drive"
           ? SynologyDriveLinkData
-          : T extends "koofr"
-            ? KoofrLinkData
-            : T extends "server"
-              ? ServerLinkData
-              : T extends "URI"
-                ? UriLinkData
-                : T extends "file"
-                  ? FileLinkData
-                  : T extends "opds"
-                    ? OpdsLinkData
-                    : never
+          : T extends "synology-file-station"
+            ? SynologyFileStationLinkData
+            : T extends "koofr"
+              ? KoofrLinkData
+              : T extends "server"
+                ? ServerLinkData
+                : T extends "URI"
+                  ? UriLinkData
+                  : T extends "file"
+                    ? FileLinkData
+                    : T extends "opds"
+                      ? OpdsLinkData
+                      : never
 
 /**
  * Link document for a specific source; `data` is correctly typed as that source's
@@ -101,6 +109,7 @@ export type LinkDocTypeForSource<T extends SourceType> = CommonBase & {
 export type LinkDocType =
   | LinkDocTypeForSource<"webdav">
   | LinkDocTypeForSource<"synology-drive">
+  | LinkDocTypeForSource<"synology-file-station">
   | LinkDocTypeForSource<"koofr">
   | LinkDocTypeForSource<"file">
   | LinkDocTypeForSource<"DRIVE">
@@ -165,6 +174,7 @@ export type LibrarySyncDocType =
   | DropboxLibrarySyncDocType
   | WebDAVLibrarySyncDocType
   | SynologyDriveLibrarySyncDocType
+  | SynologyFileStationLibrarySyncDocType
   | KoofrLibrarySyncDocType
   | FileLibrarySyncDocType
   | URILibrarySyncDocType
@@ -315,6 +325,7 @@ export type ShelfDocType<T extends SourceType = SourceType> = CommonBase & {
 export type SettingsConnectorDocType =
   | WebdavConnectorDocType
   | SynologyDriveConnectorDocType
+  | SynologyFileStationConnectorDocType
   | KoofrConnectorDocType
   | ServerConnectorDocType
   | OpdsConnectorDocType

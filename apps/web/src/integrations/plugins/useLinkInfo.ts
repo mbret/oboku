@@ -34,6 +34,12 @@ export const useLinkInfo = (bookId?: string) => {
     enabled: link?.type === "synology-drive",
     linkData: link?.data,
   })
+  const synologyFileStationLinkInfo = pluginsByType[
+    "synology-file-station"
+  ].useLinkInfo({
+    enabled: link?.type === "synology-file-station",
+    linkData: link?.data,
+  })
   const koofrLinkInfo = pluginsByType.koofr.useLinkInfo({
     enabled: link?.type === "koofr",
     linkData: link?.data,
@@ -67,6 +73,8 @@ export const useLinkInfo = (bookId?: string) => {
       return oneDriveLinkInfo
     case "synology-drive":
       return synologyDriveLinkInfo
+    case "synology-file-station":
+      return synologyFileStationLinkInfo
     case "koofr":
       return koofrLinkInfo
     case "file":

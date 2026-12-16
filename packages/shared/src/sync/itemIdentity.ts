@@ -8,6 +8,7 @@ import type { KoofrLinkData } from "../plugins/koofr"
 import type { OneDriveLinkData } from "../plugins/oneDrive"
 import type { ServerLinkData } from "../plugins/server"
 import type { SynologyDriveLinkData } from "../plugins/synologyDrive"
+import type { SynologyFileStationLinkData } from "../plugins/synologyFileStation"
 import type { UriLinkData } from "../plugins/uri"
 import type { WebdavLinkData } from "../plugins/webdav"
 
@@ -41,6 +42,10 @@ export const itemIdentityFields = {
     connectorId,
     fileId,
   }),
+  "synology-file-station": ({
+    connectorId,
+    filePath,
+  }: SynologyFileStationLinkData) => ({ connectorId, filePath }),
   koofr: ({ connectorId, mountId, filePath }: KoofrLinkData) => ({
     connectorId,
     mountId,
