@@ -1,8 +1,6 @@
-import type { UseMutation$Options } from "reactjrx"
 import {
   createSynologySessionSignal,
   type SynologySessionSource,
-  useRequestSynologySession,
 } from "../../../synology/useRequestSynologySession"
 import { signInSynologyDrive } from "../client"
 
@@ -17,7 +15,3 @@ export const synologyDriveSessionSource: SynologySessionSource = {
 export const clearSynologyDriveSession = () => {
   synologyDriveSessionSignal.update(undefined)
 }
-
-export const useRequestSynologyDriveSession = (
-  options?: Pick<UseMutation$Options<unknown>, "meta">,
-) => useRequestSynologySession(synologyDriveSessionSource, options)

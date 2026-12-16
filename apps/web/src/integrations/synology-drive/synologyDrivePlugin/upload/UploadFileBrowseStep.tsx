@@ -1,11 +1,12 @@
 import { PLUGIN_SYNOLOGY_DRIVE_TYPE } from "@oboku/shared"
+import type { SynologyDriveBrowseItem } from "@oboku/synology"
 import { memo, useMemo } from "react"
 import { useConnector } from "../../../../connectors/useConnector"
 import { notifyError } from "../../../../notifications/toasts"
 import { AddBookFileBrowseStep } from "../../../../upload/AddBookFileBrowseStep"
 import type { UploadBookToAddPayload } from "../../../plugins/types"
 import { clearSynologyDriveSession } from "../auth/auth"
-import type { SynologyAuthResult } from "./ConnectorSelectionStep"
+import type { SynologyAuthResult } from "../../../synology/SynologyConnectorSelectionStep"
 import { useLoadChildren } from "../browsing/useLoadChildren"
 import {
   isSynologyDriveFolderOrSupportedFile,
@@ -19,7 +20,7 @@ export const UploadFileBrowseStep = memo(function UploadFileBrowseStep({
   onAccountChange,
   onClose,
 }: {
-  authResult: SynologyAuthResult
+  authResult: SynologyAuthResult<SynologyDriveBrowseItem>
   onAccountChange: () => void
   onClose: (
     booksToAdd?: ReadonlyArray<UploadBookToAddPayload<"synology-drive">>,

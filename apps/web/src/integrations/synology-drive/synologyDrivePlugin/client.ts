@@ -108,19 +108,17 @@ export const browseSynologyDrive = async ({
       body: { ...toServerSession(session), nodeId },
     }).catch(throwAsDirectReadFailure)
 
-    return { items: data.items.map(toSynologyDriveBrowseItem) }
+    return data.items.map(toSynologyDriveBrowseItem)
   }
 
-  return {
-    items: await browseSynologyDriveItemsShared({
-      nodeId,
-      requestPage: (params: URLSearchParams) =>
-        requestSynologyJson({
-          baseUrl: session.auth.baseUrl,
-          params,
-          parse: parseSynologyDriveListPagePayload,
-        }),
-      session,
-    }),
-  }
+  return browseSynologyDriveItemsShared({
+    nodeId,
+    requestPage: (params: URLSearchParams) =>
+      requestSynologyJson({
+        baseUrl: session.auth.baseUrl,
+        params,
+        parse: parseSynologyDriveListPagePayload,
+      }),
+    session,
+  })
 }

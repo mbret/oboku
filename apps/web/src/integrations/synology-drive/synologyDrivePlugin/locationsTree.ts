@@ -1,32 +1,24 @@
-import { ObokuErrorCode, toItemIdentity, toTopMostItems } from "@oboku/shared"
-import {
-  isSynologySessionApiError,
-  SynologyApiError,
-  type SynologyDriveBrowseItem,
-} from "@oboku/synology"
+import { toItemIdentity, toTopMostItems } from "@oboku/shared"
+import type { SynologyDriveBrowseItem } from "@oboku/synology"
+import type { UseMutation$Options } from "reactjrx"
 import type { TreeNode } from "../../../common/FileTreeView"
-import { hasApiErrorCode } from "../../../errors/errors.shared"
-import { type HttpApiClientWeb, useHttpClientApi } from "../../../http"
 import type {
   LocationsTreePlugin,
   LocationWithItem,
 } from "../../plugins/common/locationsTreePlugin"
-import { useRequestSynologyDriveSession } from "./auth/auth"
-import { toBrowseNodeId, toSynologyDriveNodes } from "./browsing/locations"
-import { browseSynologyDrive, getSynologyDriveBrowseItem } from "./client"
-import type { SynologyConnectorSession } from "../../synology/client"
 import {
+  isSynologyItemNotReadableError,
   isSynologySessionError,
   toSynologyUserError,
 } from "../../synology/errors"
-
-type SynologyDriveBrowseSession = {
-  connectorId: string
-  httpClientApi: HttpApiClientWeb
-  session: SynologyConnectorSession
-  /** My Drive and, if the NAS has team folders, Team Folders. */
-  roots: SynologyDriveRoot[]
-}
+import {
+  type SynologyBrowseParams,
+  type SynologyBrowseSession,
+  useConnectSynology,
+} from "../../synology/useConnectSynology"
+import { synologyDriveSessionSource } from "./auth/auth"
+import { toBrowseNodeId, toSynologyDriveNodes } from "./browsing/locations"
+import { browseSynologyDrive, getSynologyDriveBrowseItem } from "./client"
 
 type SynologyDriveRoot = {
   item: SynologyDriveBrowseItem
@@ -34,46 +26,41 @@ type SynologyDriveRoot = {
   items: SynologyDriveBrowseItem[]
 }
 
+/** My Drive and, if the NAS has team folders, Team Folders. */
+type SynologyDriveBrowseSession = SynologyBrowseSession<SynologyDriveRoot[]>
+
+/** My Drive and Team Folders, and the items in them. */
+const listSynologyDriveRoots = async ({
+  httpClientApi,
+  session,
+}: SynologyBrowseParams) => {
+  const rootItems = await browseSynologyDrive({ httpClientApi, session })
+
+  return Promise.all(
+    rootItems.map(async function listRoot(item): Promise<SynologyDriveRoot> {
+      const items = await browseSynologyDrive({
+        httpClientApi,
+        nodeId: item.id,
+        session,
+      })
+
+      return { item, items }
+    }),
+  )
+}
+
 /**
  * Signs in to the NAS on each call, so that the tree never uses a session
  * that the NAS ended. Lists My Drive and Team Folders, and the items in them.
  */
 export const useConnectSynologyDrive = (
-  options?: Parameters<typeof useRequestSynologyDriveSession>[0],
-) => {
-  const httpClientApi = useHttpClientApi()
-  const requestSynologyDriveSession = useRequestSynologyDriveSession(options)
-
-  return async function connectSynologyDrive(
-    connectorId: string,
-  ): Promise<SynologyDriveBrowseSession> {
-    const session = await requestSynologyDriveSession({
-      connectorId,
-      forceRefresh: true,
-    })
-    const { items: rootItems } = await browseSynologyDrive({
-      httpClientApi,
-      session,
-    })
-    const roots = await Promise.all(
-      rootItems.map(async function listRoot(item): Promise<SynologyDriveRoot> {
-        const { items } = await browseSynologyDrive({
-          httpClientApi,
-          nodeId: item.id,
-          session,
-        })
-
-        return { item, items }
-      }),
-    )
-
-    return { connectorId, httpClientApi, session, roots }
-  }
-}
-
-const isItemNotReadableError = (error: unknown) =>
-  (error instanceof SynologyApiError && !isSynologySessionApiError(error)) ||
-  hasApiErrorCode(error, ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND)
+  options?: Pick<UseMutation$Options<unknown>, "meta">,
+) =>
+  useConnectSynology({
+    listRoots: listSynologyDriveRoots,
+    options,
+    sessionSource: synologyDriveSessionSource,
+  })
 
 const toLocationNode = ({
   location: fileId,
@@ -112,13 +99,13 @@ export const synologyDriveLocationsTree: LocationsTreePlugin<
     toPickerRoots: ({ roots }) =>
       toSynologyDriveNodes(roots.map(({ item }) => item)),
     loadFolder: async ({ httpClientApi, session }, nodeId) => {
-      const { items } = await browseSynologyDrive({
-        httpClientApi,
-        nodeId: toBrowseNodeId(nodeId),
-        session,
-      })
-
-      return toSynologyDriveNodes(items)
+      return toSynologyDriveNodes(
+        await browseSynologyDrive({
+          httpClientApi,
+          nodeId: toBrowseNodeId(nodeId),
+          session,
+        }),
+      )
     },
     /** A library sync stores no type, so each location counts as a file. */
     toPickedLocation: (fileId) => ({ id: fileId, type: "file" }),
@@ -127,7 +114,7 @@ export const synologyDriveLocationsTree: LocationsTreePlugin<
   readLocation: ({ httpClientApi, session }, fileId) =>
     getSynologyDriveBrowseItem({ fileId, httpClientApi, session }).catch(
       function toNotFound(error: unknown) {
-        if (!isItemNotReadableError(error)) throw error
+        if (!isSynologyItemNotReadableError(error)) throw error
 
         return undefined
       },

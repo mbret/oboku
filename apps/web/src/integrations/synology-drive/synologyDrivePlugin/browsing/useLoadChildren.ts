@@ -26,13 +26,13 @@ export const useLoadChildren = <TTreeNode extends TreeNode>({
       }
 
       try {
-        const response = await browseSynologyDrive({
+        const items = await browseSynologyDrive({
           httpClientApi,
           nodeId,
           session,
         })
 
-        return mapItems(response.items)
+        return mapItems(items)
       } catch (error) {
         if (!onError) {
           throw error

@@ -19,10 +19,8 @@ vi.mock(
   },
 )
 
-import {
-  clearSynologyDriveSession,
-  useRequestSynologyDriveSession,
-} from "./auth"
+import { useRequestSynologySession } from "../../../synology/useRequestSynologySession"
+import { clearSynologyDriveSession, synologyDriveSessionSource } from "./auth"
 
 const API_URL = "https://api.oboku.test"
 const DSM_SESSION_ID = "dsm-session-id"
@@ -65,22 +63,27 @@ const renderRequestSynologyDriveSession = (api: typeof fetch) => {
     }),
   } as unknown as HttpApiClientWeb
 
-  return renderHook(useRequestSynologyDriveSession, {
-    wrapper: function HttpClientApiWrapper({
-      children,
-    }: {
-      children: ReactNode
-    }) {
-      return (
-        <HttpClientApiContext.Provider value={httpClientApi}>
-          {children}
-        </HttpClientApiContext.Provider>
-      )
+  return renderHook(
+    function useRequestSynologyDriveSession() {
+      return useRequestSynologySession(synologyDriveSessionSource)
     },
-  })
+    {
+      wrapper: function HttpClientApiWrapper({
+        children,
+      }: {
+        children: ReactNode
+      }) {
+        return (
+          <HttpClientApiContext.Provider value={httpClientApi}>
+            {children}
+          </HttpClientApiContext.Provider>
+        )
+      },
+    },
+  )
 }
 
-describe("useRequestSynologyDriveSession", () => {
+describe("useRequestSynologySession (Synology Drive)", () => {
   afterEach(() => {
     cleanup()
     clearSynologyDriveSession()
