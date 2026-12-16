@@ -1,10 +1,10 @@
-import { Dialog, DialogTitle } from "@mui/material"
 import type { SourceType } from "@oboku/shared"
 import { useState } from "react"
 import type { TreeNode } from "../../common/FileTreeView"
 import { useHttpClientApi } from "../../http"
 import { notifyError } from "../../notifications/toasts"
 import { AddBookFileBrowseStep } from "../../upload/AddBookFileBrowseStep"
+import { AddBookFromConnectorDialog } from "../../upload/AddBookFromConnectorDialog"
 import type {
   UploadBookComponentProps,
   UploadBookToAddPayload,
@@ -106,8 +106,7 @@ export function SynologyUploadBook<T extends SourceType, TItem>({
   }
 
   return (
-    <Dialog fullScreen onClose={closeWithoutBooks} open>
-      <DialogTitle>{title}</DialogTitle>
+    <AddBookFromConnectorDialog onClose={closeWithoutBooks} title={title}>
       {authResult ? (
         <SynologyUploadBrowseStep
           {...browseProps}
@@ -123,6 +122,6 @@ export function SynologyUploadBook<T extends SourceType, TItem>({
           sessionSource={sessionSource}
         />
       )}
-    </Dialog>
+    </AddBookFromConnectorDialog>
   )
 }
