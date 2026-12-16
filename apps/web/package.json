@@ -80,7 +80,6 @@
     "@rolldown/plugin-babel": "^0.3.1",
     "@testing-library/react": "^16.3.3",
     "@types/babel__core": "^7.20.5",
-    "@types/dropbox-chooser": "^1.0.8",
     "@types/gapi": "0.0.47",
     "@types/gapi.client.drive-v3": "^0.0.5",
     "@types/google.accounts": "^0.0.18",

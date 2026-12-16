@@ -1,4 +1,3 @@
-/// <reference types="@types/dropbox-chooser" />
 import { UploadBook } from "./UploadBook"
 import { SvgIcon } from "@mui/material"
 import { useUnsupportedRemoveResource } from "../../plugins/common/useUnsupportedRemoveResource"

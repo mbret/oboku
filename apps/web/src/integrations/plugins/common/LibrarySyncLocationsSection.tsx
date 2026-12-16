@@ -91,8 +91,9 @@ export function LibrarySyncLocationsSection({
             label="Everything"
           />
           <FormHelperText>
-            Each sync takes everything this connector reaches, including what
-            you add later. The tree below shows only the folders you open.
+            Each sync takes all the folders and files that oboku reaches,
+            including what you add later. The tree below shows only the folders
+            you open.
           </FormHelperText>
         </Stack>
       ) : null}

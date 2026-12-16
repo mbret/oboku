@@ -1,7 +1,7 @@
 import { memo, useState } from "react"
 import type { TreeNode } from "../../../common/FileTreeView"
 import { AddBookFileBrowseStep } from "../../../upload/AddBookFileBrowseStep"
-import { AddBookFromConnectorDialog } from "../../../upload/AddBookFromConnectorDialog"
+import { AddBookFromSourceDialog } from "../../../upload/AddBookFromSourceDialog"
 import { UploadConnectorSelectionStep } from "../../../upload/UploadConnectorSelectionStep"
 import type {
   UploadBookComponentProps,
@@ -71,7 +71,7 @@ export const UploadBook = memo(function UploadBook({
   }
 
   return (
-    <AddBookFromConnectorDialog onClose={closeWithoutBooks} title={title}>
+    <AddBookFromSourceDialog onClose={closeWithoutBooks} title={title}>
       {authResult ? (
         <FileBrowseStep
           authResult={authResult}
@@ -87,6 +87,6 @@ export const UploadBook = memo(function UploadBook({
           onClose={closeWithoutBooks}
         />
       )}
-    </AddBookFromConnectorDialog>
+    </AddBookFromSourceDialog>
   )
 })

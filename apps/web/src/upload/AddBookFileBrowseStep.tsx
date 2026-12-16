@@ -25,8 +25,8 @@ export type AddBookFileBrowseStepProps = {
   headerSubtitle?: string
   /** Called when user clicks Cancel. */
   onCancel: () => void
-  /** Called when user clicks Go back. */
-  onBack: () => void
+  /** Called when user clicks Go back. Without it, the step shows no Go back button. */
+  onBack?: () => void
   /** Called when user clicks Add with the selected file nodes. Build payload and call onClose(booksToAdd). */
   onAddBooks: (selectedFiles: TreeNode[]) => void
 }
@@ -116,13 +116,15 @@ export const AddBookFileBrowseStep = memo(function AddBookFileBrowseStep({
       </DialogContent>
       <DialogActions>
         <CancelButton onClick={onCancel} />
-        <Button
-          onClick={onBack}
-          startIcon={<ArrowBackRounded />}
-          variant="outlined"
-        >
-          Go back
-        </Button>
+        {onBack ? (
+          <Button
+            onClick={onBack}
+            startIcon={<ArrowBackRounded />}
+            variant="outlined"
+          >
+            Go back
+          </Button>
+        ) : null}
         <Button
           disabled={!selectedFiles.length}
           onClick={() => onAddBooks(selectedFiles)}

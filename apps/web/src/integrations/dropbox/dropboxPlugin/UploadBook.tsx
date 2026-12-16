@@ -1,37 +1,63 @@
-/**
- * @see https://www.dropbox.com/developers/chooser
- * @see https://www.dropbox.com/lp/developers/reference/oauth-guide
- */
+import { CircularProgress, DialogContent } from "@mui/material"
+import { useMutation } from "@tanstack/react-query"
 import { memo } from "react"
-import { LockScreen } from "../../../common/locks/LockScreen"
-import type { SourcePlugin, UploadBookToAddPayload } from "../../plugins/types"
-import { useDropboxChoose } from "./lib/useDropboxChoose"
 import { useMountOnce } from "../../../common/useMountOnce"
+import { notifyError } from "../../../notifications/toasts"
+import { AddBookFileBrowseStep } from "../../../upload/AddBookFileBrowseStep"
+import { AddBookFromSourceDialog } from "../../../upload/AddBookFromSourceDialog"
+import type { UploadBookComponentProps } from "../../plugins/types"
+import { toDropboxUserError } from "./lib/errors"
+import {
+  loadDropboxFolder,
+  toDropboxRootNodes,
+  useConnectDropbox,
+} from "./locationsTree"
 
-export const UploadBook: SourcePlugin<"dropbox">["UploadBookComponent"] = memo(
-  function UploadBook({ onClose }) {
-    const { choose } = useDropboxChoose({
-      onCancel: () => onClose(),
-      onSuccess: (files) => {
-        const payloads: UploadBookToAddPayload<"dropbox">[] = files.map(
-          (doc) => ({
-            book: {
-              metadata: [{ type: "link", title: doc.name }],
-            },
-            link: {
-              data: { fileId: doc.id },
-              type: `dropbox`,
-            },
-          }),
-        )
-        onClose(payloads)
-      },
-    })
+export const UploadBook = memo(function UploadBook({
+  onClose,
+  title,
+}: UploadBookComponentProps<"dropbox">) {
+  const { connect } = useConnectDropbox()
+  const closeWithoutBooks = () => onClose()
+  const { mutate: connectToDropbox, data: session } = useMutation({
+    mutationFn: function connectOrThrowUserError() {
+      return connect().catch(function throwUserError(error) {
+        throw toDropboxUserError(error)
+      })
+    },
+    onError: closeWithoutBooks,
+  })
 
-    useMountOnce(() => {
-      choose({ select: "file" })
-    })
+  useMountOnce(connectToDropbox)
 
-    return <LockScreen />
-  },
-)
+  return (
+    <AddBookFromSourceDialog onClose={closeWithoutBooks} title={title}>
+      {session ? (
+        <AddBookFileBrowseStep
+          initialItems={toDropboxRootNodes(session)}
+          onLoadChildren={function loadFolderOrNotify(nodeId) {
+            return loadDropboxFolder(session, nodeId).catch(
+              function notifyAndThrow(error) {
+                notifyError(toDropboxUserError(error))
+                throw error
+              },
+            )
+          }}
+          onCancel={closeWithoutBooks}
+          onAddBooks={function addSelectedBooks(files) {
+            onClose(
+              files.map((file) => ({
+                book: { metadata: [{ type: "link", title: file.label }] },
+                link: { type: "dropbox", data: { fileId: file.id } },
+              })),
+            )
+          }}
+        />
+      ) : (
+        <DialogContent>
+          <CircularProgress aria-label="Connecting to Dropbox" />
+        </DialogContent>
+      )}
+    </AddBookFromSourceDialog>
+  )
+})
