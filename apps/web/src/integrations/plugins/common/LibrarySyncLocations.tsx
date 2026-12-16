@@ -231,13 +231,6 @@ export function LibrarySyncLocations<Session, Location, Item>({
     onError: reportSourceError,
     meta: suppressGlobalErrorToast,
   })
-  // Compute the tree view's props after the last hook call: React Compiler
-  // memoizes no value whose computation spans a hook call, and the tree view
-  // closes its open folders when it gets a new `roots` array. The JSX calls no
-  // function on these values, nor on an object with a callback that captures
-  // one: the compiler would then compute `roots` again each time the JSX
-  // changes. So `picking` does not hold `grantAccess`, which captures
-  // `notFoundLocations`.
   const uniqueLocations = toUniqueBy(locations, plugin.toNodeId)
   const nodeIds = uniqueLocations.map(plugin.toNodeId)
   const locationsWithItems = locationsQuery.data?.filter(

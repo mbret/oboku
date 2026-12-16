@@ -79,6 +79,20 @@ function updateNode(
   })
 }
 
+function isSameContent<Value>(valueA: Value, valueB: Value) {
+  return valueA === valueB || JSON.stringify(valueA) === JSON.stringify(valueB)
+}
+
+/** Keeps the identity of the first value while later values have the same content. */
+function useFirstOfSameContent<Value>(value: Value): Value {
+  const [firstValue, setFirstValue] = useState(value)
+  const isFirstValueCurrent = isSameContent(firstValue, value)
+
+  if (!isFirstValueCurrent) setFirstValue(value)
+
+  return isFirstValueCurrent ? firstValue : value
+}
+
 function findNode(items: TreeNode[], nodeId: string): TreeNode | undefined {
   for (const item of items) {
     if (item.id === nodeId) return item
@@ -93,7 +107,10 @@ function findNode(items: TreeNode[], nodeId: string): TreeNode | undefined {
 export type FolderLoader = (nodeId: string) => Promise<TreeNode[]>
 
 type LazyTreeViewProps = {
-  /** Initial root-level items (e.g. from first listing). */
+  /**
+   * Initial root-level items (e.g. from first listing). The tree starts over
+   * when their content changes, not when a new array has the same items.
+   */
   initialItems: TreeNode[]
   /** Branches to expand when the tree is initialized/reset. */
   initialExpandedItems?: string[]
@@ -128,8 +145,8 @@ type LazyTreeViewProps = {
  * the parent via onTreeChange so selection can be resolved to full nodes.
  */
 export const LazyTreeView = ({
-  initialItems,
-  initialExpandedItems = EMPTY_ITEM_IDS,
+  initialItems: givenInitialItems,
+  initialExpandedItems: givenInitialExpandedItems = EMPTY_ITEM_IDS,
   onLoadChildren,
   onTreeChange,
   selectedItems = EMPTY_ITEM_IDS,
@@ -138,6 +155,8 @@ export const LazyTreeView = ({
   checkboxSelection = true,
   renderItemEnd,
 }: LazyTreeViewProps) => {
+  const initialItems = useFirstOfSameContent(givenInitialItems)
+  const initialExpandedItems = useFirstOfSameContent(givenInitialExpandedItems)
   const canLoadChildren = onLoadChildren !== undefined
   const [tree, setTree] = useState<TreeNode[]>(() =>
     toDisplayedTree(initialItems, canLoadChildren),
