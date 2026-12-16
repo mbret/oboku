@@ -2,7 +2,6 @@ import { memo } from "react"
 import type { KoofrLibrarySyncDocType } from "@oboku/shared"
 import { ConnectorSelector } from "../../../connectors/ConnectorSelector"
 import { LibrarySyncFormLayout } from "../../plugins/common/LibrarySyncFormLayout"
-import { toConnectorConnection } from "../../plugins/common/connectorConnection"
 import { LibrarySyncLocations } from "../../plugins/common/LibrarySyncLocations"
 import { useConnectorLibrarySyncForm } from "../../plugins/common/useConnectorLibrarySyncForm"
 import type { LibrarySyncFormInternalProps } from "../../plugins/types"
@@ -21,7 +20,11 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
   "use no memo"
 
   const connectKoofr = useConnectKoofr({ meta: suppressGlobalErrorToast })
-  const form = useConnectorLibrarySyncForm({ librarySync, onSubmit })
+  const form = useConnectorLibrarySyncForm({
+    librarySync,
+    onSubmit,
+    connect: connectKoofr,
+  })
 
   return (
     <LibrarySyncFormLayout
@@ -34,7 +37,6 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
         key={form.connectorId}
         {...form.locations}
         plugin={koofrLocationsTree}
-        connection={toConnectorConnection(form.connectorId, connectKoofr)}
       />
     </LibrarySyncFormLayout>
   )
