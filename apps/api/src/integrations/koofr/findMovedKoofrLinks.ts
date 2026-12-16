@@ -13,6 +13,7 @@ import {
 import { getKoofrFileInfo } from "./client.js"
 import type createNano from "nano"
 import { find } from "../../couch/dbHelpers.js"
+import { CONNECTOR_READ_DEADLINE_MS } from "../plugins/connectorHelpers.js"
 import { findMovedLinksByFingerprint } from "../plugins/findMovedLinksByFingerprint.js"
 import type { MovedLink, SyncListing } from "../plugins/types.js"
 
@@ -30,7 +31,8 @@ const isMissingFromKoofr = (error: unknown) =>
  * when Koofr no longer finds it or its place.
  *
  * @throws the `RemoteRequestError` of the request when Koofr fails for
- * another reason than a missing file or place.
+ * another reason than a missing file or place, or when its answer is not
+ * complete after `CONNECTOR_READ_DEADLINE_MS`.
  */
 export const findMovedKoofrLinks = async ({
   files,
@@ -62,7 +64,9 @@ export const findMovedKoofrLinks = async ({
 
       if (isRenamedByCaseOnly) return true
 
-      return getKoofrFileInfo(credentials, toKoofrLinkLocation(link.data)).then(
+      return getKoofrFileInfo(credentials, toKoofrLinkLocation(link.data), {
+        signal: AbortSignal.timeout(CONNECTOR_READ_DEADLINE_MS),
+      }).then(
         function isFound() {
           return false
         },

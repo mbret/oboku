@@ -38,4 +38,15 @@ describe("toStackWithCauses", () => {
     expect(stack).not.toContain(ACCESS_SECRET)
     expect(stack).not.toContain("couch-password")
   })
+
+  it("prints no query of a URL", () => {
+    const fetchFailure = new Error(
+      "request to https://user:dav-password@nas.example/dav/books?token=dav-token&a=1#top failed, reason: connect ECONNREFUSED",
+    )
+    const failure = new Error("WebDAV sync failed", { cause: fetchFailure })
+
+    expect(toStackWithCauses(failure)).toContain(
+      "Caused by: Error: request to https://nas.example/dav/books?…#top failed, reason: connect ECONNREFUSED",
+    )
+  })
 })

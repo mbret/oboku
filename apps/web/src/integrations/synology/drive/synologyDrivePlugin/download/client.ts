@@ -5,6 +5,7 @@ import type { HttpApiClientWeb } from "../../../../../http"
 import type { Download } from "../../../../../http/useDownload"
 import {
   type SynologyConnectorSession,
+  throwAsDirectReadFailure,
   toServerSession,
 } from "../../../common/client"
 import { downloadSynologyBlob } from "../../../common/download"
@@ -40,7 +41,7 @@ export const downloadSynologyDriveBlob = async ({
       body: { ...toServerSession(session), fileId },
       parseAs: "stream",
       signal,
-    })
+    }).catch(throwAsDirectReadFailure)
 
     return {
       data: await readBlobReportingProgress({ response, onDownloadProgress }),

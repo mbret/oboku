@@ -1,5 +1,4 @@
 import {
-  createApiClient,
   ObokuErrorCode,
   type StoredDirectives,
   type SynologyDriveConnectorDocType,
@@ -22,8 +21,9 @@ import {
 } from "@testing-library/react"
 import type { FormEventHandler, ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { type HttpApiClientWeb, HttpClientApiContext } from "../../../../http"
-import { HttpClientError } from "../../../../http/httpClient.shared"
+import { HttpClientApiContext } from "../../../../http"
+
+import { createTestHttpClientApi } from "../../common/testing/testHttpClientApi"
 
 const mocks = vi.hoisted(function createLibrarySyncFormMocks() {
   return {
@@ -100,6 +100,14 @@ vi.mock(
   },
 )
 
+vi.mock("../../../../rxdb/RxDbProvider", async function mockRxDbProvider() {
+  const { createFakeSettingsDatabaseModule } = await import(
+    "../../common/testing/fakeSettingsDatabase"
+  )
+
+  return createFakeSettingsDatabaseModule(listSavedConnectors)
+})
+
 import { LibrarySyncForm } from "./LibrarySyncForm"
 
 const synologyDriveConnector: SynologyDriveConnectorDocType = {
@@ -108,6 +116,13 @@ const synologyDriveConnector: SynologyDriveConnectorDocType = {
   url: "https://nas.example.com",
   username: "reader",
   passwordAsSecretId: "synology-drive-secret",
+}
+
+function listSavedConnectors() {
+  return [
+    synologyDriveConnector,
+    { ...synologyDriveConnector, id: "other-synology-connector" },
+  ]
 }
 
 const BOOKS = {
@@ -325,31 +340,11 @@ const storedFor = (
   return { target, directives }
 }
 
-// The form reaches oboku's API only through `sdkClient`, for a connector that
-// uses it as a proxy. The double cast lets that client stand in for the full one.
-const httpClientApi = {
-  sdkClient: createApiClient({
-    baseUrl: "https://api.oboku.test",
-    throwOnError: true,
-    fetch: async function sendAsTheApp(input: RequestInfo | URL) {
-      const response = await fetch(input)
-
-      if (response.ok) return response
-
-      throw new HttpClientError(
-        {
-          response,
-          data: await response.json(),
-          status: response.status,
-          statusText: response.statusText,
-          headers: {},
-          config: { input },
-        },
-        undefined,
-      )
-    },
-  }),
-} as unknown as HttpApiClientWeb
+const httpClientApi = createTestHttpClientApi({
+  fetch: function sendToStubbedFetch(input) {
+    return fetch(input)
+  },
+})
 
 const renderForm = (
   items: ReadonlyArray<string> = [],

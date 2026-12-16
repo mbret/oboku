@@ -17,7 +17,7 @@ import type {
   SynologyFolderLoader,
   SynologyRootBrowser,
 } from "./useConnectSynology"
-import type { SynologySessionSource } from "./useRequestSynologySession"
+import type { SynologySessionSource } from "./useWithSynologySession"
 
 type SynologyBrowseProps<T extends SourceType, TItem> = {
   loadFolder: SynologyFolderLoader
@@ -97,7 +97,6 @@ export function SynologyUploadBook<T extends SourceType, TItem>({
   >(undefined)
 
   function changeAccount() {
-    sessionSource.sessionSignal.update(undefined)
     setAuthResult(undefined)
   }
 

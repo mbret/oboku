@@ -1,12 +1,5 @@
-import { Chip, styled } from "@mui/material"
+import { ConnectorStatusChip } from "../ConnectorStatusChip"
 import { useConnectorConnection } from "./useConnectorConnection"
-
-const StatusChip = styled(Chip)(function styleStatusChip({ theme }) {
-  return {
-    flexShrink: 0,
-    marginLeft: theme.spacing(1),
-  }
-})
 
 export function ConnectorConnectionChip({
   connectorId,
@@ -17,9 +10,11 @@ export function ConnectorConnectionChip({
 
   switch (connection?.status) {
     case "connected":
-      return <StatusChip size="small" label="Connected" />
+      return <ConnectorStatusChip size="small" label="Connected" />
     case "connector-changed":
-      return <StatusChip size="small" color="warning" label="Changed" />
+      return (
+        <ConnectorStatusChip size="small" color="warning" label="Changed" />
+      )
     default:
       return null
   }
