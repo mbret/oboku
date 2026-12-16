@@ -19,8 +19,8 @@ import { plugin as koofrPlugin } from "./koofr/koofrPlugin"
 import { plugin as oneDrivePlugin } from "./one-drive/oneDrivePlugin"
 import { plugin as opdsPlugin } from "./opds/opdsPlugin"
 import { plugin as serverPlugin } from "./server/serverPlugin"
-import { plugin as synologyDrivePlugin } from "./synology-drive/synologyDrivePlugin"
-import { plugin as synologyFileStationPlugin } from "./synology-file-station/synologyFileStationPlugin"
+import { plugin as synologyDrivePlugin } from "./synology/drive/synologyDrivePlugin"
+import { plugin as synologyFileStationPlugin } from "./synology/file-station/synologyFileStationPlugin"
 import webdavPlugin from "./webdav/webdavPlugin"
 
 function IntegrationListItem({
