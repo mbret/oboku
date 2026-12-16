@@ -1,5 +1,5 @@
 import type { UseLibrarySyncInfo } from "../../plugins/types"
-import { getLabelWithLocationCount } from "../../plugins/common/librarySyncLabel"
+import { getLabelWithLocations } from "../../plugins/common/librarySyncLabel"
 
 export const useLibrarySyncInfo: UseLibrarySyncInfo<"DRIVE"> = ({
   librarySync,
@@ -11,9 +11,7 @@ export const useLibrarySyncInfo: UseLibrarySyncInfo<"DRIVE"> = ({
     }
   }
 
-  const locationsCount = librarySync.data_v2?.items?.length ?? 0
-
   return {
-    name: getLabelWithLocationCount("Google Drive", locationsCount),
+    name: getLabelWithLocations("Google Drive", librarySync.data_v2 ?? {}),
   }
 }

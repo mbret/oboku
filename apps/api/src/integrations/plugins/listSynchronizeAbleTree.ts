@@ -5,40 +5,40 @@ import {
   toTopMostItems,
 } from "@oboku/shared"
 
-const SYNOLOGY_SYNC_CONCURRENCY = 2
-
-type SynologySyncItemFields<TSourceType extends SourceType> = Omit<
+type SyncItemFields<TSourceType extends SourceType> = Omit<
   SynchronizeAbleItem<TSourceType>,
   "items" | "type"
 >
 
-/** What a library sync keeps of an item of the NAS, or nothing to leave it out. */
-export type SynologySyncEntry<TSourceType extends SourceType, TItem> =
-  | (SynologySyncItemFields<TSourceType> & { type: "file" })
-  | (SynologySyncItemFields<TSourceType> & {
+/** What a library sync keeps of an item of the source, or nothing to leave it out. */
+export type SyncEntry<TSourceType extends SourceType, TItem> =
+  | (SyncItemFields<TSourceType> & { type: "file" })
+  | (SyncItemFields<TSourceType> & {
       type: "folder"
       listChildren: () => Promise<ReadonlyArray<TItem>>
     })
   | undefined
 
 /**
- * `items` and the items under them, in their folders, as
- * `toSyncEntry` keeps them. A folder that keeps no item is left out. At most
- * two requests to the NAS run at the same time.
+ * `items` and the items under them, in their folders, as `toSyncEntry` keeps
+ * them. A folder that keeps no item is left out. At most `concurrency`
+ * requests to the source run at the same time.
  *
- * @throws the error of the first folder that the NAS cannot list.
+ * @throws the error of the first folder that the source cannot list.
  */
-export const listSynologySynchronizeAbleTree = async <
+export const listSynchronizeAbleTree = async <
   TSourceType extends SourceType,
   TItem,
 >({
   items,
   toSyncEntry,
+  concurrency,
 }: {
   items: ReadonlyArray<TItem>
-  toSyncEntry: (item: TItem) => SynologySyncEntry<TSourceType, TItem>
+  toSyncEntry: (item: TItem) => SyncEntry<TSourceType, TItem>
+  concurrency: number
 }) => {
-  const runWithinLimit = createConcurrencyLimit(SYNOLOGY_SYNC_CONCURRENCY)
+  const runWithinLimit = createConcurrencyLimit(concurrency)
 
   const toSyncItems = async (
     siblings: ReadonlyArray<TItem>,
@@ -66,11 +66,11 @@ export const listSynologySynchronizeAbleTree = async <
 /**
  * The items of `picks` and the items under them, in their folders, as
  * `toSyncEntry` keeps them. A folder that keeps no item is left out. At most
- * two requests to the NAS run at the same time.
+ * `concurrency` requests to the source run at the same time.
  *
- * @throws the error of the first pick or folder that the NAS cannot read.
+ * @throws the error of the first pick or folder that the source cannot read.
  */
-export const listSynologySynchronizeAbleItems = async <
+export const listPickedSynchronizeAbleItems = async <
   TSourceType extends SourceType,
   TItem,
 >({
@@ -78,14 +78,16 @@ export const listSynologySynchronizeAbleItems = async <
   readPick,
   toPickPath,
   toSyncEntry,
+  concurrency,
 }: {
   picks: ReadonlyArray<string>
   readPick: (pick: string) => Promise<TItem>
   /** The path of a picked item, so that a pick inside another one is left out. */
   toPickPath: (item: TItem) => string | undefined
-  toSyncEntry: (item: TItem) => SynologySyncEntry<TSourceType, TItem>
+  toSyncEntry: (item: TItem) => SyncEntry<TSourceType, TItem>
+  concurrency: number
 }) => {
-  const runWithinLimit = createConcurrencyLimit(SYNOLOGY_SYNC_CONCURRENCY)
+  const runWithinLimit = createConcurrencyLimit(concurrency)
 
   const pickedItems = await Promise.all(
     Array.from(new Set(picks), function readPickWithinLimit(pick) {
@@ -95,8 +97,9 @@ export const listSynologySynchronizeAbleItems = async <
     }),
   )
 
-  return listSynologySynchronizeAbleTree({
+  return listSynchronizeAbleTree({
     items: toTopMostItems(pickedItems, toPickPath),
     toSyncEntry,
+    concurrency,
   })
 }

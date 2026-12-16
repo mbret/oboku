@@ -2,15 +2,14 @@ import type { UseLibrarySyncInfo } from "../../plugins/types"
 import { useConnector } from "../../../connectors/useConnector"
 import {
   getHostname,
-  getLabelWithLocationCount,
+  getLabelWithLocations,
 } from "../../plugins/common/librarySyncLabel"
 import type { SynologyConnectorType } from "./useRequestSynologySession"
 
 /**
  * The label of a library sync of a Synology source: `<scheme>://<username>@<host>`
  * with its count of locations, the name of the source while the connector is
- * unknown, or none without a library sync. A library sync of Everything has no
- * count.
+ * unknown, or none without a library sync.
  */
 export const useSynologyLibrarySyncInfo = ({
   connectorType,
@@ -35,8 +34,6 @@ export const useSynologyLibrarySyncInfo = ({
     }
   }
 
-  const everything = librarySync.data_v2?.everything ?? false
-  const locationsCount = librarySync.data_v2?.items?.length ?? 0
   const hostname = connector ? getHostname(connector.url) : undefined
   const label =
     connector && hostname
@@ -44,6 +41,6 @@ export const useSynologyLibrarySyncInfo = ({
       : name
 
   return {
-    name: everything ? label : getLabelWithLocationCount(label, locationsCount),
+    name: getLabelWithLocations(label, librarySync.data_v2 ?? {}),
   }
 }

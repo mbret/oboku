@@ -1,6 +1,7 @@
 import type { LibrarySyncDocType, SourceType } from "../db/docTypes"
 
 export * from "./connectorLibrarySyncData"
+export * from "./locationsLibrarySyncData"
 
 export const getDataFromLibrarySync = <T extends SourceType>(
   librarySync: Pick<Extract<LibrarySyncDocType, { type: T }>, "data_v2">,
