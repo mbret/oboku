@@ -41,4 +41,18 @@ describe("downloadSynologyBlob", () => {
       )
     },
   )
+
+  it.each([401, 403])(
+    "reports an answer of %i as a session that the NAS refused",
+    async (status) => {
+      const download = vi
+        .fn<Download>()
+        .mockRejectedValue({ status, statusText: "", __xmlerror: true })
+
+      await expect(downloadBook(download)).rejects.toMatchObject({
+        name: "SynologyAuthenticationError",
+        status,
+      })
+    },
+  )
 })

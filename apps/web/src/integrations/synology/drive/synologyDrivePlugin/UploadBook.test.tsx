@@ -37,7 +37,16 @@ vi.mock(
   },
 )
 
-import { clearSynologyDriveSession } from "./auth/auth"
+vi.mock("../../../../rxdb/RxDbProvider", async function mockRxDbProvider() {
+  const { createFakeSettingsDatabaseModule } = await import(
+    "../../common/testing/fakeSettingsDatabase"
+  )
+
+  return createFakeSettingsDatabaseModule(function listSavedConnectors() {
+    return mocks.useConnectors().data
+  })
+})
+
 import { UploadBook } from "./UploadBook"
 
 const API_URL = "https://api.oboku.test"
@@ -137,7 +146,6 @@ const renderUploadBook = () => {
 describe("UploadBook (Synology Drive)", () => {
   afterEach(() => {
     cleanup()
-    clearSynologyDriveSession()
     vi.clearAllMocks()
   })
 

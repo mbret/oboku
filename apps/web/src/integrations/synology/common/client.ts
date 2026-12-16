@@ -25,9 +25,6 @@ export type SynologyConnectorSession = {
    */
   proxyThroughServer: boolean
   allowSelfSigned?: boolean
-  connectorId?: string
-  createdAt?: string
-  passwordAsSecretId?: string
 }
 
 /**
@@ -50,6 +47,9 @@ export const isSynologyAuthenticationError = (
   error: unknown,
 ): error is SynologyAuthenticationError =>
   error instanceof SynologyAuthenticationError
+
+export const isSessionRefusedStatus = (status: number | undefined) =>
+  status === 401 || status === 403
 
 /**
  * oboku's server answers a read with `ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED`
@@ -131,7 +131,7 @@ export const requestSynologyJson = async <T>({
         return { type: "answered", value: parse(await response.json()) }
       }
 
-      if (response.status === 401 || response.status === 403) {
+      if (isSessionRefusedStatus(response.status)) {
         throw new SynologyAuthenticationError(response.status)
       }
 

@@ -1,7 +1,6 @@
 import {
   from,
   merge,
-  mergeMap,
   takeUntil,
   tap,
   throwIfEmpty,
@@ -19,11 +18,11 @@ import type {
 import { useLiveRef, useMutation$ } from "reactjrx"
 import {
   type SynologySessionSource,
-  useRequestSynologySession,
-} from "./useRequestSynologySession"
+  useWithSynologySession,
+} from "./useWithSynologySession"
 import type { SynologyConnectorSession } from "./client"
+import { isSynologySessionError } from "./errors"
 import { type HttpApiClientWeb, useHttpClientApi } from "../../../http"
-import { isXMLHttpResponseError } from "../../../http/httpClient.web"
 import { type Download, useDownload } from "../../../http/useDownload"
 
 type SynologyLinkData = { connectorId?: string }
@@ -47,8 +46,8 @@ type SynologyDownloadBookProps<TLinkData extends SynologyLinkData> = Omit<
 }
 
 /**
- * Downloads the file of a book from a Synology source: it opens a session for
- * the connector of the book, then reads the file with `downloadBlob`.
+ * Downloads the file of a book from a Synology source: it reads the file with
+ * `downloadBlob`, in the session of the connector of the book.
  */
 export function SynologyDownloadBook<TLinkData extends SynologyLinkData>({
   link,
@@ -60,7 +59,7 @@ export function SynologyDownloadBook<TLinkData extends SynologyLinkData>({
   onResolve,
   signal,
 }: SynologyDownloadBookProps<TLinkData>) {
-  const requestSession = useRequestSynologySession(sessionSource, {
+  const withSynologySession = useWithSynologySession(sessionSource, {
     meta: { suppressGlobalErrorToast: true },
   })
   const httpClientApi = useHttpClientApi()
@@ -69,10 +68,6 @@ export function SynologyDownloadBook<TLinkData extends SynologyLinkData>({
   })
   const onErrorRef = useLiveRef(onError)
   const connectorId = link.data.connectorId
-
-  const clearSession = () => {
-    sessionSource.sessionSignal.update(undefined)
-  }
 
   const { mutate: downloadBook } = useMutation$({
     mutationFn: function downloadBookBlob({
@@ -90,19 +85,23 @@ export function SynologyDownloadBook<TLinkData extends SynologyLinkData>({
         }),
       )
 
-      return from(requestSession({ connectorId: connectorIdParam })).pipe(
-        mergeMap(function downloadWithSession(
-          session: SynologyConnectorSession,
-        ) {
-          return downloadBlob({
-            download,
-            httpClientApi,
-            linkData: link.data,
-            onDownloadProgress,
-            session,
-            signal: abortController.signal,
-          })
-        }),
+      return from(
+        withSynologySession(
+          connectorIdParam,
+          function downloadWithSession(session: SynologyConnectorSession) {
+            abortController.signal.throwIfAborted()
+
+            return downloadBlob({
+              download,
+              httpClientApi,
+              linkData: link.data,
+              onDownloadProgress,
+              session,
+              signal: abortController.signal,
+            })
+          },
+        ),
+      ).pipe(
         takeUntil(cancel$),
         throwIfEmpty(function toCancelError() {
           return new CancelError()
@@ -117,20 +116,16 @@ export function SynologyDownloadBook<TLinkData extends SynologyLinkData>({
         return
       }
 
-      if (isXMLHttpResponseError(error)) {
-        if (error.status === 401 || error.status === 403) {
-          clearSession()
-          onError(
-            new Error(
-              `${name} denied the download. The selected connector may need to be updated.`,
-            ),
-          )
+      if (isSynologySessionError(error)) {
+        onError(
+          new Error(
+            `${name} denied the download. The selected connector may need to be updated.`,
+          ),
+        )
 
-          return
-        }
+        return
       }
 
-      clearSession()
       onError(error)
     },
     meta: { suppressGlobalErrorToast: true },

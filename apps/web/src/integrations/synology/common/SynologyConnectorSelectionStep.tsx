@@ -4,12 +4,11 @@ import {
   type UploadConnectorSelectionStepProps,
 } from "../../../upload/UploadConnectorSelectionStep"
 import type { SynologyConnectorSession } from "./client"
-import { isSynologySessionError } from "./errors"
 import type { SynologyRootBrowser } from "./useConnectSynology"
 import {
   type SynologySessionSource,
-  useRequestSynologySession,
-} from "./useRequestSynologySession"
+  useWithSynologySession,
+} from "./useWithSynologySession"
 
 export type SynologyAuthResult<TItem> = {
   connectorId: string
@@ -18,10 +17,8 @@ export type SynologyAuthResult<TItem> = {
 }
 
 /**
- * The connector step of the add-book dialog of a Synology source. It opens a
- * session for the connector and lists the top of the source with
- * `browseRoot`. When the NAS refuses the session it kept, it opens a new one
- * and lists again.
+ * The connector step of the add-book dialog of a Synology source. It lists the
+ * top of the source with `browseRoot`, in the session of the connector.
  */
 export function SynologyConnectorSelectionStep<TItem>({
   sessionSource,
@@ -34,31 +31,20 @@ export function SynologyConnectorSelectionStep<TItem>({
   sessionSource: SynologySessionSource
   browseRoot: SynologyRootBrowser<TItem>
 }) {
-  const requestSession = useRequestSynologySession(sessionSource)
+  const withSynologySession = useWithSynologySession(sessionSource)
   const httpClientApi = useHttpClientApi()
 
-  async function authenticate(connectorId: string) {
-    async function browseWithSession(session: SynologyConnectorSession) {
-      return {
-        connectorId,
-        items: await browseRoot({ httpClientApi, session }),
-        session,
-      }
-    }
-
-    try {
-      return await browseWithSession(await requestSession({ connectorId }))
-    } catch (error) {
-      if (!isSynologySessionError(error)) {
-        throw error
-      }
-
-      sessionSource.sessionSignal.update(undefined)
-
-      return browseWithSession(
-        await requestSession({ connectorId, forceRefresh: true }),
-      )
-    }
+  function authenticate(connectorId: string) {
+    return withSynologySession(
+      connectorId,
+      async function browseRootWithSession(session) {
+        return {
+          connectorId,
+          items: await browseRoot({ httpClientApi, session }),
+          session,
+        }
+      },
+    )
   }
 
   return (

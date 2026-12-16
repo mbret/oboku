@@ -1,5 +1,4 @@
 import {
-  createApiClient,
   ObokuErrorCode,
   type SynologyFileStationBrowseItemDto,
   type SynologyFileStationConnectorDocType,
@@ -14,8 +13,9 @@ import {
 } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { type HttpApiClientWeb, HttpClientApiContext } from "../../../../http"
-import { HttpClientError } from "../../../../http/httpClient.shared"
+import { HttpClientApiContext } from "../../../../http"
+
+import { createTestHttpClientApi } from "../../common/testing/testHttpClientApi"
 
 const mocks = vi.hoisted(function createUploadMocks() {
   return {
@@ -39,10 +39,17 @@ vi.mock(
   },
 )
 
-import {
-  clearSynologyFileStationSession,
-  synologyFileStationSessionSignal,
-} from "./auth"
+vi.mock("../../../../rxdb/RxDbProvider", async function mockRxDbProvider() {
+  const { createFakeSettingsDatabaseModule } = await import(
+    "../../common/testing/fakeSettingsDatabase"
+  )
+
+  return createFakeSettingsDatabaseModule(function listSavedConnectors() {
+    return mocks.useConnectors().data
+  })
+})
+
+import { createSynologySessionQueryOptions } from "../../common/synologySessionQueryOptions"
 import { UploadBook } from "./UploadBook"
 
 const API_URL = "https://api.oboku.test"
@@ -112,36 +119,15 @@ const answerAsServer = vi.fn<typeof fetch>(
   },
 )
 
-const renderUploadBook = () => {
-  // The dialog only calls the API through `sdkClient`; the double cast lets
-  // a client on a stubbed fetch stand in for the full client.
-  const httpClientApi = {
-    sdkClient: createApiClient({
-      baseUrl: API_URL,
-      throwOnError: true,
-      fetch: async function sendAsTheApp(input: RequestInfo | URL) {
-        const response = await answerAsServer(input)
-
-        if (response.ok) return response
-
-        throw new HttpClientError(
-          {
-            response,
-            data: await response.json(),
-            status: response.status,
-            statusText: response.statusText,
-            headers: {},
-            config: { input },
-          },
-          undefined,
-        )
-      },
-    }),
-  } as unknown as HttpApiClientWeb
+const renderUploadBook = (queryClient = new QueryClient()) => {
+  const httpClientApi = createTestHttpClientApi({
+    baseUrl: API_URL,
+    fetch: answerAsServer,
+  })
   const onClose = vi.fn()
 
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <HttpClientApiContext.Provider value={httpClientApi}>
         <MemoryRouter>
           <UploadBook
@@ -169,7 +155,6 @@ const addDune = async () => {
 describe("UploadBook (Synology File Station)", () => {
   afterEach(() => {
     cleanup()
-    clearSynologyFileStationSession()
     vi.clearAllMocks()
   })
 
@@ -209,16 +194,17 @@ describe("UploadBook (Synology File Station)", () => {
     mocks.extractConnectorData.mockResolvedValue({
       data: { ...nasConnector, password: "dsm-password" },
     })
-    synologyFileStationSessionSignal.update({
+    const queryClient = new QueryClient()
+    const { queryKey } = createSynologySessionQueryOptions({
+      connector: nasConnector,
+    })
+    queryClient.setQueryData(queryKey, {
       auth: { baseUrl: nasConnector.url, username: nasConnector.username },
       sid: STALE_SESSION_ID,
       proxyThroughServer: true,
       allowSelfSigned: false,
-      connectorId: nasConnector.id,
-      createdAt: new Date().toISOString(),
-      passwordAsSecretId: nasConnector.passwordAsSecretId,
     })
-    const { onClose } = renderUploadBook()
+    const { onClose } = renderUploadBook(queryClient)
 
     await addDune()
 
@@ -232,8 +218,6 @@ describe("UploadBook (Synology File Station)", () => {
       ["/connectors/synology-file-station/files/list", NEW_SESSION_ID],
       ["/connectors/synology-file-station/files/list", NEW_SESSION_ID],
     ])
-    expect(synologyFileStationSessionSignal.getValue()?.sid).toBe(
-      NEW_SESSION_ID,
-    )
+    expect(queryClient.getQueryData(queryKey)?.sid).toBe(NEW_SESSION_ID)
   })
 })

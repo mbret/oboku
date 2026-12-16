@@ -11,7 +11,6 @@ import { useSynchronize } from "./useSynchronize"
 import { useFileIdLinkInfo as useLinkInfo } from "../../../plugins/common/linkInfo"
 import iconSynologyDrive from "../../../../assets/icon_synology_drive_01.png"
 import { useLibrarySyncInfo } from "./useLibrarySyncInfo"
-import { clearSynologyDriveSession } from "./auth/auth"
 
 const SynologyDriveIcon = (props: React.ComponentProps<typeof SvgIcon>) => (
   <SvgIcon {...props}>
@@ -35,6 +34,6 @@ export const plugin: SourcePlugin<"synology-drive"> = {
   useSynchronize,
   useRemoveResource: useUnsupportedRemoveResource,
   useSignOut: function useSynologyDriveSignOut() {
-    return clearSynologyDriveSession
+    return function leaveSessionsToResetSessionQueries() {}
   },
 }
