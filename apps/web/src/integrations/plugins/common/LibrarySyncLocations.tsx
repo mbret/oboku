@@ -8,7 +8,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 import { useId, useState } from "react"
-import type { FolderLoader, TreeNode } from "../../../common/FileTreeView"
+import type { FolderLoader } from "../../../common/FileTreeView"
 import { errorToMessage } from "../../../errors/ErrorMessage"
 import { isCancelError } from "../../../errors/errors.shared"
 import { notifyError } from "../../../notifications/toasts"
@@ -58,19 +58,6 @@ const toLocationQueryOptions = <Session, Location, Item>({
       return isTemporary && failureCount < TEMPORARY_ERROR_RETRY_COUNT
     },
   })
-
-/** Each node shows once, at the top, such as a pick inside another pick. */
-const toFolderLoaderWithoutRoots = (
-  loadFolder: FolderLoader,
-  roots: ReadonlyArray<TreeNode>,
-): FolderLoader =>
-  async function loadFolderWithoutRoots(nodeId) {
-    const children = await loadFolder(nodeId)
-
-    return children.filter(function isNotARoot(child) {
-      return !roots.some((root) => root.id === child.id)
-    })
-  }
 
 const toUniqueBy = <T,>(items: ReadonlyArray<T>, toKey: (item: T) => string) =>
   items.filter(function isFirstWithItsKey(item, index) {
@@ -231,13 +218,6 @@ export function LibrarySyncLocations<Session, Location, Item>({
     onError: reportSourceError,
     meta: suppressGlobalErrorToast,
   })
-  // Compute the tree view's props after the last hook call: React Compiler
-  // memoizes no value whose computation spans a hook call, and the tree view
-  // closes its open folders when it gets a new `roots` array. The JSX calls no
-  // function on these values, nor on an object with a callback that captures
-  // one: the compiler would then compute `roots` again each time the JSX
-  // changes. So `picking` does not hold `grantAccess`, which captures
-  // `notFoundLocations`.
   const uniqueLocations = toUniqueBy(locations, plugin.toNodeId)
   const nodeIds = uniqueLocations.map(plugin.toNodeId)
   const locationsWithItems = locationsQuery.data?.filter(
@@ -336,8 +316,7 @@ export function LibrarySyncLocations<Session, Location, Item>({
           session && roots
             ? {
                 roots,
-                onLoadChildren:
-                  loadFolder && toFolderLoaderWithoutRoots(loadFolder, roots),
+                onLoadChildren: loadFolder,
                 locationIds: nodeIds,
                 directives: directives &&
                   directivesMapping && {

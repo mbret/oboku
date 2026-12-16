@@ -239,6 +239,28 @@ describe("LibrarySyncLocations", () => {
     expect(within(booksItem).queryByText("Sci-Fi")).toBeNull()
   })
 
+  it("keeps an open folder and its children when the user picks another location", async () => {
+    mocks.loadFolder.mockResolvedValue([
+      toFolderNode("sciFi"),
+      toFolderNode("emma"),
+    ])
+    const { setLocations } = renderLocations(["books"])
+
+    await connectToSource()
+    const booksItem = await findTreeViewItem(/^Books/)
+    fireEvent.click(within(booksItem).getByText("Books"))
+    await within(booksItem).findByText("Emma.pdf")
+    setLocations(["books", "sciFi"])
+    await findTreeViewItem(/^Sci-Fi/)
+    const booksItemAfterPick = await findTreeViewItem(/^Books/)
+
+    await waitFor(function expectSciFiOnlyAtTheTop() {
+      expect(within(booksItemAfterPick).queryByText("Sci-Fi")).toBeNull()
+    })
+    expect(booksItemAfterPick.getAttribute("aria-expanded")).toBe("true")
+    expect(within(booksItemAfterPick).getByText("Emma.pdf")).toBeTruthy()
+  })
+
   it("shows the error of a folder that fails to load, and asks to connect again when the source ended the session", async () => {
     const onToast = vi.fn<(toast: AppToast) => void>()
     const subscription = toastsSubject.subscribe(onToast)

@@ -1,49 +1,24 @@
 import { isFileSupported } from "@oboku/shared"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import type { ComponentProps, SyntheticEvent } from "react"
+import { type ComponentProps, type SyntheticEvent, useState } from "react"
 import { TreeView } from "./TreeView"
 import type { TreeNode } from "./types"
 
-/** Id suffix for placeholder child added so MUI shows expand arrow on empty folders */
 const PLACEHOLDER_SUFFIX = "__placeholder"
-const EMPTY_ITEM_IDS: string[] = []
 
 function isPlaceholderId(id: string): boolean {
   return id.endsWith(PLACEHOLDER_SUFFIX)
 }
 
-/**
- * MUI only treats an item as expandable when it has at least one child.
- * Ensure every folder has a placeholder child so the arrow appears and expand works.
- */
-function ensureFolderExpandable(items: TreeNode[]): TreeNode[] {
-  return items.map((item) => {
-    if (item.type === "folder" && (item.children?.length ?? 0) === 0) {
-      return {
-        ...item,
-        children: [
-          {
-            id: `${item.id}${PLACEHOLDER_SUFFIX}`,
-            label: "",
-            type: "file",
-            children: [],
-          },
-        ],
-      }
-    }
-    if (item.children?.length) {
-      return {
-        ...item,
-        children: ensureFolderExpandable(item.children),
-      }
-    }
-    return item
-  })
-}
+/** MUI shows the expand arrow of an item only when it has a child. */
+const toPlaceholder = (folderId: string): TreeNode => ({
+  id: `${folderId}${PLACEHOLDER_SUFFIX}`,
+  label: "",
+  type: "file",
+  children: [],
+})
 
-function toDisplayedTree(items: TreeNode[], canLoadChildren: boolean) {
-  return canLoadChildren ? ensureFolderExpandable(items) : items
-}
+const isWaitingForChildren = (node: TreeNode) =>
+  node.children.some((child) => isPlaceholderId(child.id))
 
 function isFolderOrUnsupportedFile(item: TreeNode): boolean {
   return (
@@ -53,33 +28,10 @@ function isFolderOrUnsupportedFile(item: TreeNode): boolean {
   )
 }
 
-/** True if the folder has no real children yet (only placeholder or none) */
-function needsLoad(node: TreeNode): boolean {
-  if (node.type !== "folder" || node.isLoading) return false
-  const c = node.children ?? []
-  if (c.length === 0) return true
-  if (c.length === 1 && isPlaceholderId(c[0]?.id ?? "")) return true
-  return false
-}
-
-function updateNode(
-  items: TreeNode[],
+function findNode(
+  items: ReadonlyArray<TreeNode>,
   nodeId: string,
-  updater: (node: TreeNode) => TreeNode,
-): TreeNode[] {
-  return items.map((item) => {
-    if (item.id === nodeId) return updater(item)
-    if (item.children?.length) {
-      return {
-        ...item,
-        children: updateNode(item.children, nodeId, updater),
-      }
-    }
-    return item
-  })
-}
-
-function findNode(items: TreeNode[], nodeId: string): TreeNode | undefined {
+): TreeNode | undefined {
   for (const item of items) {
     if (item.id === nodeId) return item
     if (item.children?.length) {
@@ -92,21 +44,126 @@ function findNode(items: TreeNode[], nodeId: string): TreeNode | undefined {
 
 export type FolderLoader = (nodeId: string) => Promise<TreeNode[]>
 
-type LazyTreeViewProps = {
-  /** Initial root-level items (e.g. from first listing). */
-  initialItems: TreeNode[]
-  /** Branches to expand when the tree is initialized/reset. */
-  initialExpandedItems?: string[]
-  /**
-   * Loads the children of a folder when the user opens it. Returned nodes are
-   * merged into the tree. Without it, each folder holds all its children, so
-   * a folder without children shows no expand arrow.
-   */
+export type LazyTree = {
+  /** The items with the children loaded so far, as the tree shows them. */
+  items: TreeNode[]
+  expandedItems: string[]
+  onExpandedItemsChange: (
+    event: SyntheticEvent | null,
+    itemIds: string[],
+  ) => void
+}
+
+/**
+ * The state of a tree that loads the children of a folder when the user opens
+ * it. It keeps the loaded children and the open folders by id, so a folder
+ * that stays in `items` when they change keeps its children and stays open.
+ * - `defaultExpandedItems` show open until the user closes them. Give only
+ *   folders that come with their children.
+ * - `onLoadChildren` reports its own errors. A folder that fails to load
+ *   loads again when the user opens it again. Without `onLoadChildren`, each
+ *   folder holds all its children, so a folder without children shows no
+ *   expand arrow.
+ * - A loaded child that is also in `items` shows only at the top.
+ */
+export function useLazyTree({
+  items,
+  defaultExpandedItems,
+  onLoadChildren,
+}: {
+  items: ReadonlyArray<TreeNode>
+  defaultExpandedItems?: ReadonlyArray<string>
   onLoadChildren?: FolderLoader
-  /** Called whenever the tree is updated (so parent can collect selected nodes). */
-  onTreeChange?: (tree: TreeNode[]) => void
+}): LazyTree {
+  const [loadedChildrenById, setLoadedChildrenById] = useState<
+    ReadonlyMap<string, ReadonlyArray<TreeNode>>
+  >(new Map())
+  const [loadingIds, setLoadingIds] = useState<ReadonlySet<string>>(new Set())
+  const [isExpandedById, setIsExpandedById] = useState<
+    ReadonlyMap<string, boolean>
+  >(new Map())
+  const topItemIds = new Set(items.map((item) => item.id))
+
+  const toShownNode = (node: TreeNode): TreeNode => {
+    const loadedChildren = loadedChildrenById
+      .get(node.id)
+      ?.filter(function isNotATopItem(child) {
+        return !topItemIds.has(child.id)
+      })
+    const hasUnknownChildren =
+      onLoadChildren !== undefined &&
+      node.type === "folder" &&
+      node.children.length === 0 &&
+      loadedChildren === undefined
+
+    return {
+      ...node,
+      isLoading: loadingIds.has(node.id),
+      children: hasUnknownChildren
+        ? [toPlaceholder(node.id)]
+        : (loadedChildren ?? node.children).map(toShownNode),
+    }
+  }
+  const shownItems = items.map(toShownNode)
+
+  const isExpanded = (itemId: string) =>
+    isExpandedById.get(itemId) ?? defaultExpandedItems?.includes(itemId)
+  const expandedItems = [
+    ...new Set([...(defaultExpandedItems ?? []), ...isExpandedById.keys()]),
+  ].filter(isExpanded)
+
+  const loadChildrenIfUnknown = async (folderId: string) => {
+    const folder = findNode(shownItems, folderId)
+    const isFolderToLoad =
+      folder !== undefined && isWaitingForChildren(folder) && !folder.isLoading
+
+    if (!onLoadChildren || !isFolderToLoad) return
+
+    setLoadingIds(function addLoadingId(ids) {
+      return new Set(ids).add(folderId)
+    })
+
+    const children = await onLoadChildren(folderId).catch(
+      function leaveFolderToLoadAgain() {
+        return undefined
+      },
+    )
+
+    if (children) {
+      setLoadedChildrenById(function addLoadedChildren(childrenById) {
+        return new Map(childrenById).set(folderId, children)
+      })
+    }
+    setLoadingIds(function removeLoadingId(ids) {
+      const nextIds = new Set(ids)
+      nextIds.delete(folderId)
+      return nextIds
+    })
+  }
+
+  return {
+    items: shownItems,
+    expandedItems,
+    onExpandedItemsChange: function openOrCloseFolders(_event, itemIds) {
+      const openedIds = itemIds.filter((id) => !expandedItems.includes(id))
+      const closedIds = expandedItems.filter((id) => !itemIds.includes(id))
+
+      setIsExpandedById(function setOpenedAndClosed(isExpandedById) {
+        return new Map([
+          ...isExpandedById,
+          ...openedIds.map((id): [string, boolean] => [id, true]),
+          ...closedIds.map((id): [string, boolean] => [id, false]),
+        ])
+      })
+      openedIds.forEach((id) => void loadChildrenIfUnknown(id))
+    },
+  }
+}
+
+type LazyTreeViewProps = {
+  tree: LazyTree
   /** Controlled selected item ids (for multi-select). */
-  selectedItems?: string[]
+  selectedItems: string[]
   /** Called when selection changes. */
   onSelectedItemsChange?: (
     event: SyntheticEvent | null,
@@ -122,121 +179,32 @@ type LazyTreeViewProps = {
   renderItemEnd?: ComponentProps<typeof TreeView>["renderItemEnd"]
 }
 
-/**
- * Lazy-loading tree using the shared MUI TreeView. Keeps tree state and fetches
- * children on expand; passes the tree to TreeView (RichTreeView) and notifies
- * the parent via onTreeChange so selection can be resolved to full nodes.
- */
-export const LazyTreeView = ({
-  initialItems,
-  initialExpandedItems = EMPTY_ITEM_IDS,
-  onLoadChildren,
-  onTreeChange,
-  selectedItems = EMPTY_ITEM_IDS,
+/** Shows the tree of `useLazyTree` with the shared MUI TreeView. */
+export function LazyTreeView({
+  tree,
+  selectedItems,
   onSelectedItemsChange,
-  isItemSelectionDisabled: isItemSelectionDisabledProp,
-  checkboxSelection = true,
+  isItemSelectionDisabled,
+  checkboxSelection,
   renderItemEnd,
-}: LazyTreeViewProps) => {
-  const canLoadChildren = onLoadChildren !== undefined
-  const [tree, setTree] = useState<TreeNode[]>(() =>
-    toDisplayedTree(initialItems, canLoadChildren),
-  )
-  const [expandedItems, setExpandedItems] = useState<string[]>([])
-  const expandedRef = useRef<string[]>([])
-  const treeRef = useRef<TreeNode[]>(
-    toDisplayedTree(initialItems, canLoadChildren),
-  )
-  const onTreeChangeRef = useRef(onTreeChange)
-
-  useEffect(() => {
-    onTreeChangeRef.current = onTreeChange
-  }, [onTreeChange])
-
-  useEffect(() => {
-    const nextTree = toDisplayedTree(initialItems, canLoadChildren)
-
-    setTree(nextTree)
-    setExpandedItems(initialExpandedItems)
-    expandedRef.current = initialExpandedItems
-    treeRef.current = nextTree
-  }, [initialExpandedItems, initialItems, canLoadChildren])
-
-  useEffect(() => {
-    treeRef.current = tree
-    onTreeChangeRef.current?.(tree)
-  }, [tree])
-
-  const loadChildrenIfNeeded = useCallback(
-    async (nodeId: string) => {
-      if (!onLoadChildren || isPlaceholderId(nodeId)) return
-      const node = findNode(treeRef.current, nodeId)
-      if (!node || !needsLoad(node)) return
-
-      setTree((prev) =>
-        updateNode(prev, nodeId, (n) => ({ ...n, isLoading: true })),
-      )
-
-      try {
-        const children = await onLoadChildren(nodeId)
-        const childrenWithExpandableFolders = ensureFolderExpandable(children)
-        setTree((prev) =>
-          updateNode(prev, nodeId, (n) => ({
-            ...n,
-            children: childrenWithExpandableFolders,
-            isLoading: false,
-          })),
-        )
-      } catch {
-        setTree((prev) =>
-          updateNode(prev, nodeId, (n) => ({ ...n, isLoading: false })),
-        )
-      }
-    },
-    [onLoadChildren],
-  )
-
-  const handleExpandedItemsChange = useCallback(
-    (_event: SyntheticEvent | null, itemIds: string[]) => {
-      const prev = expandedRef.current
-      setExpandedItems(itemIds)
-      expandedRef.current = itemIds
-      const added = itemIds.filter((id) => !prev.includes(id))
-      added.forEach((id) => void loadChildrenIfNeeded(id))
-    },
-    [loadChildrenIfNeeded],
-  )
-
-  useEffect(() => {
-    // The tree may have started over in this same commit, before this state
-    // follows it: the ref already holds the items open in the new tree.
-    expandedItems
-      .filter(function isOpenInCurrentTree(itemId) {
-        return expandedRef.current.includes(itemId)
-      })
-      .forEach((itemId) => {
-        void loadChildrenIfNeeded(itemId)
-      })
-  }, [expandedItems, loadChildrenIfNeeded])
-
-  const isItemSelectionDisabled = useMemo(() => {
-    const isDisabledForCaller =
-      isItemSelectionDisabledProp ?? isFolderOrUnsupportedFile
-
-    return (item: TreeNode) =>
-      isPlaceholderId(item.id) || isDisabledForCaller(item)
-  }, [isItemSelectionDisabledProp])
+}: LazyTreeViewProps) {
+  const hasCheckboxes = checkboxSelection ?? true
 
   return (
     <TreeView
-      items={tree}
-      expandedItems={expandedItems}
-      onExpandedItemsChange={handleExpandedItemsChange}
+      items={tree.items}
+      expandedItems={tree.expandedItems}
+      onExpandedItemsChange={tree.onExpandedItemsChange}
       selectedItems={selectedItems}
       onSelectedItemsChange={onSelectedItemsChange}
-      isItemSelectionDisabled={isItemSelectionDisabled}
-      checkboxSelection={checkboxSelection}
-      disableSelection={!checkboxSelection}
+      isItemSelectionDisabled={function isNotSelectable(item) {
+        return (
+          isPlaceholderId(item.id) ||
+          (isItemSelectionDisabled ?? isFolderOrUnsupportedFile)(item)
+        )
+      }}
+      checkboxSelection={hasCheckboxes}
+      disableSelection={!hasCheckboxes}
       renderItemEnd={renderItemEnd}
       multiSelect
     />

@@ -10,6 +10,7 @@ import {
   collectSelectedNodes,
   LazyTreeView,
   type TreeNode,
+  useLazyTree,
 } from "../../../common/FileTreeView"
 import { CancelButton } from "../../../common/forms/CancelButton"
 
@@ -57,7 +58,7 @@ export function PickLocationsDialog({
   onClose: () => void
   onConfirm: (picks: PickedLocation[]) => void
 }) {
-  const [tree, setTree] = useState<TreeNode[]>([])
+  const tree = useLazyTree({ items: initialItems, onLoadChildren })
   const [selectedIds, setSelectedIds] = useState(() =>
     picks.map((pick) => pick.id),
   )
@@ -65,9 +66,11 @@ export function PickLocationsDialog({
   const confirmPicks = () => {
     const typesById = new Map([
       ...picks.map(toTypeEntry),
-      ...collectSelectedNodes(tree, selectedIds).map(toTypeEntry),
+      ...collectSelectedNodes(tree.items, selectedIds).map(toTypeEntry),
     ])
-    const idsInsidePicks = new Set(toIdsInsidePicks(tree, new Set(selectedIds)))
+    const idsInsidePicks = new Set(
+      toIdsInsidePicks(tree.items, new Set(selectedIds)),
+    )
 
     onConfirm(
       selectedIds.flatMap(function toPickedLocation(id) {
@@ -85,9 +88,7 @@ export function PickLocationsDialog({
       <DialogTitle>Pick folders and files</DialogTitle>
       <DialogContent>
         <LazyTreeView
-          initialItems={initialItems}
-          onLoadChildren={onLoadChildren}
-          onTreeChange={setTree}
+          tree={tree}
           selectedItems={selectedIds}
           onSelectedItemsChange={function selectItems(_event, itemIds) {
             setSelectedIds(itemIds)
