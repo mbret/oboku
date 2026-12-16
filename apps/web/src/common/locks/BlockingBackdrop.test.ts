@@ -1,50 +1,41 @@
 import { afterEach, describe, expect, it } from "vitest"
 import { firstValueFrom, Observable, of, throwError } from "rxjs"
-import {
-  addLockKey,
-  lock,
-  lockState,
-  removeLockKey,
-  unlock,
-  withLock,
-} from "./utils"
+import { lock, lockState, unlock, withLock } from "./utils"
 
 describe("BlockingBackdrop lock state", () => {
   afterEach(() => {
     lockState.update([])
   })
 
-  it("does not duplicate an existing lock key", () => {
-    expect(addLockKey(["one-drive"], "one-drive")).toEqual(["one-drive"])
+  it("keeps one entry per key, in locking order", () => {
+    lock("signup")
+    lock("one-drive")
+    lock("one-drive")
+
+    expect(lockState.getValue()).toEqual(["signup", "one-drive"])
   })
 
-  it("adds a new lock key once", () => {
-    expect(addLockKey(["signup"], "one-drive")).toEqual(["signup", "one-drive"])
+  it("unlocks only the requested key and ignores an unknown key", () => {
+    lock("signup")
+    lock("one-drive")
+
+    unlock("one-drive")
+    unlock("magic-link-complete")
+
+    expect(lockState.getValue()).toEqual(["signup"])
   })
 
-  it("does nothing when removing a missing lock key", () => {
-    expect(removeLockKey(["signup"], "one-drive")).toEqual(["signup"])
-  })
+  it("gives each lock without a key its own entry", () => {
+    const releaseFirstLock = lock()
+    const releaseSecondLock = lock()
 
-  it("removes only the requested lock key", () => {
-    expect(removeLockKey(["signup", "one-drive"], "one-drive")).toEqual([
-      "signup",
-    ])
-  })
+    releaseFirstLock()
 
-  it("returns a release function when locking without a key", () => {
-    const releaseLock = lock()
+    expect(lockState.getValue()).toHaveLength(1)
 
-    expect(releaseLock).toBeTypeOf("function")
-    expect(() => releaseLock()).not.toThrow()
-  })
+    releaseSecondLock()
 
-  it("supports keyed lock and unlock calls", () => {
-    const releaseLock = lock("one-drive")
-
-    expect(releaseLock).toBeTypeOf("function")
-    expect(() => unlock("one-drive")).not.toThrow()
-    expect(() => releaseLock()).not.toThrow()
+    expect(lockState.getValue()).toEqual([])
   })
 
   it("locks on subscribe and releases on completion", async () => {
