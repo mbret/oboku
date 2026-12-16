@@ -51,7 +51,7 @@ const getManualChunkName = (id: string) => {
   return undefined
 }
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ command, mode }) => ({
   define: {
     __APP_VERSION__: JSON.stringify(productVersion),
     __BUILD_ID__: JSON.stringify(buildId),
@@ -175,7 +175,13 @@ export default defineConfig(({ mode }) => ({
       configPath: path.resolve(import.meta.dirname, "lingui.config.ts"),
     }),
     react({}),
-    babel({ presets: [reactCompilerPreset()] }),
+    babel({
+      presets: [
+        reactCompilerPreset({
+          panicThreshold: command === "build" ? "all_errors" : "none",
+        }),
+      ],
+    }),
     svgr({}),
     replace({
       // fix for util/util.js

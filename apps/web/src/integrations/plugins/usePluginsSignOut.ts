@@ -13,6 +13,8 @@ export const usePluginsSignOut = () => {
   const uriSignOut = pluginsByType.URI.useSignOut()
   const fileSignOut = pluginsByType.file.useSignOut()
   const synologyDriveSignOut = pluginsByType["synology-drive"].useSignOut()
+  const synologyFileStationSignOut =
+    pluginsByType["synology-file-station"].useSignOut()
   const koofrSignOut = pluginsByType.koofr.useSignOut()
   const webdavSignOut = pluginsByType.webdav.useSignOut()
   const serverSignOut = pluginsByType.server.useSignOut()
@@ -27,6 +29,7 @@ export const usePluginsSignOut = () => {
     URI: uriSignOut,
     file: fileSignOut,
     "synology-drive": synologyDriveSignOut,
+    "synology-file-station": synologyFileStationSignOut,
     koofr: koofrSignOut,
     webdav: webdavSignOut,
     server: serverSignOut,

@@ -13,7 +13,7 @@ import { SecretsService } from "../config/SecretsService.js"
 import { CouchService, emailToUserDbName } from "../couch/couch.service.js"
 import { EmailService } from "../email/EmailService.js"
 import { RefreshTokensService } from "../features/postgres/refreshTokens.service.js"
-import { UsersService } from "../users/users.service.js"
+import { UserPostgresService } from "../features/postgres/user-postgres.service.js"
 import { AuthService } from "./auth.service.js"
 import { RefreshProofService } from "./refresh-proof.service.js"
 
@@ -98,12 +98,11 @@ const createFakeAdminNano = ({
 
 describe("AuthService", () => {
   let service: AuthService
-  let usersService: {
-    findUserByEmail: Mock
-    findUserById: Mock
-    registerUser: Mock
-    saveUser: Mock
-    deleteAccount: Mock
+  let userPostgresService: {
+    findByEmail: Mock
+    findById: Mock
+    create: Mock
+    save: Mock
   }
   let couchService: {
     generateUserJWT: Mock
@@ -134,12 +133,11 @@ describe("AuthService", () => {
   beforeEach(async () => {
     verifyIdToken.mockReset()
     instanceConfig = new BehaviorSubject({})
-    usersService = {
-      findUserByEmail: vi.fn(),
-      findUserById: vi.fn(),
-      registerUser: vi.fn(),
-      saveUser: vi.fn(),
-      deleteAccount: vi.fn().mockResolvedValue(undefined),
+    userPostgresService = {
+      findByEmail: vi.fn(),
+      findById: vi.fn(),
+      create: vi.fn(),
+      save: vi.fn(),
     }
     couchService = {
       generateUserJWT: vi.fn(),
@@ -174,8 +172,8 @@ describe("AuthService", () => {
       providers: [
         AuthService,
         {
-          provide: UsersService,
-          useValue: usersService,
+          provide: UserPostgresService,
+          useValue: userPostgresService,
         },
         {
           provide: AppConfigService,
@@ -219,7 +217,7 @@ describe("AuthService", () => {
   })
 
   it("rejects admin-generated sign up links for accounts that already have a password", async () => {
-    usersService.findUserByEmail.mockResolvedValue({
+    userPostgresService.findByEmail.mockResolvedValue({
       email: "reader@example.com",
       password: "hashed-password",
     })
@@ -235,7 +233,7 @@ describe("AuthService", () => {
   })
 
   it("generates admin sign up links for accounts without a local password", async () => {
-    usersService.findUserByEmail.mockResolvedValue({
+    userPostgresService.findByEmail.mockResolvedValue({
       email: "reader@example.com",
       password: null,
     })
@@ -349,15 +347,6 @@ describe("AuthService", () => {
     })
   })
 
-  it("delegates deleteAccount to UsersService", async () => {
-    await service.deleteAccount({ userId: 1, email: "a@b.c" })
-
-    expect(usersService.deleteAccount).toHaveBeenCalledWith({
-      userId: 1,
-      email: "a@b.c",
-    })
-  })
-
   it("issues per-installation refresh sessions when generating tokens", async () => {
     couchService.generateUserJWT.mockResolvedValue("access-token")
     refreshTokensService.issueTokenForInstallation.mockResolvedValue({
@@ -406,7 +395,7 @@ describe("AuthService", () => {
       session: { id: 7, user_id: 42, installation_id: "installation-1" },
       refreshToken: "rotated-refresh-token",
     })
-    usersService.findUserById.mockResolvedValue({
+    userPostgresService.findById.mockResolvedValue({
       id: 42,
       email: "reader@example.com",
       couchName: "reader@example.com",
@@ -426,7 +415,7 @@ describe("AuthService", () => {
     expect(refreshTokensService.rotateForRefresh).toHaveBeenCalledWith(
       presentedRow,
     )
-    expect(usersService.findUserById).toHaveBeenCalledWith(42)
+    expect(userPostgresService.findById).toHaveBeenCalledWith(42)
     expect(couchService.generateUserJWT).toHaveBeenCalledWith({
       email: "reader@example.com",
       userId: 42,
@@ -449,7 +438,7 @@ describe("AuthService", () => {
       session: { id: 7, user_id: 42, installation_id: "installation-1" },
       refreshToken: "rotated-refresh-token",
     })
-    usersService.findUserById.mockResolvedValue({
+    userPostgresService.findById.mockResolvedValue({
       id: 42,
       email: "reader@example.com",
       couchName: "Reader@Example.com",
@@ -481,7 +470,7 @@ describe("AuthService", () => {
       session: { id: 7, user_id: 42, installation_id: "installation-1" },
       refreshToken: "rotated-refresh-token",
     })
-    usersService.findUserById.mockResolvedValue({
+    userPostgresService.findById.mockResolvedValue({
       id: 42,
       email: "reader@example.com",
     })
@@ -505,7 +494,7 @@ describe("AuthService", () => {
     ).rejects.toThrow()
 
     expect(refreshTokensService.rotateForRefresh).not.toHaveBeenCalled()
-    expect(usersService.findUserById).not.toHaveBeenCalled()
+    expect(userPostgresService.findById).not.toHaveBeenCalled()
   })
 
   it("rejects refresh with an invalid (aged-out) token", async () => {
@@ -528,7 +517,7 @@ describe("AuthService", () => {
       }),
     ).rejects.toThrow()
 
-    expect(usersService.findUserById).not.toHaveBeenCalled()
+    expect(userPostgresService.findById).not.toHaveBeenCalled()
     expect(refreshTokensService.deleteById).not.toHaveBeenCalled()
   })
 
@@ -546,7 +535,7 @@ describe("AuthService", () => {
       session: { id: 7, user_id: 42, installation_id: "installation-1" },
       refreshToken: "rotated-refresh-token",
     })
-    usersService.findUserById.mockResolvedValue(null)
+    userPostgresService.findById.mockResolvedValue(null)
 
     await expect(
       service.refreshToken({
@@ -664,7 +653,7 @@ describe("AuthService", () => {
   }: {
     couchName?: string
   } = {}) => {
-    usersService.findUserByEmail.mockResolvedValue({
+    userPostgresService.findByEmail.mockResolvedValue({
       id: 1,
       email: "reader@example.com",
       password: readerPasswordHash,
@@ -709,7 +698,7 @@ describe("AuthService", () => {
 
     await service.signInWithEmail(readerSignIn)
 
-    expect(usersService.saveUser).toHaveBeenCalledWith(
+    expect(userPostgresService.save).toHaveBeenCalledWith(
       expect.objectContaining({ id: 1, couchName: "reader@example.com" }),
     )
   })
@@ -729,7 +718,7 @@ describe("AuthService", () => {
     expect(couchService.generateUserJWT).toHaveBeenCalledWith(
       expect.objectContaining({ email: "Reader@Example.com" }),
     )
-    expect(usersService.saveUser).toHaveBeenCalledWith(
+    expect(userPostgresService.save).toHaveBeenCalledWith(
       expect.objectContaining({ id: 1, couchName: "Reader@Example.com" }),
     )
   })
@@ -741,6 +730,6 @@ describe("AuthService", () => {
 
     await service.signInWithEmail(readerSignIn)
 
-    expect(usersService.saveUser).not.toHaveBeenCalled()
+    expect(userPostgresService.save).not.toHaveBeenCalled()
   })
 })

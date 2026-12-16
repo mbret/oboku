@@ -38,6 +38,7 @@ You can create a library sync from these sources:
 - [Koofr](/sources/koofr)
 - [WebDAV](/sources/webdav)
 - [Synology Drive](/sources/synology-drive)
+- [Synology File Station](/sources/synology-file-station)
 - [OPDS catalog](/sources/opds)
 - [Server files](/sources/server-files-self-host)
 
@@ -96,6 +97,7 @@ oboku identifies a file in a way that depends on its source:
 - oboku identifies a Google Drive file by its ID. If you move or rename the file in Google Drive, it keeps its book.
 - oboku identifies a Koofr file by its place and its path, and keeps the MD5 of its content. If you move or rename the file in Koofr, the next sync finds its book by that MD5, so it keeps its book. The sync then fetches the metadata of the book again. See [Book identity](/sources/koofr#book-identity) for when a moved file gets a new book.
 - oboku identifies a WebDAV file by its path. If you move or rename the file, it gets a new book.
+- oboku identifies a Synology File Station file by its path, and keeps its size and last-modified date. If you move or rename the file, the next sync finds its book by its size, date and extension, so it keeps its book. See [Book identity](/sources/synology-file-station#book-identity) for when a moved file gets a new book.
 
 See [Identifier based on resource and source](/guides/resources-matching-and-sync#identifier-based-on-resource-and-source).
 
@@ -119,7 +121,7 @@ oboku gives each folder of a library sync one of these roles:
 
 The folders at the top of a library sync depend on its source:
 
-- **Google Drive, OneDrive and Synology Drive**: the folders that you pick.
+- **Google Drive, OneDrive, Synology Drive and Synology File Station**: the folders that you pick.
 - **Koofr**: the places of your account. See [Koofr](/sources/koofr#sync-behavior).
 - **WebDAV, Dropbox and Server files**: the folders inside the folder that the library sync starts from. That folder is not a shelf.
 - **OPDS catalog**: see [Which feed to sync](/sources/opds#which-feed-to-sync).

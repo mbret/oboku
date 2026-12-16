@@ -12,6 +12,7 @@ import {
   collectSelectedNodes,
   LazyTreeView,
   type TreeNode,
+  useLazyTree,
 } from "../common/FileTreeView"
 import { CancelButton } from "../common/forms/CancelButton"
 
@@ -73,15 +74,15 @@ export const AddBookFileBrowseStep = memo(function AddBookFileBrowseStep({
   onBack,
   onAddBooks,
 }: AddBookFileBrowseStepProps) {
-  const [tree, setTree] = useState<TreeNode[]>([])
+  const tree = useLazyTree({ items: initialItems, onLoadChildren })
   const [selectedIds, setSelectedIds] = useState<string[]>([])
 
   const selectedFiles = useMemo(
     () =>
-      collectSelectedNodes(tree, selectedIds).filter(
+      collectSelectedNodes(tree.items, selectedIds).filter(
         (node) => node.type === "file",
       ),
-    [tree, selectedIds],
+    [tree.items, selectedIds],
   )
 
   return (
@@ -107,9 +108,7 @@ export const AddBookFileBrowseStep = memo(function AddBookFileBrowseStep({
           </Stack>
           <Divider />
           <LazyTreeView
-            initialItems={initialItems}
-            onLoadChildren={onLoadChildren}
-            onTreeChange={setTree}
+            tree={tree}
             selectedItems={selectedIds}
             onSelectedItemsChange={(_e, itemIds) => setSelectedIds(itemIds)}
           />

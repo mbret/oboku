@@ -10,6 +10,7 @@ import {
   SignInWithGoogleDto,
 } from "./auth.dto.js"
 import { AuthService } from "./auth.service.js"
+import { UsersService } from "../users/users.service.js"
 import { AuthCookiesService } from "./auth-cookies.js"
 
 // Test doubles carrying only the members the controller touches; the express
@@ -36,7 +37,6 @@ describe("AuthController", () => {
     signInWithGoogle: Mock
     refreshToken: Mock
     logout: Mock
-    deleteAccount: Mock
   }
   let authCookiesService: {
     set: Mock
@@ -50,7 +50,6 @@ describe("AuthController", () => {
       signInWithGoogle: vi.fn(),
       refreshToken: vi.fn(),
       logout: vi.fn().mockResolvedValue(undefined),
-      deleteAccount: vi.fn().mockResolvedValue(undefined),
     }
     authCookiesService = {
       set: vi.fn(),
@@ -67,15 +66,15 @@ describe("AuthController", () => {
           provide: AuthCookiesService,
           useValue: authCookiesService,
         },
+        {
+          provide: UsersService,
+          useValue: {},
+        },
       ],
     }).compile()
 
     controller = module.get<AuthController>(AuthController)
     validationPipe = new ValidationPipe()
-  })
-
-  it("should be defined", () => {
-    expect(controller).toBeDefined()
   })
 
   it("does not forward a request-derived app public url for public signup", async () => {

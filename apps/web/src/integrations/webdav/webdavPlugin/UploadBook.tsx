@@ -1,5 +1,5 @@
-import { Dialog, DialogTitle } from "@mui/material"
 import { memo, useState } from "react"
+import { AddBookFromConnectorDialog } from "../../../upload/AddBookFromConnectorDialog"
 import type { UploadBookComponentProps } from "../../plugins/types"
 import type { WebdavBackedType } from "./constants"
 import {
@@ -42,8 +42,7 @@ export function WebdavUploadBook<T extends WebdavBackedType>({
   }
 
   return (
-    <Dialog fullScreen onClose={closeWithoutBooks} open>
-      <DialogTitle>{title}</DialogTitle>
+    <AddBookFromConnectorDialog onClose={closeWithoutBooks} title={title}>
       {authResult ? (
         <FileBrowseStep
           authResult={authResult}
@@ -62,7 +61,7 @@ export function WebdavUploadBook<T extends WebdavBackedType>({
           webdavUrl={webdavUrl}
         />
       )}
-    </Dialog>
+    </AddBookFromConnectorDialog>
   )
 }
 

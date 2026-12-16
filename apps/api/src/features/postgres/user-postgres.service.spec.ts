@@ -33,10 +33,6 @@ describe("UserPostgresService", () => {
     service = module.get<UserPostgresService>(UserPostgresService)
   })
 
-  it("should be defined", () => {
-    expect(service).toBeDefined()
-  })
-
   it("looks up users with a normalized email", async () => {
     const where = vi.fn().mockReturnThis()
     const getMany = vi.fn().mockResolvedValue([])

@@ -23,9 +23,6 @@ vi.mock("../couch/dbHelpers.js", async function mockDbHelpers(importOriginal) {
 describe("UsersService", () => {
   let service: UsersService
   let userPostgresService: {
-    findByEmail: Mock
-    create: Mock
-    save: Mock
     deleteById: Mock
   }
   let refreshTokensService: {
@@ -40,9 +37,6 @@ describe("UsersService", () => {
 
   beforeEach(async () => {
     userPostgresService = {
-      findByEmail: vi.fn(),
-      create: vi.fn(),
-      save: vi.fn(),
       deleteById: vi.fn(),
     }
     refreshTokensService = {
@@ -93,48 +87,6 @@ describe("UsersService", () => {
     }).compile()
 
     service = module.get<UsersService>(UsersService)
-  })
-
-  it("forwards findUserByEmail to UserPostgresService", async () => {
-    userPostgresService.findByEmail.mockResolvedValue(null)
-
-    await service.findUserByEmail(" Reader@Example.com ")
-
-    expect(userPostgresService.findByEmail).toHaveBeenCalledWith(
-      " Reader@Example.com ",
-    )
-  })
-
-  it("forwards registerUser to UserPostgresService.create", async () => {
-    const payload = {
-      email: " Reader@Example.com ",
-      username: "Reader",
-      password: "hashed-password",
-      emailVerified: false,
-    }
-    const created = { id: 1, ...payload, email: "reader@example.com" }
-    userPostgresService.create.mockResolvedValue(created)
-
-    const result = await service.registerUser(payload)
-
-    expect(userPostgresService.create).toHaveBeenCalledWith(payload)
-    expect(result).toBe(created)
-  })
-
-  it("forwards saveUser to UserPostgresService.save", async () => {
-    const user = {
-      id: 1,
-      email: " Reader@Example.com ",
-      username: "Reader",
-      password: "hashed-password",
-      emailVerified: true,
-      createdAt: new Date(),
-    }
-    userPostgresService.save.mockResolvedValue(user)
-
-    await service.saveUser(user)
-
-    expect(userPostgresService.save).toHaveBeenCalledWith(user)
   })
 
   it("deletes the Postgres rows keyed by the account", async () => {

@@ -1,6 +1,7 @@
 import * as Sentry from "@sentry/nestjs"
 import { NestFactory } from "@nestjs/core"
 import { AppModule } from "./app.module.js"
+import { createAppLogger } from "./appLogger.js"
 import { ConfigService } from "@nestjs/config"
 import { EnvironmentVariables } from "./config/types.js"
 import { Logger, ValidationPipe } from "@nestjs/common"
@@ -22,7 +23,10 @@ import {
 async function bootstrap() {
   // Disable the global body parser so we can mount the raw-stream proxies
   // (CouchDB, WebDAV) before it and re-add it for the rest of the API below.
-  const app = await NestFactory.create(AppModule, { bodyParser: false })
+  const app = await NestFactory.create(AppModule, {
+    bodyParser: false,
+    logger: createAppLogger(),
+  })
 
   const configService = app.get(ConfigService<EnvironmentVariables>)
   const logger = new Logger("Bootstrap")

@@ -1,9 +1,4 @@
-import {
-  signal,
-  type UseMutation$Options,
-  useSignalValue,
-  useSwitchMutation$,
-} from "reactjrx"
+import { signal, type UseMutation$Options, useSwitchMutation$ } from "reactjrx"
 import { catchError, combineLatest, defer, from, map, mergeMap } from "rxjs"
 import { GapiNotAvailableError } from "./errors"
 import { retryOnFailure } from "../../../../common/network/retryOnFailure"
@@ -35,10 +30,6 @@ export const getGapiOrThrow = () => {
   if (!gapi) throw new GapiNotAvailableError()
 
   return gapi
-}
-
-export const useGapi = () => {
-  return useSignalValue(gapiSignal).gapi
 }
 
 const loadGapiClient = () =>

@@ -15,6 +15,7 @@ import {
   type FormDefaultsSource,
   getLibrarySyncFormBaseDefaults,
 } from "./librarySyncFormHelpers"
+import { toConnectorConnection } from "./connectorConnection"
 
 type ConnectorLibrarySync<Location> = FormDefaultsSource & {
   readonly directives?: ReadonlyArray<StoredDirectives>
@@ -42,15 +43,18 @@ function validateEverythingOrPicked(
  * The form of a library sync for a source that signs in with a connector, and
  * that covers Everything or the folders and files that the user picks. The
  * source builds the form from `LibrarySyncFormLayout`, `ConnectorSelector` and
- * `LibrarySyncLocations`, with the props that this returns. A new connector
- * clears the picks and the directives.
+ * `LibrarySyncLocations`, with the props that this returns. `connect` signs in
+ * with the selected connector. A new connector clears the picks and the
+ * directives.
  */
-export function useConnectorLibrarySyncForm<Location>({
+export function useConnectorLibrarySyncForm<Session, Location>({
   librarySync,
   onSubmit,
+  connect,
 }: {
   librarySync?: ConnectorLibrarySync<Location>
   onSubmit: LibrarySyncFormInternalProps["onSubmit"]
+  connect: (connectorId: string) => Promise<Session>
 }) {
   // react-hook-form is on React Compiler's incompatible-library list.
   // TODO: drop this opt-out once React Compiler handles react-hook-form, and verify the form still tracks state correctly.
@@ -115,6 +119,7 @@ export function useConnectorLibrarySyncForm<Location>({
     connectorSelector,
     connectorId: connectorField.value,
     locations: {
+      connection: toConnectorConnection(connectorField.value, connect),
       everything: {
         isChecked: everythingField.value,
         onChange: everythingField.onChange,

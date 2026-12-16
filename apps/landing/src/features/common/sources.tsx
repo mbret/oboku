@@ -11,6 +11,7 @@ import googleDriveLogo from "./source-logos/google-drive.svg"
 import koofrLogo from "./source-logos/koofr.svg"
 import oneDriveLogo from "./source-logos/one-drive.svg"
 import synologyDriveLogo from "./source-logos/synology-drive.png"
+import synologyFileStationLogo from "./source-logos/synology-file-station.png"
 import { SourceLogoImage } from "./SourceLogoImage"
 import { WebDavIcon } from "./WebDavIcon"
 
@@ -47,6 +48,11 @@ export const sources: SourceChip[] = [
     label: "Synology Drive",
     href: `${sourcesDocumentation}/synology-drive`,
     icon: <SourceLogoImage src={synologyDriveLogo} />,
+  },
+  {
+    label: "Synology File Station",
+    href: `${sourcesDocumentation}/synology-file-station`,
+    icon: <SourceLogoImage src={synologyFileStationLogo} />,
   },
   {
     label: "WebDAV",

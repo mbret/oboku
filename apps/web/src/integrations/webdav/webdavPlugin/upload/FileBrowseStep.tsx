@@ -74,7 +74,7 @@ export function FileBrowseStep<T extends WebdavBackedType>({
         return toTreeNodeList(items)
       } catch (error) {
         notifyError(error)
-        return []
+        throw error
       }
     },
     [listDirectory],

@@ -58,7 +58,7 @@ export const ReLoginScreen = () => {
 
   return (
     <Page>
-      <TopBarNavigation title="Sign in again" goBackDefaultTo={ROUTES.HOME} />
+      <TopBarNavigation title="Sign in again" goBackFallback={ROUTES.HOME} />
       <ContentContainer maxWidth="xs">
         <Alert severity="warning">
           Your session has expired. Sign in again to continue.

@@ -624,6 +624,47 @@ export type SynologyDriveFileDto = {
     allowSelfSigned?: boolean;
 };
 
+export type ListSynologyFileStationFilesDto = {
+    /**
+     * The path of the folder to list, from its shared folder, like `/books`.
+     * Without it, the route lists the shared folders.
+     */
+    folderPath?: string;
+    /**
+     * The http or https URL of the NAS that the session signed in to.
+     */
+    url: string;
+    sid: string;
+    allowSelfSigned?: boolean;
+};
+
+export type SynologyFileStationBrowseItemDto = {
+    type: 'file' | 'folder';
+    hasChildren: boolean;
+    name: string;
+    /**
+     * The path of the item, from its shared folder, like `/books/Dune.epub`.
+     */
+    path: string;
+};
+
+export type SynologyFileStationFilesResponseDto = {
+    items: Array<SynologyFileStationBrowseItemDto>;
+};
+
+export type SynologyFileStationFileDto = {
+    /**
+     * The path of the item, from its shared folder, like `/books/Dune.epub`.
+     */
+    path: string;
+    /**
+     * The http or https URL of the NAS that the session signed in to.
+     */
+    url: string;
+    sid: string;
+    allowSelfSigned?: boolean;
+};
+
 export type RefreshShelfMetadataDto = {
     collectionId: string;
     soft?: boolean;
@@ -790,28 +831,6 @@ export type SendBookToKindleDto = {
         [key: string]: unknown;
     };
 };
-
-export type AppGetHelloData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/';
-};
-
-export type AppGetHelloErrors = {
-    /**
-     * The request failed
-     */
-    default: HttpErrorResponseDto;
-};
-
-export type AppGetHelloError = AppGetHelloErrors[keyof AppGetHelloErrors];
-
-export type AppGetHelloResponses = {
-    200: string;
-};
-
-export type AppGetHelloResponse = AppGetHelloResponses[keyof AppGetHelloResponses];
 
 export type WebGetConfigData = {
     body?: never;
@@ -2205,6 +2224,106 @@ export type SynologyDriveDownloadFileResponses = {
 };
 
 export type SynologyDriveDownloadFileResponse = SynologyDriveDownloadFileResponses[keyof SynologyDriveDownloadFileResponses];
+
+export type SynologyFileStationSignInData = {
+    body: ConnectorLoginDto;
+    path?: never;
+    query?: never;
+    url: '/connectors/synology-file-station/sign-in';
+};
+
+export type SynologyFileStationSignInErrors = {
+    400: ObokuErrorResponseDto | HttpErrorResponseDto;
+    502: ObokuErrorResponseDto;
+    /**
+     * The request failed
+     */
+    default: HttpErrorResponseDto;
+};
+
+export type SynologyFileStationSignInError = SynologyFileStationSignInErrors[keyof SynologyFileStationSignInErrors];
+
+export type SynologyFileStationSignInResponses = {
+    200: SynologySignInResponseDto;
+};
+
+export type SynologyFileStationSignInResponse = SynologyFileStationSignInResponses[keyof SynologyFileStationSignInResponses];
+
+export type SynologyFileStationListFilesData = {
+    body: ListSynologyFileStationFilesDto;
+    path?: never;
+    query?: never;
+    url: '/connectors/synology-file-station/files/list';
+};
+
+export type SynologyFileStationListFilesErrors = {
+    400: ObokuErrorResponseDto | HttpErrorResponseDto;
+    404: ObokuErrorResponseDto;
+    502: ObokuErrorResponseDto;
+    /**
+     * The request failed
+     */
+    default: HttpErrorResponseDto;
+};
+
+export type SynologyFileStationListFilesError = SynologyFileStationListFilesErrors[keyof SynologyFileStationListFilesErrors];
+
+export type SynologyFileStationListFilesResponses = {
+    200: SynologyFileStationFilesResponseDto;
+};
+
+export type SynologyFileStationListFilesResponse = SynologyFileStationListFilesResponses[keyof SynologyFileStationListFilesResponses];
+
+export type SynologyFileStationGetFileData = {
+    body: SynologyFileStationFileDto;
+    path?: never;
+    query?: never;
+    url: '/connectors/synology-file-station/files/get';
+};
+
+export type SynologyFileStationGetFileErrors = {
+    400: ObokuErrorResponseDto | HttpErrorResponseDto;
+    404: ObokuErrorResponseDto;
+    502: ObokuErrorResponseDto;
+    /**
+     * The request failed
+     */
+    default: HttpErrorResponseDto;
+};
+
+export type SynologyFileStationGetFileError = SynologyFileStationGetFileErrors[keyof SynologyFileStationGetFileErrors];
+
+export type SynologyFileStationGetFileResponses = {
+    200: SynologyFileStationBrowseItemDto;
+};
+
+export type SynologyFileStationGetFileResponse = SynologyFileStationGetFileResponses[keyof SynologyFileStationGetFileResponses];
+
+export type SynologyFileStationDownloadFileData = {
+    body: SynologyFileStationFileDto;
+    path?: never;
+    query?: never;
+    url: '/connectors/synology-file-station/files/download';
+};
+
+export type SynologyFileStationDownloadFileErrors = {
+    400: ObokuErrorResponseDto | HttpErrorResponseDto;
+    404: ObokuErrorResponseDto;
+    429: ObokuErrorResponseDto;
+    502: ObokuErrorResponseDto;
+    /**
+     * The request failed
+     */
+    default: HttpErrorResponseDto;
+};
+
+export type SynologyFileStationDownloadFileError = SynologyFileStationDownloadFileErrors[keyof SynologyFileStationDownloadFileErrors];
+
+export type SynologyFileStationDownloadFileResponses = {
+    200: Blob | File;
+};
+
+export type SynologyFileStationDownloadFileResponse = SynologyFileStationDownloadFileResponses[keyof SynologyFileStationDownloadFileResponses];
 
 export type ShelvesRefreshMetadataData = {
     body: RefreshShelfMetadataDto;

@@ -5,6 +5,12 @@ import { READER_ACCEPTED_MIME_TYPES } from "@oboku/shared"
 import { useConfig } from "../../../../config/useConfig"
 import { GOOGLE_DRIVE_FILE_SCOPES } from "./constants"
 
+export type DrivePickerOptions = {
+  select?: "file" | "folder"
+  fileIds?: readonly string[]
+  multiSelect?: boolean
+}
+
 export const useDrivePicker = ({
   requestPopup,
   scope = GOOGLE_DRIVE_FILE_SCOPES,
@@ -16,15 +22,7 @@ export const useDrivePicker = ({
   const { requestToken } = useRequestToken({ requestPopup })
   const { getGoogleScripts } = useGoogleScripts()
 
-  const pick = ({
-    select,
-    fileIds,
-    multiSelect = true,
-  }: {
-    select?: "file" | "folder"
-    fileIds?: readonly string[]
-    multiSelect?: boolean
-  }) =>
+  const pick = ({ select, fileIds, multiSelect = true }: DrivePickerOptions) =>
     getGoogleScripts().pipe(
       switchMap(({ gsi }) => {
         return requestToken({

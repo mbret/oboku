@@ -8,23 +8,23 @@ catalogs:
   # react-reader declares reactjrx as a peer, and enhancer-gestures gesturx, so
   # both move with the prose-reader packages.
   prose-reader:
-    "@prose-reader/archive-reader": ^47.0.0
-    "@prose-reader/cbz": ^47.0.0
-    "@prose-reader/core": ^47.0.0
-    "@prose-reader/enhancer-annotations": ^47.0.0
-    "@prose-reader/enhancer-audio": ^47.0.0
-    "@prose-reader/enhancer-gallery": ^47.0.0
-    "@prose-reader/enhancer-gestures": ^47.0.0
-    "@prose-reader/enhancer-koreader": ^47.0.0
-    "@prose-reader/enhancer-pdf": ^47.0.0
-    "@prose-reader/enhancer-refit": ^47.0.0
-    "@prose-reader/enhancer-search": ^47.0.0
-    "@prose-reader/koreader": ^47.0.0
-    "@prose-reader/metadata-fetcher": ^47.0.0
-    "@prose-reader/react-reader": ^47.0.1
-    "@prose-reader/shared": ^47.0.0
-    "@prose-reader/streamer": ^47.0.0
-    gesturx: ^8.0.1
+    "@prose-reader/archive-reader": ^49.0.0
+    "@prose-reader/cbz": ^49.0.0
+    "@prose-reader/core": ^49.0.0
+    "@prose-reader/enhancer-annotations": ^49.0.0
+    "@prose-reader/enhancer-audio": ^49.0.0
+    "@prose-reader/enhancer-gallery": ^49.0.0
+    "@prose-reader/enhancer-gestures": ^49.0.0
+    "@prose-reader/enhancer-koreader": ^49.0.0
+    "@prose-reader/enhancer-pdf": ^49.0.0
+    "@prose-reader/enhancer-refit": ^49.0.0
+    "@prose-reader/enhancer-search": ^49.0.0
+    "@prose-reader/koreader": ^49.0.0
+    "@prose-reader/metadata-fetcher": ^49.0.0
+    "@prose-reader/react-reader": ^49.0.0
+    "@prose-reader/shared": ^49.0.0
+    "@prose-reader/streamer": ^49.0.0
+    gesturx: ^14.0.0
     reactjrx: ^7.1.0
 # apps/web/tsconfig.json redirects @internationalized/* to
 # ../../node_modules/@internationalized/*/dist/types — keep that scope
@@ -44,6 +44,14 @@ allowBuilds:
   protobufjs: false
   sharp: true
 patchedDependencies:
+  # babel-plugin-react-compiler 1.0.0 bug under @babel/core 8
+  # (react/react#36868): Babel 8 removed AssignmentPattern from the LVal
+  # alias, so the compiler skips, with no warning, every function with a
+  # default in an object destructure, such as `function Bar({ open = false })`
+  # or `const { data = [] } = useQuery()`. The patch makes its two isLVal()
+  # checks also accept AssignmentPattern, as react/react#37492 does. Remove
+  # the patch when a compiler release accepts it.
+  babel-plugin-react-compiler@1.0.0: patches/babel-plugin-react-compiler@1.0.0.patch
   react-dom@19.3.1: patches/react-dom@19.3.1.patch
   # webdav 5.11.0 bug (mbret/oboku#845): when the client uses Digest auth,
   # handleResponseCode returns a 401 response and does not throw. A request

@@ -23,9 +23,10 @@ export const useRequestBookSourceCredentials = (
     const database = ensureDatabase(db)
     const book = await getBookById({ database, id: bookId })
     const firstLinkId = book?.links[0]
-    const firstLink = firstLinkId
-      ? await database.link.findOne(firstLinkId).exec()
-      : null
+
+    if (!firstLinkId) return undefined
+
+    const firstLink = await database.link.findOne(firstLinkId).exec()
 
     if (!firstLink) return undefined
 

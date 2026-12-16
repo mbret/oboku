@@ -8,7 +8,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 import { useId, useState } from "react"
-import type { FolderLoader, TreeNode } from "../../../common/FileTreeView"
+import type { FolderLoader } from "../../../common/FileTreeView"
 import { errorToMessage } from "../../../errors/ErrorMessage"
 import { isCancelError } from "../../../errors/errors.shared"
 import { notifyError } from "../../../notifications/toasts"
@@ -59,19 +59,6 @@ const toLocationQueryOptions = <Session, Location, Item>({
     },
   })
 
-/** Each node shows once, at the top, such as a pick inside another pick. */
-const toFolderLoaderWithoutRoots = (
-  loadFolder: FolderLoader,
-  roots: ReadonlyArray<TreeNode>,
-): FolderLoader =>
-  async function loadFolderWithoutRoots(nodeId) {
-    const children = await loadFolder(nodeId)
-
-    return children.filter(function isNotARoot(child) {
-      return !roots.some((root) => root.id === child.id)
-    })
-  }
-
 const toUniqueBy = <T,>(items: ReadonlyArray<T>, toKey: (item: T) => string) =>
   items.filter(function isFirstWithItsKey(item, index) {
     return items.findIndex((other) => toKey(other) === toKey(item)) === index
@@ -110,9 +97,10 @@ function TreePickerDialog<Session, Location>({
  * The picker and the tree view of a library sync, for a source that `plugin`
  * implements. Give it a `key` per connection, as `useLibrarySyncSession` asks.
  * - `connection` comes from the hooks of the source, such as `useConnectKoofr`
- *   through `toConnectorConnection`: a component cannot call a hook that a
- *   prop gives, because the prop can change between renders. Without it, the
- *   user cannot connect or pick, such as before they select a connector.
+ *   through `useConnectorLibrarySyncForm`: a component cannot call a hook
+ *   that a prop gives, because the prop can change between renders. Without
+ *   it, the user cannot connect or pick, such as before they select a
+ *   connector.
  * - Each stored location is read once per session, so an edit reads only the
  *   new locations. While Everything is checked, none is read.
  */
@@ -231,13 +219,6 @@ export function LibrarySyncLocations<Session, Location, Item>({
     onError: reportSourceError,
     meta: suppressGlobalErrorToast,
   })
-  // Compute the tree view's props after the last hook call: React Compiler
-  // memoizes no value whose computation spans a hook call, and the tree view
-  // closes its open folders when it gets a new `roots` array. The JSX calls no
-  // function on these values, nor on an object with a callback that captures
-  // one: the compiler would then compute `roots` again each time the JSX
-  // changes. So `picking` does not hold `grantAccess`, which captures
-  // `notFoundLocations`.
   const uniqueLocations = toUniqueBy(locations, plugin.toNodeId)
   const nodeIds = uniqueLocations.map(plugin.toNodeId)
   const locationsWithItems = locationsQuery.data?.filter(
@@ -269,7 +250,7 @@ export function LibrarySyncLocations<Session, Location, Item>({
                 return await browsing.loadFolder(session, nodeId)
               } catch (error) {
                 reportSourceError(error)
-                return []
+                throw error
               }
             },
           isPending: false,
@@ -336,8 +317,7 @@ export function LibrarySyncLocations<Session, Location, Item>({
           session && roots
             ? {
                 roots,
-                onLoadChildren:
-                  loadFolder && toFolderLoaderWithoutRoots(loadFolder, roots),
+                onLoadChildren: loadFolder,
                 locationIds: nodeIds,
                 directives: directives &&
                   directivesMapping && {

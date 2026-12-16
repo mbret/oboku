@@ -1,4 +1,5 @@
-import { directives, groupBy, type LinkDocType } from "@oboku/shared"
+import { posix } from "node:path"
+import { directives, type LinkDocType } from "@oboku/shared"
 import type createNano from "nano"
 import { from, lastValueFrom, mergeMap, toArray } from "rxjs"
 import { findLiveLinksOfLiveBooks } from "../../library-sync/sync/findLiveLinksOfLiveBooks.js"
@@ -7,6 +8,27 @@ import { findLiveLinksOfLiveBooks } from "../../library-sync/sync/findLiveLinksO
 const GONE_CHECK_CONCURRENCY = 4
 
 type BookFileData = { filePath: string }
+
+type BookFileFacts = BookFileData & {
+  fileSize?: number
+  fileModifiedAt?: string
+}
+
+/**
+ * The fingerprint of a file at a source that defines no content hash: its
+ * size, last-modified date and extension. None unless the source stated both
+ * the size and the date.
+ */
+export const toFileFactsFingerprint = ({
+  filePath,
+  fileSize,
+  fileModifiedAt,
+}: BookFileFacts) =>
+  fileSize === undefined || fileModifiedAt === undefined
+    ? undefined
+    : [fileSize, fileModifiedAt, posix.extname(filePath).toLowerCase()].join(
+        " ",
+      )
 
 type ListedFile<TLinkData> = { linkData: TLinkData }
 
@@ -46,12 +68,16 @@ const pairMovedLinks = <
 
   if (onlyPair.length > 0) return onlyPair
 
-  const newFilesByName = groupBy(newFiles, toNameWithoutDirectives)
+  const newFilesByName = Map.groupBy(newFiles, toNameWithoutDirectives)
+  const goneLinksByName = Map.groupBy(goneLinks, ({ data }) =>
+    toNameWithoutDirectives(data),
+  )
 
-  return Object.entries(
-    groupBy(goneLinks, ({ data }) => toNameWithoutDirectives(data)),
-  ).flatMap(function toMovedLinkOfName([name, goneLinksOfName]) {
-    return toOnlyPair(goneLinksOfName, newFilesByName[name] ?? [])
+  return [...goneLinksByName].flatMap(function toMovedLinkOfName([
+    name,
+    goneLinksOfName,
+  ]) {
+    return toOnlyPair(goneLinksOfName, newFilesByName.get(name) ?? [])
   })
 }
 
@@ -91,7 +117,7 @@ export const findMovedLinksByFingerprint = async <
   const liveLinks = await findLiveLinksOfLiveBooks(db, links)
   const linkedKeys = new Set(liveLinks.map(({ data }) => toPathKey(data)))
   const listedKeys = new Set(files.map(({ linkData }) => toPathKey(linkData)))
-  const newFilesByFingerprint = groupBy(
+  const newFilesByFingerprint = Map.groupBy(
     bookFiles.flatMap(function toFingerprintedNewFile({ linkData }) {
       const fingerprint = toFingerprint(linkData)
       const hasBookFile = linkedKeys.has(toPathKey(linkData))
@@ -106,8 +132,7 @@ export const findMovedLinksByFingerprint = async <
     const fingerprint = toFingerprint(link.data)
     const isListed = listedKeys.has(toPathKey(link.data))
     const sharesFingerprintWithNewFile =
-      fingerprint !== undefined &&
-      newFilesByFingerprint[fingerprint] !== undefined
+      fingerprint !== undefined && newFilesByFingerprint.has(fingerprint)
 
     return isListed || !sharesFingerprintWithNewFile
       ? []
@@ -121,17 +146,56 @@ export const findMovedLinksByFingerprint = async <
       toArray(),
     ),
   )
-  const goneLinksByFingerprint = groupBy(
+  const goneLinksByFingerprint = Map.groupBy(
     goneLinks.flat(),
     ({ fingerprint }) => fingerprint,
   )
 
-  return Object.entries(newFilesByFingerprint).flatMap(
-    function toMovedLinksOfFingerprint([fingerprint, newFiles]) {
-      return pairMovedLinks(
-        (goneLinksByFingerprint[fingerprint] ?? []).map(({ link }) => link),
-        newFiles.map(({ linkData }) => linkData),
-      )
-    },
+  return [...newFilesByFingerprint].flatMap(function toMovedLinksOfFingerprint([
+    fingerprint,
+    newFiles,
+  ]) {
+    return pairMovedLinks(
+      (goneLinksByFingerprint.get(fingerprint) ?? []).map(({ link }) => link),
+      newFiles.map(({ linkData }) => linkData),
+    )
+  })
+}
+
+/**
+ * `findMovedLinksByFingerprint` for a source that names a file by its path and
+ * states its size and last-modified date. A book file is gone when its path is
+ * in one of `listedFolders`, which the listing covers whole, or when
+ * `isMissing` finds that the source no longer has its path.
+ */
+export const findMovedLinksByFilePath = <
+  TLinkData extends BookFileFacts,
+  TLink extends Pick<LinkDocType, "_id" | "book"> & { data: TLinkData },
+>({
+  listedFolders,
+  isMissing,
+  ...listing
+}: Omit<
+  Parameters<typeof findMovedLinksByFingerprint<TLinkData, TLink>>[0],
+  "toFingerprint" | "toPathKey" | "isGone"
+> & {
+  listedFolders: ReadonlyArray<string>
+  isMissing: (filePath: string) => Promise<boolean>
+}) => {
+  const listedFolderPrefixes = listedFolders.map((folder) =>
+    posix.join(folder, "/"),
   )
+
+  return findMovedLinksByFingerprint({
+    ...listing,
+    toFingerprint: toFileFactsFingerprint,
+    toPathKey: ({ filePath }) => filePath,
+    isGone: async function isGoneFromSource({ data: { filePath } }) {
+      const isInListedFolder = listedFolderPrefixes.some((folder) =>
+        filePath.startsWith(folder),
+      )
+
+      return isInListedFolder || isMissing(filePath)
+    },
+  })
 }

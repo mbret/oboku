@@ -27,6 +27,8 @@ export const usePluginRemoveResource = () => {
   const removeResourceFromDropbox = pluginsByType.dropbox.useRemoveResource()
   const removeResourceFromSynologyDrive =
     pluginsByType["synology-drive"].useRemoveResource()
+  const removeResourceFromSynologyFileStation =
+    pluginsByType["synology-file-station"].useRemoveResource()
   const removeResourceFromKoofr = pluginsByType.koofr.useRemoveResource()
   const removeResourceFromDrive = pluginsByType.DRIVE.useRemoveResource()
   const removeResourceFromOneDrive =
@@ -46,6 +48,10 @@ export const usePluginRemoveResource = () => {
         case "synology-drive":
           return removeResourceFromSynologyDrive(
             group.links.filter(isLinkOfType("synology-drive")),
+          )
+        case "synology-file-station":
+          return removeResourceFromSynologyFileStation(
+            group.links.filter(isLinkOfType("synology-file-station")),
           )
         case "koofr":
           return removeResourceFromKoofr(

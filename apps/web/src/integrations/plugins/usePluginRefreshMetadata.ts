@@ -42,6 +42,14 @@ export const usePluginRefreshMetadata = (
     }),
     meta,
   })
+  const { mutateAsync: refreshSynologyFileStationMetadata } = pluginsByType[
+    "synology-file-station"
+  ].useRefreshMetadata({
+    requestPopup: createRequestPopupDialog({
+      name: pluginsByType["synology-file-station"].name,
+    }),
+    meta,
+  })
   const { mutateAsync: refreshKoofrMetadata } =
     pluginsByType.koofr.useRefreshMetadata({
       requestPopup: createRequestPopupDialog({
@@ -111,6 +119,10 @@ export const usePluginRefreshMetadata = (
           return refreshSynologyDriveMetadata(
             params as UseRefreshMetadataVariables<"synology-drive">,
           )
+        case "synology-file-station":
+          return refreshSynologyFileStationMetadata(
+            params as UseRefreshMetadataVariables<"synology-file-station">,
+          )
         case "koofr":
           return refreshKoofrMetadata(
             params as UseRefreshMetadataVariables<"koofr">,
@@ -156,6 +168,7 @@ export const usePluginRefreshMetadata = (
       refreshOpdsMetadata,
       refreshServerMetadata,
       refreshSynologyDriveMetadata,
+      refreshSynologyFileStationMetadata,
       refreshUriMetadata,
       refreshWebdavMetadata,
     ],

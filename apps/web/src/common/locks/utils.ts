@@ -9,7 +9,7 @@ export const lockState = signal<Key[]>({
   default: [],
 })
 
-export const addLockKey = (keys: Key[], key: Key) => {
+const addLockKey = (keys: Key[], key: Key) => {
   if (keys.includes(key)) {
     return keys
   }
@@ -17,7 +17,7 @@ export const addLockKey = (keys: Key[], key: Key) => {
   return [...keys, key]
 }
 
-export const removeLockKey = (keys: Key[], key: Key) => {
+const removeLockKey = (keys: Key[], key: Key) => {
   const index = keys.indexOf(key)
 
   if (index === -1) {

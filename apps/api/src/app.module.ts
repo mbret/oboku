@@ -1,7 +1,5 @@
 import { Module } from "@nestjs/common"
 import { APP_FILTER } from "@nestjs/core"
-import { AppController } from "./app.controller.js"
-import { AppService } from "./app.service.js"
 import { ConfigModule } from "@nestjs/config"
 import path from "node:path"
 import Joi from "joi"
@@ -135,10 +133,9 @@ import { ObokuErrorFilter } from "./http/obokuErrorFilter.js"
     ConnectorConnectionModule,
   ],
   providers: [
-    AppService,
     SyncReportPostgresService,
     { provide: APP_FILTER, useClass: ObokuErrorFilter },
   ],
-  controllers: [AppController, WebController],
+  controllers: [WebController],
 })
 export class AppModule {}

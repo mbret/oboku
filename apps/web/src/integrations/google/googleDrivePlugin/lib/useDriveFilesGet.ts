@@ -3,7 +3,7 @@ import { useCallback } from "react"
 
 type Params = NonNullable<Parameters<typeof gapi.client.drive.files.get>[0]>
 
-export type DriveFileGetResponse = Awaited<
+type DriveFileGetResponse = Awaited<
   ReturnType<typeof gapi.client.drive.files.get>
 >
 
@@ -14,7 +14,7 @@ type DriveResponseError = {
     error?: {
       code?: number
       message?: string
-      errors?: []
+      errors?: { reason?: string; message?: string }[]
     }
   }
   status?: number

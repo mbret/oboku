@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { TopBarNavigation } from "../../../navigation/TopBarNavigation"
 import {
   ListItem,
@@ -21,10 +21,9 @@ import { bookActionsDrawerOverlay } from "../../../books/drawer/BookActionsDrawe
 import { useHistoryOverlay } from "../../../navigation/historyOverlays"
 import { useStoredDownloads } from "../../../download/useStoredDownloads"
 import { useRemoveDownloadFile } from "../../../download/useRemoveDownloadFile"
-import { difference, formatBytes } from "@oboku/shared"
+import { formatBytes } from "@oboku/shared"
 import Alert from "@mui/material/Alert"
 import { Logger } from "../../../debug/logger.shared"
-import { useEffect } from "react"
 import { useRemoveCoversInCache } from "../../../covers/useRemoveCoversInCache"
 import { useDownloadedBooks } from "../../../download/useDownloadedBooks"
 import { useBooks } from "../../../books/states"
@@ -50,7 +49,9 @@ export const ManageStorageScreen = () => {
   const { mutateAsync: removeDownloadFile } = useRemoveDownloadFile()
   const { data: downloadedBooks = [] } = useStoredDownloads()
   const downloadedBookIds = downloadedBooks.map(({ id }) => id)
-  const extraDownloadFilesIds = difference(downloadedBookIds, bookIds)
+  const extraDownloadFilesIds = [
+    ...new Set(downloadedBookIds).difference(new Set(bookIds)),
+  ]
   const theme = useTheme()
   const bookIdsToDisplay = useMemo(
     () => bookIds.filter((id) => visibleBookIds?.includes(id)),
@@ -59,11 +60,11 @@ export const ManageStorageScreen = () => {
   const { mutate: removeAllDownloads } = useRemoveAllDownloads()
   const [scrollerEl, setScrollerEl] = useState<HTMLDivElement | null>(null)
 
-  const removeExtraBooks = useCallback(() => {
+  function removeExtraBooks() {
     Promise.all(
       extraDownloadFilesIds.map((id) => removeDownloadFile({ bookId: id })),
     ).catch(Logger.error)
-  }, [extraDownloadFilesIds, removeDownloadFile])
+  }
 
   const { open: openBookActionsDrawer } = useHistoryOverlay(
     bookActionsDrawerOverlay,

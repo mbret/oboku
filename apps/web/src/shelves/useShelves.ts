@@ -1,5 +1,5 @@
 import { skipToken } from "@tanstack/react-query"
-import { type ShelfDocType, ReadingStateState, difference } from "@oboku/shared"
+import { type ShelfDocType, ReadingStateState } from "@oboku/shared"
 import { useLocalSettings } from "../settings/useLocalSettings"
 import { useLiveQuery$, useSignalValue } from "reactjrx"
 import {
@@ -13,7 +13,6 @@ import {
   libraryStateSignal,
   selectIsLibraryUnlocked,
 } from "../library/books/states"
-import { intersection } from "@oboku/shared"
 import { observeBooks } from "../books/dbHelpers"
 
 type ShelfReadingState = "ongoing" | "finished" | "unread" | undefined
@@ -25,16 +24,14 @@ export const shelfPassesNotInterestedFilter = ({
 }: {
   shelfBooks: DeepReadonlyArray<string>
   isNotInterested: "with" | "none" | "only" | undefined
-  notInterestedBookIds: string[]
+  notInterestedBookIds: ReadonlySet<string>
 }) => {
   if (isNotInterested === "only") {
-    return shelfBooks.length === 0
-      ? false
-      : intersection(shelfBooks, notInterestedBookIds).length > 0
+    return !new Set(shelfBooks).isDisjointFrom(notInterestedBookIds)
   }
 
   if (isNotInterested === "none" && shelfBooks.length > 0) {
-    return difference(shelfBooks, notInterestedBookIds).length > 0
+    return !new Set(shelfBooks).isSubsetOf(notInterestedBookIds)
   }
 
   return true
@@ -54,7 +51,7 @@ export const useShelves = ({
   /**
    * `with`: will show all shelves
    * `none`: will not return shelves containing only not interested books
-   * `only`: will return shelves containing only not interested books
+   * `only`: will return shelves containing at least one not interested book
    */
   isNotInterested?: "with" | "none" | "only" | undefined
   readingState?: ShelfReadingState | "any"
@@ -106,14 +103,18 @@ export const useShelves = ({
            */
           return combineLatest([protectedBooks$, visibleBooks$]).pipe(
             switchMap(([protectedBooks, visibleBooks]) => {
-              const protectedBookIds = protectedBooks.map(({ _id }) => _id)
+              const protectedBookIds = new Set(
+                protectedBooks.map(({ _id }) => _id),
+              )
               const heldBookIds = new Set([
                 ...protectedBookIds,
                 ...visibleBooks.map(({ _id }) => _id),
               ])
-              const notInterestedBookIds = visibleBooks
-                .filter(({ isNotInterested }) => !!isNotInterested)
-                .map(({ _id }) => _id)
+              const notInterestedBookIds = new Set(
+                visibleBooks
+                  .filter(({ isNotInterested }) => !!isNotInterested)
+                  .map(({ _id }) => _id),
+              )
 
               const finalQueryObj: MangoQuery<ShelfDocType> = {
                 ...queryObj,
@@ -152,8 +153,9 @@ export const useShelves = ({
                       )
                         return true
 
-                      const hasProtectedBook =
-                        intersection(shelf.books, protectedBookIds).length > 0
+                      const hasProtectedBook = shelf.books.some((bookId) =>
+                        protectedBookIds.has(bookId),
+                      )
 
                       if (hasProtectedBook) return false
 

@@ -3,7 +3,6 @@ import type {
   ArchiveMetadataPatch,
   WebArchiveUpdateAction,
 } from "@oboku/archive-metadata/web"
-import { groupBy } from "@oboku/shared"
 import type { FileInspection } from "../useFileInspection"
 import type {
   MetadataFixerFormValues,
@@ -67,13 +66,14 @@ const droppedIdentifierRowKeys = (
   seeded: ReadonlyArray<MetadataIdentifierFormValue>,
   edited: ReadonlyArray<MetadataIdentifierFormValue>,
 ): Set<string> => {
-  const editedBySchemeGroup = groupBy(edited, identifierRowScheme)
+  const editedByScheme = Map.groupBy(edited, identifierRowScheme)
   const dropped = new Set<string>()
 
-  for (const [scheme, seededGroup] of Object.entries(
-    groupBy(seeded, identifierRowScheme),
+  for (const [scheme, seededGroup] of Map.groupBy(
+    seeded,
+    identifierRowScheme,
   )) {
-    const unpairedEdited = [...(editedBySchemeGroup[scheme] ?? [])]
+    const unpairedEdited = [...(editedByScheme.get(scheme) ?? [])]
     const unpairedSeeded: MetadataIdentifierFormValue[] = []
 
     for (const identifier of seededGroup) {
