@@ -44,6 +44,14 @@ allowBuilds:
   protobufjs: false
   sharp: true
 patchedDependencies:
+  # babel-plugin-react-compiler 1.0.0 bug under @babel/core 8
+  # (react/react#36868): Babel 8 removed AssignmentPattern from the LVal
+  # alias, so the compiler skips, with no warning, every function with a
+  # default in an object destructure, such as `function Bar({ open = false })`
+  # or `const { data = [] } = useQuery()`. The patch makes its two isLVal()
+  # checks also accept AssignmentPattern, as react/react#37492 does. Remove
+  # the patch when a compiler release accepts it.
+  babel-plugin-react-compiler@1.0.0: patches/babel-plugin-react-compiler@1.0.0.patch
   react-dom@19.3.1: patches/react-dom@19.3.1.patch
   # webdav 5.11.0 bug (mbret/oboku#845): when the client uses Digest auth,
   # handleResponseCode returns a 401 response and does not throw. A request
