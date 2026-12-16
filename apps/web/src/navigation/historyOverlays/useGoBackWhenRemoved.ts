@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react"
 import { useLocation } from "react-router"
 import { queueHistoryChange } from "@oboku/react-router-navigation"
-import { goBackOrOpen } from "../useSafeGoBack"
+import { goBackOrOpen } from "../goBackOrOpen"
 import { closeOverlaysFrom } from "./historyOverlay"
 
 /**

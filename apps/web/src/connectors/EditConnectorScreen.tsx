@@ -4,7 +4,7 @@ import { memo } from "react"
 import { type PathParam, useParams } from "react-router"
 import { showConfirmDialog } from "../common/dialogs/presets"
 import { TopBarNavigation } from "../navigation/TopBarNavigation"
-import { useSafeGoBack } from "../navigation/useSafeGoBack"
+import { useGoBackOrOpen } from "../navigation/goBackOrOpen"
 import type { ROUTES } from "../navigation/routes"
 import { notify } from "../notifications/toasts"
 import { useActiveProfileId } from "../profiles/active/activeProfileId"
@@ -21,7 +21,7 @@ import {
 export const EditConnectorScreen = memo(function EditConnectorScreen() {
   const { type, id = "-1" } =
     useParams<PathParam<typeof ROUTES.INTEGRATION_CONNECTORS_EDIT>>()
-  const { goBack } = useSafeGoBack()
+  const { goBackOrOpen } = useGoBackOrOpen()
   const activeProfileId = useActiveProfileId()
   const { mutate: deleteConnector } = useDeleteConnector()
 
@@ -48,7 +48,7 @@ export const EditConnectorScreen = memo(function EditConnectorScreen() {
       {
         onSuccess: function goBackToConnectorList() {
           notify("actionSuccess")
-          goBack(details.integrationRoute)
+          goBackOrOpen(details.integrationRoute)
         },
       },
     )
@@ -59,7 +59,7 @@ export const EditConnectorScreen = memo(function EditConnectorScreen() {
       <TopBarNavigation title={`${details.label}: Edit connector`} />
       <ConnectorForm
         connectorId={id}
-        onSubmitSuccess={() => goBack(details.integrationRoute)}
+        onSubmitSuccess={() => goBackOrOpen(details.integrationRoute)}
       >
         {isConnectableConnector && (
           <ConnectorConnectionSection connectorId={id} connectorType={type} />

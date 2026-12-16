@@ -26,7 +26,7 @@ export const SearchScreenExpanded = () => {
     <>
       <TopBarNavigation
         showBack
-        goBackDefaultTo=".."
+        goBackFallback=".."
         title={`${getTitle(type)} results for "${truncate(search, {
           length: 6,
         })}"`}

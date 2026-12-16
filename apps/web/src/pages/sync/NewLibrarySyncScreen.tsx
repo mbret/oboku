@@ -3,7 +3,7 @@ import { TopBarNavigation } from "../../navigation/TopBarNavigation"
 import { Navigate, type PathParam, useParams } from "react-router"
 import { plugins } from "../../integrations/plugins/configure"
 import { ROUTES } from "../../navigation/routes"
-import { useSafeGoBack } from "../../navigation/useSafeGoBack"
+import { useGoBackOrOpen } from "../../navigation/goBackOrOpen"
 import { useCreateLibrarySync } from "../../librarySyncs/useCreateLibrarySync"
 import { notify } from "../../notifications/toasts"
 import type { LibrarySyncSubmitPayload } from "../../integrations/plugins/types"
@@ -12,7 +12,7 @@ import { PageContainer } from "../../common/PageContainer"
 
 export const NewLibrarySyncScreen = memo(function NewLibrarySyncScreen() {
   const { type } = useParams<PathParam<typeof ROUTES.SYNC_NEW_LIBRARY_SYNC>>()
-  const { goBack } = useSafeGoBack()
+  const { goBackOrOpen } = useGoBackOrOpen()
   const plugin = plugins.find(
     (p) => p.type.toLowerCase() === type?.toLowerCase(),
   )
@@ -30,7 +30,7 @@ export const NewLibrarySyncScreen = memo(function NewLibrarySyncScreen() {
       {
         onSuccess: () => {
           notify("actionSuccess")
-          goBack(ROUTES.SYNC_LIBRARY_SYNCS)
+          goBackOrOpen(ROUTES.SYNC_LIBRARY_SYNCS)
         },
       },
     )

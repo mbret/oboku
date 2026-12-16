@@ -11,7 +11,7 @@ import {
   Search,
 } from "@mui/icons-material"
 import { alpha, Box, InputBase, styled, useTheme } from "@mui/material"
-import { useSafeGoBack } from "./useSafeGoBack"
+import { useGoBackOrOpen } from "./goBackOrOpen"
 import { useNavigate } from "react-router"
 import {
   libraryStateSignal,
@@ -43,7 +43,7 @@ export const TopBarNavigation = memo(function TopBarNavigation({
   middleComponent,
   hasSearch = false,
   onMoreClick,
-  goBackDefaultTo,
+  goBackFallback,
   hasLockLibrary,
   color,
   TitleProps,
@@ -55,7 +55,7 @@ export const TopBarNavigation = memo(function TopBarNavigation({
   middleComponent?: React.ReactNode
   hasSearch?: boolean
   hasLockLibrary?: boolean
-  goBackDefaultTo?: string
+  goBackFallback?: string
   onMoreClick?: () => void
   TitleProps?: TypographyProps
 } & ComponentProps<typeof AppBar>) {
@@ -65,7 +65,7 @@ export const TopBarNavigation = memo(function TopBarNavigation({
   )
   const theme = useTheme()
   const paletteMode = theme.palette.mode
-  const { goBack } = useSafeGoBack()
+  const { goBackOrOpen } = useGoBackOrOpen()
   const navigate = useNavigate()
 
   return (
@@ -82,7 +82,7 @@ export const TopBarNavigation = memo(function TopBarNavigation({
           <IconButton
             aria-label="Back"
             edge="start"
-            onClick={() => goBack(goBackDefaultTo)}
+            onClick={() => goBackOrOpen(goBackFallback)}
             size="large"
             color="inherit"
             sx={{ mr: 1 }}

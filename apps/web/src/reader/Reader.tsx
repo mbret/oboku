@@ -17,7 +17,7 @@ import {
   useReader,
 } from "@prose-reader/react-reader"
 import "@prose-reader/react-reader/index.css"
-import { useSafeGoBack } from "../navigation/useSafeGoBack"
+import { useGoBackOrOpen } from "../navigation/goBackOrOpen"
 import { moreDialogOverlay } from "./navigation/MoreDialog"
 import { useHistoryOverlay } from "../navigation/historyOverlays"
 import { useLocalSettings } from "../settings/useLocalSettings"
@@ -120,11 +120,11 @@ function ReaderView({
     "readerFloatingProgress",
     "readerFloatingTime",
   ])
-  const { goBack } = useSafeGoBack()
+  const { goBackOrOpen } = useGoBackOrOpen()
   const { open: openMoreDialog } = useHistoryOverlay(moreDialogOverlay)
   const { showBookFinishedDialogOnClose } = useShowBookFinishedDialog({
     bookId,
-    onClose: goBack,
+    onClose: goBackOrOpen,
     enabled: usesReadingData,
   })
 
