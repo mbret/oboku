@@ -208,7 +208,7 @@ export const featureGroups: FeatureGroup[] = [
       {
         Icon: StorageRounded,
         title: "NAS and servers",
-        description: "Read straight from Synology Drive or any WebDAV server.",
+        description: "Read straight from a Synology NAS or any WebDAV server.",
       },
       {
         Icon: RssFeedRounded,
@@ -499,7 +499,7 @@ export const featureGroups: FeatureGroup[] = [
         Icon: CloudRounded,
         title: "From the place you store it",
         description:
-          "Google Drive, Dropbox, OneDrive, Koofr, WebDAV, Synology Drive or an OPDS catalog: oboku's server reads the book from its source.",
+          "Google Drive, Dropbox, OneDrive, Koofr, WebDAV, a Synology NAS or an OPDS catalog: oboku's server reads the book from its source.",
       },
       {
         Icon: TaskAltRounded,
