@@ -1,4 +1,5 @@
 import type { UseMutation$Options } from "reactjrx"
+import type { TreeNode } from "../../common/FileTreeView"
 import { type HttpApiClientWeb, useHttpClientApi } from "../../http"
 import type { SynologyConnectorSession } from "./client"
 import {
@@ -22,6 +23,12 @@ export type SynologyBrowseParams = {
 export type SynologyRootBrowser<TItem> = (
   params: SynologyBrowseParams,
 ) => Promise<TItem[]>
+
+/** The nodes of the folder `nodeId`. Throws when the NAS cannot list it. */
+export type SynologyFolderLoader = (
+  params: SynologyBrowseParams,
+  nodeId: string,
+) => Promise<TreeNode[]>
 
 /**
  * Signs in to the NAS on each call, so that the tree never uses a session

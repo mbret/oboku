@@ -1,33 +1,13 @@
-import { Alert } from "@mui/material"
-import { memo } from "react"
-import { ConnectorForm as GenericConnectorForm } from "../../../../connectors/ConnectorForm"
-import { useTestSynologyDriveConnection } from "../useTestSynologyDriveConnection"
+import { SynologyConnectorForm } from "../../../synology/SynologyConnectorForm"
+import type { ConnectorFormProps } from "../../../plugins/types"
+import { synologyDriveSessionSource } from "../auth/auth"
 
-export const ConnectorForm = memo(function ConnectorForm({
-  onSubmitSuccess,
-  children,
-  connectorId,
-}: {
-  onSubmitSuccess: () => void
-  children?: React.ReactNode
-  connectorId?: string
-}) {
-  const testConnection = useTestSynologyDriveConnection()
-
+export function ConnectorForm(props: ConnectorFormProps) {
   return (
-    <GenericConnectorForm
-      connectorId={connectorId}
-      connectorType="synology-drive"
-      onSubmitSuccess={onSubmitSuccess}
-      testConnection={testConnection}
-      topAlert={
-        <Alert severity="info">
-          Synology connectors store your NAS URL, username, and a reference to a
-          secret containing the password.
-        </Alert>
-      }
-    >
-      {children}
-    </GenericConnectorForm>
+    <SynologyConnectorForm
+      {...props}
+      appName="Synology Drive"
+      sessionSource={synologyDriveSessionSource}
+    />
   )
-})
+}

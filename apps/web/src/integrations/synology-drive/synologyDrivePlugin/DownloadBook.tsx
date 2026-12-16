@@ -1,10 +1,9 @@
-import { memo } from "react"
 import { SynologyDownloadBook } from "../../synology/SynologyDownloadBook"
 import type { DownloadBookComponentProps } from "../../plugins/types"
 import { synologyDriveSessionSource } from "./auth/auth"
 import { downloadSynologyDriveBlob } from "./download/client"
 
-export const DownloadBook = memo(function DownloadBook(
+export function DownloadBook(
   props: DownloadBookComponentProps<"synology-drive">,
 ) {
   return (
@@ -20,4 +19,4 @@ export const DownloadBook = memo(function DownloadBook(
       }}
     />
   )
-})
+}

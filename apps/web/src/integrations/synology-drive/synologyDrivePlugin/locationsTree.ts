@@ -2,22 +2,23 @@ import { toItemIdentity, toTopMostItems } from "@oboku/shared"
 import type { SynologyDriveBrowseItem } from "@oboku/synology"
 import type { UseMutation$Options } from "reactjrx"
 import type { TreeNode } from "../../../common/FileTreeView"
-import type {
-  LocationsTreePlugin,
-  LocationWithItem,
-} from "../../plugins/common/locationsTreePlugin"
+import type { LocationsTreePlugin } from "../../plugins/common/locationsTreePlugin"
 import {
-  isSynologyItemNotReadableError,
-  isSynologySessionError,
-  toSynologyUserError,
-} from "../../synology/errors"
+  readSynologyLocationItem,
+  synologyLocationsTreeMembers,
+  synologyTreeBrowsingMembers,
+  toSynologyLocationNode,
+} from "../../synology/locationsTree"
 import {
   type SynologyBrowseParams,
   type SynologyBrowseSession,
   useConnectSynology,
 } from "../../synology/useConnectSynology"
 import { synologyDriveSessionSource } from "./auth/auth"
-import { toBrowseNodeId, toSynologyDriveNodes } from "./browsing/locations"
+import {
+  loadSynologyDriveFolder,
+  toSynologyDriveNodes,
+} from "./browsing/locations"
 import { browseSynologyDrive, getSynologyDriveBrowseItem } from "./client"
 
 type SynologyDriveRoot = {
@@ -62,20 +63,6 @@ export const useConnectSynologyDrive = (
     sessionSource: synologyDriveSessionSource,
   })
 
-const toLocationNode = ({
-  location: fileId,
-  item,
-}: LocationWithItem<string, SynologyDriveBrowseItem>): TreeNode =>
-  item
-    ? { id: fileId, label: item.name, type: item.type, children: [] }
-    : {
-        id: fileId,
-        label: `Not found: ${fileId}`,
-        type: "file",
-        isNotFound: true,
-        children: [],
-      }
-
 const toGroupsWithItems = ({ roots }: SynologyDriveBrowseSession) =>
   roots.flatMap(function toGroupWithItems({ item, items }): TreeNode[] {
     return toSynologyDriveNodes([item]).map(function withItems(group) {
@@ -95,41 +82,27 @@ export const synologyDriveLocationsTree: LocationsTreePlugin<
   SynologyDriveBrowseItem
 > = {
   browsing: {
-    type: "tree",
+    ...synologyTreeBrowsingMembers,
     toPickerRoots: ({ roots }) =>
       toSynologyDriveNodes(roots.map(({ item }) => item)),
-    loadFolder: async ({ httpClientApi, session }, nodeId) => {
-      return toSynologyDriveNodes(
-        await browseSynologyDrive({
-          httpClientApi,
-          nodeId: toBrowseNodeId(nodeId),
-          session,
-        }),
-      )
-    },
-    /** A library sync stores no type, so each location counts as a file. */
-    toPickedLocation: (fileId) => ({ id: fileId, type: "file" }),
-    toLocations: (picks) => picks.map((pick) => pick.id),
+    loadFolder: loadSynologyDriveFolder,
   },
-  readLocation: ({ httpClientApi, session }, fileId) =>
-    getSynologyDriveBrowseItem({ fileId, httpClientApi, session }).catch(
-      function toNotFound(error: unknown) {
-        if (!isSynologyItemNotReadableError(error)) throw error
-
-        return undefined
-      },
-    ),
+  ...synologyLocationsTreeMembers,
+  readLocation: function readDriveLocation({ httpClientApi, session }, fileId) {
+    return readSynologyLocationItem(
+      getSynologyDriveBrowseItem({ fileId, httpClientApi, session }),
+    )
+  },
   toTreeRoots: (session, locations, { everything }) =>
     everything
       ? toGroupsWithItems(session)
-      : toTopMostItems(locations, ({ item }) => item?.path).map(toLocationNode),
-  toNodeId: (fileId) => fileId,
+      : toTopMostItems(locations, ({ item }) => item?.path).map(
+          toSynologyLocationNode,
+        ),
   directives: {
     toTarget: ({ connectorId }, fileId) =>
       toItemIdentity("synology-drive", { connectorId, fileId }),
     toNodeIdOfTarget: ({ connectorId }, target) =>
       target.connectorId === connectorId ? target.fileId : undefined,
   },
-  isSessionError: isSynologySessionError,
-  toUserError: toSynologyUserError,
 }

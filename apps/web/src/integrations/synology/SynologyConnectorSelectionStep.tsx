@@ -1,12 +1,11 @@
-import { type HttpApiClientWeb, useHttpClientApi } from "../../http"
+import { useHttpClientApi } from "../../http"
 import {
   UploadConnectorSelectionStep,
   type UploadConnectorSelectionStepProps,
 } from "../../upload/UploadConnectorSelectionStep"
-import {
-  isSynologyAuthenticationError,
-  type SynologyConnectorSession,
-} from "./client"
+import type { SynologyConnectorSession } from "./client"
+import { isSynologySessionError } from "./errors"
+import type { SynologyRootBrowser } from "./useConnectSynology"
 import {
   type SynologySessionSource,
   useRequestSynologySession,
@@ -33,10 +32,7 @@ export function SynologyConnectorSelectionStep<TItem>({
   "authenticate" | "connectorType" | "initialConnectorId"
 > & {
   sessionSource: SynologySessionSource
-  browseRoot: (params: {
-    httpClientApi: HttpApiClientWeb
-    session: SynologyConnectorSession
-  }) => Promise<TItem[]>
+  browseRoot: SynologyRootBrowser<TItem>
 }) {
   const requestSession = useRequestSynologySession(sessionSource)
   const httpClientApi = useHttpClientApi()
@@ -53,7 +49,7 @@ export function SynologyConnectorSelectionStep<TItem>({
     try {
       return await browseWithSession(await requestSession({ connectorId }))
     } catch (error) {
-      if (!isSynologyAuthenticationError(error)) {
+      if (!isSynologySessionError(error)) {
         throw error
       }
 

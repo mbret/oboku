@@ -221,7 +221,7 @@ type ObokuPluginBase<T extends SourceType = SourceType> = {
   useSignOut: () => () => void
 }
 
-type ConnectorFormProps = {
+export type ConnectorFormProps = {
   onSubmitSuccess: () => void
   children?: ReactNode
   connectorId?: string
