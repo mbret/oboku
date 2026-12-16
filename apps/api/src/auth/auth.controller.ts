@@ -12,6 +12,7 @@ import {
 import { ObokuErrorCode } from "@oboku/shared"
 import type { Request, Response } from "express"
 import { AuthService } from "./auth.service.js"
+import { UsersService } from "../users/users.service.js"
 import { ApiObokuErrors } from "../openapi/api-oboku-errors.decorator.js"
 import { type AuthUser, Public, WithAuthUser } from "./auth.guard.js"
 import {
@@ -37,6 +38,7 @@ import { EmptyResponseDto } from "../openapi/empty-response.dto.js"
 export class AuthController {
   constructor(
     private readonly authService: AuthService,
+    private readonly usersService: UsersService,
     private readonly authCookiesService: AuthCookiesService,
   ) {}
 
@@ -191,7 +193,7 @@ export class AuthController {
   async deleteAccount(
     @WithAuthUser() user: AuthUser,
   ): Promise<EmptyResponseDto> {
-    await this.authService.deleteAccount({
+    await this.usersService.deleteAccount({
       userId: user.userId,
       email: user.email,
     })

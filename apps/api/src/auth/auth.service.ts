@@ -5,7 +5,6 @@ import {
   Logger,
   UnauthorizedException,
 } from "@nestjs/common"
-import { UsersService } from "../users/users.service.js"
 import { OAuth2Client } from "google-auth-library"
 import { AppConfigService } from "../config/AppConfigService.js"
 import { ObokuErrorCode, ObokuSharedError } from "@oboku/shared"
@@ -25,7 +24,10 @@ import { RefreshTokensService } from "../features/postgres/refreshTokens.service
 import type { UserPostgresEntity } from "../features/postgres/entities.js"
 import { SecretsService } from "../config/SecretsService.js"
 import { EmailService } from "../email/EmailService.js"
-import { normalizeEmail } from "../features/postgres/user-postgres.service.js"
+import {
+  normalizeEmail,
+  UserPostgresService,
+} from "../features/postgres/user-postgres.service.js"
 import { InstanceConfigService } from "../admin/instance-config/instance-config.service.js"
 import type {
   AuthProofPublicKeyDto,
@@ -66,7 +68,7 @@ export class AuthService {
   private readonly logger = new Logger(AuthService.name)
 
   constructor(
-    private usersService: UsersService,
+    private userPostgresService: UserPostgresService,
     private appConfigService: AppConfigService,
     private couchService: CouchService,
     private jwtService: JwtService,
@@ -135,10 +137,10 @@ export class AuthService {
 
     // if someone signin with google and is verified, we will always allow retrieving
     // user with the same email
-    const userExists = await this.usersService.findUserByEmail(email)
+    const userExists = await this.userPostgresService.findByEmail(email)
 
     if (!userExists) {
-      return await this.usersService.registerUser({
+      return await this.userPostgresService.create({
         email,
         username: email,
       })
@@ -158,7 +160,7 @@ export class AuthService {
    */
   private async authenticateWithEmail(rawEmail: string, password: string) {
     const email = normalizeEmail(rawEmail)
-    const userWithEmail = await this.usersService.findUserByEmail(email)
+    const userWithEmail = await this.userPostgresService.findByEmail(email)
 
     /**
      * we found a user with a password that matches, so we compare them
@@ -231,7 +233,7 @@ export class AuthService {
 
     if (!isCouchNameRecorded) {
       user.couchName = couchUser.name
-      await this.usersService.saveUser(user)
+      await this.userPostgresService.save(user)
     }
 
     const dbName = emailToUserDbName(couchUser.name)
@@ -387,7 +389,7 @@ export class AuthService {
   }
 
   private async assertCanRequestSignUp(email: string) {
-    const user = await this.usersService.findUserByEmail(email)
+    const user = await this.userPostgresService.findByEmail(email)
 
     if (typeof user?.password === "string") {
       throw new ObokuSharedError(ObokuErrorCode.ERROR_ACCOUNT_ALREADY_EXISTS)
@@ -459,7 +461,7 @@ export class AuthService {
    */
   async requestMagicLink({ email: rawEmail }: { email: string }) {
     const email = normalizeEmail(rawEmail)
-    const user = await this.usersService.findUserByEmail(email)
+    const user = await this.userPostgresService.findByEmail(email)
 
     if (typeof user?.password !== "string" || user.emailVerified === true) {
       return
@@ -502,7 +504,7 @@ export class AuthService {
     password: string
   }): Promise<CompleteSignUpResponseDto> {
     const email = await this.verifySignUpToken(token)
-    const user = await this.usersService.findUserByEmail(email)
+    const user = await this.userPostgresService.findByEmail(email)
 
     if (typeof user?.password === "string") {
       throw new ObokuSharedError(ObokuErrorCode.ERROR_ACCOUNT_ALREADY_EXISTS)
@@ -514,9 +516,9 @@ export class AuthService {
       user.password = hashedPassword
       user.emailVerified = true
 
-      await this.usersService.saveUser(user)
+      await this.userPostgresService.save(user)
     } else {
-      await this.usersService.registerUser({
+      await this.userPostgresService.create({
         email,
         emailVerified: true,
         password: hashedPassword,
@@ -533,7 +535,7 @@ export class AuthService {
     public_key,
   }: CompleteMagicLinkDto): Promise<AuthenticatedSession> {
     const email = await this.verifyMagicLinkToken(token)
-    const user = await this.usersService.findUserByEmail(email)
+    const user = await this.userPostgresService.findByEmail(email)
 
     if (
       !user ||
@@ -544,7 +546,7 @@ export class AuthService {
     }
 
     user.emailVerified = true
-    await this.usersService.saveUser(user)
+    await this.userPostgresService.save(user)
 
     return this.completeSignIn({
       user,
@@ -606,7 +608,7 @@ export class AuthService {
 
     const { session, refreshToken: rotatedToken } = rotation
 
-    const user = await this.usersService.findUserById(session.user_id)
+    const user = await this.userPostgresService.findById(session.user_id)
 
     if (!user) {
       await this.refreshTokensService.deleteById(session.id)
@@ -637,9 +639,5 @@ export class AuthService {
    */
   async logout({ sessionId }: { sessionId: string }) {
     await this.refreshTokensService.revokeBySessionId(sessionId)
-  }
-
-  async deleteAccount({ userId, email }: { userId: number; email: string }) {
-    await this.usersService.deleteAccount({ userId, email })
   }
 }
