@@ -136,7 +136,7 @@ export const downloadSynologyFileStationBlob = async ({
       body: { ...toServerSession(session), path: filePath },
       parseAs: "stream",
       signal,
-    })
+    }).catch(throwAsDirectReadFailure)
 
     return {
       data: await readBlobReportingProgress({ response, onDownloadProgress }),

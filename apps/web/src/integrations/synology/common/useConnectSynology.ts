@@ -4,8 +4,8 @@ import { type HttpApiClientWeb, useHttpClientApi } from "../../../http"
 import type { SynologyConnectorSession } from "./client"
 import {
   type SynologySessionSource,
-  useRequestSynologySession,
-} from "./useRequestSynologySession"
+  useSynologySession,
+} from "./useSynologySession"
 
 export type SynologyBrowseSession<TRoots> = {
   connectorId: string
@@ -44,14 +44,19 @@ export const useConnectSynology = <TRoots>({
   sessionSource: SynologySessionSource
 }) => {
   const httpClientApi = useHttpClientApi()
-  const requestSession = useRequestSynologySession(sessionSource, options)
+  const withSynologySession = useSynologySession(sessionSource, options)
 
-  return async function connectSynology(
+  return function connectSynology(
     connectorId: string,
   ): Promise<SynologyBrowseSession<TRoots>> {
-    const session = await requestSession({ connectorId, forceRefresh: true })
-    const roots = await listRoots({ httpClientApi, session })
+    return withSynologySession(
+      connectorId,
+      async function listRootsWithSession(session) {
+        const roots = await listRoots({ httpClientApi, session })
 
-    return { connectorId, httpClientApi, session, roots }
+        return { connectorId, httpClientApi, session, roots }
+      },
+      { forceRefresh: true },
+    )
   }
 }

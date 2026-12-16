@@ -10,7 +10,7 @@ import {
   Stack,
   Typography,
 } from "@mui/material"
-import { memo } from "react"
+import { memo, type ReactNode } from "react"
 import { generatePath, Link as RouterLink, useNavigate } from "react-router"
 import {
   isConnectableConnectorType,
@@ -24,14 +24,18 @@ import { links } from "@oboku/shared"
 import { PageSection } from "../common/PageSection"
 import { ROUTES } from "../navigation/routes"
 
+type RenderConnectorStatus = (connectorId: string) => ReactNode
+
 const ConnectorListItem = memo(function ConnectorListItem({
   id,
   onClick,
   connectorType,
+  renderConnectorStatus,
 }: {
   id: string
   connectorType: SettingsConnectorType
   onClick: () => void
+  renderConnectorStatus?: RenderConnectorStatus
 }) {
   const { data: connector } = useConnector({ id, type: connectorType })
   const url = getConnectorUrl(connector)
@@ -48,6 +52,7 @@ const ConnectorListItem = memo(function ConnectorListItem({
       {isConnectableConnectorType(connectorType) && (
         <ConnectorConnectionChip connectorId={id} />
       )}
+      {renderConnectorStatus?.(id)}
     </ListItemButton>
   )
 })
@@ -55,9 +60,12 @@ const ConnectorListItem = memo(function ConnectorListItem({
 export const ConnectorInfoSection = memo(function ConnectorInfoSection({
   connectorType,
   maxConnectors,
+  renderConnectorStatus,
 }: {
   connectorType: SettingsConnectorType
   maxConnectors?: number
+  /** What a source shows at the end of each connector entry. */
+  renderConnectorStatus?: RenderConnectorStatus
 }) {
   const { data: connectors } = useConnectors({ type: connectorType })
   const navigate = useNavigate()
@@ -128,6 +136,7 @@ export const ConnectorInfoSection = memo(function ConnectorInfoSection({
               id={connector.id}
               key={connector.id}
               connectorType={connectorType}
+              renderConnectorStatus={renderConnectorStatus}
               onClick={() => {
                 navigate(
                   generatePath(ROUTES.INTEGRATION_CONNECTORS_EDIT, {

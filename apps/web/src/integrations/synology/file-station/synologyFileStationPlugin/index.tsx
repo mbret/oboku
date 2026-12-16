@@ -4,7 +4,6 @@ import { useUnsupportedRemoveResource } from "../../../plugins/common/useUnsuppo
 import type { SourcePlugin } from "../../../plugins/types"
 import { useFilePathLinkInfo as useLinkInfo } from "../../../plugins/common/linkInfo"
 import iconSynologyFileStation from "../../../../assets/icon_synology_file_station.png"
-import { clearSynologyFileStationSession } from "./auth"
 import { ConnectorForm } from "./connectors/ConnectorForm"
 import { DownloadBook } from "./DownloadBook"
 import { LibrarySyncForm } from "./LibrarySyncForm"
@@ -37,6 +36,6 @@ export const plugin: SourcePlugin<"synology-file-station"> = {
   useSynchronize,
   useRemoveResource: useUnsupportedRemoveResource,
   useSignOut: function useSynologyFileStationSignOut() {
-    return clearSynologyFileStationSession
+    return function leaveSessionsToResetSessionQueries() {}
   },
 }

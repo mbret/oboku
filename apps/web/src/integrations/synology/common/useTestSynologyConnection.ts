@@ -1,6 +1,6 @@
 import type { TestConnectionFn } from "../../../connectors/TestConnection"
 import { useHttpClientApi } from "../../../http"
-import type { SynologySessionSource } from "./useRequestSynologySession"
+import type { SynologySessionSource } from "./useSynologySession"
 
 /** Tests a connection by signing in to the NAS with `signIn`. */
 export const useTestSynologyConnection = (

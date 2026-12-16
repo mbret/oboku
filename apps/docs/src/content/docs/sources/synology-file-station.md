@@ -58,6 +58,12 @@ A Synology File Station connector stores the address of DSM, a username, and a r
 - The account needs the File Station application privilege in DSM, and read access to the shared folders that hold your books.
 - Use an account without 2-step verification: oboku cannot ask for its code.
 
+## Session
+
+oboku signs in to DSM with a connector when it first needs the NAS, and uses that session for 15 minutes at most. It then signs in again. If the NAS refuses the session before then, for example after a restart, oboku signs in again once when it downloads a book or opens your NAS to add a book.
+
+In the list of connectors on **Integrations > Synology File Station**, a connector shows **Signed in** while the app keeps a session for it.
+
 ## CORS
 
 Make sure you allow CORS otherwise the oboku client device will not be able to access it. A connector that uses [oboku's server as a proxy](#use-obokus-server-as-a-proxy) needs no CORS.

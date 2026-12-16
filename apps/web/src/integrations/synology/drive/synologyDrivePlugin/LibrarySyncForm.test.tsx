@@ -100,6 +100,27 @@ vi.mock(
   },
 )
 
+vi.mock("../../../../rxdb/RxDbProvider", async function mockRxDbProvider() {
+  const { of } = await import("rxjs")
+  const database = {
+    settings: {
+      findOne: function findSettings() {
+        return {
+          exec: async function readSettings() {
+            return { connectors: listSavedConnectors() }
+          },
+        }
+      },
+    },
+  }
+
+  return {
+    getLatestDatabase: function getFakeDatabase() {
+      return of(database)
+    },
+  }
+})
+
 import { LibrarySyncForm } from "./LibrarySyncForm"
 
 const synologyDriveConnector: SynologyDriveConnectorDocType = {
@@ -108,6 +129,13 @@ const synologyDriveConnector: SynologyDriveConnectorDocType = {
   url: "https://nas.example.com",
   username: "reader",
   passwordAsSecretId: "synology-drive-secret",
+}
+
+function listSavedConnectors() {
+  return [
+    synologyDriveConnector,
+    { ...synologyDriveConnector, id: "other-synology-connector" },
+  ]
 }
 
 const BOOKS = {

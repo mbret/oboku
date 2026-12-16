@@ -4,7 +4,7 @@ import {
   getHostname,
   getLabelWithLocationCount,
 } from "../../plugins/common/librarySyncLabel"
-import type { SynologyConnectorType } from "./useRequestSynologySession"
+import type { SynologyConnectorType } from "./useSynologySession"
 
 /**
  * The label of a library sync of a Synology source: `<scheme>://<username>@<host>`

@@ -25,9 +25,6 @@ export type SynologyConnectorSession = {
    */
   proxyThroughServer: boolean
   allowSelfSigned?: boolean
-  connectorId?: string
-  createdAt?: string
-  passwordAsSecretId?: string
 }
 
 /**

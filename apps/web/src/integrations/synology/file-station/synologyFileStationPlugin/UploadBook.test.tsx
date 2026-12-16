@@ -39,10 +39,28 @@ vi.mock(
   },
 )
 
-import {
-  clearSynologyFileStationSession,
-  synologyFileStationSessionSignal,
-} from "./auth"
+vi.mock("../../../../rxdb/RxDbProvider", async function mockRxDbProvider() {
+  const { of } = await import("rxjs")
+  const database = {
+    settings: {
+      findOne: function findSettings() {
+        return {
+          exec: async function readSettings() {
+            return { connectors: mocks.useConnectors().data }
+          },
+        }
+      },
+    },
+  }
+
+  return {
+    getLatestDatabase: function getFakeDatabase() {
+      return of(database)
+    },
+  }
+})
+
+import { createSynologySessionQueryOptions } from "../../common/useSynologySession"
 import { UploadBook } from "./UploadBook"
 
 const API_URL = "https://api.oboku.test"
@@ -112,7 +130,7 @@ const answerAsServer = vi.fn<typeof fetch>(
   },
 )
 
-const renderUploadBook = () => {
+const renderUploadBook = (queryClient = new QueryClient()) => {
   // The dialog only calls the API through `sdkClient`; the double cast lets
   // a client on a stubbed fetch stand in for the full client.
   const httpClientApi = {
@@ -141,7 +159,7 @@ const renderUploadBook = () => {
   const onClose = vi.fn()
 
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <HttpClientApiContext.Provider value={httpClientApi}>
         <MemoryRouter>
           <UploadBook
@@ -169,7 +187,6 @@ const addDune = async () => {
 describe("UploadBook (Synology File Station)", () => {
   afterEach(() => {
     cleanup()
-    clearSynologyFileStationSession()
     vi.clearAllMocks()
   })
 
@@ -209,16 +226,17 @@ describe("UploadBook (Synology File Station)", () => {
     mocks.extractConnectorData.mockResolvedValue({
       data: { ...nasConnector, password: "dsm-password" },
     })
-    synologyFileStationSessionSignal.update({
+    const queryClient = new QueryClient()
+    const { queryKey } = createSynologySessionQueryOptions({
+      connector: nasConnector,
+    })
+    queryClient.setQueryData(queryKey, {
       auth: { baseUrl: nasConnector.url, username: nasConnector.username },
       sid: STALE_SESSION_ID,
       proxyThroughServer: true,
       allowSelfSigned: false,
-      connectorId: nasConnector.id,
-      createdAt: new Date().toISOString(),
-      passwordAsSecretId: nasConnector.passwordAsSecretId,
     })
-    const { onClose } = renderUploadBook()
+    const { onClose } = renderUploadBook(queryClient)
 
     await addDune()
 
@@ -232,8 +250,6 @@ describe("UploadBook (Synology File Station)", () => {
       ["/connectors/synology-file-station/files/list", NEW_SESSION_ID],
       ["/connectors/synology-file-station/files/list", NEW_SESSION_ID],
     ])
-    expect(synologyFileStationSessionSignal.getValue()?.sid).toBe(
-      NEW_SESSION_ID,
-    )
+    expect(queryClient.getQueryData(queryKey)?.sid).toBe(NEW_SESSION_ID)
   })
 })

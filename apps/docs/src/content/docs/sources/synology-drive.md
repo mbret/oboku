@@ -23,6 +23,12 @@ Below the picker, the form shows a tree of what the sync covers, as your library
 - The directives button next to each folder and file also sets its other [directives](/guides/directives#set-directives-without-renaming), such as **Ignore**. You do not need to rename a folder or a file for oboku.
 - The [directives](/guides/directives) in the names of your folders and files apply too. The tree shows the folders that become shelves, those that are not, and the items that are ignored. A lock marks what the tree view cannot change: what a name sets, and **My Drive** and **Team Folders**, which are never shelves.
 
+## Session
+
+oboku signs in to DSM with a connector when it first needs the NAS, and uses that session for 15 minutes at most. It then signs in again. If the NAS refuses the session before then, for example after a restart, oboku signs in again once when it downloads a book or opens your NAS to add a book.
+
+In the list of connectors on **Integrations > Synology Drive**, a connector shows **Signed in** while the app keeps a session for it.
+
 ## CORS
 
 Make sure you allow CORS otherwise the oboku client device will not be able to access it. A connector that uses [oboku's server as a proxy](#use-obokus-server-as-a-proxy) needs no CORS.
