@@ -110,9 +110,10 @@ function TreePickerDialog<Session, Location>({
  * The picker and the tree view of a library sync, for a source that `plugin`
  * implements. Give it a `key` per connection, as `useLibrarySyncSession` asks.
  * - `connection` comes from the hooks of the source, such as `useConnectKoofr`
- *   through `toConnectorConnection`: a component cannot call a hook that a
- *   prop gives, because the prop can change between renders. Without it, the
- *   user cannot connect or pick, such as before they select a connector.
+ *   through `useConnectorLibrarySyncForm`: a component cannot call a hook
+ *   that a prop gives, because the prop can change between renders. Without
+ *   it, the user cannot connect or pick, such as before they select a
+ *   connector.
  * - Each stored location is read once per session, so an edit reads only the
  *   new locations. While Everything is checked, none is read.
  */
