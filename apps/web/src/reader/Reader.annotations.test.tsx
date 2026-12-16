@@ -479,7 +479,9 @@ describe("Reader annotations", () => {
       notes: null,
       highlightedText: null,
     })
-    expect(reader.cfi.parseCfi(bookmark.cfi).isCfiRange).toBe(false)
+    expect(reader.cfi.parseCfi(bookmark.cfi)).toMatchObject({
+      isCfiRange: false,
+    })
 
     await waitForBookmarkLocated(reader, bookmark._id)
     await act(async function commitLocatedBookmark() {})
