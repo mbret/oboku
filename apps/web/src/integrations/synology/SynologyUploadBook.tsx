@@ -49,7 +49,7 @@ function SynologyUploadBrowseStep<T extends SourceType, TItem>({
     } catch (error) {
       notifyError(error)
 
-      return []
+      throw error
     }
   }
 
