@@ -29,7 +29,7 @@ export function SynologyConnectorSelectionStep<TItem>({
   ...props
 }: Omit<
   UploadConnectorSelectionStepProps<SynologyAuthResult<TItem>>,
-  "authenticate" | "connectorType" | "initialConnectorId"
+  "authenticate" | "connectorType"
 > & {
   sessionSource: SynologySessionSource
   browseRoot: SynologyRootBrowser<TItem>
@@ -66,7 +66,6 @@ export function SynologyConnectorSelectionStep<TItem>({
       {...props}
       authenticate={authenticate}
       connectorType={sessionSource.connectorType}
-      initialConnectorId={sessionSource.sessionSignal.getValue()?.connectorId}
     />
   )
 }

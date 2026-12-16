@@ -20,8 +20,6 @@ export type UploadConnectorSelectionStepProps<TAuthResult> = {
   onClose: () => void
   /** Returns auth result; called when user clicks Connect/Sign in */
   authenticate: (connectorId: string) => Promise<TAuthResult>
-  /** Optional: initial selected connector id (e.g. from session) */
-  initialConnectorId?: string
   /** When set, hides "New connector" button once this many connectors exist. */
   maxConnectors?: number
 }
@@ -34,14 +32,11 @@ export function UploadConnectorSelectionStep<TAuthResult>(
     onAuthenticated,
     onClose,
     authenticate,
-    initialConnectorId,
     maxConnectors,
   } = props
 
   const { data: connectors = [] } = useConnectors({ type: connectorType })
-  const [selectedConnectorId, setSelectedConnectorId] = useState<
-    string | undefined
-  >(initialConnectorId)
+  const [selectedConnectorId, setSelectedConnectorId] = useState<string>()
 
   useEffect(() => {
     if (!selectedConnectorId && connectors[0]?.id) {
