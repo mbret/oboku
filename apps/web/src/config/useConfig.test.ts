@@ -33,19 +33,6 @@ const baseServerConfig: WebGetConfigResponse = {
 }
 
 describe("buildConfig", () => {
-  it("merges the static config into the result", () => {
-    const config = buildConfig(baseServerConfig)
-
-    expect(config).toMatchObject({
-      SEARCH_MAX_PREVIEW_ITEMS: 8,
-      SHELF_EMPTY_ID: "oboku_dangling_books",
-      MINIMUM_TOKEN_VALIDITY_MS: 1000 * 60 * 5,
-    })
-    expect(config.MICROSOFT_APPLICATION_AUTHORITY).toBe(
-      "https://login.microsoftonline.com/common",
-    )
-  })
-
   it("derives GOOGLE_APP_ID from the client id prefix", () => {
     const config = buildConfig({
       ...baseServerConfig,

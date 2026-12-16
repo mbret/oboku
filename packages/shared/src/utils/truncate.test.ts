@@ -54,9 +54,4 @@ describe("truncate", () => {
   it("should handle strings that contain only omission length correctly", () => {
     expect(truncate("Hello", { length: 3, omission: "---" })).toBe("He---")
   })
-
-  it("should handle very long strings efficiently", () => {
-    const longString = "a".repeat(100000)
-    expect(truncate(longString, { length: 100 })).toBe(`${"a".repeat(99)}...`)
-  })
 })

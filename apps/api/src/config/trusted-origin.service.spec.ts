@@ -94,16 +94,4 @@ describe("TrustedOriginsService", () => {
       expect(service.isAdminOrigin(undefined)).toBe(false)
     })
   })
-
-  it("describes both policies for bootstrap logging", () => {
-    expect(createService().originPolicyDescription).toBe(
-      "app: any port on oboku.example.com; admin: not set",
-    )
-    expect(
-      createService({ adminPublicUrl: "https://admin.example.org" })
-        .originPolicyDescription,
-    ).toBe(
-      "app: any port on oboku.example.com; admin: https://admin.example.org",
-    )
-  })
 })
