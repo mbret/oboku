@@ -9,7 +9,8 @@ import {
 import { useState } from "react"
 import {
   LazyTreeView,
-  type LazyTreeViewProps,
+  type FolderLoader,
+  type TreeItem,
   type TreeNode,
 } from "../../../common/FileTreeView"
 import { ItemDirectivesButton } from "./ItemDirectivesButton"
@@ -32,6 +33,10 @@ const NOT_A_SHELF_CHIP: RoleChipContent = {
   label: "Not a shelf",
   color: "default",
 }
+
+const DIRECTIVES_OF_GROUP = directiveParser.toDirectives({ isNotAShelf: true })
+
+const VALUES_OF_GROUP = directiveParser.extractDirectives(DIRECTIVES_OF_GROUP)
 
 const toFolderIdsWithChildren = (nodes: ReadonlyArray<TreeNode>): string[] =>
   nodes.flatMap(function toIdsWithChildren(node) {
@@ -58,8 +63,8 @@ export type LocationsTreeViewDirectives = {
 /**
  * Shows each item that a library sync covers as it will be in the library: a
  * shelf, a folder marked "Not a shelf", or ignored. The folders that come
- * with their children, such as the parents of a pick, start open. The others
- * load their children when opened.
+ * with their children, such as the parents of a pick, start open. With
+ * `onLoadChildren`, the others load their children when opened.
  * - With `removal`, the user can tick the picks and remove them.
  * - With `directives`, the user can set the directives of each item.
  */
@@ -70,7 +75,7 @@ export function LocationsTreeView({
   directives,
 }: {
   roots: TreeNode[]
-  onLoadChildren: LazyTreeViewProps["onLoadChildren"]
+  onLoadChildren?: FolderLoader
   removal?: {
     locationIds: ReadonlyArray<string>
     onRemoveLocations: (locationIds: string[]) => void
@@ -85,13 +90,15 @@ export function LocationsTreeView({
     itemKeys: toNodeIds(tree),
     toLooseKey: directives?.toLooseKey ?? toSameKey,
   })
+  const toDirectivesOf = (item: TreeItem) =>
+    item.isGroup ? DIRECTIVES_OF_GROUP : findStoredEntry(item.id)?.directives
   const rolesById = new Map(
     Array.from(
       toLibrarySyncItemRoles(tree, function toTreeItem(node) {
         return {
           name: node.label,
           type: node.type ?? "file",
-          directives: findStoredEntry(node.id)?.directives,
+          directives: toDirectivesOf(node),
           children: node.children,
         }
       }),
@@ -131,10 +138,12 @@ export function LocationsTreeView({
       renderItemEnd={function renderRoleAndDirectives(item) {
         const role = item.isNotFound ? undefined : rolesById.get(item.id)
         const storedDirectives = findStoredEntry(item.id)?.directives ?? []
-        const nameValues = directiveParser.extractDirectivesFromName(item.label)
+        const lockedValues = item.isGroup
+          ? VALUES_OF_GROUP
+          : directiveParser.extractDirectivesFromName(item.label)
         const { isNotAShelf } = directiveParser.extractDirectivesOfItem({
           name: item.label,
-          directives: storedDirectives,
+          directives: toDirectivesOf(item),
         })
         const isSynced = role !== undefined
         const isSyncedFolder = role === "shelf" || role === "folder"
@@ -142,10 +151,11 @@ export function LocationsTreeView({
           isSyncedFolder && isNotAShelf
             ? NOT_A_SHELF_CHIP
             : role && ROLE_CHIPS[role]
-        const isLabelFromName =
-          (role === "ignored" && nameValues.isIgnored) ||
-          (isSyncedFolder && nameValues.isNotAShelf)
-        const canSetDirectives = isSynced && !nameValues.isIgnored
+        const isRoleLocked =
+          (role === "ignored" && lockedValues.isIgnored) ||
+          (isSyncedFolder && lockedValues.isNotAShelf)
+        const canSetDirectives =
+          isSynced && !lockedValues.isIgnored && !item.isGroup
 
         return (
           <>
@@ -154,7 +164,7 @@ export function LocationsTreeView({
                 size="small"
                 label={roleChip.label}
                 color={roleChip.color}
-                icon={isLabelFromName ? <LockRounded /> : undefined}
+                icon={isRoleLocked ? <LockRounded /> : undefined}
               />
             ) : null}
             {directives && canSetDirectives ? (

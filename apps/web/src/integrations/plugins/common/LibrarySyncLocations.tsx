@@ -1,26 +1,69 @@
 import type { StoredDirectives } from "@oboku/shared"
 import {
   keepPreviousData,
+  queryOptions,
   skipToken,
+  useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query"
-import { useState } from "react"
-import type { LazyTreeViewProps, TreeNode } from "../../../common/FileTreeView"
+import { useId, useState } from "react"
+import type { FolderLoader, TreeNode } from "../../../common/FileTreeView"
 import { errorToMessage } from "../../../errors/ErrorMessage"
+import { isCancelError } from "../../../errors/errors.shared"
 import { notifyError } from "../../../notifications/toasts"
 import { LibrarySyncLocationsSection } from "./LibrarySyncLocationsSection"
-import type { LocationsTreePlugin } from "./locationsTreePlugin"
+import type {
+  LocationsTreePlugin,
+  SourcePickerBrowsing,
+  TreeBrowsing,
+} from "./locationsTreePlugin"
 import { PickLocationsDialog } from "./PickLocationsDialog"
-import { useLibrarySyncSession } from "./useLibrarySyncSession"
+import { SOURCE_PICKER_HELPER_TEXT } from "./sourcePickerHelperText"
+import {
+  type LibrarySyncConnection,
+  useLibrarySyncSession,
+} from "./useLibrarySyncSession"
 
 const suppressGlobalErrorToast = { suppressGlobalErrorToast: true }
 
+const TEMPORARY_ERROR_RETRY_COUNT = 3
+
+const toLocationQueryOptions = <Session, Location, Item>({
+  formId,
+  connectStartedAt,
+  plugin,
+  session,
+  location,
+}: {
+  formId: string
+  connectStartedAt: number
+  plugin: LocationsTreePlugin<Session, Location, Item>
+  session: Session
+  location: Location
+}) =>
+  queryOptions({
+    queryKey: [
+      "library-sync-location",
+      formId,
+      connectStartedAt,
+      plugin.toNodeId(location),
+    ],
+    queryFn: async function readLocation() {
+      return { location, item: await plugin.readLocation(session, location) }
+    },
+    retry: function retryTemporaryError(failureCount, error) {
+      const isTemporary = plugin.isTemporaryError?.(error) ?? false
+
+      return isTemporary && failureCount < TEMPORARY_ERROR_RETRY_COUNT
+    },
+  })
+
 /** Each node shows once, at the top, such as a pick inside another pick. */
 const toFolderLoaderWithoutRoots = (
-  loadFolder: LazyTreeViewProps["onLoadChildren"],
+  loadFolder: FolderLoader,
   roots: ReadonlyArray<TreeNode>,
-): LazyTreeViewProps["onLoadChildren"] =>
+): FolderLoader =>
   async function loadFolderWithoutRoots(nodeId) {
     const children = await loadFolder(nodeId)
 
@@ -29,44 +72,53 @@ const toFolderLoaderWithoutRoots = (
     })
   }
 
-const createFolderLoader = <Session, Location, Item>({
-  plugin,
-  session,
-  onSessionError,
-}: {
-  plugin: LocationsTreePlugin<Session, Location, Item>
-  session: Session
-  onSessionError: () => void
-}): LazyTreeViewProps["onLoadChildren"] =>
-  async function loadFolder(nodeId) {
-    try {
-      return await plugin.loadFolder(session, nodeId)
-    } catch (error) {
-      notifyError(plugin.toUserError(error))
-      if (plugin.isSessionError?.(error)) onSessionError()
-      return []
-    }
-  }
-
 const toUniqueBy = <T,>(items: ReadonlyArray<T>, toKey: (item: T) => string) =>
   items.filter(function isFirstWithItsKey(item, index) {
     return items.findIndex((other) => toKey(other) === toKey(item)) === index
   })
 
+function TreePickerDialog<Session, Location>({
+  browsing,
+  session,
+  locations,
+  loadFolder,
+  onClose,
+  onLocationsChange,
+}: {
+  browsing: TreeBrowsing<Session, Location>
+  session: Session
+  locations: ReadonlyArray<Location>
+  loadFolder: FolderLoader
+  onClose: () => void
+  onLocationsChange: (locations: Location[]) => void
+}) {
+  return (
+    <PickLocationsDialog
+      initialItems={browsing.toPickerRoots(session)}
+      onLoadChildren={loadFolder}
+      picks={locations.map(browsing.toPickedLocation)}
+      onClose={onClose}
+      onConfirm={function pickLocations(picks) {
+        onLocationsChange(browsing.toLocations(picks))
+        onClose()
+      }}
+    />
+  )
+}
+
 /**
  * The picker and the tree view of a library sync, for a source that `plugin`
- * implements and that signs in with a connector. Give it a `key` per
- * connector, as `useLibrarySyncSession` asks.
- * - `connect` comes from the connect hook of the source, such as
- *   `useConnectKoofr`: a component cannot call a hook that a prop gives,
- *   because the prop can change between renders.
+ * implements. Give it a `key` per connection, as `useLibrarySyncSession` asks.
+ * - `connection` comes from the hooks of the source, such as `useConnectKoofr`
+ *   through `toConnectorConnection`: a component cannot call a hook that a
+ *   prop gives, because the prop can change between renders. Without it, the
+ *   user cannot connect or pick, such as before they select a connector.
  * - Each stored location is read once per session, so an edit reads only the
- *   new locations.
+ *   new locations. While Everything is checked, none is read.
  */
 export function LibrarySyncLocations<Session, Location, Item>({
   plugin,
-  connect,
-  connectorId,
+  connection,
   locations,
   onLocationsChange,
   everything,
@@ -74,8 +126,7 @@ export function LibrarySyncLocations<Session, Location, Item>({
   error,
 }: {
   plugin: LocationsTreePlugin<Session, Location, Item>
-  connect: (connectorId: string) => Promise<Session>
-  connectorId: string
+  connection: LibrarySyncConnection<Session> | undefined
   locations: ReadonlyArray<Location>
   onLocationsChange: (locations: Location[]) => void
   everything?: { isChecked: boolean; onChange: (isChecked: boolean) => void }
@@ -85,57 +136,108 @@ export function LibrarySyncLocations<Session, Location, Item>({
   }
   error?: string
 }) {
+  const { browsing } = plugin
   const queryClient = useQueryClient()
-  const [isPicking, setIsPicking] = useState(false)
+  const formId = useId()
+  const [isTreePickerOpen, setIsTreePickerOpen] = useState(false)
   const librarySyncSession = useLibrarySyncSession({
-    connectorId,
-    connect: async function connectAndListPickerRoots(connectorId: string) {
-      const session = await connect(connectorId)
-
-      return { session, pickerRoots: plugin.toPickerRoots(session) }
-    },
+    connection,
     meta: suppressGlobalErrorToast,
   })
-  const session = librarySyncSession.data?.session
+  const session = librarySyncSession.data
   const { connectStartedAt } = librarySyncSession
+  const isEverythingChecked = everything?.isChecked ?? false
   const locationsQuery = useQuery({
-    queryKey: [
-      "library-sync-locations",
-      connectorId,
-      connectStartedAt,
-      locations,
-    ],
-    queryFn: session
-      ? function readLocations() {
-          return Promise.all(
-            toUniqueBy(locations, plugin.toNodeId).map(
-              function readLocationOnce(location) {
-                return queryClient.ensureQueryData({
-                  queryKey: [
-                    "library-sync-location",
-                    connectorId,
-                    connectStartedAt,
-                    plugin.toNodeId(location),
-                  ],
-                  queryFn: async function readLocation() {
-                    return {
+    queryKey: ["library-sync-locations", formId, connectStartedAt, locations],
+    queryFn:
+      session && !isEverythingChecked
+        ? function readLocations() {
+            return Promise.all(
+              toUniqueBy(locations, plugin.toNodeId).map(
+                function readLocationOnce(location) {
+                  return queryClient.ensureQueryData(
+                    toLocationQueryOptions({
+                      formId,
+                      connectStartedAt,
+                      plugin,
+                      session,
                       location,
-                      item: await plugin.readLocation(session, location),
-                    }
-                  },
-                })
-              },
-            ),
-          )
-        }
-      : skipToken,
+                    }),
+                  )
+                },
+              ),
+            )
+          }
+        : skipToken,
     placeholderData: keepPreviousData,
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
   })
+  const reportSourceError = function reportSourceError(error: unknown) {
+    if (isCancelError(error)) return
+
+    notifyError(plugin.toUserError(error))
+
+    if (plugin.isSessionError?.(error)) {
+      setIsTreePickerOpen(false)
+      librarySyncSession.disconnect()
+    }
+  }
+  const pickInSourceMutation = useMutation({
+    mutationFn: function pickInSource({
+      browsing,
+      session,
+    }: {
+      browsing: SourcePickerBrowsing<Session, Location>
+      session: Session
+    }) {
+      return browsing.pick(session)
+    },
+    onSuccess: function addPickedLocations(pickedLocations) {
+      onLocationsChange(
+        toUniqueBy([...locations, ...pickedLocations], plugin.toNodeId),
+      )
+    },
+    onError: reportSourceError,
+    meta: suppressGlobalErrorToast,
+  })
+  const grantAccessMutation = useMutation({
+    mutationFn: function grantAccess({
+      browsing,
+      session,
+      locations,
+    }: {
+      browsing: SourcePickerBrowsing<Session, Location>
+      session: Session
+      locations: ReadonlyArray<Location>
+    }) {
+      return browsing.grantAccess(session, locations)
+    },
+    onSuccess: function readGrantedLocationsAgain(_, { session, locations }) {
+      for (const location of locations) {
+        queryClient.removeQueries({
+          queryKey: toLocationQueryOptions({
+            formId,
+            connectStartedAt,
+            plugin,
+            session,
+            location,
+          }).queryKey,
+        })
+      }
+
+      return locationsQuery.refetch()
+    },
+    onError: reportSourceError,
+    meta: suppressGlobalErrorToast,
+  })
   // Compute the tree view's props after the last hook call: React Compiler
   // memoizes no value whose computation spans a hook call, and the tree view
-  // closes its open folders when it gets a new `roots` array.
+  // closes its open folders when it gets a new `roots` array. The JSX calls no
+  // function on these values, nor on an object with a callback that captures
+  // one: the compiler would then compute `roots` again each time the JSX
+  // changes. So `picking` does not hold `grantAccess`, which captures
+  // `notFoundLocations`.
   const uniqueLocations = toUniqueBy(locations, plugin.toNodeId)
   const nodeIds = uniqueLocations.map(plugin.toNodeId)
   const locationsWithItems = locationsQuery.data?.filter(
@@ -143,63 +245,99 @@ export function LibrarySyncLocations<Session, Location, Item>({
       return nodeIds.includes(plugin.toNodeId(location))
     },
   )
+  const treeLocations = isEverythingChecked ? [] : locationsWithItems
   const roots =
     session &&
-    locationsWithItems &&
-    plugin.toTreeRoots(session, locationsWithItems, {
-      everything: everything?.isChecked ?? false,
+    treeLocations &&
+    plugin.toTreeRoots(session, treeLocations, {
+      everything: isEverythingChecked,
     })
-  const pickedLocations = uniqueLocations.map(plugin.toPickedLocation)
-  const loadFolder =
-    session &&
-    createFolderLoader({
-      plugin,
-      session,
-      onSessionError: function disconnect() {
-        setIsPicking(false)
-        librarySyncSession.disconnect()
-      },
-    })
-  const connectError =
-    librarySyncSession.error ?? locationsQuery.error ?? undefined
+  const notFoundLocations =
+    treeLocations?.flatMap(function toNotFoundLocation({ location, item }) {
+      return item === undefined ? [location] : []
+    }) ?? []
+  const picking =
+    browsing.type === "tree"
+      ? {
+          open: function openTreePicker() {
+            setIsTreePickerOpen(true)
+          },
+          loadFolder:
+            session &&
+            async function loadFolderOrReportError(nodeId: string) {
+              try {
+                return await browsing.loadFolder(session, nodeId)
+              } catch (error) {
+                reportSourceError(error)
+                return []
+              }
+            },
+          isPending: false,
+          helperText: undefined,
+        }
+      : {
+          open: function openSourcePicker(session: Session) {
+            pickInSourceMutation.mutate({ browsing, session })
+          },
+          loadFolder: undefined,
+          isPending: pickInSourceMutation.isPending,
+          helperText: SOURCE_PICKER_HELPER_TEXT,
+        }
+  const grantAccess =
+    browsing.type === "source-picker" && session && notFoundLocations.length > 0
+      ? {
+          isGranting: grantAccessMutation.isPending,
+          onGrant: function grantAccessToNotFoundLocations() {
+            grantAccessMutation.mutate({
+              browsing,
+              session,
+              locations: notFoundLocations,
+            })
+          },
+        }
+      : undefined
+  const { loadFolder } = picking
+  const locationsError = isEverythingChecked ? null : locationsQuery.error
+  const connectError = librarySyncSession.error ?? locationsError ?? undefined
   const directivesMapping = plugin.directives
-  const isConnectorMissing = !connectorId
+  const { connect } = librarySyncSession
+  const isConnectionMissing = !connect
 
   return (
     <>
       <LibrarySyncLocationsSection
         everything={everything}
         locationsCount={nodeIds.length}
-        onPick={function openPicker() {
+        onPick={function pickOnceConnected() {
           if (session) {
-            setIsPicking(true)
+            picking.open(session)
             return
           }
 
-          librarySyncSession.connect({
-            onSuccess: function openPickerOnceConnected() {
-              setIsPicking(true)
-            },
-          })
+          connect?.({ onSuccess: picking.open })
         }}
-        isPickDisabled={isConnectorMissing}
+        isPickDisabled={isConnectionMissing}
+        isPickPending={picking.isPending}
+        pickHelperText={picking.helperText}
         connect={{
           onConnect: function connectToSource() {
-            librarySyncSession.connect()
+            connect?.()
           },
           isConnecting:
             librarySyncSession.isConnecting || locationsQuery.isFetching,
-          isDisabled: isConnectorMissing,
+          isDisabled: isConnectionMissing,
           ...(connectError
             ? { error: errorToMessage(plugin.toUserError(connectError)) }
             : {}),
         }}
+        grantAccess={grantAccess}
         error={error}
         tree={
-          session && loadFolder && roots
+          session && roots
             ? {
                 roots,
-                onLoadChildren: toFolderLoaderWithoutRoots(loadFolder, roots),
+                onLoadChildren:
+                  loadFolder && toFolderLoaderWithoutRoots(loadFolder, roots),
                 locationIds: nodeIds,
                 directives: directives &&
                   directivesMapping && {
@@ -247,18 +385,16 @@ export function LibrarySyncLocations<Session, Location, Item>({
             : undefined
         }
       />
-      {isPicking && librarySyncSession.data && loadFolder ? (
-        <PickLocationsDialog
-          initialItems={librarySyncSession.data.pickerRoots}
-          onLoadChildren={loadFolder}
-          picks={pickedLocations}
+      {isTreePickerOpen && browsing.type === "tree" && session && loadFolder ? (
+        <TreePickerDialog
+          browsing={browsing}
+          session={session}
+          locations={uniqueLocations}
+          loadFolder={loadFolder}
           onClose={function closePicker() {
-            setIsPicking(false)
+            setIsTreePickerOpen(false)
           }}
-          onConfirm={function pickLocations(picks) {
-            onLocationsChange(plugin.toLocations(picks))
-            setIsPicking(false)
-          }}
+          onLocationsChange={onLocationsChange}
         />
       ) : null}
     </>

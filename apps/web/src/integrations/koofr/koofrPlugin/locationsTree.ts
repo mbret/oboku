@@ -21,8 +21,20 @@ export const koofrLocationsTree: LocationsTreePlugin<
   KoofrLibrarySyncLocation,
   KoofrLibrarySyncLocation
 > = {
-  toPickerRoots: (session) => toPlaceNodes(session.places),
-  loadFolder: (session, nodeId) => listKoofrFolder(session.credentials, nodeId),
+  browsing: {
+    type: "tree",
+    toPickerRoots: (session) => toPlaceNodes(session.places),
+    loadFolder: (session, nodeId) =>
+      listKoofrFolder(session.credentials, nodeId),
+    toPickedLocation: (location) => ({
+      id: toKoofrNodeId(location),
+      type: location.type,
+    }),
+    toLocations: (picks) =>
+      toTopMostKoofrLocations(
+        picks.map(({ id, type }) => ({ ...toKoofrLocation(id), type })),
+      ),
+  },
   readLocation: async (_session, location) => location,
   toTreeRoots: (session, locations, { everything }) =>
     toLocationsTreeNodes(session.places, {
@@ -30,14 +42,6 @@ export const koofrLocationsTree: LocationsTreePlugin<
       items: locations.map(({ location }) => location),
     }),
   toNodeId: toKoofrNodeId,
-  toPickedLocation: (location) => ({
-    id: toKoofrNodeId(location),
-    type: location.type,
-  }),
-  toLocations: (picks) =>
-    toTopMostKoofrLocations(
-      picks.map(({ id, type }) => ({ ...toKoofrLocation(id), type })),
-    ),
   directives: {
     toTarget: (session, nodeId) =>
       toKoofrTarget(toKoofrLocation(nodeId), session.connectorId),

@@ -9,7 +9,7 @@ import {
   render,
   screen,
 } from "@testing-library/react"
-import { Route, Routes } from "react-router"
+import { Link, Route, Routes } from "react-router"
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
 import { DialogProvider } from "../../common/dialogs/DialogProvider"
 import { activateLocale } from "../../i18n/activateLocale"
@@ -37,6 +37,7 @@ const WAIT_ON_A_LOADED_RUNNER_MS = 5_000
 configure({ asyncUtilTimeout: WAIT_ON_A_LOADED_RUNNER_MS })
 
 const pageBeforeLibrary = "/start"
+const pageOutsideLibrary = "/elsewhere"
 
 type AppTestDatabase = Awaited<ReturnType<typeof openAppTestDatabase>>
 
@@ -65,6 +66,7 @@ function renderApp({ wrapper: DatabaseWrapper }: AppTestDatabase) {
         <ThemeProvider>
           <DialogProvider>
             <NavigationRouter>
+              <Link to={pageOutsideLibrary}>Leave the library</Link>
               <div style={phoneSizedScreenStyle}>
                 <Routes>
                   <Route
@@ -74,6 +76,10 @@ function renderApp({ wrapper: DatabaseWrapper }: AppTestDatabase) {
                     <Route path="books" element={<LibraryBooksScreen />} />
                     <Route path="shelves" element={null} />
                   </Route>
+                  <Route
+                    path={pageOutsideLibrary}
+                    element={<p>Outside the library</p>}
+                  />
                 </Routes>
               </div>
             </NavigationRouter>
@@ -156,6 +162,21 @@ describe("LibraryBooksScreen", () => {
     await vi.waitFor(function expectShelvesTabShown() {
       expect(window.location.pathname).toBe(ROUTES.LIBRARY_SHELVES)
     })
+    window.history.back()
+    await vi.waitFor(function expectPageBeforeLibraryShown() {
+      expect(window.location.pathname).toBe(pageBeforeLibrary)
+    })
+  })
+
+  it("ends the selection when the user leaves the library", async () => {
+    await renderLibraryWithDuneSelected()
+
+    fireEvent.click(screen.getByRole("link", { name: "Leave the library" }))
+    await screen.findByText("Outside the library")
+    window.history.back()
+
+    await screen.findByRole("button", { name: "Sync library" })
+    expect(screen.queryByText("1 selected")).toBeNull()
     window.history.back()
     await vi.waitFor(function expectPageBeforeLibraryShown() {
       expect(window.location.pathname).toBe(pageBeforeLibrary)

@@ -4,7 +4,7 @@ import {
   listKoofrFiles,
   listKoofrPlaces,
 } from "@oboku/shared"
-import type { LazyTreeViewProps } from "../../../common/FileTreeView"
+import type { FolderLoader } from "../../../common/FileTreeView"
 import { useExtractConnectorData } from "../../../connectors/useExtractConnectorData"
 import { notifyError } from "../../../notifications/toasts"
 import { toFileNodes, toKoofrLocation } from "./browse"
@@ -58,7 +58,7 @@ export const listKoofrFolder = async (
  */
 export const createKoofrFolderLoader = (
   credentials: KoofrCredentials,
-): LazyTreeViewProps["onLoadChildren"] =>
+): FolderLoader =>
   async function loadKoofrFolder(nodeId) {
     try {
       return await listKoofrFolder(credentials, nodeId)

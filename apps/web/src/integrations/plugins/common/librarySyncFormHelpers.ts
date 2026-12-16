@@ -6,7 +6,7 @@ import type { LibrarySyncSubmitPayload } from "../types"
  * fields are optional so the same helper works for both create (no
  * `librarySync`) and edit flows.
  */
-type FormDefaultsSource = {
+export type FormDefaultsSource = {
   readonly name?: string | null
   readonly tags?: readonly string[]
   readonly metadataFileDownloadEnabled?: boolean | null

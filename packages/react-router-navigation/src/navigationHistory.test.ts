@@ -231,6 +231,31 @@ describe("leave-screen hooks", () => {
 
     expect(navigation.entries()[shownIndex - 1]?.key).toBe(screenKey)
   })
+
+  it("stop the push when one resolves false, and the hooks after it do not run", async () => {
+    await openFreshEntry("/stopped-leave")
+    const reportErrorSpy = vi.spyOn(window, "reportError")
+    const stopLeave = vi.fn<LeaveScreenHook>(function stayOnScreen() {
+      return false
+    })
+    const laterHook = vi.fn<LeaveScreenHook>()
+    const removeStopLeave = onBeforeLeaveScreen(stopLeave)
+    const removeLaterHook = onBeforeLeaveScreen(laterHook)
+    const onPushDone = vi.fn()
+
+    queueHistoryChange(function pushAnotherScreen(writer) {
+      return writer.push("/stopped-leave/destination").then(onPushDone)
+    })
+    await waitForQueuedChanges()
+    removeStopLeave()
+    removeLaterHook()
+
+    expect(stopLeave).toHaveBeenCalledOnce()
+    expect(laterHook).not.toHaveBeenCalled()
+    expect(onPushDone).toHaveBeenCalledWith(false)
+    expect(location.pathname).toBe("/stopped-leave")
+    expect(reportErrorSpy).not.toHaveBeenCalled()
+  })
 })
 
 describe("the navigate handler", () => {

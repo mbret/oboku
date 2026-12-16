@@ -10,15 +10,48 @@ export type LocationWithItem<Location, Item> = {
 }
 
 /**
- * What a source plugin gives the locations tree of its library sync form:
- * how to browse the source once connected, how to read a stored location, and
- * how locations and directive targets map to tree nodes.
- * `LibrarySyncLocations` does the rest.
+ * The user browses the source in oboku's tree: the picker shows the tree of
+ * the source, and a folder of either tree loads its children when opened.
  */
-export type LocationsTreePlugin<Session, Location, Item> = {
+export type TreeBrowsing<Session, Location> = {
+  type: "tree"
   toPickerRoots: (session: Session) => TreeNode[]
   /** Throws when the source cannot list the folder. */
   loadFolder: (session: Session, nodeId: string) => Promise<TreeNode[]>
+  toPickedLocation: (location: Location) => PickedLocation
+  toLocations: (picks: ReadonlyArray<PickedLocation>) => Location[]
+}
+
+/**
+ * The user picks in the picker of the source, for a source that gives oboku
+ * only the items that the user picks. A library sync then covers only its
+ * locations, so the tree shows them all and no folder loads children.
+ */
+export type SourcePickerBrowsing<Session, Location> = {
+  type: "source-picker"
+  /** The locations that the user picks. Rejects with a `CancelError` when the user cancels. */
+  pick: (session: Session) => Promise<Location[]>
+  /**
+   * Asks the user to pick again the locations that the source does not find,
+   * since the source may no longer give them to oboku. Rejects with a
+   * `CancelError` when the user cancels.
+   */
+  grantAccess: (
+    session: Session,
+    locations: ReadonlyArray<Location>,
+  ) => Promise<void>
+}
+
+/**
+ * What a source plugin gives the locations tree of its library sync form:
+ * how the user browses the source, how to read a stored location, and how
+ * locations and directive targets map to tree nodes.
+ * `LibrarySyncLocations` does the rest.
+ */
+export type LocationsTreePlugin<Session, Location, Item> = {
+  browsing:
+    | TreeBrowsing<Session, Location>
+    | SourcePickerBrowsing<Session, Location>
   /**
    * Reads what the tree shows for a location, or `undefined` when the source
    * does not find it. A source that stores all it shows makes no request,
@@ -34,8 +67,6 @@ export type LocationsTreePlugin<Session, Location, Item> = {
     options: { everything: boolean },
   ) => TreeNode[]
   toNodeId: (location: Location) => string
-  toPickedLocation: (location: Location) => PickedLocation
-  toLocations: (picks: ReadonlyArray<PickedLocation>) => Location[]
   /** Without it, the tree sets no directives. */
   directives?: {
     toTarget: (session: Session, nodeId: string) => ItemIdentity | undefined
@@ -49,6 +80,11 @@ export type LocationsTreePlugin<Session, Location, Item> = {
     ) => string | undefined
     toLooseKey?: LocationsTreeViewDirectives["toLooseKey"]
   }
+  /**
+   * Whether a later read may succeed, such as after a rate limit, so the tree
+   * reads the location again. Without it, the tree reads each location once.
+   */
+  isTemporaryError?: (error: unknown) => boolean
   /** Whether the source ended the session, so the form must connect again. */
   isSessionError?: (error: unknown) => boolean
   /** The error to show for a failure of the source, as `errorToMessage` reads it. */

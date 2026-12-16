@@ -24,12 +24,19 @@ type SynologyDriveBrowseSession = {
   connectorId: string
   httpClientApi: HttpApiClientWeb
   session: SynologyConnectorSession
-  rootItems: SynologyDriveBrowseItem[]
+  /** My Drive and, if the NAS has team folders, Team Folders. */
+  roots: SynologyDriveRoot[]
+}
+
+type SynologyDriveRoot = {
+  item: SynologyDriveBrowseItem
+  /** The items at its top, which Everything covers. */
+  items: SynologyDriveBrowseItem[]
 }
 
 /**
  * Signs in to the NAS on each call, so that the tree never uses a session
- * that the NAS ended, and lists the top of Synology Drive.
+ * that the NAS ended. Lists My Drive and Team Folders, and the items in them.
  */
 export const useConnectSynologyDrive = (
   options?: Parameters<typeof useRequestSynologyDriveSession>[0],
@@ -44,9 +51,23 @@ export const useConnectSynologyDrive = (
       connectorId,
       forceRefresh: true,
     })
-    const { items } = await browseSynologyDrive({ httpClientApi, session })
+    const { items: rootItems } = await browseSynologyDrive({
+      httpClientApi,
+      session,
+    })
+    const roots = await Promise.all(
+      rootItems.map(async function listRoot(item): Promise<SynologyDriveRoot> {
+        const { items } = await browseSynologyDrive({
+          httpClientApi,
+          nodeId: item.id,
+          session,
+        })
 
-    return { connectorId, httpClientApi, session, rootItems: items }
+        return { item, items }
+      }),
+    )
+
+    return { connectorId, httpClientApi, session, roots }
   }
 }
 
@@ -68,24 +89,40 @@ const toLocationNode = ({
         children: [],
       }
 
+const toGroupsWithItems = ({ roots }: SynologyDriveBrowseSession) =>
+  roots.flatMap(function toGroupWithItems({ item, items }): TreeNode[] {
+    return toSynologyDriveNodes([item]).map(function withItems(group) {
+      return { ...group, children: toSynologyDriveNodes(items) }
+    })
+  })
+
 /**
  * A library sync stores the file id of each location, so the tree reads each
- * one from the NAS. The tree shows the locations themselves at the top.
+ * one from the NAS. The tree shows the locations themselves at the top. For
+ * Everything, it shows My Drive and Team Folders as groups, open, with the
+ * items at their top as the top of the library.
  */
 export const synologyDriveLocationsTree: LocationsTreePlugin<
   SynologyDriveBrowseSession,
   string,
   SynologyDriveBrowseItem
 > = {
-  toPickerRoots: ({ rootItems }) => toSynologyDriveNodes(rootItems),
-  loadFolder: async ({ httpClientApi, session }, nodeId) => {
-    const { items } = await browseSynologyDrive({
-      httpClientApi,
-      nodeId: toBrowseNodeId(nodeId),
-      session,
-    })
+  browsing: {
+    type: "tree",
+    toPickerRoots: ({ roots }) =>
+      toSynologyDriveNodes(roots.map(({ item }) => item)),
+    loadFolder: async ({ httpClientApi, session }, nodeId) => {
+      const { items } = await browseSynologyDrive({
+        httpClientApi,
+        nodeId: toBrowseNodeId(nodeId),
+        session,
+      })
 
-    return toSynologyDriveNodes(items)
+      return toSynologyDriveNodes(items)
+    },
+    /** A library sync stores no type, so each location counts as a file. */
+    toPickedLocation: (fileId) => ({ id: fileId, type: "file" }),
+    toLocations: (picks) => picks.map((pick) => pick.id),
   },
   readLocation: ({ httpClientApi, session }, fileId) =>
     getSynologyDriveBrowseItem({ fileId, httpClientApi, session }).catch(
@@ -95,12 +132,11 @@ export const synologyDriveLocationsTree: LocationsTreePlugin<
         return undefined
       },
     ),
-  toTreeRoots: (_session, locations) =>
-    toTopMostItems(locations, ({ item }) => item?.path).map(toLocationNode),
+  toTreeRoots: (session, locations, { everything }) =>
+    everything
+      ? toGroupsWithItems(session)
+      : toTopMostItems(locations, ({ item }) => item?.path).map(toLocationNode),
   toNodeId: (fileId) => fileId,
-  /** A library sync stores no type, so each location counts as a file. */
-  toPickedLocation: (fileId) => ({ id: fileId, type: "file" }),
-  toLocations: (picks) => picks.map((pick) => pick.id),
   directives: {
     toTarget: ({ connectorId }, fileId) =>
       toItemIdentity("synology-drive", { connectorId, fileId }),

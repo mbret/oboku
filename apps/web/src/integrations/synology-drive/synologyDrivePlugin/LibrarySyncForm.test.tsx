@@ -142,13 +142,22 @@ const EMMA = {
   display_path: "/mydrive/Books/Emma.pdf",
 }
 
+const SHARED = {
+  file_id: 201,
+  name: "Shared",
+  type: "dir",
+  display_path: "/team-folders/Shared",
+}
+
 const ITEMS_BY_PATH: Record<string, unknown[]> = {
   "/mydrive/": [BOOKS, COMICS],
   "id:101": [SCI_FI, MANGA, EMMA],
 }
 
+const TEAM_FOLDERS = [SHARED]
+
 const ITEMS_BY_ID = new Map(
-  [BOOKS, COMICS, SCI_FI, MANGA, EMMA].map((item) => [
+  [BOOKS, COMICS, SCI_FI, MANGA, EMMA, SHARED].map((item) => [
     `id:${item.file_id}`,
     item,
   ]),
@@ -189,7 +198,7 @@ const serveSynologyDrive = (
       }
 
       if (api === "SYNO.SynologyDrive.TeamFolders") {
-        return Response.json({ success: true, data: { items: [] } })
+        return Response.json({ success: true, data: { items: TEAM_FOLDERS } })
       }
 
       if (method === "get") {
@@ -225,7 +234,9 @@ const toBrowseItem = (item: unknown) =>
 
 const toBrowseItems = (nodeId: string | undefined) => {
   if (!nodeId)
-    return buildSynologyDriveRootBrowseItems({ hasTeamFolders: false })
+    return buildSynologyDriveRootBrowseItems({ hasTeamFolders: true })
+
+  if (nodeId === "root:team-folders") return TEAM_FOLDERS.map(toBrowseItem)
 
   const path =
     nodeId === "root:my-drive" ? "/mydrive/" : nodeId.replace("folder:", "id:")
@@ -343,6 +354,7 @@ const httpClientApi = {
 const renderForm = (
   items: ReadonlyArray<string> = [],
   directives: ReadonlyArray<StoredDirectives> = [],
+  { everything = false }: { everything?: boolean } = {},
 ) => {
   const onSubmit = vi.fn()
 
@@ -360,7 +372,11 @@ const renderForm = (
             modifiedAt: null,
             lastSyncedAt: null,
             syncStatus: null,
-            data_v2: { connectorId: synologyDriveConnector.id, items },
+            data_v2: {
+              connectorId: synologyDriveConnector.id,
+              everything,
+              items,
+            },
             directives,
           }}
           onSubmit={onSubmit}
@@ -480,11 +496,109 @@ describe("LibrarySyncForm (Synology Drive)", () => {
       expect.objectContaining({
         data_v2: {
           connectorId: synologyDriveConnector.id,
+          everything: false,
           items: [getSynologyDriveItemFileId(BOOKS)],
         },
         directives: [],
       }),
     )
+  })
+
+  it("saves Everything without a pick", async () => {
+    const { onSubmit } = renderForm()
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
+    await save(onSubmit)
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data_v2: {
+          connectorId: synologyDriveConnector.id,
+          everything: true,
+          items: [],
+        },
+      }),
+    )
+  })
+
+  it("asks for a pick or Everything", async () => {
+    const { onSubmit } = renderForm()
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    expect(
+      await screen.findByText(
+        "Pick at least one folder or file, or check Everything.",
+      ),
+    ).toBeTruthy()
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
+
+    await waitFor(function expectErrorCleared() {
+      expect(
+        screen.queryByText(
+          "Pick at least one folder or file, or check Everything.",
+        ),
+      ).toBeNull()
+    })
+  })
+
+  it("shows My Drive and Team Folders for Everything as locked Not a shelf, with each item in them at the top of the library", async () => {
+    renderForm([], [], { everything: true })
+
+    await connectWithSynologyDrive()
+
+    for (const name of [/^My Drive/, /^Team Folders/]) {
+      const groupItem = await findTreeViewItem(name)
+
+      expect(ownChipsOf(groupItem)).toEqual(["Not a shelf"])
+      expect(within(groupItem).getByTestId("LockRoundedIcon")).toBeTruthy()
+    }
+    for (const name of [/^Books/, /^Comics/, /^Shared/]) {
+      expect(ownChipsOf(await findTreeViewItem(name))).toEqual(["Shelf"])
+    }
+    for (const groupName of ["My Drive", "Team Folders"]) {
+      expect(
+        screen.queryByRole("button", { name: `Directives of ${groupName}` }),
+      ).toBeNull()
+    }
+    expect(
+      screen.getByRole("button", { name: "Directives of Shared" }),
+    ).toBeTruthy()
+  })
+
+  it("reads no stored pick from the NAS while Everything is checked", async () => {
+    renderForm([getSynologyDriveItemFileId(BOOKS)], [], { everything: true })
+
+    await connectWithSynologyDrive()
+    await findTreeViewItem(/^Comics/)
+
+    const requestedMethods = vi
+      .mocked(globalThis.fetch)
+      .mock.calls.map(function toRequestedMethod([input]) {
+        const url = new URL(
+          input instanceof Request ? input.url : String(input),
+        )
+
+        return url.searchParams.get("method")
+      })
+
+    expect(requestedMethods).not.toContain("get")
+  })
+
+  it("shows the stored picks again when Everything is unchecked", async () => {
+    renderForm([getSynologyDriveItemFileId(BOOKS)], [], { everything: true })
+
+    await connectWithSynologyDrive()
+    await findTreeViewItem(/^Comics/)
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
+
+    expect(ownChipsOf(await findTreeViewItem(/^Books/))).toEqual(["Shelf"])
+    await waitFor(function expectEverythingItemsGone() {
+      expect(screen.queryByRole("treeitem", { name: /^Comics/ })).toBeNull()
+    })
   })
 
   it("leaves out a pick inside another pick", async () => {
@@ -519,6 +633,7 @@ describe("LibrarySyncForm (Synology Drive)", () => {
       expect.objectContaining({
         data_v2: {
           connectorId: synologyDriveConnector.id,
+          everything: false,
           items: [getSynologyDriveItemFileId(BOOKS)],
         },
       }),
@@ -551,7 +666,7 @@ describe("LibrarySyncForm (Synology Drive)", () => {
   it("shows a location stored twice once, and removes both", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true)
     const books = getSynologyDriveItemFileId(BOOKS)
-    const { onSubmit } = renderForm([books, books])
+    renderForm([books, books])
 
     await connectWithSynologyDrive()
     const booksItem = await findTreeViewItem(/^Books/)
@@ -563,13 +678,8 @@ describe("LibrarySyncForm (Synology Drive)", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Remove the selected locations" }),
     )
-    await save(onSubmit)
 
-    expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data_v2: { connectorId: synologyDriveConnector.id, items: [] },
-      }),
-    )
+    expect(await screen.findByText("You picked 0 location(s)")).toBeTruthy()
   })
 
   it("shows a pick inside another pick only at the root when Synology Drive refuses to read it", async () => {
@@ -684,11 +794,16 @@ describe("LibrarySyncForm (Synology Drive)", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Select another connector" }),
     )
+    fireEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
     await save(onSubmit)
 
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
-        data_v2: { connectorId: "other-synology-connector", items: [] },
+        data_v2: {
+          connectorId: "other-synology-connector",
+          everything: true,
+          items: [],
+        },
         directives: [],
       }),
     )
@@ -785,7 +900,11 @@ describe("LibrarySyncForm (Synology Drive)", () => {
 
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
-        data_v2: { connectorId: synologyDriveConnector.id, items: [kept] },
+        data_v2: {
+          connectorId: synologyDriveConnector.id,
+          everything: false,
+          items: [kept],
+        },
       }),
     )
   })
