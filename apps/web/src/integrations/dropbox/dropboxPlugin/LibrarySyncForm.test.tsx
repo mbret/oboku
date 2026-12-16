@@ -11,6 +11,7 @@ import {
 import type { FormEventHandler, ReactNode } from "react"
 import { SIGNAL_RESET } from "reactjrx"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { userEvent } from "vitest/browser"
 import { dropboxAuthSignal } from "./lib/auth"
 
 const mocks = vi.hoisted(function createLibrarySyncFormMocks() {
@@ -226,6 +227,27 @@ describe("LibrarySyncForm (Dropbox)", () => {
         directives: [],
       }),
     )
+  })
+
+  it("asks for a pick or Everything only once the user saves", async () => {
+    renderForm()
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
+    await userEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
+
+    expect(
+      screen.queryByText(
+        "Pick at least one folder or file, or check Everything.",
+      ),
+    ).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    expect(
+      await screen.findByText(
+        "Pick at least one folder or file, or check Everything.",
+      ),
+    ).toBeTruthy()
   })
 
   it("asks for a pick or Everything, and saves Everything without a pick", async () => {

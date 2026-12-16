@@ -49,7 +49,7 @@ export function useConnectorLibrarySyncForm<Session, Location>({
   const { control, handleSubmit } = useForm<
     ConnectorLibrarySyncFormData<Location>
   >({
-    mode: "onChange",
+    mode: "onSubmit",
     defaultValues: {
       ...getLibrarySyncFormBaseDefaults(librarySync),
       ...getLocationsFormDefaults(librarySync),

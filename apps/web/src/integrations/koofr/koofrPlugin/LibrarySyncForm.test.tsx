@@ -329,6 +329,30 @@ describe("LibrarySyncForm (Koofr)", () => {
     expect(mocks.extractConnectorData).toHaveBeenCalledTimes(1)
   })
 
+  it("asks for a pick or Everything only once the user saves", async () => {
+    renderForm()
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Select another connector" }),
+    )
+    await userEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
+    await userEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
+
+    expect(
+      screen.queryByText(
+        "Pick at least one folder or file, or check Everything.",
+      ),
+    ).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    expect(
+      await screen.findByText(
+        "Pick at least one folder or file, or check Everything.",
+      ),
+    ).toBeTruthy()
+  })
+
   it("asks for a pick or Everything", async () => {
     const { onSubmit } = renderForm()
 
