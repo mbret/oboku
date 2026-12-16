@@ -64,6 +64,6 @@ export const createKoofrFolderLoader = (
       return await listKoofrFolder(credentials, nodeId)
     } catch (error) {
       notifyError(toKoofrUserError(error))
-      return []
+      throw error
     }
   }

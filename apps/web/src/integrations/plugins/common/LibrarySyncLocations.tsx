@@ -250,7 +250,7 @@ export function LibrarySyncLocations<Session, Location, Item>({
                 return await browsing.loadFolder(session, nodeId)
               } catch (error) {
                 reportSourceError(error)
-                return []
+                throw error
               }
             },
           isPending: false,

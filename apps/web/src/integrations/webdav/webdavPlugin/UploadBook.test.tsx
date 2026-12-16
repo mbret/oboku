@@ -410,6 +410,42 @@ describe("WebDAV upload", function testWebdavUpload() {
       .toEqual([[listingError]])
   })
 
+  it("lists a folder again when the user opens it again after its listing failed", async function listFolderAgainAfterFailure() {
+    givenConnector({ ...webdavConnector, proxyThroughServer: true })
+    const listingError = new Error("The server is offline")
+    const serveBooksFolder = vi.fn(async function serveBooksFolder(
+      path: string,
+    ) {
+      return Response.json({
+        items: path === "/" ? [booksDirectoryItem] : [duneItem],
+      })
+    })
+    renderUploadBook(
+      <WebdavPluginUploadBook
+        onClose={vi.fn()}
+        requestPopup={grantPopup}
+        TagsSelector={NoTagsSelector}
+        title="Add a book"
+      />,
+      serveDirectories(serveBooksFolder),
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }))
+    const booksFolder = await screen.findByText("Books")
+    serveBooksFolder.mockRejectedValueOnce(listingError)
+    fireEvent.click(booksFolder)
+    await waitFor(function expectFailedListingFinished() {
+      expect(mocks.notifyError).toHaveBeenCalledWith(listingError)
+      expect(screen.queryByRole("progressbar")).toBeNull()
+    })
+    fireEvent.click(booksFolder)
+    fireEvent.click(booksFolder)
+
+    expect(
+      await screen.findByRole("treeitem", { name: /^Dune\.epub/ }),
+    ).toBeTruthy()
+  })
+
   it("hands the error of a folder listing from the WebDAV server to the error toast", async function notifyDirectListingError() {
     givenConnector(webdavConnector)
     const listingError = Object.assign(new Error("Invalid response: 403"), {
