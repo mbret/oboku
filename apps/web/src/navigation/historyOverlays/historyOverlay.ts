@@ -123,13 +123,5 @@ onBeforeLeaveScreen(async function closeOverlaysOfLeftScreen(writer) {
   // then opens over the overlays' entries, rather than not at all.
   if (!hasAppEntryBeneathOverlays) return
 
-  const isScreenEntryShown = await closeOverlaysFrom(writer, 0)
-
-  // The push or the replace runs after the hooks whatever they return: only a
-  // throw stops it.
-  if (!isScreenEntryShown) {
-    throw new Error(
-      "Another navigation took the browser away from the screen it leaves",
-    )
-  }
+  return closeOverlaysFrom(writer, 0)
 })

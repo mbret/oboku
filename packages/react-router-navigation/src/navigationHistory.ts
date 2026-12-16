@@ -25,9 +25,10 @@ export type NavigationSnapshot = {
 /**
  * What a change can do to the history. Each call acts at once on the entry
  * that the browser shows. A navigation resolves once the browser is done with
- * it: `true` when the browser shows the entry it went to, `false` when a newer
- * navigation, such as the user's back, took the browser elsewhere. A change
- * with several steps stops at a `false`.
+ * it: `true` when the browser shows the entry it went to, `false` when it did
+ * not go there: a newer navigation, such as the user's back, took the browser
+ * elsewhere, or a leave-screen hook stopped it. A change with several steps
+ * stops at a `false`.
  */
 export type HistoryWriter = {
   /** The entry that the browser shows now. */
@@ -45,14 +46,14 @@ export type HistoryWriter = {
   updateState: (updater: (state: unknown) => unknown) => void
   /**
    * Adds an entry. When `to` is another screen, the leave-screen hooks run
-   * first.
+   * first, and a hook that resolves `false` stops the push.
    */
   push: (to: To, state?: unknown) => Promise<boolean>
   /** Adds an entry with the address of the shown entry and a new state. */
   pushState: (state: unknown) => Promise<boolean>
   /**
    * Replaces the shown entry. When `to` is another screen, the leave-screen
-   * hooks run first.
+   * hooks run first, and a hook that resolves `false` stops the replace.
    */
   replace: (to: To, state?: unknown) => Promise<boolean>
   /** Goes to the entry of the app's window with this key. */
@@ -70,6 +71,10 @@ export type LeaveScreenWriter = Omit<
   "push" | "pushState" | "replace"
 >
 
+/**
+ * Resolves `false` to stop the push or the replace: it then adds no entry,
+ * and the hooks after it do not run. Any other result lets it go on.
+ */
 export type LeaveScreenHook = (
   writer: LeaveScreenWriter,
   destination: URL,
@@ -242,7 +247,8 @@ const leaveScreenHooks = new Set<LeaveScreenHook>()
 /**
  * Registers a hook that runs before a push or a replace opens another screen,
  * inside the same change. It can go back over entries of the screen, such as
- * those of its open overlays, before the destination is added.
+ * those of its open overlays, before the destination is added, or stop the
+ * push or the replace by resolving `false`.
  */
 export function onBeforeLeaveScreen(hook: LeaveScreenHook) {
   leaveScreenHooks.add(hook)
@@ -303,15 +309,21 @@ const leaveScreenWriter: LeaveScreenWriter = {
   go,
 }
 
+/** Resolves `false` when a leave-screen hook stops the navigation. */
 async function leaveScreenIfDestinationIsAnother(destination: URL) {
   const isAnotherScreen =
     destination.pathname !== readEntryUrl(readShownEntry()).pathname
 
-  if (!isAnotherScreen) return
+  if (!isAnotherScreen) return true
 
   for (const hook of leaveScreenHooks) {
-    await hook(leaveScreenWriter, destination)
+    const isStoppedByHook =
+      (await hook(leaveScreenWriter, destination)) === false
+
+    if (isStoppedByHook) return false
   }
+
+  return true
 }
 
 async function navigateTo(
@@ -320,8 +332,10 @@ async function navigateTo(
   historyBehavior: "push" | "replace",
 ) {
   const destination = resolveDestination(to)
+  const mayOpenDestination =
+    await leaveScreenIfDestinationIsAnother(destination)
 
-  await leaveScreenIfDestinationIsAnother(destination)
+  if (!mayOpenDestination) return false
 
   return navigateToUrl(destination, state, historyBehavior)
 }
