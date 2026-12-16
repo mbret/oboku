@@ -1,3 +1,4 @@
+import { posix } from "node:path"
 import { directives, groupBy, type LinkDocType } from "@oboku/shared"
 import type createNano from "nano"
 import { from, lastValueFrom, mergeMap, toArray } from "rxjs"
@@ -7,6 +8,27 @@ import { findLiveLinksOfLiveBooks } from "../../library-sync/sync/findLiveLinksO
 const GONE_CHECK_CONCURRENCY = 4
 
 type BookFileData = { filePath: string }
+
+type BookFileFacts = BookFileData & {
+  fileSize?: number
+  fileModifiedAt?: string
+}
+
+/**
+ * The fingerprint of a file at a source that defines no content hash: its
+ * size, last-modified date and extension. None unless the source stated both
+ * the size and the date.
+ */
+export const toFileFactsFingerprint = ({
+  filePath,
+  fileSize,
+  fileModifiedAt,
+}: BookFileFacts) =>
+  fileSize === undefined || fileModifiedAt === undefined
+    ? undefined
+    : [fileSize, fileModifiedAt, posix.extname(filePath).toLowerCase()].join(
+        " ",
+      )
 
 type ListedFile<TLinkData> = { linkData: TLinkData }
 
@@ -134,4 +156,42 @@ export const findMovedLinksByFingerprint = async <
       )
     },
   )
+}
+
+/**
+ * `findMovedLinksByFingerprint` for a source that names a file by its path and
+ * states its size and last-modified date. A book file is gone when its path is
+ * in one of `listedFolders`, which the listing covers whole, or when
+ * `isMissing` finds that the source no longer has its path.
+ */
+export const findMovedLinksByFilePath = <
+  TLinkData extends BookFileFacts,
+  TLink extends Pick<LinkDocType, "_id" | "book"> & { data: TLinkData },
+>({
+  listedFolders,
+  isMissing,
+  ...listing
+}: Omit<
+  Parameters<typeof findMovedLinksByFingerprint<TLinkData, TLink>>[0],
+  "toFingerprint" | "toPathKey" | "isGone"
+> & {
+  listedFolders: ReadonlyArray<string>
+  isMissing: (filePath: string) => Promise<boolean>
+}) => {
+  const listedFolderPrefixes = listedFolders.map((folder) =>
+    posix.join(folder, "/"),
+  )
+
+  return findMovedLinksByFingerprint({
+    ...listing,
+    toFingerprint: toFileFactsFingerprint,
+    toPathKey: ({ filePath }) => filePath,
+    isGone: async function isGoneFromSource({ data: { filePath } }) {
+      const isInListedFolder = listedFolderPrefixes.some((folder) =>
+        filePath.startsWith(folder),
+      )
+
+      return isInListedFolder || isMissing(filePath)
+    },
+  })
 }
