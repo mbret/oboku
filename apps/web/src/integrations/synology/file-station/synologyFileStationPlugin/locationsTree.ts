@@ -1,12 +1,14 @@
 import { toItemIdentity, toTopMostItems } from "@oboku/shared"
 import type { SynologyFileStationBrowseItem } from "@oboku/synology"
 import type { UseMutation$Options } from "reactjrx"
+import {
+  itemIdTreeBrowsingMembers,
+  toItemIdLocationNode,
+} from "../../../plugins/common/itemIdLocationsTree"
 import type { LocationsTreePlugin } from "../../../plugins/common/locationsTreePlugin"
 import {
   readSynologyLocationItem,
   synologyLocationsTreeMembers,
-  synologyTreeBrowsingMembers,
-  toSynologyLocationNode,
 } from "../../common/locationsTree"
 import {
   type SynologyBrowseSession,
@@ -52,7 +54,7 @@ export const synologyFileStationLocationsTree: LocationsTreePlugin<
   SynologyFileStationBrowseItem
 > = {
   browsing: {
-    ...synologyTreeBrowsingMembers,
+    ...itemIdTreeBrowsingMembers,
     toPickerRoots: ({ roots }) => toSynologyFileStationNodes(roots),
     loadFolder: loadSynologyFileStationFolder,
   },
@@ -69,7 +71,7 @@ export const synologyFileStationLocationsTree: LocationsTreePlugin<
     everything
       ? toSynologyFileStationNodes(roots)
       : toTopMostItems(locations, ({ location }) => location).map(
-          toSynologyLocationNode,
+          toItemIdLocationNode,
         ),
   directives: {
     toTarget: ({ connectorId }, filePath) =>
