@@ -6,11 +6,13 @@ import {
 import type { SynologyRequestSession } from "../synology/dsmRequests.js"
 import {
   listSynologySynchronizeAbleItems,
+  listSynologySynchronizeAbleTree,
   type SynologySyncEntry,
 } from "../synology/listSynologySynchronizeAbleItems.js"
 import {
   getSynologyFileStationItem,
   listSynologyFileStationFolderItems,
+  listSynologyFileStationShares,
 } from "./client.js"
 
 /**
@@ -71,22 +73,36 @@ const toSyncEntry = ({
 }
 
 /**
- * The supported files at `paths` and under them, each once, in their folders.
- * A folder that holds no supported file is left out.
+ * The supported files of every shared folder with `everything`, else at
+ * `paths`, and under them, each once, in their folders. A folder that holds
+ * no supported file is left out.
  *
  * @throws the `RemoteRequestError` of the first path that DSM cannot read,
  * such as a path that no longer exists.
  */
-export const listSynchronizeAbleItems = ({
+export const listSynchronizeAbleItems = async ({
   connectorId,
+  everything,
   paths,
   session,
 }: {
   connectorId: string
+  everything: boolean
   paths: ReadonlyArray<string>
   session: SynologyRequestSession
-}) =>
-  listSynologySynchronizeAbleItems({
+}) => {
+  function toFileStationSyncEntry(item: SynologyFileStationItem) {
+    return toSyncEntry({ connectorId, item, session })
+  }
+
+  if (everything) {
+    return listSynologySynchronizeAbleTree({
+      items: await listSynologyFileStationShares({ session }),
+      toSyncEntry: toFileStationSyncEntry,
+    })
+  }
+
+  return listSynologySynchronizeAbleItems({
     picks: paths,
     readPick: function readFileStationItem(path) {
       return getSynologyFileStationItem({ path, session })
@@ -94,7 +110,6 @@ export const listSynchronizeAbleItems = ({
     toPickPath: function toItemPath(item) {
       return item.path
     },
-    toSyncEntry: function toFileStationSyncEntry(item) {
-      return toSyncEntry({ connectorId, item, session })
-    },
+    toSyncEntry: toFileStationSyncEntry,
   })
+}

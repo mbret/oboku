@@ -1,18 +1,19 @@
 import { z } from "zod"
 import type { BaseLibrarySyncDocType } from "../../db/docTypes"
+import type { ConnectorLibrarySyncData } from "../../librarySyncs/connectorLibrarySyncData"
 
 export const PLUGIN_SYNOLOGY_FILE_STATION_TYPE = "synology-file-station"
 
 /**
- * Synology File Station library sync config: connector reference plus the
- * paths of the selected files and folders.
+ * Synology File Station library sync config. Its picks are paths. Everything
+ * covers every shared folder that the account sees.
  */
 export type SynologyFileStationLibrarySyncDocType = Omit<
   BaseLibrarySyncDocType,
   "data_v2"
 > & {
   type: "synology-file-station"
-  data_v2?: { connectorId?: string; items?: ReadonlyArray<string> }
+  data_v2?: ConnectorLibrarySyncData<string>
 }
 
 export type SynologyFileStationConnectorDocType = {

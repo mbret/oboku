@@ -4,6 +4,7 @@ import {
   buildSynologyFileStationLoginParams,
   getSynologyFileStationDownloadUrls,
   listAllSynologyFileStationFolderItems,
+  listAllSynologyFileStationShares,
   mapSynologyFileStationItemToBrowseItem,
   mapSynologyFileStationItemToMetadata,
   parseSynologyFileStationGetInfoPayload,
@@ -91,6 +92,17 @@ export const listSynologyFileStationBrowseItems = async ({
   browseSynologyFileStationItems({
     folderPath,
     requestPage: toListPageRequest({ session, signal }),
+    session,
+  })
+
+/** The shared folders that the account sees. */
+export const listSynologyFileStationShares = async ({
+  session,
+}: {
+  session: SynologyRequestSession
+}) =>
+  listAllSynologyFileStationShares({
+    requestPage: toListPageRequest({ session }),
     session,
   })
 

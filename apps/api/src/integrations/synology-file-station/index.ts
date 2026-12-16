@@ -1,6 +1,7 @@
 import { Logger } from "@nestjs/common"
 import {
   getDataFromLibrarySync,
+  isEverythingOrPicked,
   itemIdentityFields,
   PLUGIN_SYNOLOGY_FILE_STATION_TYPE,
 } from "@oboku/shared"
@@ -49,21 +50,33 @@ const openSessionForLink = async ({
   }),
 })
 
+/** Every path on the NAS starts at its root, so Everything covers it. */
+const EVERY_PATH = "/"
+
 const readLibrarySync = ({
   librarySync,
   db,
   providerCredentials,
 }: SyncContext<"synology-file-station">) => {
-  const { connectorId, items = [] } =
-    getDataFromLibrarySync<"synology-file-station">(librarySync) ?? {}
+  const {
+    connectorId,
+    everything = false,
+    items = [],
+  } = getDataFromLibrarySync<"synology-file-station">(librarySync) ?? {}
 
-  if (!connectorId || items.length === 0 || !providerCredentials) {
+  if (
+    !connectorId ||
+    !isEverythingOrPicked({ everything, items }) ||
+    !providerCredentials
+  ) {
     throw new Error("library sync not found or invalid")
   }
 
   return {
     connectorId,
+    everything,
     pickedPaths: items,
+    coveredPaths: everything ? [EVERY_PATH] : items,
     openLibrarySyncSession: function openLibrarySyncSession() {
       return openSynologyConnectorSession({
         ...synologyFileStationSignIn,
@@ -118,29 +131,33 @@ export const sourcePlugin: SourcePlugin<"synology-file-station"> = {
       await openSessionForLink({ link, providerCredentials, db }),
     ),
   findMovedLinks: async (listing, ctx) => {
-    const { connectorId, pickedPaths, openLibrarySyncSession } =
+    const { connectorId, coveredPaths, openLibrarySyncSession } =
       readLibrarySync(ctx)
 
     return findMovedSynologyFileStationLinks({
       ...listing,
       connectorId,
-      pickedPaths,
+      coveredPaths,
       openSession: openLibrarySyncSession,
       db: ctx.db,
     })
   },
   sync: async (ctx) => {
-    const { connectorId, pickedPaths, openLibrarySyncSession } =
+    const { connectorId, everything, pickedPaths, openLibrarySyncSession } =
       readLibrarySync(ctx)
     const session = await openLibrarySyncSession()
+    const scope = everything
+      ? "everything"
+      : `${pickedPaths.length} picked item(s)`
 
     logger.log(
-      `Starting Synology File Station sync for library sync ${ctx.dataSourceId} with ${pickedPaths.length} selected item(s)`,
+      `Starting Synology File Station sync for library sync ${ctx.dataSourceId} with ${scope}`,
     )
 
     return {
       items: await listSynchronizeAbleItems({
         connectorId,
+        everything,
         paths: pickedPaths,
         session,
       }),

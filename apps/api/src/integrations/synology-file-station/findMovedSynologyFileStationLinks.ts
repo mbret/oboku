@@ -26,13 +26,13 @@ export const findMovedSynologyFileStationLinks = async ({
   files,
   bookFiles,
   connectorId,
-  pickedPaths,
+  coveredPaths,
   openSession,
   db,
 }: SyncListing<"synology-file-station"> & {
   connectorId: string
   /** The paths of the files and folders that the library sync covers. */
-  pickedPaths: ReadonlyArray<string>
+  coveredPaths: ReadonlyArray<string>
   openSession: () => Promise<SynologyRequestSession>
   db: createNano.DocumentScope<unknown>
 }): Promise<MovedLink<"synology-file-station">[]> => {
@@ -47,7 +47,7 @@ export const findMovedSynologyFileStationLinks = async ({
     ),
     files,
     bookFiles,
-    listedFolders: pickedPaths,
+    listedFolders: coveredPaths,
     isMissing: async function isMissingOnNas(filePath) {
       const session = await firstValueFrom(session$)
 

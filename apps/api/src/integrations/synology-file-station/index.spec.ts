@@ -52,10 +52,9 @@ const NAS_FOLDERS: Record<string, ReadonlyArray<NasItem>> = {
   "/books/@eaDir": [toNasItem("/books/@eaDir/Dune.epub")],
 }
 
-const NAS_ITEMS = [
-  toNasItem("/books", true),
-  ...Object.values(NAS_FOLDERS).flat(),
-]
+const NAS_SHARES = [toNasItem("/books", true)]
+
+const NAS_ITEMS = [...NAS_SHARES, ...Object.values(NAS_FOLDERS).flat()]
 
 const NO_SUCH_FILE = 408
 const OPERATION_NOT_PERMITTED = 407
@@ -77,6 +76,15 @@ function answerAsFileStation(params: DsmParams, response: ServerResponse) {
     answerJson(response, {
       success: true,
       data: { files: [item ?? { code, path }] },
+    })
+
+    return
+  }
+
+  if (params.method === "list_share") {
+    answerJson(response, {
+      success: true,
+      data: { shares: NAS_SHARES, offset: 0, total: NAS_SHARES.length },
     })
 
     return
@@ -161,9 +169,11 @@ const createUserDb = ({
 
 const toSyncContext = ({
   db,
+  everything,
   pickedPaths,
 }: {
   db: createNano.DocumentScope<unknown>
+  everything?: boolean
   pickedPaths: string[]
 }) => {
   const librarySync: LibrarySyncDocTypeFor<"synology-file-station"> = {
@@ -176,7 +186,7 @@ const toSyncContext = ({
     modifiedAt: null,
     lastSyncedAt: null,
     syncStatus: null,
-    data_v2: { connectorId: "connector", items: pickedPaths },
+    data_v2: { connectorId: "connector", everything, items: pickedPaths },
   }
 
   return {
@@ -250,6 +260,56 @@ describe("Synology File Station source plugin", () => {
       })
     })
 
+    it("lists the supported files of every shared folder with Everything, and ignores the picks", async () => {
+      const nas = await startNas(answerAsFileStation)
+
+      const listing = await sourcePlugin.sync(
+        toSyncContext({
+          db: createUserDb({ nasUrl: nas.url }),
+          everything: true,
+          pickedPaths: ["/books/Renamed"],
+        }),
+      )
+
+      expect(listing).toEqual({
+        items: [
+          {
+            type: "folder",
+            name: "books",
+            modifiedAt: MODIFIED_AT,
+            linkData: { connectorId: "connector", filePath: "/books" },
+            items: [
+              toBookFile("/books/Dune.epub"),
+              {
+                type: "folder",
+                name: "Sci-Fi",
+                modifiedAt: MODIFIED_AT,
+                linkData: {
+                  connectorId: "connector",
+                  filePath: "/books/Sci-Fi",
+                },
+                items: [toBookFile("/books/Sci-Fi/Foundation.epub")],
+              },
+            ],
+          },
+        ],
+      })
+    })
+
+    it("refuses a library sync with neither Everything nor a pick", async () => {
+      const nas = await startNas(answerAsFileStation)
+
+      await expect(
+        sourcePlugin.sync(
+          toSyncContext({
+            db: createUserDb({ nasUrl: nas.url }),
+            pickedPaths: [],
+          }),
+        ),
+      ).rejects.toThrow("library sync not found or invalid")
+      expect(nas.receiveRequest).not.toHaveBeenCalled()
+    })
+
     it("fails when a picked path no longer exists on the NAS", async () => {
       const nas = await startNas(answerAsFileStation)
 
@@ -309,6 +369,26 @@ describe("Synology File Station source plugin", () => {
         JSON.stringify(["/archive/Dune.epub"]),
         JSON.stringify(["/books/Sci-Fi/Foundation.epub"]),
       ])
+    })
+
+    it("counts a book file that no shared folder holds as gone with Everything, without signing in to the NAS", async () => {
+      const nas = await startNas(answerAsFileStation)
+      const movedFile = toBookFile("/books/Dune.epub")
+      const goneLink = toLink("gone", "/archive/Dune.epub")
+
+      const movedLinks = await sourcePlugin.findMovedLinks(
+        { files: [movedFile], bookFiles: [movedFile] },
+        toSyncContext({
+          db: createUserDb({ nasUrl: nas.url, links: [goneLink] }),
+          everything: true,
+          pickedPaths: [],
+        }),
+      )
+
+      expect(movedLinks).toEqual([
+        { link: goneLink, linkData: movedFile.linkData },
+      ])
+      expect(nas.receiveRequest).not.toHaveBeenCalled()
     })
 
     it("fails when DSM refuses to read a book file for another reason than a missing path", async () => {
