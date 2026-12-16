@@ -6,7 +6,7 @@ import {
   DialogContent,
   Stack,
 } from "@mui/material"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { ConnectorManagementButtons } from "../connectors/ConnectorManagementButtons"
 import { ConnectorSelector } from "../connectors/ConnectorSelector"
@@ -36,13 +36,13 @@ export function UploadConnectorSelectionStep<TAuthResult>(
   } = props
 
   const { data: connectors = [] } = useConnectors({ type: connectorType })
-  const [selectedConnectorId, setSelectedConnectorId] = useState<string>()
-
-  useEffect(() => {
-    if (!selectedConnectorId && connectors[0]?.id) {
-      setSelectedConnectorId(connectors[0].id)
-    }
-  }, [connectors, selectedConnectorId])
+  const [chosenConnectorId, setChosenConnectorId] = useState<string>()
+  const isChosenConnectorListed = connectors.some(
+    (connector) => connector.id === chosenConnectorId,
+  )
+  const selectedConnectorId = isChosenConnectorListed
+    ? chosenConnectorId
+    : connectors[0]?.id
 
   const authenticateMutation = useMutation({
     mutationFn: authenticate,
@@ -66,7 +66,7 @@ export function UploadConnectorSelectionStep<TAuthResult>(
           <ConnectorSelector
             connectorType={connectorType}
             value={selectedConnectorId}
-            onChange={(e) => setSelectedConnectorId(e.target.value)}
+            onChange={(e) => setChosenConnectorId(e.target.value)}
           />
           <ConnectorManagementButtons
             connectorType={connectorType}
