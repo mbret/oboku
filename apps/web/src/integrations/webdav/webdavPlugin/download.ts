@@ -1,5 +1,8 @@
 import { getFileNameFromContentDisposition } from "@oboku/shared"
-import { downloadThroughServerProxy } from "../../../download/downloadThroughServerProxy"
+import {
+  downloadThroughServerProxy,
+  readBlobReportingProgress,
+} from "../../../download/downloadThroughServerProxy"
 import type { HttpApiClientWeb } from "../../../http"
 import { createWebdavClient } from "./auth/connect"
 
@@ -19,25 +22,33 @@ export const downloadFromWebdavServer = async ({
   username,
   password,
   filePath,
+  onDownloadProgress,
   signal,
 }: {
   url: string
   username: string
   password: string
   filePath: string
+  onDownloadProgress: (progress: number) => void
   signal: AbortSignal
 }) => {
   const client = createWebdavClient({ url, username, password })
-  const content = await client.getFileContents(filePath, {
-    format: "binary",
+  const response = await client.customRequest(filePath, {
+    method: "GET",
     signal,
   })
 
-  if (!(content instanceof ArrayBuffer)) {
-    throw new Error("Unknown data type")
+  if (!(response instanceof Response)) {
+    throw new Error("Unknown response type")
   }
 
-  return { data: new Blob([content]), fileName: toWebdavFileName({ filePath }) }
+  const file = await readBlobReportingProgress({ response, onDownloadProgress })
+  const fileWithoutMediaType = new Blob([file])
+
+  return {
+    data: fileWithoutMediaType,
+    fileName: toWebdavFileName({ filePath }),
+  }
 }
 
 export const downloadWebdavFileThroughServer = async ({
