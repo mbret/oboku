@@ -132,6 +132,20 @@ describe("buildUpdateActions, what it asks to be removed", () => {
     expect(patch.removedIdentifiers).toEqual([])
   })
 
+  it("names a deleted identifier whose scheme is named like an object member", async () => {
+    const patch = await patchFor([DOI], {
+      "META-INF/container.xml": CONTAINER_XML,
+      "OEBPS/content.opf": opf(
+        '<dc:identifier opf:scheme="constructor">abc</dc:identifier>' +
+          '<dc:identifier opf:scheme="DOI">10.1000/182</dc:identifier>',
+      ),
+    })
+
+    expect(patch.removedIdentifiers).toEqual([
+      { scheme: "constructor", value: "abc" },
+    ])
+  })
+
   it("names the identifier whose row was deleted", async () => {
     const patch = await patchFor([DOI], {
       "META-INF/container.xml": CONTAINER_XML,

@@ -8,7 +8,7 @@ describe("shelfPassesNotInterestedFilter", () => {
         shelfPassesNotInterestedFilter({
           shelfBooks: ["book-1", "book-2"],
           isNotInterested: "only",
-          notInterestedBookIds: ["book-2"],
+          notInterestedBookIds: new Set(["book-2"]),
         }),
       ).toBe(true)
     })
@@ -18,7 +18,7 @@ describe("shelfPassesNotInterestedFilter", () => {
         shelfPassesNotInterestedFilter({
           shelfBooks: ["book-1", "book-2"],
           isNotInterested: "only",
-          notInterestedBookIds: ["book-3"],
+          notInterestedBookIds: new Set(["book-3"]),
         }),
       ).toBe(false)
     })
@@ -28,7 +28,7 @@ describe("shelfPassesNotInterestedFilter", () => {
         shelfPassesNotInterestedFilter({
           shelfBooks: ["book-1", "book-2"],
           isNotInterested: "only",
-          notInterestedBookIds: [],
+          notInterestedBookIds: new Set([]),
         }),
       ).toBe(false)
     })
@@ -38,7 +38,7 @@ describe("shelfPassesNotInterestedFilter", () => {
         shelfPassesNotInterestedFilter({
           shelfBooks: [],
           isNotInterested: "only",
-          notInterestedBookIds: ["book-1"],
+          notInterestedBookIds: new Set(["book-1"]),
         }),
       ).toBe(false)
     })
@@ -50,7 +50,7 @@ describe("shelfPassesNotInterestedFilter", () => {
         shelfPassesNotInterestedFilter({
           shelfBooks: ["book-1", "book-2"],
           isNotInterested: "none",
-          notInterestedBookIds: ["book-1", "book-2"],
+          notInterestedBookIds: new Set(["book-1", "book-2"]),
         }),
       ).toBe(false)
     })
@@ -60,7 +60,7 @@ describe("shelfPassesNotInterestedFilter", () => {
         shelfPassesNotInterestedFilter({
           shelfBooks: ["book-1", "book-2"],
           isNotInterested: "none",
-          notInterestedBookIds: ["book-2"],
+          notInterestedBookIds: new Set(["book-2"]),
         }),
       ).toBe(true)
     })
@@ -70,7 +70,7 @@ describe("shelfPassesNotInterestedFilter", () => {
         shelfPassesNotInterestedFilter({
           shelfBooks: [],
           isNotInterested: "none",
-          notInterestedBookIds: ["book-1"],
+          notInterestedBookIds: new Set(["book-1"]),
         }),
       ).toBe(true)
     })
@@ -82,7 +82,7 @@ describe("shelfPassesNotInterestedFilter", () => {
         shelfPassesNotInterestedFilter({
           shelfBooks: ["book-1"],
           isNotInterested: "with",
-          notInterestedBookIds: ["book-1"],
+          notInterestedBookIds: new Set(["book-1"]),
         }),
       ).toBe(true)
 
@@ -90,7 +90,7 @@ describe("shelfPassesNotInterestedFilter", () => {
         shelfPassesNotInterestedFilter({
           shelfBooks: ["book-1"],
           isNotInterested: undefined,
-          notInterestedBookIds: ["book-1"],
+          notInterestedBookIds: new Set(["book-1"]),
         }),
       ).toBe(true)
     })
