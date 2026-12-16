@@ -32,6 +32,10 @@ describe("errorToMessage", () => {
       code: ObokuErrorCode.ERROR_DATASOURCE_RATE_LIMIT_EXCEEDED,
       message: "Google Drive seems to have exceeded its allowed access limit.",
     },
+    {
+      code: ObokuErrorCode.ERROR_DATASOURCE_TIMEOUT,
+      message: "Google Drive took too long to answer oboku's server.",
+    },
   ])(
     "names the source of $code, which the source caused",
     ({ code, message }) => {

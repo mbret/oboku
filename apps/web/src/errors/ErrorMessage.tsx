@@ -50,6 +50,8 @@ const fromObokuErrorCode = (error: ObokuErrorCode, sourceName?: string) => {
       return "This magic link is missing a token. Please request a new one."
     case ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN:
       return `${sourceName ?? "The source"} did not answer oboku's server, or answered with an error. Try again later.`
+    case ObokuErrorCode.ERROR_DATASOURCE_TIMEOUT:
+      return `${sourceName ?? "The source"} took too long to answer oboku's server.`
     case ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED:
       return `We could not connect to ${sourceName ?? "the source"}. If the problem persists, try to reload the app.`
     case ObokuErrorCode.ERROR_DATASOURCE_RATE_LIMIT_EXCEEDED:
