@@ -21,7 +21,7 @@ const toTypeEntry = ({
 }: Pick<TreeNode, "id" | "type">): [string, TreeNode["type"]] => [id, type]
 
 function isNotSelectable(item: TreeNode) {
-  return item.canSelect === false
+  return item.canSelect === false || item.isGroup === true
 }
 
 const toIdsInsidePicks = (
@@ -41,7 +41,8 @@ const toIdsInsidePicks = (
 /**
  * Lets the user pick the folders and files that a library sync covers. A pick
  * that is not in the loaded tree stays picked. A pick inside another pick of
- * the loaded tree is dropped. An item with `canSelect: false` cannot be picked.
+ * the loaded tree is dropped. An item with `canSelect: false`, or a group,
+ * cannot be picked.
  */
 export function PickLocationsDialog({
   initialItems,
