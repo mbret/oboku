@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react"
 import { useLocation } from "react-router"
 import { queueHistoryChange } from "@oboku/react-router-navigation"
-import { goBackOrOpen } from "../goBackOrOpen"
+import { goBackOrReplaceWith } from "../goBackOrReplaceWith"
 import { closeOverlaysFrom } from "./historyOverlay"
 
 /**
@@ -36,7 +36,7 @@ export function useGoBackWhenRemoved(
 
       if (!isScreenEntryShown) return
 
-      return goBackOrOpen(writer)
+      return goBackOrReplaceWith(writer)
     })
   })
 

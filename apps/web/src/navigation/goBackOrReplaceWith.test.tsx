@@ -3,10 +3,10 @@ import { useLocation, useNavigate } from "react-router"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { NavigationRouter } from "@oboku/react-router-navigation"
 import { ROUTES } from "./routes"
-import { useGoBackOrOpen } from "./goBackOrOpen"
+import { useGoBackOrReplaceWith } from "./goBackOrReplaceWith"
 
 /**
- * `useGoBackOrOpen` reasons about the real history, so these tests drive the
+ * `useGoBackOrReplaceWith` reasons about the real history, so these tests drive the
  * `NavigationRouter` (a `MemoryRouter` never touches the history). An entry that the
  * app did not write, like the one `renderAt` replaces, is the first entry of
  * the app, as a page opened by its address is.
@@ -14,14 +14,14 @@ import { useGoBackOrOpen } from "./goBackOrOpen"
 
 const BOOK_OPTIMIZE_PATH = "/books/book-1/optimize"
 
-let latestGoBackOrOpen: (fallback?: string) => void
+let latestGoBackOrReplaceWith: (fallback?: string) => void
 let latestNavigate: ReturnType<typeof useNavigate>
 let currentLocation: ReturnType<typeof useLocation>
 
 const Probe = () => {
   currentLocation = useLocation()
   latestNavigate = useNavigate()
-  latestGoBackOrOpen = useGoBackOrOpen().goBackOrOpen
+  latestGoBackOrReplaceWith = useGoBackOrReplaceWith().goBackOrReplaceWith
 
   return null
 }
@@ -47,20 +47,20 @@ afterEach(() => {
   cleanup()
 })
 
-describe("useGoBackOrOpen", () => {
+describe("useGoBackOrReplaceWith", () => {
   describe("with no entry to pop (deep link opened directly)", () => {
     it("falls back to home", async () => {
       renderAt(`${BOOK_OPTIMIZE_PATH}?tab=content`)
 
-      act(() => latestGoBackOrOpen())
+      act(() => latestGoBackOrReplaceWith())
 
       await waitFor(() => expect(currentUrl()).toBe(ROUTES.HOME))
     })
 
-    it("opens the provided fallback", async () => {
+    it("replaces the entry with the provided fallback", async () => {
       renderAt(`${BOOK_OPTIMIZE_PATH}?tab=content`)
 
-      act(() => latestGoBackOrOpen("/books/book-1"))
+      act(() => latestGoBackOrReplaceWith("/books/book-1"))
 
       await waitFor(() => expect(currentUrl()).toBe("/books/book-1"))
     })
@@ -69,7 +69,7 @@ describe("useGoBackOrOpen", () => {
       renderAt(`${BOOK_OPTIMIZE_PATH}?tab=content`)
       const lengthBeforeFallback = window.history.length
 
-      act(() => latestGoBackOrOpen())
+      act(() => latestGoBackOrReplaceWith())
 
       await waitFor(() => expect(currentUrl()).toBe(ROUTES.HOME))
       expect(window.history.length).toBe(lengthBeforeFallback)
@@ -77,7 +77,7 @@ describe("useGoBackOrOpen", () => {
   })
 
   describe("on a page opened by its address after another page of the app", () => {
-    it("opens the fallback instead of going back to the other page", async () => {
+    it("replaces the entry with the fallback instead of going back to the other page", async () => {
       renderAt("/books/book-1")
 
       act(() => latestNavigate("/profile/secrets"))
@@ -94,7 +94,7 @@ describe("useGoBackOrOpen", () => {
         expect(currentUrl()).toBe("/integrations/server/connectors/new"),
       )
 
-      act(() => latestGoBackOrOpen("/integrations/server"))
+      act(() => latestGoBackOrReplaceWith("/integrations/server"))
 
       await waitFor(() => expect(currentUrl()).toBe("/integrations/server"))
     })
@@ -109,7 +109,7 @@ describe("useGoBackOrOpen", () => {
         expect(currentUrl()).toBe(`${BOOK_OPTIMIZE_PATH}?tab=content`),
       )
 
-      act(() => latestGoBackOrOpen())
+      act(() => latestGoBackOrReplaceWith())
 
       await waitFor(() => expect(currentUrl()).toBe("/books/book-1"))
     })
@@ -133,7 +133,7 @@ describe("useGoBackOrOpen", () => {
         expect(currentUrl()).toBe(`${BOOK_OPTIMIZE_PATH}?tab=metadata`),
       )
 
-      act(() => latestGoBackOrOpen())
+      act(() => latestGoBackOrReplaceWith())
 
       await waitFor(() => expect(currentUrl()).toBe("/books/book-1"))
     })
@@ -146,7 +146,7 @@ describe("useGoBackOrOpen", () => {
         expect(currentUrl()).toBe(`${BOOK_OPTIMIZE_PATH}?tab=content`),
       )
 
-      act(() => latestGoBackOrOpen(ROUTES.PROFILE))
+      act(() => latestGoBackOrReplaceWith(ROUTES.PROFILE))
 
       await waitFor(() => expect(currentUrl()).toBe("/books/book-1"))
     })

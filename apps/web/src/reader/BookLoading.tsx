@@ -9,7 +9,7 @@ import {
 import { memo } from "react"
 import { useNavigate } from "react-router"
 import { useHasElapsed } from "../common/useHasElapsed"
-import { useGoBackOrOpen } from "../navigation/goBackOrOpen"
+import { useGoBackOrReplaceWith } from "../navigation/goBackOrReplaceWith"
 import { ROUTES } from "../navigation/routes"
 import type { KoreaderPositionCheck } from "../integrations/koreader/client/useKoreaderPositionCheck"
 
@@ -101,7 +101,7 @@ export const BookLoading = memo(function BookLoading({
 }: {
   opening: BookOpening
 }) {
-  const { goBackOrOpen } = useGoBackOrOpen()
+  const { goBackOrReplaceWith } = useGoBackOrReplaceWith()
   const isCheckingKoreaderPosition =
     opening.status === "checking" ||
     opening.status === "failed" ||
@@ -120,7 +120,7 @@ export const BookLoading = memo(function BookLoading({
       <Button
         variant="text"
         onClick={function goBackFromLoadingBook() {
-          goBackOrOpen()
+          goBackOrReplaceWith()
         }}
       >
         Go back

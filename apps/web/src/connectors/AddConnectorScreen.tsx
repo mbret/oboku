@@ -1,6 +1,6 @@
 import { memo } from "react"
 import { type PathParam, useParams } from "react-router"
-import { useGoBackOrOpen } from "../navigation/goBackOrOpen"
+import { useGoBackOrReplaceWith } from "../navigation/goBackOrReplaceWith"
 import { TopBarNavigation } from "../navigation/TopBarNavigation"
 import type { ROUTES } from "../navigation/routes"
 import { CONNECTOR_DETAILS, isSettingsConnectorType } from "./connectorDetails"
@@ -10,7 +10,7 @@ import { Page } from "../common/Page"
 export const AddConnectorScreen = memo(function AddConnectorScreen() {
   const { type } =
     useParams<PathParam<typeof ROUTES.INTEGRATION_CONNECTORS_NEW>>()
-  const { goBackOrOpen } = useGoBackOrOpen()
+  const { goBackOrReplaceWith } = useGoBackOrReplaceWith()
 
   if (!isSettingsConnectorType(type)) return null
 
@@ -21,7 +21,7 @@ export const AddConnectorScreen = memo(function AddConnectorScreen() {
     <Page>
       <TopBarNavigation title={`${details.label}: New connector`} />
       <ConnectorForm
-        onSubmitSuccess={() => goBackOrOpen(details.integrationRoute)}
+        onSubmitSuccess={() => goBackOrReplaceWith(details.integrationRoute)}
       />
     </Page>
   )

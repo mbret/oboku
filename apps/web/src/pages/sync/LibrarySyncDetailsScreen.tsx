@@ -22,7 +22,7 @@ import type {
 import { useSynchronizeLibrarySync } from "../../librarySyncs/useSynchronizeLibrarySync"
 import { useRemoveLibrarySync } from "../../librarySyncs/useRemoveLibrarySync"
 import { NotFoundPage } from "../../common/NotFoundPage"
-import { useGoBackOrOpen } from "../../navigation/goBackOrOpen"
+import { useGoBackOrReplaceWith } from "../../navigation/goBackOrReplaceWith"
 import { Page } from "../../common/Page"
 import { getPluginByType } from "../../integrations/plugins/configure"
 import { PageContainer } from "../../common/PageContainer"
@@ -58,7 +58,7 @@ export const LibrarySyncDetailsScreen = memo(
   function LibrarySyncDetailsScreen() {
     const { id } = useParams<PathParam<typeof ROUTES.LIBRARY_SYNC_DETAILS>>()
     const { data: librarySync } = useLibrarySync(id)
-    const { goBackOrOpen } = useGoBackOrOpen()
+    const { goBackOrReplaceWith } = useGoBackOrReplaceWith()
     const { mutateAsync: modifyLibrarySync } = useLibrarySyncIncrementalModify()
     const label = useLibrarySyncLabel(librarySync)
     const { mutate: syncLibrarySync } = useSynchronizeLibrarySync()
@@ -83,7 +83,7 @@ export const LibrarySyncDetailsScreen = memo(
     const removeLibrarySyncThenGoBack = () => {
       if (!id) return
 
-      removeLibrarySync({ id }, { onSuccess: () => goBackOrOpen() })
+      removeLibrarySync({ id }, { onSuccess: () => goBackOrReplaceWith() })
     }
 
     if (librarySync === null) return <NotFoundPage />

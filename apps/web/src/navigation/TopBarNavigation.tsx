@@ -11,7 +11,7 @@ import {
   Search,
 } from "@mui/icons-material"
 import { alpha, Box, InputBase, styled, useTheme } from "@mui/material"
-import { useGoBackOrOpen } from "./goBackOrOpen"
+import { useGoBackOrReplaceWith } from "./goBackOrReplaceWith"
 import { useNavigate } from "react-router"
 import {
   libraryStateSignal,
@@ -65,7 +65,7 @@ export const TopBarNavigation = memo(function TopBarNavigation({
   )
   const theme = useTheme()
   const paletteMode = theme.palette.mode
-  const { goBackOrOpen } = useGoBackOrOpen()
+  const { goBackOrReplaceWith } = useGoBackOrReplaceWith()
   const navigate = useNavigate()
 
   return (
@@ -82,7 +82,7 @@ export const TopBarNavigation = memo(function TopBarNavigation({
           <IconButton
             aria-label="Back"
             edge="start"
-            onClick={() => goBackOrOpen(goBackFallback)}
+            onClick={() => goBackOrReplaceWith(goBackFallback)}
             size="large"
             color="inherit"
             sx={{ mr: 1 }}
