@@ -2,7 +2,7 @@
 title: "Connectors"
 ---
 
-A connector is a saved login to a server: your username, your password and, when the source needs it, the address of the server. You create it once, then reuse it each time you add a book or a [library sync](/guides/library-syncs) from that server. WebDAV, Koofr, Synology Drive, OPDS catalogs and [Server files](/sources/server-files-self-host) use connectors.
+A connector is a saved login to a server: your username, your password and, when the source needs it, the address of the server. You create it once, then reuse it each time you add a book or a [library sync](/guides/library-syncs) from that server. WebDAV, Koofr, Synology Drive, Synology File Station, OPDS catalogs and [Server files](/sources/server-files-self-host) use connectors.
 
 The address and the username are not encrypted. The password is a [secret](/guides/secrets), which only you can decrypt.
 
