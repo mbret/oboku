@@ -5,6 +5,8 @@ import { JwtService } from "@nestjs/jwt"
 import { SecretsService } from "../config/SecretsService.js"
 import type { StringValue } from "ms"
 
+export const COUCH_ACCESS_SECRET_HEADER = "x-access-secret"
+
 export const emailToNameHex = (email: string) =>
   Buffer.from(email).toString("hex")
 
@@ -79,7 +81,7 @@ export class CouchService {
         ...(this.appConfigService.config.get("TMP_X_ACCESS_SECRET", {
           infer: true,
         }) && {
-          "x-access-secret": this.appConfigService.config.get(
+          [COUCH_ACCESS_SECRET_HEADER]: this.appConfigService.config.get(
             "TMP_X_ACCESS_SECRET",
             { infer: true },
           ),
