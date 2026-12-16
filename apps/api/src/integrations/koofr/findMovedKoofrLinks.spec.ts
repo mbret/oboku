@@ -224,7 +224,7 @@ describe("findMovedKoofrLinks", () => {
     expect(toAnsweredStatus(error)).toBe(503)
   })
 
-  it("fails when Koofr's answer about the old path is still unfinished at the request deadline", async () => {
+  it("fails as timed out when Koofr's answer about the old path is still unfinished at the request deadline", async () => {
     const deadline = new AbortController()
     const timeout = new DOMException("The request timed out", "TimeoutError")
     const movedFile = toBookFile("/Archive/Dune.epub")
@@ -249,7 +249,7 @@ describe("findMovedKoofrLinks", () => {
 
     expect(createDeadline).toHaveBeenCalledWith(CONNECTOR_READ_DEADLINE_MS)
     await expect(movedLinks).rejects.toMatchObject({
-      kind: "no-answer",
+      kind: "timed-out",
       cause: timeout,
     })
   })
