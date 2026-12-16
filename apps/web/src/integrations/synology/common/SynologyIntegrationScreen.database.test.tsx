@@ -1,11 +1,7 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, renderHook, screen } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { MemoryRouter } from "react-router"
-import { removeRxDatabase } from "rxdb"
-import { getRxStorageDexie } from "rxdb/plugins/storage-dexie"
-import { firstValueFrom } from "rxjs"
-import { describe, expect, it, onTestFinished, vi } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(function createIntegrationScreenMocks() {
   return { extractConnectorData: vi.fn() }
@@ -23,8 +19,7 @@ vi.mock(
 )
 
 import { HttpClientApiContext } from "../../../http"
-import { RXDB_DATABASE_NAME } from "../../../rxdb/constants.shared"
-import { getLatestDatabase, useReCreateDb } from "../../../rxdb/RxDbProvider"
+import { openAppTestDatabase } from "../../../rxdb/appDatabase.fixture"
 import type { SynologyConnectorSession } from "./client"
 import { SynologyIntegrationScreen } from "./SynologyIntegrationScreen"
 import { createTestHttpClientApi } from "./testing/testHttpClientApi"
@@ -52,9 +47,7 @@ async function readSession(session: SynologyConnectorSession) {
 }
 
 async function createDatabaseWithTwoNasConnectors() {
-  await removeRxDatabase(RXDB_DATABASE_NAME, getRxStorageDexie())
-
-  const queryClient = new QueryClient()
+  const { database, wrapper: AppDatabaseWrapper } = await openAppTestDatabase()
   const httpClientApi = createTestHttpClientApi({
     fetch: vi.fn<typeof fetch>(),
   })
@@ -64,21 +57,13 @@ async function createDatabaseWithTwoNasConnectors() {
     children: ReactNode
   }) {
     return (
-      <QueryClientProvider client={queryClient}>
+      <AppDatabaseWrapper>
         <HttpClientApiContext.Provider value={httpClientApi}>
           <MemoryRouter>{children}</MemoryRouter>
         </HttpClientApiContext.Provider>
-      </QueryClientProvider>
+      </AppDatabaseWrapper>
     )
   }
-  const { result, unmount } = renderHook(useReCreateDb, { wrapper })
-  onTestFinished(unmount)
-
-  await result.current.mutateAsync({})
-  const database = await firstValueFrom(getLatestDatabase())
-  onTestFinished(async function removeDatabase() {
-    await database.remove()
-  })
   for (const url of [BOOKS_NAS_URL, PHOTOS_NAS_URL]) {
     await database.settings.postConnector({
       type: "synology-file-station",

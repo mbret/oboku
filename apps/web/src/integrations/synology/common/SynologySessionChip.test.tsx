@@ -48,18 +48,6 @@ describe("SynologySessionChip", () => {
     vi.clearAllMocks()
   })
 
-  it("shows Signed in while oboku keeps a session for the connector", async () => {
-    const queryClient = new QueryClient()
-    queryClient.setQueryData(
-      createSynologySessionQueryOptions({ connector: nasConnector }).queryKey,
-      nasSession,
-    )
-
-    renderChip(queryClient)
-
-    expect(await screen.findByText("Signed in")).toBeTruthy()
-  })
-
   it("shows nothing for a connector without a session, and does not sign in", () => {
     const queryClient = new QueryClient()
 

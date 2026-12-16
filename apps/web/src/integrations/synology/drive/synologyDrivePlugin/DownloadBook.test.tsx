@@ -36,6 +36,7 @@ vi.mock("../../../../rxdb/RxDbProvider", async function mockRxDbProvider() {
   })
 })
 
+import { createSynologySessionQueryOptions } from "../../common/synologySessionQueryOptions"
 import { DownloadBook } from "./DownloadBook"
 
 const BOOK_BYTES = "epub bytes"
@@ -122,14 +123,17 @@ const answerAsServer = vi.fn<typeof fetch>(
 
 const renderDownloadBook = (
   api: typeof fetch,
-  { signal = new AbortController().signal }: { signal?: AbortSignal } = {},
+  {
+    signal = new AbortController().signal,
+    queryClient = new QueryClient(),
+  }: { signal?: AbortSignal; queryClient?: QueryClient } = {},
 ) => {
   const httpClientApi = createTestHttpClientApi({ fetch: api })
   const onError = vi.fn()
   const onResolve = vi.fn()
 
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <HttpClientApiContext.Provider value={httpClientApi}>
         <DownloadBook
           link={duneLink}
@@ -215,16 +219,24 @@ describe("DownloadBook (Synology Drive)", () => {
       },
     )
     const cancellation = new AbortController()
+    const queryClient = new QueryClient()
+    const { queryKey } = createSynologySessionQueryOptions({
+      connector: proxiedNasConnector,
+    })
 
     const { onError, onResolve } = renderDownloadBook(holdSignIn, {
       signal: cancellation.signal,
+      queryClient,
     })
     await expect.poll(() => holdSignIn.mock.calls).toHaveLength(1)
     cancellation.abort()
     await expect.poll(() => onError.mock.calls).toHaveLength(1)
     signInAnswer.resolve(Response.json({ sid: DSM_SESSION_ID }))
-    await new Promise(function waitForPendingRequests(resolve) {
-      setTimeout(resolve, 50)
+    await expect
+      .poll(() => queryClient.getQueryData(queryKey)?.sid)
+      .toBe(DSM_SESSION_ID)
+    await new Promise(function flushPendingPromises(resolve) {
+      setTimeout(resolve)
     })
 
     expect(onError.mock.lastCall?.[0]).toBeInstanceOf(CancelError)
