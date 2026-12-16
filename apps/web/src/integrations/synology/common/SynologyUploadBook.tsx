@@ -43,16 +43,6 @@ function SynologyUploadBrowseStep<T extends SourceType, TItem>({
   }) {
   const httpClientApi = useHttpClientApi()
 
-  async function loadFolderOrNotify(nodeId: string) {
-    try {
-      return await loadFolder({ httpClientApi, session }, nodeId)
-    } catch (error) {
-      notifyError(error)
-
-      throw error
-    }
-  }
-
   function addBooks(selectedFiles: TreeNode[]) {
     onClose(
       selectedFiles.map(function toBookToAdd(file) {
@@ -75,7 +65,12 @@ function SynologyUploadBrowseStep<T extends SourceType, TItem>({
       onAddBooks={addBooks}
       onBack={onAccountChange}
       onCancel={closeWithoutBooks}
-      onLoadChildren={loadFolderOrNotify}
+      childrenLoader={{
+        load: function loadNasFolder(nodeId) {
+          return loadFolder({ httpClientApi, session }, nodeId)
+        },
+        onError: notifyError,
+      }}
     />
   )
 }

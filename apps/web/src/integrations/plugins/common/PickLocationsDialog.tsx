@@ -7,6 +7,7 @@ import {
 } from "@mui/material"
 import { useState } from "react"
 import {
+  type ChildrenLoader,
   collectSelectedNodes,
   LazyTreeView,
   type TreeNode,
@@ -47,18 +48,18 @@ const toIdsInsidePicks = (
  */
 export function PickLocationsDialog({
   initialItems,
-  onLoadChildren,
+  childrenLoader,
   picks,
   onClose,
   onConfirm,
 }: {
   initialItems: TreeNode[]
-  onLoadChildren: (nodeId: string) => Promise<TreeNode[]>
+  childrenLoader: ChildrenLoader
   picks: ReadonlyArray<PickedLocation>
   onClose: () => void
   onConfirm: (picks: PickedLocation[]) => void
 }) {
-  const tree = useLazyTree({ items: initialItems, onLoadChildren })
+  const tree = useLazyTree({ items: initialItems, childrenLoader })
   const [selectedIds, setSelectedIds] = useState(() =>
     picks.map((pick) => pick.id),
   )

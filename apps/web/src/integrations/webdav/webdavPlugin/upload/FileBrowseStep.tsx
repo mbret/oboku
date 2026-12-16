@@ -3,7 +3,6 @@ import {
   type WebdavDirectoryItemDto,
   type WebdavLinkData,
 } from "@oboku/shared"
-import { useCallback, useMemo } from "react"
 import type { TreeNode } from "../../../../common/FileTreeView"
 import { notifyError } from "../../../../notifications/toasts"
 import type { WebdavBackedType } from "../constants"
@@ -60,26 +59,6 @@ export function FileBrowseStep<T extends WebdavBackedType>({
 }) {
   const { connectorId, listDirectory } = authResult
 
-  const initialItems = useMemo(
-    function buildInitialItems() {
-      return toTreeNodeList(authResult.items)
-    },
-    [authResult.items],
-  )
-
-  const onLoadChildren = useCallback(
-    async function loadDirectoryChildren(nodeId: string) {
-      try {
-        const items = await listDirectory(nodeId)
-        return toTreeNodeList(items)
-      } catch (error) {
-        notifyError(error)
-        throw error
-      }
-    },
-    [listDirectory],
-  )
-
   const handleAddBooks = (selectedFiles: TreeNode[]) => {
     const booksToAdd: WebdavUploadBookToAddPayload<T>[] = selectedFiles.map(
       function toBookToAdd(file) {
@@ -104,8 +83,13 @@ export function FileBrowseStep<T extends WebdavBackedType>({
 
   return (
     <AddBookFileBrowseStep
-      initialItems={initialItems}
-      onLoadChildren={onLoadChildren}
+      initialItems={toTreeNodeList(authResult.items)}
+      childrenLoader={{
+        load: async function loadDirectoryChildren(nodeId) {
+          return toTreeNodeList(await listDirectory(nodeId))
+        },
+        onError: notifyError,
+      }}
       headerSubtitle={
         headerSubtitle ?? `Connected with connector ${authResult.url}`
       }
