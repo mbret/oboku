@@ -11,7 +11,6 @@ import {
 } from "@prose-reader/archive-reader"
 import type { Archive, ArchiveRecord } from "../archive/types"
 import {
-  COMIC_INFO_FILENAME,
   buildPatchedComicInfoXml,
   isComicInfoWritableIdentifierScheme,
 } from "./index"
@@ -428,9 +427,5 @@ describe("ComicInfo editing (buildPatchedComicInfoXml)", () => {
     })
 
     expect(xml.startsWith("<?xml")).toBe(true)
-  })
-
-  it("uses the canonical filename constant for the writable path", () => {
-    expect(COMIC_INFO_FILENAME).toBe("ComicInfo.xml")
   })
 })

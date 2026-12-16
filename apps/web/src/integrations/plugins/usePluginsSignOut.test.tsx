@@ -6,7 +6,7 @@ import { googleAccessTokenSignal } from "../google/auth"
 import { pluginsByType } from "./configure"
 import { dropboxAuthSignal } from "../dropbox/dropboxPlugin/lib/auth"
 import { msalAccountSignal } from "../one-drive/oneDrivePlugin/auth/auth"
-import { synologyDriveSessionSignal } from "../synology-drive/synologyDrivePlugin/auth/auth"
+import { synologyDriveSessionSignal } from "../synology/drive/synologyDrivePlugin/auth/auth"
 import { usePluginsSignOut } from "./usePluginsSignOut"
 
 const synologyDriveSession = {

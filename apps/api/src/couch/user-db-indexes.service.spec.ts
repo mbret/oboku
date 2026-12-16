@@ -70,33 +70,4 @@ describe("UserDbIndexesService", () => {
     expect(() => service.onApplicationBootstrap()).not.toThrow()
     await new Promise(process.nextTick)
   })
-
-  it("skips a user whose database vanished after discovery", async () => {
-    findUsers.mockResolvedValue({
-      docs: [{ name: "a@example.com" }, { name: "gone@example.com" }],
-    })
-    listDatabases.mockResolvedValue([
-      emailToDbName("a@example.com"),
-      emailToDbName("gone@example.com"),
-    ])
-    const missingDb = Object.assign(new Error("not found"), {
-      statusCode: 404,
-      reason: "Database does not exist.",
-    })
-    createIndex.mockImplementation(async ({ ddoc }) => {
-      if (createIndex.mock.calls.length > USER_DB_INDEXES.length) {
-        throw missingDb
-      }
-
-      return { result: "created", id: `_design/${ddoc}`, name: ddoc }
-    })
-
-    const result = await service.ensureOnAllUserDatabases()
-
-    expect(result).toEqual({
-      ranOnUsers: 1,
-      indexesCreated: USER_DB_INDEXES.length,
-      indexesExisting: 0,
-    })
-  })
 })

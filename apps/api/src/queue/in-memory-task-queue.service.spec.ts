@@ -28,10 +28,6 @@ beforeEach(async () => {
   service = module.get<InMemoryTaskQueueService>(InMemoryTaskQueueService)
 })
 
-it("should be defined", () => {
-  expect(service).toBeDefined()
-})
-
 describe("max concurrency", () => {
   it("should execute tasks in parallel up to the max concurrency limit", async () => {
     // Create a queue with max concurrency of 2

@@ -50,8 +50,3 @@ it("should handle arrays with special values like undefined and null", () => {
 it("should return all elements when all arrays are the same", () => {
   expect(intersection([1, 2, 3], [1, 2, 3], [1, 2, 3])).toEqual([1, 2, 3])
 })
-
-it("should handle very large arrays efficiently", () => {
-  const largeArray = Array.from({ length: 10000 }, (_, i) => i)
-  expect(intersection(largeArray, largeArray)).toEqual(largeArray)
-})

@@ -4,7 +4,7 @@ import { Route, Routes } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 vi.mock(
-  "../integrations/synology-drive/synologyDrivePlugin/connectors/ConnectorForm",
+  "../integrations/synology/drive/synologyDrivePlugin/connectors/ConnectorForm",
   () => ({
     ConnectorForm: function FakeSynologyConnectorForm({
       onSubmitSuccess,

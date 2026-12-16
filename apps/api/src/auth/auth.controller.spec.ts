@@ -74,10 +74,6 @@ describe("AuthController", () => {
     validationPipe = new ValidationPipe()
   })
 
-  it("should be defined", () => {
-    expect(controller).toBeDefined()
-  })
-
   it("does not forward a request-derived app public url for public signup", async () => {
     await controller.requestSignUp({
       email: "reader@example.com",
