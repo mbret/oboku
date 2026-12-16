@@ -1,4 +1,4 @@
-import type { SynologySessionSource } from "../../common/useSynologySession"
+import type { SynologySessionSource } from "../../common/useWithSynologySession"
 import { signInSynologyFileStation } from "./client"
 
 export const synologyFileStationSessionSource: SynologySessionSource = {

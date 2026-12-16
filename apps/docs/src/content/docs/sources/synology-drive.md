@@ -25,9 +25,9 @@ Below the picker, the form shows a tree of what the sync covers, as your library
 
 ## Session
 
-oboku signs in to DSM with a connector when it first needs the NAS, and uses that session for 15 minutes at most. It then signs in again. If the NAS refuses the session before then, for example after a restart, oboku signs in again once when it downloads a book or opens your NAS to add a book.
+oboku signs in to DSM with a connector when it first needs the NAS, and reuses that session for the next 15 minutes. After that, it signs in again. The library sync form signs in again each time it connects. If the NAS refuses the session, for example after a restart, oboku signs in again once when it downloads a book, connects the library sync form, or opens your NAS to add a book.
 
-In the list of connectors on **Integrations > Synology Drive**, a connector shows **Signed in** while the app keeps a session for it.
+In the list of connectors on **Integrations > Synology Drive**, a connector shows **Signed in** while oboku keeps a session for it.
 
 ## CORS
 

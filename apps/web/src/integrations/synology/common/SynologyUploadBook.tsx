@@ -17,7 +17,7 @@ import type {
   SynologyFolderLoader,
   SynologyRootBrowser,
 } from "./useConnectSynology"
-import type { SynologySessionSource } from "./useSynologySession"
+import type { SynologySessionSource } from "./useWithSynologySession"
 
 type SynologyBrowseProps<T extends SourceType, TItem> = {
   loadFolder: SynologyFolderLoader

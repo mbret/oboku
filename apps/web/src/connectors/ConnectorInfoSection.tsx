@@ -14,6 +14,7 @@ import { memo, type ReactNode } from "react"
 import { generatePath, Link as RouterLink, useNavigate } from "react-router"
 import {
   isConnectableConnectorType,
+  type SettingsConnectorDocType,
   type SettingsConnectorType,
 } from "@oboku/shared"
 import { ConnectorConnectionChip } from "./connection/ConnectorConnectionChip"
@@ -24,7 +25,7 @@ import { links } from "@oboku/shared"
 import { PageSection } from "../common/PageSection"
 import { ROUTES } from "../navigation/routes"
 
-type RenderConnectorStatus = (connectorId: string) => ReactNode
+type RenderConnectorStatus = (connector: SettingsConnectorDocType) => ReactNode
 
 const ConnectorListItem = memo(function ConnectorListItem({
   id,
@@ -52,7 +53,7 @@ const ConnectorListItem = memo(function ConnectorListItem({
       {isConnectableConnectorType(connectorType) && (
         <ConnectorConnectionChip connectorId={id} />
       )}
-      {renderConnectorStatus?.(id)}
+      {connector && renderConnectorStatus?.(connector)}
     </ListItemButton>
   )
 })
@@ -64,7 +65,6 @@ export const ConnectorInfoSection = memo(function ConnectorInfoSection({
 }: {
   connectorType: SettingsConnectorType
   maxConnectors?: number
-  /** What a source shows at the end of each connector entry. */
   renderConnectorStatus?: RenderConnectorStatus
 }) {
   const { data: connectors } = useConnectors({ type: connectorType })

@@ -1,5 +1,4 @@
 import {
-  createApiClient,
   ObokuErrorCode,
   type SynologyFileStationConnectorDocType,
 } from "@oboku/shared"
@@ -18,8 +17,9 @@ import {
 } from "@testing-library/react"
 import type { FormEventHandler, ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { type HttpApiClientWeb, HttpClientApiContext } from "../../../../http"
-import { HttpClientError } from "../../../../http/httpClient.shared"
+import { HttpClientApiContext } from "../../../../http"
+
+import { createTestHttpClientApi } from "../../common/testing/testHttpClientApi"
 
 const mocks = vi.hoisted(function createLibrarySyncFormMocks() {
   return { extractConnectorData: vi.fn() }
@@ -69,24 +69,11 @@ vi.mock(
 )
 
 vi.mock("../../../../rxdb/RxDbProvider", async function mockRxDbProvider() {
-  const { of } = await import("rxjs")
-  const database = {
-    settings: {
-      findOne: function findSettings() {
-        return {
-          exec: async function readSettings() {
-            return { connectors: listSavedConnectors() }
-          },
-        }
-      },
-    },
-  }
+  const { createFakeSettingsDatabaseModule } = await import(
+    "../../common/testing/fakeSettingsDatabase"
+  )
 
-  return {
-    getLatestDatabase: function getFakeDatabase() {
-      return of(database)
-    },
-  }
+  return createFakeSettingsDatabaseModule(listSavedConnectors)
 })
 
 import { LibrarySyncForm } from "./LibrarySyncForm"
@@ -210,31 +197,11 @@ const serveFileStationThroughOboku = () =>
           )
     })
 
-// The form reaches oboku's API only through `sdkClient`, for a connector that
-// uses it as a proxy. The double cast lets that client stand in for the full one.
-const httpClientApi = {
-  sdkClient: createApiClient({
-    baseUrl: "https://api.oboku.test",
-    throwOnError: true,
-    fetch: async function sendAsTheApp(input: RequestInfo | URL) {
-      const response = await fetch(input)
-
-      if (response.ok) return response
-
-      throw new HttpClientError(
-        {
-          response,
-          data: await response.json(),
-          status: response.status,
-          statusText: response.statusText,
-          headers: {},
-          config: { input },
-        },
-        undefined,
-      )
-    },
-  }),
-} as unknown as HttpApiClientWeb
+const httpClientApi = createTestHttpClientApi({
+  fetch: function sendToStubbedFetch(input) {
+    return fetch(input)
+  },
+})
 
 const renderForm = (items: ReadonlyArray<string> = []) => {
   const onSubmit = vi.fn()

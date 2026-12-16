@@ -1,15 +1,13 @@
+import type { SynologyDriveConnectorDocType } from "@oboku/shared"
 import {
-  createApiClient,
-  type SynologyDriveConnectorDocType,
-} from "@oboku/shared"
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query"
 import { cleanup, renderHook } from "@testing-library/react"
 import type { ReactNode } from "react"
-import { afterEach, describe, expect, it, vi } from "vitest"
-import {
-  HttpClientApiContext,
-  type HttpApiClientWeb,
-} from "../../../../../http"
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
+import { HttpClientApiContext } from "../../../../../http"
 
 const mocks = vi.hoisted(function createSynologySessionMocks() {
   return { extractConnectorData: vi.fn(), connectors: vi.fn() }
@@ -27,31 +25,21 @@ vi.mock(
 )
 
 vi.mock("../../../../../rxdb/RxDbProvider", async function mockRxDbProvider() {
-  const { of } = await import("rxjs")
-  const database = {
-    settings: {
-      findOne: function findSettings() {
-        return {
-          exec: async function readSettings() {
-            return { connectors: mocks.connectors() }
-          },
-        }
-      },
-    },
-  }
+  const { createFakeSettingsDatabaseModule } = await import(
+    "../../../common/testing/fakeSettingsDatabase"
+  )
 
-  return {
-    getLatestDatabase: function getFakeDatabase() {
-      return of(database)
-    },
-  }
+  return createFakeSettingsDatabaseModule(function listSavedConnectors() {
+    return mocks.connectors()
+  })
 })
 
 import {
   SynologyAuthenticationError,
   type SynologyConnectorSession,
 } from "../../../common/client"
-import { useSynologySession } from "../../../common/useSynologySession"
+import { createTestHttpClientApi } from "../../../common/testing/testHttpClientApi"
+import { useWithSynologySession } from "../../../common/useWithSynologySession"
 import { synologyDriveSessionSource } from "./auth"
 
 const API_URL = "https://api.oboku.test"
@@ -96,20 +84,15 @@ async function readSession(session: SynologyConnectorSession) {
 }
 
 const renderSynologyDriveSession = (api: typeof fetch) => {
-  // The hook only calls the API through `sdkClient`; the double cast lets a
-  // client on a stubbed fetch stand in for the full client.
-  const httpClientApi = {
-    sdkClient: createApiClient({
-      baseUrl: API_URL,
-      throwOnError: true,
-      fetch: api,
-    }),
-  } as unknown as HttpApiClientWeb
+  const httpClientApi = createTestHttpClientApi({
+    baseUrl: API_URL,
+    fetch: api,
+  })
   const queryClient = new QueryClient()
 
   return renderHook(
     function useSynologyDriveSession() {
-      return useSynologySession(synologyDriveSessionSource)
+      return useWithSynologySession(synologyDriveSessionSource)
     },
     {
       wrapper: function ProvidersWrapper({
@@ -129,7 +112,7 @@ const renderSynologyDriveSession = (api: typeof fetch) => {
   )
 }
 
-describe("useSynologySession (Synology Drive)", () => {
+describe("useWithSynologySession (Synology Drive)", () => {
   afterEach(() => {
     cleanup()
     vi.useRealTimers()
@@ -259,6 +242,78 @@ describe("useSynologySession (Synology Drive)", () => {
     await result.current("connector", run)
     expect(run.mock.lastCall?.[0].sid).toBe(DSM_SESSION_ID)
     expect(api).toHaveBeenCalledTimes(2)
+  })
+
+  it("signs in again and runs once more when the NAS refuses a session that replaced another", async () => {
+    saveConnector(PROXIED_NAS_CONNECTOR)
+    const api = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ sid: "first-session-id" }))
+      .mockResolvedValueOnce(Response.json({ sid: "refused-session-id" }))
+      .mockResolvedValueOnce(Response.json({ sid: DSM_SESSION_ID }))
+    const run = vi.fn(async function readSessionUnlessRefused(
+      session: SynologyConnectorSession,
+    ) {
+      if (session.sid === "refused-session-id") {
+        throw new SynologyAuthenticationError(401)
+      }
+
+      return session.sid
+    })
+    const { result } = renderSynologyDriveSession(api)
+    await result.current("connector", readSession)
+
+    const refreshed = result.current("connector", run, { forceRefresh: true })
+
+    await expect(refreshed).resolves.toBe(DSM_SESSION_ID)
+    expect(api).toHaveBeenCalledTimes(3)
+  })
+
+  it("runs with the session that another request got, without a new sign-in, when the NAS refused the older one", async () => {
+    saveConnector(PROXIED_NAS_CONNECTOR)
+    const api = vi
+      .fn<typeof fetch>(async function answerExtraSignIn() {
+        return Response.json({ sid: "extra-session-id" })
+      })
+      .mockResolvedValueOnce(Response.json({ sid: "refused-session-id" }))
+      .mockResolvedValueOnce(Response.json({ sid: DSM_SESSION_ID }))
+    const secondRefusal = Promise.withResolvers<void>()
+    const run = vi.fn(async function readSessionUnlessRefused(
+      session: SynologyConnectorSession,
+    ) {
+      if (session.sid !== "refused-session-id") return session.sid
+
+      const refusedRuns = run.mock.calls.filter(
+        ([{ sid }]) => sid === "refused-session-id",
+      )
+      const isSecondRefusedRun = refusedRuns.length === 2
+
+      if (isSecondRefusedRun) await secondRefusal.promise
+
+      throw new SynologyAuthenticationError(401)
+    })
+    const { result } = renderSynologyDriveSession(api)
+
+    const firstRequest = result.current("connector", run)
+    const secondRequest = result.current("connector", run)
+    await expect(firstRequest).resolves.toBe(DSM_SESSION_ID)
+    secondRefusal.resolve()
+
+    await expect(secondRequest).resolves.toBe(DSM_SESSION_ID)
+    expect(api).toHaveBeenCalledTimes(2)
+  })
+
+  it("signs in while the browser reports that it is offline", async () => {
+    saveConnector(PROXIED_NAS_CONNECTOR)
+    onlineManager.setOnline(false)
+    onTestFinished(function restoreOnline() {
+      onlineManager.setOnline(true)
+    })
+    const { result } = renderSynologyDriveSession(answerSignInThroughServer)
+
+    const session = await result.current("connector", readSession)
+
+    expect(session.sid).toBe(DSM_SESSION_ID)
   })
 
   it("keeps the session when a request fails for another reason", async () => {

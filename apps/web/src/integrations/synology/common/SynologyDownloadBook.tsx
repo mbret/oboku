@@ -18,8 +18,8 @@ import type {
 import { useLiveRef, useMutation$ } from "reactjrx"
 import {
   type SynologySessionSource,
-  useSynologySession,
-} from "./useSynologySession"
+  useWithSynologySession,
+} from "./useWithSynologySession"
 import type { SynologyConnectorSession } from "./client"
 import { isSynologySessionError } from "./errors"
 import { type HttpApiClientWeb, useHttpClientApi } from "../../../http"
@@ -59,7 +59,7 @@ export function SynologyDownloadBook<TLinkData extends SynologyLinkData>({
   onResolve,
   signal,
 }: SynologyDownloadBookProps<TLinkData>) {
-  const withSynologySession = useSynologySession(sessionSource, {
+  const withSynologySession = useWithSynologySession(sessionSource, {
     meta: { suppressGlobalErrorToast: true },
   })
   const httpClientApi = useHttpClientApi()
@@ -89,6 +89,8 @@ export function SynologyDownloadBook<TLinkData extends SynologyLinkData>({
         withSynologySession(
           connectorIdParam,
           function downloadWithSession(session: SynologyConnectorSession) {
+            abortController.signal.throwIfAborted()
+
             return downloadBlob({
               download,
               httpClientApi,

@@ -5,7 +5,7 @@ import {
 } from "@oboku/synology"
 import { isXMLHttpResponseError } from "../../../http/httpClient.web"
 import type { Download } from "../../../http/useDownload"
-import { SynologyAuthenticationError } from "./client"
+import { isSessionRefusedStatus, SynologyAuthenticationError } from "./client"
 
 const throwDownloadError = async (blob: Blob) => {
   const failure = parseSynologyDownloadFailure(JSON.parse(await blob.text()))
@@ -89,9 +89,9 @@ export const downloadSynologyBlob = async ({
 
         if (status === 404) return { type: "not-found" }
 
-        const isSessionRefused = status === 401 || status === 403
-
-        throw isSessionRefused ? new SynologyAuthenticationError(status) : error
+        throw isSessionRefusedStatus(status)
+          ? new SynologyAuthenticationError(status)
+          : error
       }
     },
     toNotFoundError: () =>

@@ -4,8 +4,8 @@ import { type HttpApiClientWeb, useHttpClientApi } from "../../../http"
 import type { SynologyConnectorSession } from "./client"
 import {
   type SynologySessionSource,
-  useSynologySession,
-} from "./useSynologySession"
+  useWithSynologySession,
+} from "./useWithSynologySession"
 
 export type SynologyBrowseSession<TRoots> = {
   connectorId: string
@@ -44,7 +44,7 @@ export const useConnectSynology = <TRoots>({
   sessionSource: SynologySessionSource
 }) => {
   const httpClientApi = useHttpClientApi()
-  const withSynologySession = useSynologySession(sessionSource, options)
+  const withSynologySession = useWithSynologySession(sessionSource, options)
 
   return function connectSynology(
     connectorId: string,

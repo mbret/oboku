@@ -1,5 +1,4 @@
 import {
-  createApiClient,
   type LinkDocTypeForSource,
   ObokuErrorCode,
   type SynologyDriveConnectorDocType,
@@ -7,8 +6,10 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { cleanup, render } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { HttpClientApiContext, type HttpApiClientWeb } from "../../../../http"
-import { HttpClientError } from "../../../../http/httpClient.shared"
+import { CancelError } from "../../../../errors/errors.shared"
+import { HttpClientApiContext } from "../../../../http"
+
+import { createTestHttpClientApi } from "../../common/testing/testHttpClientApi"
 
 const mocks = vi.hoisted(function createDownloadMocks() {
   return { extractConnectorData: vi.fn(), connectors: vi.fn() }
@@ -26,24 +27,13 @@ vi.mock(
 )
 
 vi.mock("../../../../rxdb/RxDbProvider", async function mockRxDbProvider() {
-  const { of } = await import("rxjs")
-  const database = {
-    settings: {
-      findOne: function findSettings() {
-        return {
-          exec: async function readSettings() {
-            return { connectors: mocks.connectors() }
-          },
-        }
-      },
-    },
-  }
+  const { createFakeSettingsDatabaseModule } = await import(
+    "../../common/testing/fakeSettingsDatabase"
+  )
 
-  return {
-    getLatestDatabase: function getFakeDatabase() {
-      return of(database)
-    },
-  }
+  return createFakeSettingsDatabaseModule(function listSavedConnectors() {
+    return mocks.connectors()
+  })
 })
 
 import { DownloadBook } from "./DownloadBook"
@@ -130,32 +120,11 @@ const answerAsServer = vi.fn<typeof fetch>(
   },
 )
 
-const renderDownloadBook = (api: typeof fetch) => {
-  // DownloadBook only calls the API through `sdkClient`; the double cast lets
-  // a client on a stubbed fetch stand in for the full client.
-  const httpClientApi = {
-    sdkClient: createApiClient({
-      baseUrl: "https://api.oboku.test",
-      throwOnError: true,
-      fetch: async function sendAsTheApp(input: RequestInfo | URL) {
-        const response = await api(input)
-
-        if (response.ok) return response
-
-        throw new HttpClientError(
-          {
-            response,
-            data: await response.clone().json(),
-            status: response.status,
-            statusText: response.statusText,
-            headers: {},
-            config: { input },
-          },
-          undefined,
-        )
-      },
-    }),
-  } as unknown as HttpApiClientWeb
+const renderDownloadBook = (
+  api: typeof fetch,
+  { signal = new AbortController().signal }: { signal?: AbortSignal } = {},
+) => {
+  const httpClientApi = createTestHttpClientApi({ fetch: api })
   const onError = vi.fn()
   const onResolve = vi.fn()
 
@@ -167,7 +136,7 @@ const renderDownloadBook = (api: typeof fetch) => {
           onDownloadProgress={vi.fn()}
           onError={onError}
           onResolve={onResolve}
-          signal={new AbortController().signal}
+          signal={signal}
         />
       </HttpClientApiContext.Provider>
     </QueryClientProvider>,
@@ -233,6 +202,36 @@ describe("DownloadBook (Synology Drive)", () => {
       "/connectors/synology-drive/files/download",
     ])
     expect(onError).not.toHaveBeenCalled()
+  })
+
+  it("downloads nothing when the download is cancelled during the sign-in", async () => {
+    saveProxiedConnector()
+    const signInAnswer = Promise.withResolvers<Response>()
+    const holdSignIn = vi.fn<typeof fetch>(
+      async function answerAfterSignInReleased(request) {
+        return toRoute(request).endsWith("/sign-in")
+          ? signInAnswer.promise
+          : answerAsServer(request)
+      },
+    )
+    const cancellation = new AbortController()
+
+    const { onError, onResolve } = renderDownloadBook(holdSignIn, {
+      signal: cancellation.signal,
+    })
+    await expect.poll(() => holdSignIn.mock.calls).toHaveLength(1)
+    cancellation.abort()
+    await expect.poll(() => onError.mock.calls).toHaveLength(1)
+    signInAnswer.resolve(Response.json({ sid: DSM_SESSION_ID }))
+    await new Promise(function waitForPendingRequests(resolve) {
+      setTimeout(resolve, 50)
+    })
+
+    expect(onError.mock.lastCall?.[0]).toBeInstanceOf(CancelError)
+    expect(holdSignIn.mock.calls.map(([request]) => toRoute(request))).toEqual([
+      "/connectors/synology-drive/sign-in",
+    ])
+    expect(onResolve).not.toHaveBeenCalled()
   })
 
   it("reports the download as denied when the NAS refuses the new session too", async () => {

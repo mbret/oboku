@@ -48,6 +48,9 @@ export const isSynologyAuthenticationError = (
 ): error is SynologyAuthenticationError =>
   error instanceof SynologyAuthenticationError
 
+export const isSessionRefusedStatus = (status: number | undefined) =>
+  status === 401 || status === 403
+
 /**
  * oboku's server answers a read with `ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED`
  * when the NAS ended the session, so a proxied read fails as a direct one does.
@@ -128,7 +131,7 @@ export const requestSynologyJson = async <T>({
         return { type: "answered", value: parse(await response.json()) }
       }
 
-      if (response.status === 401 || response.status === 403) {
+      if (isSessionRefusedStatus(response.status)) {
         throw new SynologyAuthenticationError(response.status)
       }
 

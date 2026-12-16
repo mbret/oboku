@@ -7,8 +7,8 @@ import type { SynologyConnectorSession } from "./client"
 import type { SynologyRootBrowser } from "./useConnectSynology"
 import {
   type SynologySessionSource,
-  useSynologySession,
-} from "./useSynologySession"
+  useWithSynologySession,
+} from "./useWithSynologySession"
 
 export type SynologyAuthResult<TItem> = {
   connectorId: string
@@ -31,7 +31,7 @@ export function SynologyConnectorSelectionStep<TItem>({
   sessionSource: SynologySessionSource
   browseRoot: SynologyRootBrowser<TItem>
 }) {
-  const withSynologySession = useSynologySession(sessionSource)
+  const withSynologySession = useWithSynologySession(sessionSource)
   const httpClientApi = useHttpClientApi()
 
   function authenticate(connectorId: string) {

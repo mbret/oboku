@@ -38,24 +38,13 @@ vi.mock(
 )
 
 vi.mock("../../../../rxdb/RxDbProvider", async function mockRxDbProvider() {
-  const { of } = await import("rxjs")
-  const database = {
-    settings: {
-      findOne: function findSettings() {
-        return {
-          exec: async function readSettings() {
-            return { connectors: mocks.useConnectors().data }
-          },
-        }
-      },
-    },
-  }
+  const { createFakeSettingsDatabaseModule } = await import(
+    "../../common/testing/fakeSettingsDatabase"
+  )
 
-  return {
-    getLatestDatabase: function getFakeDatabase() {
-      return of(database)
-    },
-  }
+  return createFakeSettingsDatabaseModule(function listSavedConnectors() {
+    return mocks.useConnectors().data
+  })
 })
 
 import { UploadBook } from "./UploadBook"

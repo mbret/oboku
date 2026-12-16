@@ -3,14 +3,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-const mocks = vi.hoisted(function createSessionChipMocks() {
-  return { useConnector: vi.fn() }
-})
-
-vi.mock("../../../connectors/useConnector", function mockConnector() {
-  return { useConnector: mocks.useConnector }
-})
-
 vi.mock("../../../queries/persister", function mockPersister() {
   return {
     persistBuster: "test",
@@ -26,7 +18,7 @@ vi.mock("../../../queries/persister", function mockPersister() {
 
 import { resetSessionQueries } from "../../../queries/resetSessionQueries"
 import { SynologySessionChip } from "./SynologySessionChip"
-import { createSynologySessionQueryOptions } from "./useSynologySession"
+import { createSynologySessionQueryOptions } from "./synologySessionQueryOptions"
 
 const nasConnector: SynologyFileStationConnectorDocType = {
   id: "nas",
@@ -43,14 +35,9 @@ const nasSession = {
 }
 
 const renderChip = (queryClient: QueryClient) => {
-  mocks.useConnector.mockReturnValue({ data: nasConnector })
-
   render(
     <QueryClientProvider client={queryClient}>
-      <SynologySessionChip
-        connectorId={nasConnector.id}
-        connectorType="synology-file-station"
-      />
+      <SynologySessionChip connector={nasConnector} />
     </QueryClientProvider>,
   )
 }

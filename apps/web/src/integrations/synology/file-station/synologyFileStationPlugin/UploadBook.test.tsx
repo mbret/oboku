@@ -1,5 +1,4 @@
 import {
-  createApiClient,
   ObokuErrorCode,
   type SynologyFileStationBrowseItemDto,
   type SynologyFileStationConnectorDocType,
@@ -14,8 +13,9 @@ import {
 } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { type HttpApiClientWeb, HttpClientApiContext } from "../../../../http"
-import { HttpClientError } from "../../../../http/httpClient.shared"
+import { HttpClientApiContext } from "../../../../http"
+
+import { createTestHttpClientApi } from "../../common/testing/testHttpClientApi"
 
 const mocks = vi.hoisted(function createUploadMocks() {
   return {
@@ -40,27 +40,16 @@ vi.mock(
 )
 
 vi.mock("../../../../rxdb/RxDbProvider", async function mockRxDbProvider() {
-  const { of } = await import("rxjs")
-  const database = {
-    settings: {
-      findOne: function findSettings() {
-        return {
-          exec: async function readSettings() {
-            return { connectors: mocks.useConnectors().data }
-          },
-        }
-      },
-    },
-  }
+  const { createFakeSettingsDatabaseModule } = await import(
+    "../../common/testing/fakeSettingsDatabase"
+  )
 
-  return {
-    getLatestDatabase: function getFakeDatabase() {
-      return of(database)
-    },
-  }
+  return createFakeSettingsDatabaseModule(function listSavedConnectors() {
+    return mocks.useConnectors().data
+  })
 })
 
-import { createSynologySessionQueryOptions } from "../../common/useSynologySession"
+import { createSynologySessionQueryOptions } from "../../common/synologySessionQueryOptions"
 import { UploadBook } from "./UploadBook"
 
 const API_URL = "https://api.oboku.test"
@@ -131,31 +120,10 @@ const answerAsServer = vi.fn<typeof fetch>(
 )
 
 const renderUploadBook = (queryClient = new QueryClient()) => {
-  // The dialog only calls the API through `sdkClient`; the double cast lets
-  // a client on a stubbed fetch stand in for the full client.
-  const httpClientApi = {
-    sdkClient: createApiClient({
-      baseUrl: API_URL,
-      throwOnError: true,
-      fetch: async function sendAsTheApp(input: RequestInfo | URL) {
-        const response = await answerAsServer(input)
-
-        if (response.ok) return response
-
-        throw new HttpClientError(
-          {
-            response,
-            data: await response.json(),
-            status: response.status,
-            statusText: response.statusText,
-            headers: {},
-            config: { input },
-          },
-          undefined,
-        )
-      },
-    }),
-  } as unknown as HttpApiClientWeb
+  const httpClientApi = createTestHttpClientApi({
+    baseUrl: API_URL,
+    fetch: answerAsServer,
+  })
   const onClose = vi.fn()
 
   render(
