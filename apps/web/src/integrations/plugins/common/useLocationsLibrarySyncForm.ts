@@ -38,7 +38,7 @@ export function useLocationsLibrarySyncForm<Session, Location>({
   const { control, handleSubmit } = useForm<
     LibrarySyncFormData<LocationsFormFields<Location>>
   >({
-    mode: "onChange",
+    mode: "onSubmit",
     defaultValues: {
       ...getLibrarySyncFormBaseDefaults(librarySync),
       ...getLocationsFormDefaults(librarySync),
