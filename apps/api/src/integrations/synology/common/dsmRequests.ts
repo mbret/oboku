@@ -27,6 +27,9 @@ import {
   UNCOMPRESSED_ANSWER_HEADERS,
 } from "../../../http/userAddressRequest.js"
 
+/** The most requests that a library sync sends to a NAS at the same time. */
+export const SYNOLOGY_SYNC_CONCURRENCY = 2
+
 export type SynologyRequestSession = SynologySession & {
   allowSelfSigned?: boolean
 }

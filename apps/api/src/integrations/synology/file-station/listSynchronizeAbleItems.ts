@@ -3,12 +3,15 @@ import {
   mapSynologyFileStationItemToMetadata,
   type SynologyFileStationItem,
 } from "@oboku/synology"
-import type { SynologyRequestSession } from "../common/dsmRequests.js"
 import {
-  listSynologySynchronizeAbleItems,
-  listSynologySynchronizeAbleTree,
-  type SynologySyncEntry,
-} from "../common/listSynologySynchronizeAbleItems.js"
+  SYNOLOGY_SYNC_CONCURRENCY,
+  type SynologyRequestSession,
+} from "../common/dsmRequests.js"
+import {
+  listPickedSynchronizeAbleItems,
+  listSynchronizeAbleTree,
+  type SyncEntry,
+} from "../../plugins/listSynchronizeAbleTree.js"
 import {
   getSynologyFileStationItem,
   listSynologyFileStationFolderItems,
@@ -38,7 +41,7 @@ const toSyncEntry = ({
   connectorId: string
   item: SynologyFileStationItem
   session: SynologyRequestSession
-}): SynologySyncEntry<"synology-file-station", SynologyFileStationItem> => {
+}): SyncEntry<"synology-file-station", SynologyFileStationItem> => {
   const metadata = mapSynologyFileStationItemToMetadata(item)
   const fields = {
     modifiedAt: metadata.modifiedAt ?? new Date().toISOString(),
@@ -96,14 +99,16 @@ export const listSynchronizeAbleItems = async ({
   }
 
   if (everything) {
-    return listSynologySynchronizeAbleTree({
+    return listSynchronizeAbleTree({
       items: await listSynologyFileStationShares({ session }),
+      concurrency: SYNOLOGY_SYNC_CONCURRENCY,
       toSyncEntry: toFileStationSyncEntry,
     })
   }
 
-  return listSynologySynchronizeAbleItems({
+  return listPickedSynchronizeAbleItems({
     picks: paths,
+    concurrency: SYNOLOGY_SYNC_CONCURRENCY,
     readPick: function readFileStationItem(path) {
       return getSynologyFileStationItem({ path, session })
     },
