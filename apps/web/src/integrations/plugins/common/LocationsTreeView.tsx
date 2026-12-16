@@ -12,6 +12,7 @@ import {
   type FolderLoader,
   type TreeItem,
   type TreeNode,
+  useLazyTree,
 } from "../../../common/FileTreeView"
 import { ItemDirectivesButton } from "./ItemDirectivesButton"
 import { TreeActionsSection } from "./TreeActionsSection"
@@ -82,7 +83,12 @@ export function LocationsTreeView({
   }
   directives?: LocationsTreeViewDirectives
 }) {
-  const [tree, setTree] = useState(roots)
+  const lazyTree = useLazyTree({
+    items: roots,
+    defaultExpandedItems: toFolderIdsWithChildren(roots),
+    onLoadChildren,
+  })
+  const tree = lazyTree.items
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const findStoredEntry = createStoredEntryFinder({
     entries: directives?.entries ?? [],
@@ -123,10 +129,7 @@ export function LocationsTreeView({
 
   const treeView = (
     <LazyTreeView
-      initialItems={roots}
-      initialExpandedItems={toFolderIdsWithChildren(roots)}
-      onLoadChildren={onLoadChildren}
-      onTreeChange={setTree}
+      tree={lazyTree}
       checkboxSelection={!!removal}
       selectedItems={selectedIds}
       onSelectedItemsChange={function selectLocations(_event, itemIds) {
