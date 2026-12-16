@@ -2,6 +2,8 @@ import { z } from "zod"
 import type { BaseLibrarySyncDocType } from "../../db/docTypes"
 import type { LocationsLibrarySyncData } from "../../librarySyncs/locationsLibrarySyncData"
 
+export * from "./listDropboxFolder"
+
 /**
  * Dropbox library sync config. Its picks are Dropbox file ids. Everything
  * covers every item at the top of the user's Dropbox.

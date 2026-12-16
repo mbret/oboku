@@ -1,6 +1,8 @@
 import {
+  DROPBOX_ROOT_PATH,
   isDropboxPathNotFound,
   isFileSupported,
+  listDropboxFolder,
   toItemIdentity,
   toTopMostItems,
 } from "@oboku/shared"
@@ -26,9 +28,6 @@ import {
   toDropboxUserError,
 } from "./lib/errors"
 
-/** The top of the user's Dropbox, as `files/list_folder` names it. */
-const DROPBOX_ROOT_PATH = ""
-
 type DropboxItem = {
   id: string
   name: string
@@ -36,52 +35,23 @@ type DropboxItem = {
   pathLower: string | undefined
 }
 
-type DropboxEntry =
-  | files.FileMetadataReference
-  | files.FolderMetadataReference
-  | files.DeletedMetadataReference
-
 type DropboxSession = {
   dropbox: Dropbox
   /** The items at the top of the user's Dropbox, which Everything covers. */
   rootItems: DropboxItem[]
 }
 
-const toDropboxItem = (entry: DropboxEntry): DropboxItem | undefined =>
-  entry[".tag"] === "deleted"
-    ? undefined
-    : {
-        id: entry.id,
-        name: entry.name,
-        type: entry[".tag"],
-        pathLower: entry.path_lower,
-      }
+const toDropboxItem = (
+  entry: files.FileMetadataReference | files.FolderMetadataReference,
+): DropboxItem => ({
+  id: entry.id,
+  name: entry.name,
+  type: entry[".tag"],
+  pathLower: entry.path_lower,
+})
 
-/** The files and folders in the folder at `path`, every page of them. */
-const listDropboxFolder = async (dropbox: Dropbox, path: string) => {
-  const listPagesFrom = async (
-    page: files.ListFolderResult,
-  ): Promise<DropboxEntry[]> => {
-    if (!page.has_more) return page.entries
-
-    const { result: nextPage } = await dropbox.filesListFolderContinue({
-      cursor: page.cursor,
-    })
-
-    return [...page.entries, ...(await listPagesFrom(nextPage))]
-  }
-
-  const { result: firstPage } = await dropbox.filesListFolder({
-    path,
-    include_non_downloadable_files: false,
-  })
-
-  return (await listPagesFrom(firstPage)).flatMap(function toItems(entry) {
-    const item = toDropboxItem(entry)
-
-    return item ? [item] : []
-  })
-}
+const listFolderItems = async (dropbox: Dropbox, path: string) =>
+  (await listDropboxFolder(dropbox, path)).map(toDropboxItem)
 
 /** A node's id is the file id of its item, as a library sync stores it. */
 const toDropboxNodes = (items: ReadonlyArray<DropboxItem>): TreeNode[] =>
@@ -112,7 +82,7 @@ export const useConnectDropbox = (): LibrarySyncConnection<DropboxSession> => {
 
     return {
       dropbox,
-      rootItems: await listDropboxFolder(dropbox, DROPBOX_ROOT_PATH),
+      rootItems: await listFolderItems(dropbox, DROPBOX_ROOT_PATH),
     }
   }
 
@@ -147,14 +117,14 @@ export const dropboxLocationsTree: LocationsTreePlugin<
     ...itemIdTreeBrowsingMembers,
     toPickerRoots: ({ rootItems }) => toDropboxNodes(rootItems),
     loadFolder: async function loadDropboxFolder({ dropbox }, nodeId) {
-      return toDropboxNodes(await listDropboxFolder(dropbox, nodeId))
+      return toDropboxNodes(await listFolderItems(dropbox, nodeId))
     },
   },
   readLocation: async function readDropboxLocation({ dropbox }, fileId) {
     try {
       const { result } = await dropbox.filesGetMetadata({ path: fileId })
 
-      return toDropboxItem(result)
+      return result[".tag"] === "deleted" ? undefined : toDropboxItem(result)
     } catch (error) {
       if (isDropboxPathNotFound(error)) return undefined
 
