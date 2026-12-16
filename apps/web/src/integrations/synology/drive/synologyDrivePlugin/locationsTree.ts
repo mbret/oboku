@@ -2,12 +2,14 @@ import { toItemIdentity, toTopMostItems } from "@oboku/shared"
 import type { SynologyDriveBrowseItem } from "@oboku/synology"
 import type { UseMutation$Options } from "reactjrx"
 import type { TreeNode } from "../../../../common/FileTreeView"
+import {
+  itemIdTreeBrowsingMembers,
+  toItemIdLocationNode,
+} from "../../../plugins/common/itemIdLocationsTree"
 import type { LocationsTreePlugin } from "../../../plugins/common/locationsTreePlugin"
 import {
   readSynologyLocationItem,
   synologyLocationsTreeMembers,
-  synologyTreeBrowsingMembers,
-  toSynologyLocationNode,
 } from "../../common/locationsTree"
 import {
   type SynologyBrowseParams,
@@ -82,7 +84,7 @@ export const synologyDriveLocationsTree: LocationsTreePlugin<
   SynologyDriveBrowseItem
 > = {
   browsing: {
-    ...synologyTreeBrowsingMembers,
+    ...itemIdTreeBrowsingMembers,
     toPickerRoots: ({ roots }) =>
       toSynologyDriveNodes(roots.map(({ item }) => item)),
     loadFolder: loadSynologyDriveFolder,
@@ -97,7 +99,7 @@ export const synologyDriveLocationsTree: LocationsTreePlugin<
     everything
       ? toGroupsWithItems(session)
       : toTopMostItems(locations, ({ item }) => item?.path).map(
-          toSynologyLocationNode,
+          toItemIdLocationNode,
         ),
   directives: {
     toTarget: ({ connectorId }, fileId) =>
