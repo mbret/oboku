@@ -64,6 +64,24 @@ const KOOFR_LIBRARY_SYNC = {
   type: "koofr",
 }
 
+const DROPBOX_LIBRARY_SYNC = {
+  _id: "dropbox-sync",
+  _rev: "1-a",
+  rx_model: "datasource",
+  type: "dropbox",
+}
+
+const findLibrarySyncsOfTheirType = (
+  librarySyncs: ReadonlyArray<{ type: string }>,
+) =>
+  async function findLibrarySyncsOfType({
+    selector,
+  }: {
+    selector: { type?: string }
+  }) {
+    return { docs: librarySyncs.filter(({ type }) => type === selector.type) }
+  }
+
 const MIGRATED_CONNECTORS = [
   { ...SETTINGS.connectors?.[0], url: "https://192.168.1.10/dav" },
   { ...SETTINGS.connectors?.[1], url: "https://nas.local:5000" },
@@ -442,8 +460,8 @@ describe("MigrationService", () => {
   })
 
   it("moves the Koofr directives at startup", async () => {
-    findUserDocs.mockResolvedValue({
-      docs: [
+    findUserDocs.mockImplementation(
+      findLibrarySyncsOfTheirType([
         {
           ...KOOFR_LIBRARY_SYNC,
           data_v2: {
@@ -453,8 +471,8 @@ describe("MigrationService", () => {
             ],
           },
         },
-      ],
-    })
+      ]),
+    )
 
     service.onApplicationBootstrap()
 
@@ -476,6 +494,110 @@ describe("MigrationService", () => {
                     },
                     directives: ["ignore"],
                   },
+                ],
+              },
+            ],
+          },
+        ],
+      ])
+  })
+
+  it("moves the folder of a Dropbox library sync to its picks, with the not-shelf directive in place of the entry stored for the folder", async () => {
+    const comicsDirectives = {
+      target: { fileId: "id:comics" },
+      directives: ["ignore"],
+    }
+    findUserDocs.mockResolvedValue({
+      docs: [
+        {
+          ...DROPBOX_LIBRARY_SYNC,
+          data_v2: {
+            folderId: "id:books",
+            folderName: "Books",
+            items: ["id:manga", "id:books"],
+          },
+          directives: [
+            { target: { fileId: "id:books" }, directives: ["shelf"] },
+            comicsDirectives,
+          ],
+        },
+      ],
+    })
+    bulkUserDocs.mockResolvedValue([{ id: "dropbox-sync", rev: "2-b" }])
+
+    const result = await service.migrateDropboxLibrarySyncs()
+
+    expect(result).toEqual({ usersMigrated: 1, librarySyncsUpdated: 1 })
+    expect(bulkUserDocs.mock.calls).toEqual([
+      [
+        {
+          docs: [
+            {
+              ...DROPBOX_LIBRARY_SYNC,
+              data_v2: { items: ["id:manga", "id:books"] },
+              directives: [
+                comicsDirectives,
+                { target: { fileId: "id:books" }, directives: ["not-shelf"] },
+              ],
+            },
+          ],
+        },
+      ],
+    ])
+  })
+
+  it("drops an empty Dropbox folder with no directive", async () => {
+    findUserDocs.mockResolvedValue({
+      docs: [{ ...DROPBOX_LIBRARY_SYNC, data_v2: { folderId: "" } }],
+    })
+    bulkUserDocs.mockResolvedValue([{ id: "dropbox-sync", rev: "2-b" }])
+
+    await service.migrateDropboxLibrarySyncs()
+
+    expect(bulkUserDocs.mock.calls).toEqual([
+      [{ docs: [{ ...DROPBOX_LIBRARY_SYNC, data_v2: { items: [] } }] }],
+    ])
+  })
+
+  it("counts only the Dropbox library syncs that CouchDB accepted", async () => {
+    const withFolder = (_id: string) => ({
+      ...DROPBOX_LIBRARY_SYNC,
+      _id,
+      data_v2: { folderId: "id:books" },
+    })
+    findUserDocs.mockResolvedValue({
+      docs: [withFolder("first"), withFolder("second")],
+    })
+    bulkUserDocs.mockResolvedValue([
+      { id: "first", rev: "2-b" },
+      { id: "second", error: "forbidden", reason: "Invalid document." },
+    ])
+
+    const result = await service.migrateDropboxLibrarySyncs()
+
+    expect(result).toEqual({ usersMigrated: 1, librarySyncsUpdated: 1 })
+  })
+
+  it("moves the Dropbox folders at startup", async () => {
+    findUserDocs.mockImplementation(
+      findLibrarySyncsOfTheirType([
+        { ...DROPBOX_LIBRARY_SYNC, data_v2: { folderId: "id:books" } },
+      ]),
+    )
+
+    service.onApplicationBootstrap()
+
+    await expect
+      .poll(() => bulkUserDocs.mock.calls)
+      .toEqual([
+        [
+          {
+            docs: [
+              {
+                ...DROPBOX_LIBRARY_SYNC,
+                data_v2: { items: ["id:books"] },
+                directives: [
+                  { target: { fileId: "id:books" }, directives: ["not-shelf"] },
                 ],
               },
             ],

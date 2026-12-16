@@ -2,6 +2,7 @@ import { Stack } from "@mantine/core"
 import {
   adminMigrateShelfCoverKeys,
   adminMigrateConnectorUrlSchemes,
+  adminMigrateDropboxLibrarySyncs,
   adminMigrateKoofrDirectives,
   adminMigrateResourceIdToLinkData,
   adminMigrateWebdavConnectors,
@@ -9,6 +10,7 @@ import {
   adminResetRefreshTokenCreatedAt,
   type ShelfCoverKeysMigrationResponseDto,
   type ConnectorUrlSchemesMigrationResponseDto,
+  type DropboxLibrarySyncsMigrationResponseDto,
   type KoofrDirectivesMigrationResponseDto,
   type RefreshTokenCreatedAtResetResponseDto,
   type ResourceIdMigrationResponseDto,
@@ -32,8 +34,10 @@ const describeConnectorUrlSchemesMigration = (
 ) =>
   `${result.usersMigrated} user(s) migrated, ${result.connectorsUpdated} connector URL(s) updated`
 
-const describeKoofrDirectivesMigration = (
-  result: KoofrDirectivesMigrationResponseDto,
+const describeLibrarySyncsMigration = (
+  result:
+    | KoofrDirectivesMigrationResponseDto
+    | DropboxLibrarySyncsMigrationResponseDto,
 ) =>
   `${result.usersMigrated} user(s) migrated, ${result.librarySyncsUpdated} library sync(s) updated`
 
@@ -91,7 +95,14 @@ export const AdminMigrationSection = () => (
       label="move Koofr directives to the library sync"
       confirmMessage={DANGEROUS_ACTION_CONFIRMATION_MESSAGE}
       run={adminMigrateKoofrDirectives}
-      describeResult={describeKoofrDirectivesMigration}
+      describeResult={describeLibrarySyncsMigration}
+    />
+    <MigrationPanel
+      title="Dropbox folders migration"
+      label="move the folder of Dropbox library syncs to their picks"
+      confirmMessage={DANGEROUS_ACTION_CONFIRMATION_MESSAGE}
+      run={adminMigrateDropboxLibrarySyncs}
+      describeResult={describeLibrarySyncsMigration}
     />
     <MigrationPanel
       title="Refresh-token created_at reset (run once)"

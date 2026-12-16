@@ -157,6 +157,11 @@ export type KoofrDirectivesMigrationResponseDto = {
     librarySyncsUpdated: number;
 };
 
+export type DropboxLibrarySyncsMigrationResponseDto = {
+    usersMigrated: number;
+    librarySyncsUpdated: number;
+};
+
 export type ResourceIdMigrationResponseDto = {
     usersMigrated: number;
     linksUpdated: number;
@@ -1248,6 +1253,28 @@ export type AdminMigrateKoofrDirectivesResponses = {
 };
 
 export type AdminMigrateKoofrDirectivesResponse = AdminMigrateKoofrDirectivesResponses[keyof AdminMigrateKoofrDirectivesResponses];
+
+export type AdminMigrateDropboxLibrarySyncsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/migrate-dropbox-library-syncs';
+};
+
+export type AdminMigrateDropboxLibrarySyncsErrors = {
+    /**
+     * The request failed
+     */
+    default: HttpErrorResponseDto;
+};
+
+export type AdminMigrateDropboxLibrarySyncsError = AdminMigrateDropboxLibrarySyncsErrors[keyof AdminMigrateDropboxLibrarySyncsErrors];
+
+export type AdminMigrateDropboxLibrarySyncsResponses = {
+    201: DropboxLibrarySyncsMigrationResponseDto;
+};
+
+export type AdminMigrateDropboxLibrarySyncsResponse = AdminMigrateDropboxLibrarySyncsResponses[keyof AdminMigrateDropboxLibrarySyncsResponses];
 
 export type AdminMigrateWebdavResourceIdsData = {
     body?: never;

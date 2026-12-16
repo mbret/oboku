@@ -28,11 +28,13 @@ import path from "node:path"
 import type {
   ShelfCoverKeysMigrationResponseDto,
   ConnectorUrlSchemesMigrationResponseDto,
+  DropboxLibrarySyncsMigrationResponseDto,
   KoofrDirectivesMigrationResponseDto,
   RefreshTokenCreatedAtResetResponseDto,
   ResourceIdMigrationResponseDto,
   WebdavConnectorsMigrationResponseDto,
 } from "./migration.dto.js"
+import { migrateDropboxLibrarySyncs } from "./dropboxLibrarySyncs.js"
 import { migrateKoofrDirectives } from "./koofrDirectives.js"
 
 const logger = new Logger("MigrationService")
@@ -239,8 +241,9 @@ function mergeLegacyResourceIdIntoData(
  *
  * Each migration is idempotent and can be re-run safely. Migrations are
  * exposed via admin endpoints and are intended to be run during deployments
- * when their corresponding runtime change ships. `migrateConnectorUrlSchemes`
- * and `migrateKoofrDirectives` also run at every start.
+ * when their corresponding runtime change ships. `migrateConnectorUrlSchemes`,
+ * `migrateKoofrDirectives` and `migrateDropboxLibrarySyncs` also run at every
+ * start.
  */
 @Injectable()
 export class MigrationService implements OnApplicationBootstrap {
@@ -252,15 +255,19 @@ export class MigrationService implements OnApplicationBootstrap {
   ) {}
 
   /**
-   * Older app versions can still save a connector URL without a scheme, and
-   * the directives of a Koofr library sync in `data_v2`, so the API migrates
-   * them at every start.
+   * Older app versions can still save a connector URL without a scheme, the
+   * directives of a Koofr library sync in `data_v2`, and the folder of a
+   * Dropbox library sync in `data_v2.folderId`, so the API migrates them at
+   * every start.
    */
   onApplicationBootstrap() {
     this.migrateConnectorUrlSchemes().catch(
       this.logConnectorUrlSchemesStartupFailure,
     )
     this.migrateKoofrDirectives().catch(this.logKoofrDirectivesStartupFailure)
+    this.migrateDropboxLibrarySyncs().catch(
+      this.logDropboxLibrarySyncsStartupFailure,
+    )
   }
 
   private logConnectorUrlSchemesStartupFailure = (error: unknown) => {
@@ -269,6 +276,10 @@ export class MigrationService implements OnApplicationBootstrap {
 
   private logKoofrDirectivesStartupFailure = (error: unknown) => {
     logger.error("Unable to move the Koofr directives at startup", error)
+  }
+
+  private logDropboxLibrarySyncsStartupFailure = (error: unknown) => {
+    logger.error("Unable to move the Dropbox folders at startup", error)
   }
 
   async resetRefreshTokenCreatedAt(): Promise<RefreshTokenCreatedAtResetResponseDto> {
@@ -484,6 +495,12 @@ export class MigrationService implements OnApplicationBootstrap {
 
   async migrateKoofrDirectives(): Promise<KoofrDirectivesMigrationResponseDto> {
     return migrateKoofrDirectives(
+      await this.couchService.createAdminNanoInstance(),
+    )
+  }
+
+  async migrateDropboxLibrarySyncs(): Promise<DropboxLibrarySyncsMigrationResponseDto> {
+    return migrateDropboxLibrarySyncs(
       await this.couchService.createAdminNanoInstance(),
     )
   }

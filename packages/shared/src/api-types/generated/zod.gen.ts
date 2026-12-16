@@ -169,6 +169,11 @@ export const zKoofrDirectivesMigrationResponseDto = z.object({
     librarySyncsUpdated: z.number()
 });
 
+export const zDropboxLibrarySyncsMigrationResponseDto = z.object({
+    usersMigrated: z.number(),
+    librarySyncsUpdated: z.number()
+});
+
 export const zResourceIdMigrationResponseDto = z.object({
     usersMigrated: z.number(),
     linksUpdated: z.number(),
@@ -799,6 +804,8 @@ export const zAdminMigrateWebdavConnectorsResponse = zWebdavConnectorsMigrationR
 export const zAdminMigrateConnectorUrlSchemesResponse = zConnectorUrlSchemesMigrationResponseDto;
 
 export const zAdminMigrateKoofrDirectivesResponse = zKoofrDirectivesMigrationResponseDto;
+
+export const zAdminMigrateDropboxLibrarySyncsResponse = zDropboxLibrarySyncsMigrationResponseDto;
 
 export const zAdminMigrateWebdavResourceIdsResponse = zResourceIdMigrationResponseDto;
 
