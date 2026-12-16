@@ -7,6 +7,7 @@ import {
   getTokenExpirationDate,
   isPopupClosedError,
   requestGoogleAccessToken,
+  type GoogleAccessToken,
 } from "../../auth"
 import { mintGoogleAccessToken } from "../../connection/mintGoogleAccessToken"
 import { Logger } from "../../../../debug/logger.shared"
@@ -16,6 +17,20 @@ import { useConfig } from "../../../../config/useConfig"
 import { useHttpClientApi } from "../../../../http"
 import { getActiveProfileId } from "../../../../profiles/active/activeProfileId"
 import { hasMinimumValidityLeft } from "../../../plugins/common/tokenValidity"
+
+export const isGoogleAccessTokenReusable = (
+  accessToken: GoogleAccessToken,
+  {
+    scope,
+    minimumValidityMs,
+  }: { scope: string[]; minimumValidityMs: number | undefined },
+) =>
+  minimumValidityMs !== undefined &&
+  hasGrantedPermissions(accessToken, scope) &&
+  hasMinimumValidityLeft({
+    expiresAt: getTokenExpirationDate(accessToken),
+    minimumValidityMs,
+  })
 
 /**
  * Gets a Drive access token, in this order: the token in use while it stays
@@ -113,21 +128,11 @@ export const useRequestToken = ({
         const accessToken = googleAccessTokenSignal.getValue()
         const minimumValidityMs = config?.MINIMUM_TOKEN_VALIDITY_MS
 
-        /**
-         * We return current token if it has enough time left for downstream
-         * requests, based on the shared web configuration threshold, and the
-         * scope is valid.
-         */
-        if (accessToken && minimumValidityMs !== undefined) {
-          if (
-            hasGrantedPermissions(accessToken, scope) &&
-            hasMinimumValidityLeft({
-              expiresAt: getTokenExpirationDate(accessToken),
-              minimumValidityMs,
-            })
-          ) {
-            return of(accessToken)
-          }
+        if (
+          accessToken &&
+          isGoogleAccessTokenReusable(accessToken, { scope, minimumValidityMs })
+        ) {
+          return of(accessToken)
         }
 
         Logger.info(
