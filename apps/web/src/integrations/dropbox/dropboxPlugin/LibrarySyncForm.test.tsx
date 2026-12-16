@@ -14,6 +14,18 @@ import { SIGNAL_RESET } from "reactjrx"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { dropboxAuthSignal } from "./lib/auth"
 
+const mocks = vi.hoisted(function createLibrarySyncFormMocks() {
+  return { requestPopup: vi.fn<() => Promise<boolean>>() }
+})
+
+vi.mock("../../plugins/useRequestPopupDialog", function mockPopupDialog() {
+  return {
+    useRequestPopupDialog: function useRequestPopupDialog() {
+      return mocks.requestPopup
+    },
+  }
+})
+
 vi.mock("../../../config/useConfig", function mockConfig() {
   return {
     useConfig: function useConfig() {
@@ -376,6 +388,19 @@ describe("LibrarySyncForm (Dropbox)", () => {
 
     expect(await findTreeViewItem(/^Books/)).toBeTruthy()
     expect(requestedMetadataPaths()).toEqual([BOOKS.id, BOOKS.id])
+  })
+
+  it("forgets a token that Dropbox refuses on Connect, and signs in again", async () => {
+    mocks.requestPopup.mockResolvedValue(false)
+    dropboxFetch.mockResolvedValue(
+      answerDropboxError(401, "invalid_access_token/.."),
+    )
+    renderForm([BOOKS.id])
+
+    await waitFor(function expectSignInAsked() {
+      expect(mocks.requestPopup).toHaveBeenCalledTimes(1)
+    })
+    expect(dropboxAuthSignal.getValue()?.getAccessToken()).toBeUndefined()
   })
 
   it("asks to connect again when Dropbox refuses the token", async () => {

@@ -15,7 +15,11 @@ import type { LocationsTreePlugin } from "../../plugins/common/locationsTreePlug
 import type { LibrarySyncConnection } from "../../plugins/common/useLibrarySyncSession"
 import { useRequestPopupDialog } from "../../plugins/useRequestPopupDialog"
 import { PLUGIN_NAME } from "./constants"
-import { authUser, isAccessTokenStillSufficient } from "./lib/auth"
+import {
+  authUser,
+  forgetDropboxAuth,
+  isAccessTokenStillSufficient,
+} from "./lib/auth"
 import {
   isDropboxSessionError,
   isTemporaryDropboxError,
@@ -91,23 +95,37 @@ const toDropboxNodes = (items: ReadonlyArray<DropboxItem>): TreeNode[] =>
 
 /**
  * The connection to the user's Dropbox, with the items at its top.
- * Connecting can open Dropbox's sign-in window.
+ * Connecting can open Dropbox's sign-in window. When Dropbox refuses the
+ * token in use before it expires, such as after the user revoked oboku's
+ * access, connecting forgets it and signs in again.
  */
 export const useConnectDropbox = (): LibrarySyncConnection<DropboxSession> => {
   const { data: config } = useConfig()
   const requestPopup = useRequestPopupDialog(PLUGIN_NAME)
 
+  const connectWithAuth = async (): Promise<DropboxSession> => {
+    const auth = await authUser({
+      requestPopup,
+      clientId: config?.DROPBOX_CLIENT_ID,
+    })
+    const dropbox = new Dropbox({ auth })
+
+    return {
+      dropbox,
+      rootItems: await listDropboxFolder(dropbox, DROPBOX_ROOT_PATH),
+    }
+  }
+
   return {
     connect: async function connectDropbox() {
-      const auth = await authUser({
-        requestPopup,
-        clientId: config?.DROPBOX_CLIENT_ID,
-      })
-      const dropbox = new Dropbox({ auth })
+      try {
+        return await connectWithAuth()
+      } catch (error) {
+        if (!isDropboxSessionError(error)) throw error
 
-      return {
-        dropbox,
-        rootItems: await listDropboxFolder(dropbox, DROPBOX_ROOT_PATH),
+        forgetDropboxAuth()
+
+        return connectWithAuth()
       }
     },
     canConnectWithoutUser: isAccessTokenStillSufficient,
@@ -128,10 +146,11 @@ export const dropboxLocationsTree: LocationsTreePlugin<
   browsing: {
     ...itemIdTreeBrowsingMembers,
     toPickerRoots: ({ rootItems }) => toDropboxNodes(rootItems),
-    loadFolder: async ({ dropbox }, nodeId) =>
-      toDropboxNodes(await listDropboxFolder(dropbox, nodeId)),
+    loadFolder: async function loadDropboxFolder({ dropbox }, nodeId) {
+      return toDropboxNodes(await listDropboxFolder(dropbox, nodeId))
+    },
   },
-  readLocation: async ({ dropbox }, fileId) => {
+  readLocation: async function readDropboxLocation({ dropbox }, fileId) {
     try {
       const { result } = await dropbox.filesGetMetadata({ path: fileId })
 
@@ -142,12 +161,17 @@ export const dropboxLocationsTree: LocationsTreePlugin<
       throw error
     }
   },
-  toTreeRoots: ({ rootItems }, locations, { everything }) =>
-    everything
+  toTreeRoots: function toDropboxTreeRoots(
+    { rootItems },
+    locations,
+    { everything },
+  ) {
+    return everything
       ? toDropboxNodes(rootItems)
       : toTopMostItems(locations, ({ item }) => item?.pathLower).map(
           toItemIdLocationNode,
-        ),
+        )
+  },
   toNodeId: (fileId) => fileId,
   directives: {
     toTarget: (_session, fileId) => toItemIdentity("dropbox", { fileId }),
