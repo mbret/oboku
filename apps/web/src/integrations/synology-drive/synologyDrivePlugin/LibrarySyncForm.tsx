@@ -1,6 +1,9 @@
 import { memo } from "react"
 import type { SynologyDriveLibrarySyncDocType } from "@oboku/shared"
-import { ConnectorLibrarySyncForm } from "../../plugins/common/ConnectorLibrarySyncForm"
+import { ConnectorSelector } from "../../../connectors/ConnectorSelector"
+import { LibrarySyncFormLayout } from "../../plugins/common/LibrarySyncFormLayout"
+import { LibrarySyncLocations } from "../../plugins/common/LibrarySyncLocations"
+import { useConnectorLibrarySyncForm } from "../../plugins/common/useConnectorLibrarySyncForm"
 import type { LibrarySyncFormInternalProps } from "../../plugins/types"
 import {
   synologyDriveLocationsTree,
@@ -9,19 +12,36 @@ import {
 
 const suppressGlobalErrorToast = { suppressGlobalErrorToast: true }
 
-export const LibrarySyncForm = memo(function LibrarySyncForm(
-  props: LibrarySyncFormInternalProps<SynologyDriveLibrarySyncDocType>,
-) {
+export const LibrarySyncForm = memo(function LibrarySyncForm({
+  librarySync,
+  onSubmit,
+  submitLabel,
+}: LibrarySyncFormInternalProps<SynologyDriveLibrarySyncDocType>) {
+  // react-hook-form is on React Compiler's incompatible-library list.
+  // TODO: drop this opt-out once React Compiler handles react-hook-form, and verify the form still tracks state correctly.
+  "use no memo"
+
   const connectSynologyDrive = useConnectSynologyDrive({
     meta: suppressGlobalErrorToast,
   })
+  const form = useConnectorLibrarySyncForm({ librarySync, onSubmit })
 
   return (
-    <ConnectorLibrarySyncForm
-      {...props}
-      connectorType="synology-drive"
-      plugin={synologyDriveLocationsTree}
-      connect={connectSynologyDrive}
-    />
+    <LibrarySyncFormLayout
+      control={form.control}
+      onSubmit={form.submit}
+      submitLabel={submitLabel}
+    >
+      <ConnectorSelector
+        {...form.connectorSelector}
+        connectorType="synology-drive"
+      />
+      <LibrarySyncLocations
+        key={form.locations.connectorId}
+        {...form.locations}
+        plugin={synologyDriveLocationsTree}
+        connect={connectSynologyDrive}
+      />
+    </LibrarySyncFormLayout>
   )
 })

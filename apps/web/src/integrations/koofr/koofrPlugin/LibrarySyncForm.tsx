@@ -1,23 +1,40 @@
 import { memo } from "react"
 import type { KoofrLibrarySyncDocType } from "@oboku/shared"
-import { ConnectorLibrarySyncForm } from "../../plugins/common/ConnectorLibrarySyncForm"
+import { ConnectorSelector } from "../../../connectors/ConnectorSelector"
+import { LibrarySyncFormLayout } from "../../plugins/common/LibrarySyncFormLayout"
+import { LibrarySyncLocations } from "../../plugins/common/LibrarySyncLocations"
+import { useConnectorLibrarySyncForm } from "../../plugins/common/useConnectorLibrarySyncForm"
 import type { LibrarySyncFormInternalProps } from "../../plugins/types"
 import { useConnectKoofr } from "./connect"
 import { koofrLocationsTree } from "./locationsTree"
 
 const suppressGlobalErrorToast = { suppressGlobalErrorToast: true }
 
-export const LibrarySyncForm = memo(function LibrarySyncForm(
-  props: LibrarySyncFormInternalProps<KoofrLibrarySyncDocType>,
-) {
+export const LibrarySyncForm = memo(function LibrarySyncForm({
+  librarySync,
+  onSubmit,
+  submitLabel,
+}: LibrarySyncFormInternalProps<KoofrLibrarySyncDocType>) {
+  // react-hook-form is on React Compiler's incompatible-library list.
+  // TODO: drop this opt-out once React Compiler handles react-hook-form, and verify the form still tracks state correctly.
+  "use no memo"
+
   const connectKoofr = useConnectKoofr({ meta: suppressGlobalErrorToast })
+  const form = useConnectorLibrarySyncForm({ librarySync, onSubmit })
 
   return (
-    <ConnectorLibrarySyncForm
-      {...props}
-      connectorType="koofr"
-      plugin={koofrLocationsTree}
-      connect={connectKoofr}
-    />
+    <LibrarySyncFormLayout
+      control={form.control}
+      onSubmit={form.submit}
+      submitLabel={submitLabel}
+    >
+      <ConnectorSelector {...form.connectorSelector} connectorType="koofr" />
+      <LibrarySyncLocations
+        key={form.locations.connectorId}
+        {...form.locations}
+        plugin={koofrLocationsTree}
+        connect={connectKoofr}
+      />
+    </LibrarySyncFormLayout>
   )
 })
