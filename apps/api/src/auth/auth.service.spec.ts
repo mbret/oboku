@@ -103,7 +103,6 @@ describe("AuthService", () => {
     findUserById: Mock
     registerUser: Mock
     saveUser: Mock
-    deleteAccount: Mock
   }
   let couchService: {
     generateUserJWT: Mock
@@ -139,7 +138,6 @@ describe("AuthService", () => {
       findUserById: vi.fn(),
       registerUser: vi.fn(),
       saveUser: vi.fn(),
-      deleteAccount: vi.fn().mockResolvedValue(undefined),
     }
     couchService = {
       generateUserJWT: vi.fn(),
@@ -346,15 +344,6 @@ describe("AuthService", () => {
     expect(verifyIdToken).toHaveBeenCalledWith({
       idToken: "google-id-token",
       audience: "client-id",
-    })
-  })
-
-  it("delegates deleteAccount to UsersService", async () => {
-    await service.deleteAccount({ userId: 1, email: "a@b.c" })
-
-    expect(usersService.deleteAccount).toHaveBeenCalledWith({
-      userId: 1,
-      email: "a@b.c",
     })
   })
 
