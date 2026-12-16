@@ -5,11 +5,17 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite"
 import { resolve } from "node:path"
 
 // https://vitejs.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
     viteReact(),
-    babel({ presets: [reactCompilerPreset()] }),
+    babel({
+      presets: [
+        reactCompilerPreset({
+          panicThreshold: command === "build" ? "all_errors" : "none",
+        }),
+      ],
+    }),
   ],
   test: {
     globals: true,
@@ -27,4 +33,4 @@ export default defineConfig({
       "@": resolve(import.meta.dirname, "./src"),
     },
   },
-})
+}))
