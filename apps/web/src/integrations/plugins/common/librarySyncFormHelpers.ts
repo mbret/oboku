@@ -1,4 +1,9 @@
-import type { MetadataFileDownloadOverride } from "@oboku/shared"
+import {
+  isEverythingOrPicked,
+  type LocationsLibrarySyncData,
+  type MetadataFileDownloadOverride,
+  type StoredDirectives,
+} from "@oboku/shared"
 import type { LibrarySyncSubmitPayload } from "../types"
 
 /**
@@ -50,3 +55,42 @@ export const buildLibrarySyncSubmitPayload = (
   metadataFileDownloadEnabled: data.metadataFileDownloadEnabled,
   data_v2,
 })
+
+/** A library sync that covers Everything or the locations that the user picks. */
+export type LocationsLibrarySync<Location> = FormDefaultsSource & {
+  readonly directives?: ReadonlyArray<StoredDirectives>
+  readonly data_v2?: Readonly<LocationsLibrarySyncData<Location>>
+}
+
+/** The fields of a form that `LibrarySyncLocations` fills. */
+export type LocationsFormFields<Location> = {
+  everything: boolean
+  locations: Location[]
+  directives: StoredDirectives[]
+}
+
+export const getLocationsFormDefaults = <Location>(
+  librarySync?: LocationsLibrarySync<Location>,
+): LocationsFormFields<Location> => ({
+  everything: librarySync?.data_v2?.everything ?? false,
+  locations: [...(librarySync?.data_v2?.items ?? [])],
+  directives: [...(librarySync?.directives ?? [])],
+})
+
+export const toLocationsLibrarySyncData = <Location>({
+  everything,
+  locations,
+}: Pick<
+  LocationsFormFields<Location>,
+  "everything" | "locations"
+>): LocationsLibrarySyncData<Location> => ({ everything, items: locations })
+
+export function validateEverythingOrPicked(
+  locations: ReadonlyArray<unknown>,
+  { everything }: { everything: boolean },
+) {
+  return (
+    isEverythingOrPicked({ everything, items: locations }) ||
+    "Pick at least one folder or file, or check Everything."
+  )
+}
