@@ -1,5 +1,5 @@
 import { posix } from "node:path"
-import { directives, groupBy, type LinkDocType } from "@oboku/shared"
+import { directives, type LinkDocType } from "@oboku/shared"
 import type createNano from "nano"
 import { from, lastValueFrom, mergeMap, toArray } from "rxjs"
 import { findLiveLinksOfLiveBooks } from "../../library-sync/sync/findLiveLinksOfLiveBooks.js"
@@ -68,12 +68,16 @@ const pairMovedLinks = <
 
   if (onlyPair.length > 0) return onlyPair
 
-  const newFilesByName = groupBy(newFiles, toNameWithoutDirectives)
+  const newFilesByName = Map.groupBy(newFiles, toNameWithoutDirectives)
+  const goneLinksByName = Map.groupBy(goneLinks, ({ data }) =>
+    toNameWithoutDirectives(data),
+  )
 
-  return Object.entries(
-    groupBy(goneLinks, ({ data }) => toNameWithoutDirectives(data)),
-  ).flatMap(function toMovedLinkOfName([name, goneLinksOfName]) {
-    return toOnlyPair(goneLinksOfName, newFilesByName[name] ?? [])
+  return [...goneLinksByName].flatMap(function toMovedLinkOfName([
+    name,
+    goneLinksOfName,
+  ]) {
+    return toOnlyPair(goneLinksOfName, newFilesByName.get(name) ?? [])
   })
 }
 
@@ -113,7 +117,7 @@ export const findMovedLinksByFingerprint = async <
   const liveLinks = await findLiveLinksOfLiveBooks(db, links)
   const linkedKeys = new Set(liveLinks.map(({ data }) => toPathKey(data)))
   const listedKeys = new Set(files.map(({ linkData }) => toPathKey(linkData)))
-  const newFilesByFingerprint = groupBy(
+  const newFilesByFingerprint = Map.groupBy(
     bookFiles.flatMap(function toFingerprintedNewFile({ linkData }) {
       const fingerprint = toFingerprint(linkData)
       const hasBookFile = linkedKeys.has(toPathKey(linkData))
@@ -128,8 +132,7 @@ export const findMovedLinksByFingerprint = async <
     const fingerprint = toFingerprint(link.data)
     const isListed = listedKeys.has(toPathKey(link.data))
     const sharesFingerprintWithNewFile =
-      fingerprint !== undefined &&
-      newFilesByFingerprint[fingerprint] !== undefined
+      fingerprint !== undefined && newFilesByFingerprint.has(fingerprint)
 
     return isListed || !sharesFingerprintWithNewFile
       ? []
@@ -143,19 +146,20 @@ export const findMovedLinksByFingerprint = async <
       toArray(),
     ),
   )
-  const goneLinksByFingerprint = groupBy(
+  const goneLinksByFingerprint = Map.groupBy(
     goneLinks.flat(),
     ({ fingerprint }) => fingerprint,
   )
 
-  return Object.entries(newFilesByFingerprint).flatMap(
-    function toMovedLinksOfFingerprint([fingerprint, newFiles]) {
-      return pairMovedLinks(
-        (goneLinksByFingerprint[fingerprint] ?? []).map(({ link }) => link),
-        newFiles.map(({ linkData }) => linkData),
-      )
-    },
-  )
+  return [...newFilesByFingerprint].flatMap(function toMovedLinksOfFingerprint([
+    fingerprint,
+    newFiles,
+  ]) {
+    return pairMovedLinks(
+      (goneLinksByFingerprint.get(fingerprint) ?? []).map(({ link }) => link),
+      newFiles.map(({ linkData }) => linkData),
+    )
+  })
 }
 
 /**

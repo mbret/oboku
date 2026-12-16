@@ -724,8 +724,6 @@ export const zSendBookToKindleDto = z.object({
     providerCredentials: z.record(z.string(), z.unknown())
 });
 
-export const zAppGetHelloResponse = z.string();
-
 export const zWebGetConfigResponse = zWebConfigResponseDto;
 
 export const zWebListServerSourcesResponse = z.array(zPublicServerSourceDto);

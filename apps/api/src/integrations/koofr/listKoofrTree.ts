@@ -1,5 +1,4 @@
 import {
-  groupBy,
   isKoofrFolderOrSupportedFile,
   type KoofrCredentials,
   type KoofrLocation,
@@ -43,12 +42,12 @@ export const listKoofrTree = async ({
     directory,
     signal,
   )
-  const entriesByParentPath = groupBy(entries, (entry) =>
+  const entriesByParentPath = Map.groupBy(entries, (entry) =>
     toParentPath(entry.path),
   )
 
   const toItems = (folderPath: string): SynchronizeAbleItem<"koofr">[] =>
-    (entriesByParentPath[folderPath] ?? []).map(function toSyncItem({
+    (entriesByParentPath.get(folderPath) ?? []).map(function toSyncItem({
       path,
       file,
     }): SynchronizeAbleItem<"koofr"> {

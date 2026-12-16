@@ -1,5 +1,4 @@
 import { Injectable, Logger } from "@nestjs/common"
-import { UserPostgresEntity } from "../features/postgres/entities.js"
 import { UserPostgresService } from "../features/postgres/user-postgres.service.js"
 import {
   CouchService,
@@ -33,22 +32,6 @@ export class UsersService {
     private opdsServerPostgresService: OpdsServerPostgresService,
     private sourceConnectionPostgresService: SourceConnectionPostgresService,
   ) {}
-
-  async findUserByEmail(email: string) {
-    return this.userPostgresService.findByEmail(email)
-  }
-
-  async findUserById(userId: number) {
-    return this.userPostgresService.findById(userId)
-  }
-
-  async registerUser(user: Omit<UserPostgresEntity, "id" | "createdAt">) {
-    return this.userPostgresService.create(user)
-  }
-
-  async saveUser(user: UserPostgresEntity) {
-    return this.userPostgresService.save(user)
-  }
 
   /**
    * Permanently deletes the user account and all associated data.
