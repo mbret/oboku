@@ -1,6 +1,7 @@
 import { Button, Stack, Typography } from "@mui/material"
 import { memo } from "react"
 import { ResolveLocationsAccessAlert } from "./ResolveLocationsAccessAlert"
+import { SOURCE_PICKER_HELPER_TEXT } from "./sourcePickerHelperText"
 
 type ResolveLocationsAccess = {
   actionLabel?: string
@@ -36,9 +37,7 @@ export const PickLocationsSection = memo(function PickLocationsSection({
         You picked {locationsCount} location(s)
       </Typography>
       <Typography variant="caption" align="center" color="text.secondary">
-        oboku syncs only the folders and files you pick. A folder you pick does
-        not add the files inside it, so pick those files too. On a computer, the
-        picker selects many items at once.
+        {SOURCE_PICKER_HELPER_TEXT}
       </Typography>
       {resolveLocationsAccess ? (
         <ResolveLocationsAccessAlert

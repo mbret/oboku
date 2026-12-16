@@ -41,6 +41,10 @@ function ensureFolderExpandable(items: TreeNode[]): TreeNode[] {
   })
 }
 
+function toDisplayedTree(items: TreeNode[], canLoadChildren: boolean) {
+  return canLoadChildren ? ensureFolderExpandable(items) : items
+}
+
 function isFolderOrUnsupportedFile(item: TreeNode): boolean {
   return (
     item.type === "folder" ||
@@ -86,13 +90,19 @@ function findNode(items: TreeNode[], nodeId: string): TreeNode | undefined {
   return undefined
 }
 
-export type LazyTreeViewProps = {
+export type FolderLoader = (nodeId: string) => Promise<TreeNode[]>
+
+type LazyTreeViewProps = {
   /** Initial root-level items (e.g. from first listing). */
   initialItems: TreeNode[]
   /** Branches to expand when the tree is initialized/reset. */
   initialExpandedItems?: string[]
-  /** Load children for a folder. Returned nodes are merged into the tree. */
-  onLoadChildren: (nodeId: string) => Promise<TreeNode[]>
+  /**
+   * Loads the children of a folder when the user opens it. Returned nodes are
+   * merged into the tree. Without it, each folder holds all its children, so
+   * a folder without children shows no expand arrow.
+   */
+  onLoadChildren?: FolderLoader
   /** Called whenever the tree is updated (so parent can collect selected nodes). */
   onTreeChange?: (tree: TreeNode[]) => void
   /** Controlled selected item ids (for multi-select). */
@@ -128,12 +138,15 @@ export const LazyTreeView = ({
   checkboxSelection = true,
   renderItemEnd,
 }: LazyTreeViewProps) => {
+  const canLoadChildren = onLoadChildren !== undefined
   const [tree, setTree] = useState<TreeNode[]>(() =>
-    ensureFolderExpandable(initialItems),
+    toDisplayedTree(initialItems, canLoadChildren),
   )
   const [expandedItems, setExpandedItems] = useState<string[]>([])
   const expandedRef = useRef<string[]>([])
-  const treeRef = useRef<TreeNode[]>(ensureFolderExpandable(initialItems))
+  const treeRef = useRef<TreeNode[]>(
+    toDisplayedTree(initialItems, canLoadChildren),
+  )
   const onTreeChangeRef = useRef(onTreeChange)
 
   useEffect(() => {
@@ -141,13 +154,13 @@ export const LazyTreeView = ({
   }, [onTreeChange])
 
   useEffect(() => {
-    const nextTree = ensureFolderExpandable(initialItems)
+    const nextTree = toDisplayedTree(initialItems, canLoadChildren)
 
     setTree(nextTree)
     setExpandedItems(initialExpandedItems)
     expandedRef.current = initialExpandedItems
     treeRef.current = nextTree
-  }, [initialExpandedItems, initialItems])
+  }, [initialExpandedItems, initialItems, canLoadChildren])
 
   useEffect(() => {
     treeRef.current = tree
@@ -156,7 +169,7 @@ export const LazyTreeView = ({
 
   const loadChildrenIfNeeded = useCallback(
     async (nodeId: string) => {
-      if (isPlaceholderId(nodeId)) return
+      if (!onLoadChildren || isPlaceholderId(nodeId)) return
       const node = findNode(treeRef.current, nodeId)
       if (!node || !needsLoad(node)) return
 

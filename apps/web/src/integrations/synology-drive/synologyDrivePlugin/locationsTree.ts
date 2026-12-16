@@ -107,16 +107,22 @@ export const synologyDriveLocationsTree: LocationsTreePlugin<
   string,
   SynologyDriveBrowseItem
 > = {
-  toPickerRoots: ({ roots }) =>
-    toSynologyDriveNodes(roots.map(({ item }) => item)),
-  loadFolder: async ({ httpClientApi, session }, nodeId) => {
-    const { items } = await browseSynologyDrive({
-      httpClientApi,
-      nodeId: toBrowseNodeId(nodeId),
-      session,
-    })
+  browsing: {
+    type: "tree",
+    toPickerRoots: ({ roots }) =>
+      toSynologyDriveNodes(roots.map(({ item }) => item)),
+    loadFolder: async ({ httpClientApi, session }, nodeId) => {
+      const { items } = await browseSynologyDrive({
+        httpClientApi,
+        nodeId: toBrowseNodeId(nodeId),
+        session,
+      })
 
-    return toSynologyDriveNodes(items)
+      return toSynologyDriveNodes(items)
+    },
+    /** A library sync stores no type, so each location counts as a file. */
+    toPickedLocation: (fileId) => ({ id: fileId, type: "file" }),
+    toLocations: (picks) => picks.map((pick) => pick.id),
   },
   readLocation: ({ httpClientApi, session }, fileId) =>
     getSynologyDriveBrowseItem({ fileId, httpClientApi, session }).catch(
@@ -131,9 +137,6 @@ export const synologyDriveLocationsTree: LocationsTreePlugin<
       ? toGroupsWithItems(session)
       : toTopMostItems(locations, ({ item }) => item?.path).map(toLocationNode),
   toNodeId: (fileId) => fileId,
-  /** A library sync stores no type, so each location counts as a file. */
-  toPickedLocation: (fileId) => ({ id: fileId, type: "file" }),
-  toLocations: (picks) => picks.map((pick) => pick.id),
   directives: {
     toTarget: ({ connectorId }, fileId) =>
       toItemIdentity("synology-drive", { connectorId, fileId }),

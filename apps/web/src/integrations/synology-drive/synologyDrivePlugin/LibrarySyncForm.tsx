@@ -2,6 +2,7 @@ import { memo } from "react"
 import type { SynologyDriveLibrarySyncDocType } from "@oboku/shared"
 import { ConnectorSelector } from "../../../connectors/ConnectorSelector"
 import { LibrarySyncFormLayout } from "../../plugins/common/LibrarySyncFormLayout"
+import { toConnectorConnection } from "../../plugins/common/connectorConnection"
 import { LibrarySyncLocations } from "../../plugins/common/LibrarySyncLocations"
 import { useConnectorLibrarySyncForm } from "../../plugins/common/useConnectorLibrarySyncForm"
 import type { LibrarySyncFormInternalProps } from "../../plugins/types"
@@ -37,10 +38,13 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
         connectorType="synology-drive"
       />
       <LibrarySyncLocations
-        key={form.locations.connectorId}
+        key={form.connectorId}
         {...form.locations}
         plugin={synologyDriveLocationsTree}
-        connect={connectSynologyDrive}
+        connection={toConnectorConnection(
+          form.connectorId,
+          connectSynologyDrive,
+        )}
       />
     </LibrarySyncFormLayout>
   )
