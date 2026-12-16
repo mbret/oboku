@@ -1,3 +1,4 @@
+import type { ResolvedCollection } from "@prose-reader/archive-reader"
 import { describe, expect, it } from "vitest"
 import { getBookMetadataFields, getBookMetadataIdentifiers } from "./fields"
 
@@ -20,6 +21,7 @@ describe("getBookMetadataFields, for a file entry holding archive-reader's metad
       },
       languages: ["en"],
       subjects: [],
+      belongsTo: { series: [] },
     },
   })
 
@@ -43,6 +45,45 @@ describe("getBookMetadataFields, for a file entry holding archive-reader's metad
   it("leaves out empty lists", () => {
     expect(fields.languages).toEqual(["en"])
     expect(fields.subjects).toBeUndefined()
+    expect(fields.series).toBeUndefined()
+  })
+})
+
+describe("getBookMetadataFields, for the series an entry states", () => {
+  it("reads the series of a file as the file states them", () => {
+    expect(
+      getBookMetadataFields({
+        type: "file",
+        version: 5,
+        metadata: {
+          belongsTo: {
+            series: [{ name: "Berserk", position: 3, total: 41 }],
+            collection: [{ name: "Dark Horse Manga" }],
+          },
+        },
+      }).series,
+    ).toEqual([{ name: "Berserk", position: 3, total: 41 }])
+  })
+
+  it("reads the series of a catalog match", () => {
+    const series: ResolvedCollection[] = [
+      {
+        identifiers: [{ scheme: "GoogleBooks", value: "X6qZGgAAABDHsM" }],
+        position: 3,
+      },
+    ]
+
+    expect(
+      getBookMetadataFields({
+        type: "catalog",
+        version: 1,
+        providerId: "googleBooks",
+        score: 1,
+        accepted: true,
+        signals: [],
+        metadata: { belongsTo: { series } },
+      }).series,
+    ).toEqual(series)
   })
 })
 

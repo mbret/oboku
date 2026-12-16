@@ -1,4 +1,7 @@
-import type { ResolvedMetadata } from "@prose-reader/archive-reader"
+import type {
+  ResolvedCollection,
+  ResolvedMetadata,
+} from "@prose-reader/archive-reader"
 import type { MetadataMatch } from "@prose-reader/metadata-fetcher"
 import {
   LEGACY_CATALOG_SOURCE_NAME,
@@ -10,6 +13,7 @@ import {
 export * from "./catalogs"
 export * from "./fields"
 export * from "./legacy"
+export * from "./series"
 
 /**
  * Every property a book's metadata can show, whichever provider it comes
@@ -49,6 +53,12 @@ export type BookMetadataFields = {
   publisher?: string | undefined
   rights?: string | undefined
   googleVolumeId?: string | undefined
+  /**
+   * The series the book belongs to, as the provider states each one: a name,
+   * identifiers, a position and an announced total, any of which can be
+   * missing. {@link getSeriesKey} tells which series an entry is.
+   */
+  series?: ResolvedCollection[]
   /**
    * Source-reported file modification timestamp (ISO 8601). Only the
    * `link` provider can advertise it — it describes the linked resource on

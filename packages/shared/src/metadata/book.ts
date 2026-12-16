@@ -12,6 +12,7 @@ import {
   getBookMetadataProvider,
   getOrderedBookMetadataProviders,
 } from "./index"
+import { isIdentifiedSeries } from "./series"
 
 /** What the app shows of a book: its metadata entries merged by priority. */
 export type BookDisplayMetadata = ReadonlyBookMetadataFields & {
@@ -94,7 +95,9 @@ const withStatedFieldsOnly = (
 /**
  * The book's display metadata: each field from the highest priority provider
  * that states it, the user's edits winning. An empty list or date states
- * nothing, and the title loses its directives.
+ * nothing, and the title loses its directives. The series are the exception:
+ * the highest provider that states an identified series gives all of them,
+ * above any provider that states series by name only.
  */
 export const getMetadataFromBook = (
   book:
@@ -150,8 +153,13 @@ export const getMetadataFromBook = (
     {},
   )
 
+  const identifiedSeriesLayer = orderedLayers.findLast(({ fields }) =>
+    fields.series?.some(isIdentifiedSeries),
+  )
+
   return {
     ...reducedMetadata,
+    series: identifiedSeriesLayer?.fields.series ?? reducedMetadata.series,
     language: reducedMetadata.languages?.[0],
     title: directives.removeDirectiveFromString(
       reducedMetadata.title?.toString() ?? "",
