@@ -1,15 +1,17 @@
 import { z } from "zod"
 import type { BaseLibrarySyncDocType } from "../../db/docTypes"
+import type { LocationsLibrarySyncData } from "../../librarySyncs/locationsLibrarySyncData"
 
+/**
+ * Dropbox library sync config. Its picks are Dropbox file ids. Everything
+ * covers every item at the top of the user's Dropbox.
+ */
 export type DropboxLibrarySyncDocType = Omit<
   BaseLibrarySyncDocType,
   "data_v2"
 > & {
   type: "dropbox"
-  data_v2?: {
-    folderId?: string
-    folderName?: string
-  }
+  data_v2?: LocationsLibrarySyncData<string>
 }
 
 export const dropboxApiCredentialsSchema = z.object({

@@ -19,7 +19,11 @@ type DropboxAuthRequest = {
   clientId?: string
 }
 
-const isAccessTokenStillSufficient = () => {
+/**
+ * Whether the access token in use stays valid long enough for the API to run
+ * a library sync with it, so that oboku can use it without a sign-in window.
+ */
+export const isAccessTokenStillSufficient = () => {
   const accessTokenExpiresAt: Date | undefined = dropboxAuthSignal
     .getValue()
     ?.getAccessTokenExpiresAt()

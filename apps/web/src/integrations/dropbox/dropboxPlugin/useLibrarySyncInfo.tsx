@@ -1,4 +1,6 @@
 import type { UseLibrarySyncInfo } from "../../plugins/types"
+import { getLabelWithLocations } from "../../plugins/common/librarySyncLabel"
+import { PLUGIN_NAME } from "./constants"
 
 export const useLibrarySyncInfo: UseLibrarySyncInfo<"dropbox"> = ({
   librarySync,
@@ -10,22 +12,7 @@ export const useLibrarySyncInfo: UseLibrarySyncInfo<"dropbox"> = ({
     }
   }
 
-  const folderName = librarySync.data_v2?.folderName?.trim()
-  const folderId = librarySync.data_v2?.folderId?.trim()
-
-  if (folderName) {
-    return {
-      name: `Dropbox/${folderName}`,
-    }
-  }
-
-  if (folderId) {
-    return {
-      name: `Dropbox/${folderId}`,
-    }
-  }
-
   return {
-    name: "Dropbox",
+    name: getLabelWithLocations(PLUGIN_NAME, librarySync.data_v2 ?? {}),
   }
 }
