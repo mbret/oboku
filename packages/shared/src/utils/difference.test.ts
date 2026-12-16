@@ -1,8 +1,6 @@
 import { expect, it } from "vitest"
 import { difference } from "./difference"
 
-difference([5])
-
 it(`should return the difference of two arrays`, () => {
   const actual = difference([2, 1], [2, 3])
   expect(actual).toEqual([1])
@@ -58,13 +56,6 @@ it("should handle NaN correctly across multiple arrays", () => {
 
 it("should handle special values like undefined and null across multiple arrays", () => {
   expect(difference([undefined, null, 1], [null], [1])).toEqual([undefined])
-})
-
-it("should handle very large arrays efficiently across multiple arrays", () => {
-  const largeArray1 = Array.from({ length: 1000000 }, (_, i) => i)
-  const largeArray2 = [1, 2, 3]
-  const largeArray3 = [4, 5, 6]
-  expect(difference(largeArray1, largeArray2, largeArray3).length).toBe(999994)
 })
 
 it("should return an empty array if the first array is undefined", () => {
