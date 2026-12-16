@@ -25,6 +25,12 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm --filter @oboku/e2e exec playwright install --with-deps --only-shell chromium
+      # Docker Hub limits anonymous pulls per IP address:
+      # https://docs.docker.com/docker-hub/usage/pulls/
+      - name: Pull Docker Hub images through mirror.gcr.io
+        run: |
+          sudo tee /etc/docker/daemon.json <<< '{ "registry-mirrors": ["https://mirror.gcr.io"] }'
+          sudo systemctl restart docker
       - name: Start the stack
         run: pnpm --filter @oboku/e2e stack:up
       - name: Type-check
@@ -55,6 +61,12 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm --filter @oboku/e2e exec playwright install --with-deps --only-shell chromium
+      # Docker Hub limits anonymous pulls per IP address:
+      # https://docs.docker.com/docker-hub/usage/pulls/
+      - name: Pull Docker Hub images through mirror.gcr.io
+        run: |
+          sudo tee /etc/docker/daemon.json <<< '{ "registry-mirrors": ["https://mirror.gcr.io"] }'
+          sudo systemctl restart docker
       - name: Start the stack
         run: pnpm --filter @oboku/e2e stack:up
       - name: Capture the screenshots
