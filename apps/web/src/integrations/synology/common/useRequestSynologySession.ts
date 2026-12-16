@@ -49,7 +49,7 @@ export type SynologySessionSource = {
 
 // Synology does not expose session expiry to the browser client, so we refresh
 // cached SIDs conservatively before they can linger indefinitely.
-export const SYNOLOGY_SESSION_MAX_AGE_MS = 15 * 60 * 1000
+const SYNOLOGY_SESSION_MAX_AGE_MS = 15 * 60 * 1000
 
 const matchesSessionRequest = (
   session: SynologyConnectorSession,
