@@ -19,6 +19,7 @@ import { QueryClientProvider } from "./QueryClientProvider"
 
 const notifiedQueryError = new Error("notified query failed")
 const silentQueryError = new Error("silent query failed")
+const unloggedQueryError = new Error("unlogged query failed")
 
 function FailingQueries() {
   const { isError: hasNotifiedQueryFailed } = useQuery({
@@ -40,6 +41,26 @@ function FailingQueries() {
   return hasNotifiedQueryFailed && hasSilentQueryFailed ? "both failed" : null
 }
 
+function FailingQueriesWithErrorLog() {
+  const { isError: hasLoggedQueryFailed } = useQuery({
+    queryKey: ["test", "logged"],
+    queryFn: function failLoggedQuery() {
+      return Promise.reject(silentQueryError)
+    },
+    retry: false,
+  })
+  const { isError: hasUnloggedQueryFailed } = useQuery({
+    queryKey: ["test", "unlogged"],
+    queryFn: function failUnloggedQuery() {
+      return Promise.reject(unloggedQueryError)
+    },
+    retry: false,
+    meta: { suppressErrorLog: true },
+  })
+
+  return hasLoggedQueryFailed && hasUnloggedQueryFailed ? "both failed" : null
+}
+
 describe("QueryClientProvider", () => {
   afterEach(function unmountProvider() {
     cleanup()
@@ -59,5 +80,23 @@ describe("QueryClientProvider", () => {
       expect(getByText("both failed")).toBeDefined()
     })
     expect(notifyError).toHaveBeenCalledExactlyOnceWith(notifiedQueryError)
+  })
+
+  it("logs the error of a failing query unless it sets meta.suppressErrorLog", async () => {
+    const logError = vi.spyOn(console, "error").mockImplementation(() => {})
+    const { getByText } = render(
+      <HttpClientApiContext.Provider value={new HttpApiClientWeb()}>
+        <QueryClientProvider>
+          <FailingQueriesWithErrorLog />
+        </QueryClientProvider>
+      </HttpClientApiContext.Provider>,
+    )
+
+    await waitFor(function waitForBothQueriesFailed() {
+      expect(getByText("both failed")).toBeDefined()
+    })
+    expect(logError).toHaveBeenCalledWith(silentQueryError)
+    expect(logError).not.toHaveBeenCalledWith(unloggedQueryError)
+    logError.mockRestore()
   })
 })
