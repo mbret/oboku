@@ -96,7 +96,7 @@ export const LibrarySyncDetailsScreen = memo(
             severity={librarySync?.lastSyncErrorCode ? "error" : "info"}
           >
             {librarySync?.syncStatus === "fetching"
-              ? "Synchronizing"
+              ? "Synchronizing. Wait for the sync to finish before you add books from this source. If you add one now, the sync can add it a second time."
               : librarySync?.lastSyncErrorCode
                 ? `Last sync did not succeed. ${errorToMessage(librarySync.lastSyncErrorCode, { sourceName: getPluginByType(librarySync.type).name })}`
                 : `Last synced on ${new Date(librarySync?.lastSyncedAt ?? 0).toLocaleString()}`}
