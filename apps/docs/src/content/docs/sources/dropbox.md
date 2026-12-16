@@ -22,6 +22,10 @@ Below the picker, the form shows a tree of what the sync covers, as your library
 - The directives button next to each folder and file also sets its other [directives](/guides/directives#set-directives-without-renaming), such as **Ignore**. You do not need to rename a folder or a file for oboku.
 - The [directives](/guides/directives) in the names of your folders and files apply too. The tree shows the folders that become shelves, those that are not, and the items that are ignored. A lock marks what a name sets, which the tree view cannot change.
 
+## Add books
+
+When you add a book from Dropbox, oboku signs in to Dropbox, then shows the folders and files at the top of your Dropbox. Open the folders, tick the book files, then select **Add**. The tree shows only the files that oboku can read.
+
 ## Sync Reconciliation
 
 Because Dropbox uses unique ID, moving files around is usually completely safe and oboku will never create duplicates. There is nothing specific you should be careful with.

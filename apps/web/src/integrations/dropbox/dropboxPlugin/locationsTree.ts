@@ -35,7 +35,7 @@ type DropboxItem = {
   pathLower: string | undefined
 }
 
-type DropboxSession = {
+export type DropboxSession = {
   dropbox: Dropbox
   /** The items at the top of the user's Dropbox, which Everything covers. */
   rootItems: DropboxItem[]
@@ -62,6 +62,14 @@ const toDropboxNodes = (items: ReadonlyArray<DropboxItem>): TreeNode[] =>
     .map(function toNode(item) {
       return { id: item.id, label: item.name, type: item.type, children: [] }
     })
+
+export const toDropboxRootNodes = ({ rootItems }: DropboxSession) =>
+  toDropboxNodes(rootItems)
+
+export const loadDropboxFolder = async (
+  { dropbox }: DropboxSession,
+  nodeId: string,
+) => toDropboxNodes(await listFolderItems(dropbox, nodeId))
 
 /**
  * The connection to the user's Dropbox, with the items at its top.
@@ -115,10 +123,8 @@ export const dropboxLocationsTree: LocationsTreePlugin<
 > = {
   browsing: {
     ...itemIdTreeBrowsingMembers,
-    toPickerRoots: ({ rootItems }) => toDropboxNodes(rootItems),
-    loadFolder: async function loadDropboxFolder({ dropbox }, nodeId) {
-      return toDropboxNodes(await listFolderItems(dropbox, nodeId))
-    },
+    toPickerRoots: toDropboxRootNodes,
+    loadFolder: loadDropboxFolder,
   },
   readLocation: async function readDropboxLocation({ dropbox }, fileId) {
     try {
