@@ -291,7 +291,7 @@ const waitForFoundPositionInSpineItem = (
       filter(function isFoundPositionInSpineItem(position) {
         return (
           position.status === "success" &&
-          reader.cfi.parseCfi(position.cfi).itemIndex === spineItemIndex
+          reader.cfi.parseCfi(position.cfi)?.itemIndex === spineItemIndex
         )
       }),
     ),
