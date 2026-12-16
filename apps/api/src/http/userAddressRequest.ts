@@ -21,16 +21,20 @@ export const toHeaderText = (value: unknown) =>
   typeof value === "string" ? value : undefined
 
 /**
- * The axios answer stream `answer`, failing with the `toAxiosRequestFailure`
- * of its errors. axios reports a failure that comes after the headers, such
- * as a reset or an abort, on the answer stream, with an error that can hold
- * the request's headers.
+ * The axios answer stream `answer` of a request made with `signal`, failing
+ * with the `toAxiosRequestFailure` of its errors. axios reports a failure
+ * that comes after the headers, such as a reset or an abort, on the answer
+ * stream, with an error that can hold the request's headers.
  */
-export function withRequestFailures(failure: string, answer: Readable) {
+export function withRequestFailures(
+  failure: string,
+  answer: Readable,
+  signal: AbortSignal | undefined,
+) {
   const stream = new PassThrough()
 
   answer.on("error", function failWithRequestFailure(error) {
-    stream.destroy(toAxiosRequestFailure(failure, error))
+    stream.destroy(toAxiosRequestFailure(failure, error, signal))
   })
   stream.on("close", function stopReadingAnswer() {
     answer.destroy()
@@ -84,13 +88,13 @@ export async function requestUserAddress({
     })
     .catch(function throwUserAddressRequestFailure(error: unknown) {
       throw axios.isAxiosError(error)
-        ? toAxiosRequestFailure(failure, error)
+        ? toAxiosRequestFailure(failure, error, signal)
         : error
     })
 
   return {
     status: response.status,
     headers: response.headers,
-    stream: withRequestFailures(failure, response.data),
+    stream: withRequestFailures(failure, response.data, signal),
   }
 }

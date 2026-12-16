@@ -98,6 +98,7 @@ export const requestSynologyJson = async <T>({
         const requestFailure = toAxiosRequestFailure(
           `DSM request failed for ${url.origin}`,
           error,
+          signal,
         )
 
         if (isAxiosNetworkError(error)) {

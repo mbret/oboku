@@ -427,7 +427,7 @@ describe("WebDAV source plugin", () => {
     ).resolves.toBe(ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE)
   })
 
-  it("fails a listing as server unreachable once its deadline passes", async () => {
+  it("fails a listing as timed out once its deadline passes", async () => {
     const { host } = await startServer(neverAnswer)
     setPrivateNetworkAllowedHosts([host])
 
@@ -440,7 +440,7 @@ describe("WebDAV source plugin", () => {
     })
 
     await expect(readSourceErrorCode("webdav", listing)).resolves.toBe(
-      ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+      ObokuErrorCode.ERROR_DATASOURCE_TIMEOUT,
     )
   })
 })

@@ -722,7 +722,7 @@ describe("KindleController", () => {
       ),
     )
 
-    expect(statuses).toEqual([502, 502, 200])
+    expect(statuses).toEqual([504, 504, 200])
     expect(smtpServer.receivedEmails).toHaveLength(1)
   })
 
@@ -756,9 +756,9 @@ describe("KindleController", () => {
 
     const response = await sendBook(DUNE_BOOK._id)
 
-    expect(response.status).toBe(502)
+    expect(response.status).toBe(504)
     expect(response.body).toEqual({
-      errors: [{ code: ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN }],
+      errors: [{ code: ObokuErrorCode.ERROR_DATASOURCE_TIMEOUT }],
     })
     expect(slowFile.destroyed).toBe(true)
     expect(smtpServer.receivedEmails).toEqual([])
@@ -777,7 +777,7 @@ describe("KindleController", () => {
 
     const response = await sendBook(DUNE_BOOK._id)
 
-    expect(response.status).toBe(502)
+    expect(response.status).toBe(504)
     await vi.waitFor(() => expect(lateFile.destroyed).toBe(true))
   })
 
