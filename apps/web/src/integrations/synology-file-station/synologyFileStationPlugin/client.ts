@@ -1,12 +1,16 @@
 import {
   synologyFileStationDownloadFile,
+  synologyFileStationGetFile,
   synologyFileStationListFiles,
   synologyFileStationSignIn,
 } from "@oboku/shared"
 import {
   browseSynologyFileStationItems,
+  buildSynologyFileStationGetInfoParams,
   buildSynologyFileStationLoginParams,
   getSynologyFileStationDownloadUrls,
+  mapSynologyFileStationItemToBrowseItem,
+  parseSynologyFileStationGetInfoPayload,
   parseSynologyFileStationListPagePayload,
 } from "@oboku/synology"
 import type { ConnectionParams } from "../../../connectors/TestConnection"
@@ -80,6 +84,33 @@ export const browseSynologyFileStation = async ({
     },
     session,
   })
+}
+
+export const getSynologyFileStationBrowseItem = async ({
+  httpClientApi,
+  path,
+  session,
+}: {
+  httpClientApi: HttpApiClientWeb
+  path: string
+  session: SynologyConnectorSession
+}) => {
+  if (session.proxyThroughServer) {
+    const { data } = await synologyFileStationGetFile({
+      client: httpClientApi.sdkClient,
+      body: { ...toServerSession(session), path },
+    }).catch(throwAsDirectReadFailure)
+
+    return data
+  }
+
+  return mapSynologyFileStationItemToBrowseItem(
+    await requestSynologyJson({
+      baseUrl: session.auth.baseUrl,
+      params: buildSynologyFileStationGetInfoParams({ path, session }),
+      parse: parseSynologyFileStationGetInfoPayload,
+    }),
+  )
 }
 
 export const downloadSynologyFileStationBlob = async ({

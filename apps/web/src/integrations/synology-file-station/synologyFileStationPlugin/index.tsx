@@ -7,6 +7,7 @@ import iconSynologyFileStation from "../../../assets/icon_synology_file_station.
 import { clearSynologyFileStationSession } from "./auth"
 import { ConnectorForm } from "./connectors/ConnectorForm"
 import { DownloadBook } from "./DownloadBook"
+import { LibrarySyncForm } from "./LibrarySyncForm"
 import { UploadBook } from "./UploadBook"
 import { useLibrarySyncInfo } from "./useLibrarySyncInfo"
 import { useRefreshMetadata } from "./useRefreshMetadata"
@@ -23,10 +24,12 @@ const SynologyFileStationIcon = (
 export const plugin: SourcePlugin<"synology-file-station"> = {
   type: PLUGIN_SYNOLOGY_FILE_STATION_TYPE,
   name: "Synology File Station",
+  canSynchronize: true,
   canRemoveResource: false,
   Icon: SynologyFileStationIcon,
   UploadBookComponent: UploadBook,
   DownloadBookComponent: DownloadBook,
+  LibrarySyncForm,
   ConnectorForm,
   useLinkInfo,
   useLibrarySyncInfo,
