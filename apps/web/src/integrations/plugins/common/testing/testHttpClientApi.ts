@@ -13,7 +13,7 @@ export const createTestHttpClientApi = ({
   baseUrl?: string
   fetch: (input: RequestInfo | URL) => Promise<Response>
 }) =>
-  // The Synology screens only call oboku's API through `sdkClient`. The double
+  // The source plugins only call oboku's API through `sdkClient`. The double
   // cast lets a client on a stubbed fetch stand in for the full client.
   ({
     sdkClient: createApiClient({

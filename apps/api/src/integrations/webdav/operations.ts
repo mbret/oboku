@@ -68,7 +68,7 @@ export function throwWebdavFailure(
  * "stable source-supplied timestamp" cache property rather than
  * synthesizing a `Date.now()`.
  */
-const normalizeLastmod = (lastmod: string): string => {
+export const normalizeLastmod = (lastmod: string): string => {
   const parsed = new Date(lastmod)
   return Number.isNaN(parsed.getTime()) ? lastmod : parsed.toISOString()
 }
@@ -92,8 +92,6 @@ export const toStatedFileFacts = ({ size, lastmod }: FileStat): FileFacts => {
     : { fileSize: undefined, fileModifiedAt: undefined }
 }
 
-export const withoutFileFacts = (): FileFacts => ({})
-
 export type DirectoryWalkItem = {
   type: "file" | "folder"
   name: string
@@ -106,7 +104,6 @@ export async function walkDirectoryContents(
   client: WebDAVClient,
   directory: string,
   connectorId: string,
-  toFileFacts: (file: FileStat) => FileFacts,
 ): Promise<DirectoryWalkItem[]> {
   const files = await client
     .getDirectoryContents(directory)
@@ -133,11 +130,7 @@ export async function walkDirectoryContents(
           type: file.type,
           modifiedAt: normalizeLastmod(file.lastmod),
           name: file.basename,
-          linkData: {
-            connectorId,
-            filePath: file.filename,
-            ...toFileFacts(file),
-          },
+          linkData: { connectorId, filePath: file.filename },
         },
       ]
     }
@@ -146,7 +139,6 @@ export async function walkDirectoryContents(
       client,
       file.filename,
       connectorId,
-      toFileFacts,
     )
 
     return [

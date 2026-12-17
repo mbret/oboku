@@ -27,7 +27,6 @@ const KOOFR_CONNECTION = {
   username: "reader@example.com",
   password: "koofr-app-password",
   allowSelfSigned: true,
-  directory: "Books",
 }
 
 const renderTestWebdavConnection = (api: typeof fetch) => {
@@ -62,7 +61,7 @@ describe("useTestWebdavConnection", () => {
     vi.clearAllMocks()
   })
 
-  it("lists the directory through oboku's server for a connector that uses it as a proxy", async () => {
+  it("lists the connector's URL through oboku's server for a connector that uses it as a proxy", async () => {
     const api = vi.fn<typeof fetch>(async function serveDirectory() {
       return Response.json({ items: [] })
     })
@@ -83,12 +82,12 @@ describe("useTestWebdavConnection", () => {
       username: KOOFR_CONNECTION.username,
       providerCredentials: { password: KOOFR_CONNECTION.password },
       allowSelfSigned: true,
-      path: "/Books",
+      path: "/",
     })
     expect(mocks.createWebdavClient).not.toHaveBeenCalled()
   })
 
-  it("fails the test when oboku's server cannot list the directory", async () => {
+  it("fails the test when oboku's server cannot list the connector's URL", async () => {
     const api = vi.fn<typeof fetch>(async function refuseDirectory() {
       return Response.json(
         { errors: [{ code: "ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED" }] },
@@ -105,7 +104,7 @@ describe("useTestWebdavConnection", () => {
     expect(isConnected).toBe(false)
   })
 
-  it("lists the directory from the browser without the proxy setting", async () => {
+  it("lists the connector's URL from the browser without the proxy setting", async () => {
     const getDirectoryContents = vi.fn(async function listBooks() {
       return []
     })
@@ -121,7 +120,7 @@ describe("useTestWebdavConnection", () => {
       username: KOOFR_CONNECTION.username,
       password: KOOFR_CONNECTION.password,
     })
-    expect(getDirectoryContents).toHaveBeenCalledWith("/Books")
+    expect(getDirectoryContents).toHaveBeenCalledWith("/")
     expect(api).not.toHaveBeenCalled()
   })
 

@@ -1,4 +1,8 @@
-import { webdavListDirectory, type WebdavDirectoryItemDto } from "@oboku/shared"
+import {
+  WEBDAV_ROOT_PATH,
+  webdavListDirectory,
+  type WebdavDirectoryItemDto,
+} from "@oboku/shared"
 import type { FileStat, WebDAVClient } from "webdav"
 import type { ConnectionParams } from "../../../connectors/TestConnection"
 import type { HttpApiClientWeb } from "../../../http"
@@ -73,5 +77,38 @@ export const createWebdavDirectoryLister = ({
 
   return function listDirectoryFromServer(path: string) {
     return listDirectoryFromWebdavServer({ client, path })
+  }
+}
+
+const toParentPath = (path: string) =>
+  path.slice(0, path.lastIndexOf("/")) || WEBDAV_ROOT_PATH
+
+/**
+ * Finds an item by its path in the listing of its folder, and lists each
+ * folder once. A listing that fails is listed again on the next call.
+ */
+export const createWebdavItemFinder = (
+  listDirectory: (path: string) => Promise<WebdavDirectoryItemDto[]>,
+) => {
+  const listings = new Map<string, Promise<WebdavDirectoryItemDto[]>>()
+
+  const listFolderOnce = (path: string) => {
+    const listing =
+      listings.get(path) ??
+      listDirectory(path).catch(function forgetFailedListing(error) {
+        listings.delete(path)
+
+        throw error
+      })
+
+    listings.set(path, listing)
+
+    return listing
+  }
+
+  return async function findItem(path: string) {
+    const siblings = await listFolderOnce(toParentPath(path))
+
+    return siblings.find((sibling) => sibling.filename === path)
   }
 }

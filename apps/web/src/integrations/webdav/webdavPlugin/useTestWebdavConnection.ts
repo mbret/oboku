@@ -1,30 +1,22 @@
-import type {
-  ConnectionParams,
-  TestConnectionFn,
-} from "../../../connectors/TestConnection"
+import { WEBDAV_ROOT_PATH } from "@oboku/shared"
+import type { TestConnectionFn } from "../../../connectors/TestConnection"
 import { useHttpClientApi } from "../../../http"
 import { createWebdavDirectoryLister } from "./listDirectory"
 
-type WebdavConnectionParams = ConnectionParams & { directory?: string }
+export const useTestWebdavConnection = (): TestConnectionFn => {
+  const httpClientApi = useHttpClientApi()
 
-const toPath = (params: WebdavConnectionParams) =>
-  `/${params.directory ?? ""}`.replace(/\/+/g, "/") || "/"
+  return async function testWebdavConnection(params) {
+    const listDirectory = createWebdavDirectoryLister({
+      connection: params,
+      httpClientApi,
+    })
 
-export const useTestWebdavConnection =
-  (): TestConnectionFn<WebdavConnectionParams> => {
-    const httpClientApi = useHttpClientApi()
-
-    return async function testWebdavConnection(params) {
-      const listDirectory = createWebdavDirectoryLister({
-        connection: params,
-        httpClientApi,
-      })
-
-      try {
-        await listDirectory(toPath(params))
-        return true
-      } catch {
-        return false
-      }
+    try {
+      await listDirectory(WEBDAV_ROOT_PATH)
+      return true
+    } catch {
+      return false
     }
   }
+}

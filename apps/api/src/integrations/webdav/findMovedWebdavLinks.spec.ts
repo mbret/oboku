@@ -142,25 +142,25 @@ async function startServer({
   }
 }
 
-/** By default, the library sync lists `/archive`, where the files moved to. */
+/** By default, the library sync covers `/archive`, where the files moved to. */
 const findMoved = ({
   client,
   links,
   files,
-  rootDirectory = "/archive",
+  coveredPaths = ["/archive"],
   db = createUserDb(links),
 }: {
   client: ReturnType<typeof createWebdavClient>
   links: ReadonlyArray<LinkDocTypeForSource<"webdav">>
   files: ReadonlyArray<SynchronizeAbleItem<"webdav">>
-  rootDirectory?: string
+  coveredPaths?: ReadonlyArray<string>
   db?: ReturnType<typeof createUserDb>
 }) =>
   findMovedWebdavLinks({
     files,
     bookFiles: files,
     connectorId: "connector",
-    rootDirectory,
+    coveredPaths,
     client,
     db,
   })
@@ -192,7 +192,7 @@ describe("findMovedWebdavLinks", () => {
     )
   })
 
-  it("asks the server nothing about a book file in the library sync's folder, which the listing covers whole", async () => {
+  it("asks the server nothing about a book file in a folder of the library sync, which the listing covers whole", async () => {
     const { client, requestedPaths } = await startServer()
     const link = toLink("dune", "/books/Dune.epub")
     const movedFile = toBookFile("/books/archive/Dune.epub")
@@ -201,14 +201,14 @@ describe("findMovedWebdavLinks", () => {
       client,
       links: [link],
       files: [movedFile],
-      rootDirectory: "/books",
+      coveredPaths: ["/books"],
     })
 
     expect(movedLinks).toEqual([{ link, linkData: movedFile.linkData }])
     expect(requestedPaths).toEqual([])
   })
 
-  it("asks the server about a book file in a folder whose name only starts like the library sync's folder", async () => {
+  it("asks the server about a book file in a folder whose name only starts like a folder of the library sync", async () => {
     const { client, requestedPaths } = await startServer({
       existingPaths: ["/books-old/Dune.epub"],
     })
@@ -217,7 +217,7 @@ describe("findMovedWebdavLinks", () => {
       client,
       links: [toLink("dune", "/books-old/Dune.epub")],
       files: [toBookFile("/books/Dune.epub")],
-      rootDirectory: "/books",
+      coveredPaths: ["/books"],
     })
 
     expect(movedLinks).toEqual([])
@@ -233,7 +233,7 @@ describe("findMovedWebdavLinks", () => {
       client,
       links: [toLink("dune", "/books/Dune.epub")],
       files: [toBookFile("/Books/Dune.epub")],
-      rootDirectory: "/Books",
+      coveredPaths: ["/Books"],
     })
 
     expect(movedLinks).toEqual([])

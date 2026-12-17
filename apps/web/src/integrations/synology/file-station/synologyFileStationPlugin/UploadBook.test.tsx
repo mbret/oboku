@@ -18,7 +18,7 @@ import { MemoryRouter } from "react-router"
 import { beforeAll, afterEach, describe, expect, it, vi } from "vitest"
 import { HttpClientApiContext } from "../../../../http"
 
-import { createTestHttpClientApi } from "../../common/testing/testHttpClientApi"
+import { createTestHttpClientApi } from "../../../plugins/common/testing/testHttpClientApi"
 
 const mocks = vi.hoisted(function createUploadMocks() {
   return {

@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { CancelError } from "../../../../errors/errors.shared"
 import { HttpClientApiContext } from "../../../../http"
 
-import { createTestHttpClientApi } from "../../common/testing/testHttpClientApi"
+import { createTestHttpClientApi } from "../../../plugins/common/testing/testHttpClientApi"
 
 const mocks = vi.hoisted(function createDownloadMocks() {
   return { extractConnectorData: vi.fn(), connectors: vi.fn() }

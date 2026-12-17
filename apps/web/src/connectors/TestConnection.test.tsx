@@ -26,13 +26,7 @@ vi.mock("../secrets/useDecryptedSecret", function mockDecryptedSecret() {
   }
 })
 
-import {
-  type ConnectionParams,
-  TestConnection,
-  type TestConnectionFn,
-} from "./TestConnection"
-
-type DirectoryConnectionParams = ConnectionParams & { directory?: string }
+import { TestConnection, type TestConnectionFn } from "./TestConnection"
 
 const KOOFR_CONNECTION = {
   url: "https://app.koofr.net/dav/Koofr",
@@ -52,30 +46,30 @@ describe("TestConnection", () => {
     vi.clearAllMocks()
   })
 
-  it("tests once on mount, then once more when the extra values stop changing", async () => {
-    const testConnection = vi.fn<TestConnectionFn<DirectoryConnectionParams>>(
-      async function connect() {
-        return true
-      },
-    )
-    const renderWithDirectory = (directory: string) => (
+  it("tests once on mount, then once more when the address stops changing", async () => {
+    const testConnection = vi.fn<TestConnectionFn>(async function connect() {
+      return true
+    })
+    const renderWithUrl = (url: string) => (
       <QueryClientProvider client={queryClient}>
-        <TestConnection<DirectoryConnectionParams>
-          connectionData={{ ...KOOFR_CONNECTION, directory }}
+        <TestConnection
+          connectionData={{ ...KOOFR_CONNECTION, url }}
           connectorType="webdav"
           testConnection={testConnection}
         />
       </QueryClientProvider>
     )
     const queryClient = new QueryClient()
-    const { rerender } = render(renderWithDirectory("B"))
+    const { rerender } = render(renderWithUrl(`${KOOFR_CONNECTION.url}/B`))
 
-    for (const directory of ["Bo", "Boo", "Books"]) {
-      rerender(renderWithDirectory(directory))
+    for (const folder of ["Bo", "Boo", "Books"]) {
+      rerender(renderWithUrl(`${KOOFR_CONNECTION.url}/${folder}`))
     }
 
     await expect.poll(() => testConnection.mock.calls).toHaveLength(2)
-    expect(testConnection.mock.lastCall?.[0].directory).toBe("Books")
+    expect(testConnection.mock.lastCall?.[0].url).toBe(
+      `${KOOFR_CONNECTION.url}/Books`,
+    )
   })
 
   it("tests a connector's password only against that connector's URL", async () => {

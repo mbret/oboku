@@ -114,9 +114,9 @@ oboku gives each folder of a library sync one of these roles:
 
 The folders at the top of a library sync depend on its source:
 
-- **Google Drive, OneDrive, Dropbox, Synology Drive and Synology File Station**: the folders that you pick.
+- **Google Drive, OneDrive, Dropbox, WebDAV, Synology Drive and Synology File Station**: the folders that you pick.
 - **Koofr**: the places of your account. See [Koofr](/sources/koofr#sync-behavior).
-- **WebDAV and Server files**: the folders inside the folder that the library sync starts from. That folder is not a shelf.
+- **Server files**: the folders inside the folder that the library sync starts from. That folder is not a shelf.
 - **OPDS catalog**: see [Which feed to sync](/sources/opds#which-feed-to-sync).
 
 For example, a library sync whose top folder is `Comics`:
