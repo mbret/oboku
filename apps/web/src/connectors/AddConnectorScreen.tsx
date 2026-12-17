@@ -5,6 +5,7 @@ import { TopBarNavigation } from "../navigation/TopBarNavigation"
 import type { ROUTES } from "../navigation/routes"
 import { CONNECTOR_DETAILS, isSettingsConnectorType } from "./connectorDetails"
 import { getPluginByType } from "../integrations/plugins/configure"
+import { getSourceIntegrationPath } from "../integrations/plugins/sourceUrlSegment"
 import { Page } from "../common/Page"
 
 export const AddConnectorScreen = memo(function AddConnectorScreen() {
@@ -21,7 +22,9 @@ export const AddConnectorScreen = memo(function AddConnectorScreen() {
     <Page>
       <TopBarNavigation title={`${details.label}: New connector`} />
       <ConnectorForm
-        onSubmitSuccess={() => goBackOrReplaceWith(details.integrationRoute)}
+        onSubmitSuccess={() =>
+          goBackOrReplaceWith(getSourceIntegrationPath(type))
+        }
       />
     </Page>
   )

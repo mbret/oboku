@@ -1,6 +1,7 @@
 import { SvgIcon } from "@mui/material"
 import { PLUGIN_SYNOLOGY_DRIVE_TYPE } from "@oboku/shared"
 import type { SourcePlugin } from "../../../plugins/types"
+import { SynologyDriveIntegrationScreen } from "../SynologyDriveIntegrationScreen"
 import { UploadBook } from "./UploadBook"
 import { useRefreshMetadata } from "./useRefreshMetadata"
 import { DownloadBook } from "./DownloadBook"
@@ -22,6 +23,11 @@ export const plugin: SourcePlugin<"synology-drive"> = {
   name: "Synology Drive",
   canSynchronize: true,
   Icon: SynologyDriveIcon,
+  integration: {
+    description:
+      "Browse a Synology Drive library and add books by stable file id",
+    Screen: SynologyDriveIntegrationScreen,
+  },
   UploadBookComponent: UploadBook,
   DownloadBookComponent: DownloadBook,
   LibrarySyncForm,

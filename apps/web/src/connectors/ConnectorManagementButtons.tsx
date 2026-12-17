@@ -4,7 +4,7 @@ import { Button, Stack, type ButtonProps } from "@mui/material"
 import { memo } from "react"
 import { generatePath, useNavigate } from "react-router"
 import { ROUTES } from "../navigation/routes"
-import { CONNECTOR_DETAILS } from "./connectorDetails"
+import { getSourceIntegrationPath } from "../integrations/plugins/sourceUrlSegment"
 
 export const ConnectorManagementButtons = memo(
   function ConnectorManagementButtons({
@@ -22,7 +22,7 @@ export const ConnectorManagementButtons = memo(
 
     const handleManage = () => {
       onNavigate?.()
-      navigate(CONNECTOR_DETAILS[connectorType].integrationRoute)
+      navigate(getSourceIntegrationPath(connectorType))
     }
 
     const handleNew = () => {

@@ -5,6 +5,7 @@ import { createConnectorRefreshMetadata } from "../../plugins/common/createConne
 import { createConnectorSynchronize } from "../../plugins/common/createConnectorSynchronize"
 import { useFilePathLinkInfo } from "../../plugins/common/linkInfo"
 import type { SourcePlugin } from "../../plugins/types"
+import { ConnectorIntegrationScreen } from "../../../connectors/ConnectorIntegrationScreen"
 import { DownloadBook } from "./DownloadBook"
 import { LibrarySyncForm } from "./LibrarySyncForm"
 import { UploadBook } from "./UploadBook"
@@ -22,6 +23,12 @@ export const plugin: SourcePlugin<"koofr"> = {
   name: "Koofr",
   canSynchronize: true,
   Icon: KoofrIcon,
+  integration: {
+    description: "Manage contents from Koofr",
+    Screen: function KoofrIntegrationScreen() {
+      return <ConnectorIntegrationScreen title="Koofr" connectorType="koofr" />
+    },
+  },
   UploadBookComponent: UploadBook,
   DownloadBookComponent: DownloadBook,
   ConnectorForm,

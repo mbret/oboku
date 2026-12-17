@@ -13,6 +13,7 @@ import { Provider } from "./Provider"
 import { useRefreshMetadata } from "./useRefreshMetadata"
 import { useSynchronize } from "./useSynchronize"
 import type { SourcePlugin } from "../../plugins/types"
+import { GoogleIntegrationScreen } from "../GoogleIntegrationScreen"
 import { DownloadBook } from "./DownloadBook"
 import { useFileIdLinkInfo as useLinkInfo } from "../../plugins/common/linkInfo"
 import { UpsertFile } from "./UpsertFile"
@@ -30,6 +31,10 @@ export const plugin: SourcePlugin<"DRIVE"> = {
   canUpsertFile: true,
   upsertPrunesVersionHistory: true,
   Icon: GoogleDriveIcon,
+  integration: {
+    description: "Manage contents from Google Drive",
+    Screen: GoogleIntegrationScreen,
+  },
   UploadBookComponent: UploadBook,
   canSynchronize: true,
   DownloadBookComponent: DownloadBook,

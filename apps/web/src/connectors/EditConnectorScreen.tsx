@@ -11,6 +11,7 @@ import { useActiveProfileId } from "../profiles/active/activeProfileId"
 import { CONNECTOR_DETAILS, isSettingsConnectorType } from "./connectorDetails"
 import { useDeleteConnector } from "./useDeleteConnector"
 import { getPluginByType } from "../integrations/plugins/configure"
+import { getSourceIntegrationPath } from "../integrations/plugins/sourceUrlSegment"
 import { Page } from "../common/Page"
 import { PageSection } from "../common/PageSection"
 import {
@@ -48,7 +49,7 @@ export const EditConnectorScreen = memo(function EditConnectorScreen() {
       {
         onSuccess: function goBackToConnectorList() {
           notify("actionSuccess")
-          goBackOrReplaceWith(details.integrationRoute)
+          goBackOrReplaceWith(getSourceIntegrationPath(type))
         },
       },
     )
@@ -59,7 +60,9 @@ export const EditConnectorScreen = memo(function EditConnectorScreen() {
       <TopBarNavigation title={`${details.label}: Edit connector`} />
       <ConnectorForm
         connectorId={id}
-        onSubmitSuccess={() => goBackOrReplaceWith(details.integrationRoute)}
+        onSubmitSuccess={() =>
+          goBackOrReplaceWith(getSourceIntegrationPath(type))
+        }
       >
         {isConnectableConnector && (
           <ConnectorConnectionSection connectorId={id} connectorType={type} />

@@ -1,7 +1,4 @@
-import { ConnectorInfoSection } from "../../../connectors/ConnectorInfoSection"
-import { Page } from "../../../common/Page"
-import { PageContainer } from "../../../common/PageContainer"
-import { TopBarNavigation } from "../../../navigation/TopBarNavigation"
+import { ConnectorIntegrationScreen } from "../../../connectors/ConnectorIntegrationScreen"
 import { isConnectorOfType } from "../../../rxdb/collections/settings"
 import { SynologySessionChip } from "./SynologySessionChip"
 import type { SynologyConnectorType } from "./synologySessionQueryOptions"
@@ -15,18 +12,14 @@ export function SynologyIntegrationScreen({
   title: string
 }) {
   return (
-    <Page bottomGutter={false}>
-      <TopBarNavigation title={title} showBack />
-      <PageContainer disableGutters>
-        <ConnectorInfoSection
-          connectorType={connectorType}
-          renderConnectorStatus={function renderSessionChip(connector) {
-            return isConnectorOfType(connector, connectorType) ? (
-              <SynologySessionChip connector={connector} />
-            ) : null
-          }}
-        />
-      </PageContainer>
-    </Page>
+    <ConnectorIntegrationScreen
+      title={title}
+      connectorType={connectorType}
+      renderConnectorStatus={function renderSessionChip(connector) {
+        return isConnectorOfType(connector, connectorType) ? (
+          <SynologySessionChip connector={connector} />
+        ) : null
+      }}
+    />
   )
 }

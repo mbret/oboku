@@ -169,7 +169,7 @@ describe("CatalogSourcesSection", () => {
     await screen.findByRole("link", { name: /reader@example\.com/ })
 
     expect(linksIn("Sources set up")).toEqual([
-      ["Google Drivereader@example.com", "/integrations/google"],
+      ["Google Drivereader@example.com", "/integrations/drive"],
       [
         "WebDAVhttps://nas.example.com/dav/ (reader)",
         "/integrations/webdav/connectors/nas",
@@ -187,7 +187,7 @@ describe("CatalogSourcesSection", () => {
     await screen.findByRole("link", { name: /reader@example\.com/ })
 
     expect(linksIn("Sources available")).toEqual([
-      ["Google Drive", "/integrations/google"],
+      ["Google Drive", "/integrations/drive"],
       ["WebDAV", "/integrations/webdav"],
       ["Koofr", "/integrations/koofr"],
     ])
@@ -302,7 +302,7 @@ describe("CatalogSourcesSection", () => {
     await screen.findByRole("link", { name: /reader@example\.com/ })
 
     expect(linksIn("Sources available")).toEqual([
-      ["Google Drive", "/integrations/google"],
+      ["Google Drive", "/integrations/drive"],
       ["WebDAV", "/integrations/webdav"],
       ["Koofr", "/integrations/koofr"],
     ])

@@ -7,16 +7,14 @@ import { ListItemLink } from "../../../common/lists"
 import { PageSection } from "../../../common/PageSection"
 import { useConfig } from "../../../config/useConfig"
 import { useConnectorConnections } from "../../../connectors/connection/useConnectorConnections"
-import {
-  CONNECTOR_DETAILS,
-  toConnectorLabel,
-} from "../../../connectors/connectorDetails"
+import { toConnectorLabel } from "../../../connectors/connectorDetails"
 import { ROUTES } from "../../../navigation/routes"
 import { isQueryUnavailable } from "../../../queries/isQueryUnavailable"
 import { useSettings } from "../../../settings/useSettings"
 import { useGoogleConnection } from "../../google/connection/useGoogleConnection"
 import { plugin as googleDrivePlugin } from "../../google/googleDrivePlugin"
 import { getPluginByType, type Plugin, plugins } from "../../plugins/configure"
+import { getSourceIntegrationPath } from "../../plugins/sourceUrlSegment"
 import { useGetIsPluginVisible } from "../../plugins/useIsPluginEnabled"
 
 const isServedConnectorType = (type: string) =>
@@ -91,7 +89,7 @@ function SetUpSourcesSection({
       ? [
           {
             key: "google",
-            to: ROUTES.INTEGRATION_GOOGLE,
+            to: getSourceIntegrationPath(googleDrivePlugin.type),
             plugin: googleDrivePlugin,
             detail: googleConnection.accountName,
           },
@@ -153,7 +151,7 @@ function AvailableSourcesSection({
     <PageSection title="Sources available">
       {isGoogleDriveServed && (
         <ListItemLink
-          to={ROUTES.INTEGRATION_GOOGLE}
+          to={getSourceIntegrationPath(googleDrivePlugin.type)}
           icon={<googleDrivePlugin.Icon />}
           primary={googleDrivePlugin.name}
         />
@@ -165,7 +163,7 @@ function AvailableSourcesSection({
           return (
             <ListItemLink
               key={type}
-              to={CONNECTOR_DETAILS[type].integrationRoute}
+              to={getSourceIntegrationPath(type)}
               icon={<Icon />}
               primary={name}
             />
