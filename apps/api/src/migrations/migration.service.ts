@@ -28,7 +28,6 @@ import path from "node:path"
 import type {
   ShelfCoverKeysMigrationResponseDto,
   ConnectorUrlSchemesMigrationResponseDto,
-  DropboxLibrarySyncsMigrationResponseDto,
   KoofrDirectivesMigrationResponseDto,
   RefreshTokenCreatedAtResetResponseDto,
   ResourceIdMigrationResponseDto,
@@ -241,9 +240,9 @@ function mergeLegacyResourceIdIntoData(
  *
  * Each migration is idempotent and can be re-run safely. Migrations are
  * exposed via admin endpoints and are intended to be run during deployments
- * when their corresponding runtime change ships. `migrateConnectorUrlSchemes`,
- * `migrateKoofrDirectives` and `migrateDropboxLibrarySyncs` also run at every
- * start.
+ * when their corresponding runtime change ships. `migrateConnectorUrlSchemes`
+ * and `migrateKoofrDirectives` also run at every start.
+ * `migrateDropboxLibrarySyncs` runs only at start.
  */
 @Injectable()
 export class MigrationService implements OnApplicationBootstrap {
@@ -499,7 +498,7 @@ export class MigrationService implements OnApplicationBootstrap {
     )
   }
 
-  async migrateDropboxLibrarySyncs(): Promise<DropboxLibrarySyncsMigrationResponseDto> {
+  async migrateDropboxLibrarySyncs() {
     return migrateDropboxLibrarySyncs(
       await this.couchService.createAdminNanoInstance(),
     )

@@ -28,7 +28,6 @@ import { MigrationService } from "../migrations/migration.service.js"
 import {
   ShelfCoverKeysMigrationResponseDto,
   ConnectorUrlSchemesMigrationResponseDto,
-  DropboxLibrarySyncsMigrationResponseDto,
   KoofrDirectivesMigrationResponseDto,
   RefreshTokenCreatedAtResetResponseDto,
   ResourceIdMigrationResponseDto,
@@ -188,11 +187,6 @@ export class AdminController {
   @Post("migrate-koofr-directives")
   async migrateKoofrDirectives(): Promise<KoofrDirectivesMigrationResponseDto> {
     return this.migrationService.migrateKoofrDirectives()
-  }
-
-  @Post("migrate-dropbox-library-syncs")
-  async migrateDropboxLibrarySyncs(): Promise<DropboxLibrarySyncsMigrationResponseDto> {
-    return this.migrationService.migrateDropboxLibrarySyncs()
   }
 
   @Post("migrate-webdav-resource-ids")

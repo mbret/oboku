@@ -13,11 +13,6 @@ export class KoofrDirectivesMigrationResponseDto {
   librarySyncsUpdated!: number
 }
 
-export class DropboxLibrarySyncsMigrationResponseDto {
-  usersMigrated!: number
-  librarySyncsUpdated!: number
-}
-
 export class ResourceIdMigrationResponseDto {
   usersMigrated!: number
   linksUpdated!: number

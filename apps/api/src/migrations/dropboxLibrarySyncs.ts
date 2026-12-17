@@ -7,7 +7,6 @@ import {
 import type createNano from "nano"
 import { findAll, retryFn } from "../couch/dbHelpers.js"
 import { mapUserDatabases } from "../couch/mapUserDatabases.js"
-import type { DropboxLibrarySyncsMigrationResponseDto } from "./migration.dto.js"
 
 const logger = new Logger("MigrationService")
 
@@ -103,7 +102,7 @@ const pickDropboxFolders = async (
 /** Runs {@link pickDropboxFolders} on every user database. */
 export const migrateDropboxLibrarySyncs = async (
   db: createNano.ServerScope,
-): Promise<DropboxLibrarySyncsMigrationResponseDto> => {
+) => {
   logger.log("Moving the folder of Dropbox library syncs to their picks")
 
   const librarySyncsUpdatedPerUser = await mapUserDatabases(
