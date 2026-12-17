@@ -9,6 +9,7 @@ import {
 } from "@mui/material"
 import { FileDownloadOutlined, RefreshRounded } from "@mui/icons-material"
 import { memo } from "react"
+import { Trans, useLingui } from "@lingui/react/macro"
 import type {
   MetadataFetchOverride,
   MetadataFileDownloadOverride,
@@ -50,12 +51,21 @@ export const BookMetadataPolicyPane = memo(function BookMetadataPolicyPane({
   forceRefreshDisabled,
   lastRefreshedAt,
 }: Props) {
+  const { t } = useLingui()
   const fileDownloadEnabled = fileDownloadOverride !== false
+  const lastRefreshedDate =
+    lastRefreshedAt === null
+      ? null
+      : lastRefreshedDateFormatter.format(lastRefreshedAt)
 
   return (
     <List
       dense
-      subheader={<ListSubheader>Metadata fetching</ListSubheader>}
+      subheader={
+        <ListSubheader>
+          <Trans>Metadata fetching</Trans>
+        </ListSubheader>
+      }
       disablePadding
     >
       <MetadataFetchPolicyListItem
@@ -79,11 +89,11 @@ export const BookMetadataPolicyPane = memo(function BookMetadataPolicyPane({
           <FileDownloadOutlined />
         </ListItemIcon>
         <ListItemText
-          primary="File download"
+          primary={t`File download`}
           secondary={
             fileDownloadEnabled
-              ? "Allowed — the file may be downloaded to extract a cover and embedded metadata."
-              : "Disabled — the file is never downloaded during a metadata refresh."
+              ? t`Allowed — the file may be downloaded to extract a cover and embedded metadata.`
+              : t`Disabled — the file is never downloaded during a metadata refresh.`
           }
         />
       </ListItem>
@@ -96,16 +106,16 @@ export const BookMetadataPolicyPane = memo(function BookMetadataPolicyPane({
             <RefreshRounded />
           </ListItemIcon>
           <ListItemText
-            primary="Force metadata refresh"
-            secondary="Bypass any eventual cache"
+            primary={t`Force metadata refresh`}
+            secondary={t`Bypass any eventual cache`}
           />
         </ListItemButton>
       </ListItem>
-      {lastRefreshedAt !== null && (
+      {lastRefreshedDate !== null && (
         <ListItem>
           <ListItemText
             inset
-            secondary={`Last refreshed on ${lastRefreshedDateFormatter.format(lastRefreshedAt)}`}
+            secondary={t`Last refreshed on ${lastRefreshedDate}`}
           />
         </ListItem>
       )}

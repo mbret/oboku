@@ -1,5 +1,9 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import type { ReactElement } from "react"
 import { cleanup, render, screen, within } from "@testing-library/react"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, beforeAll, describe, expect, it } from "vitest"
+import { activateLocale } from "../../../i18n/activateLocale"
 import { FileProviderContent } from "./FileProviderContent"
 
 function getRowWithText(text: string) {
@@ -10,11 +14,19 @@ function getRowWithText(text: string) {
   return within(row)
 }
 
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
+
 afterEach(cleanup)
+
+function renderInEnglish(ui: ReactElement) {
+  return render(<I18nProvider i18n={i18n}>{ui}</I18nProvider>)
+}
 
 describe("FileProviderContent, the identifiers of the file", () => {
   it("shows one row per identifier, labelled with its scheme", () => {
-    render(
+    renderInEnglish(
       <FileProviderContent
         entry={{
           type: "file",
@@ -41,7 +53,7 @@ describe("FileProviderContent, the identifiers of the file", () => {
   })
 
   it("shows the ISBN and the Google Books id of an entry stored before it kept every identifier", () => {
-    render(
+    renderInEnglish(
       <FileProviderContent
         entry={{
           type: "file",

@@ -1,4 +1,7 @@
 import { memo, useMemo } from "react"
+import type { MessageDescriptor } from "@lingui/core"
+import { msg } from "@lingui/core/macro"
+import { Trans, useLingui } from "@lingui/react/macro"
 import { type PathParam, useParams } from "react-router"
 import { Stack, Typography, styled } from "@mui/material"
 import {
@@ -13,7 +16,7 @@ import { TopBarNavigation } from "../../../../../navigation/TopBarNavigation"
 import { useBook } from "../../../../../books/states"
 import {
   type BookMetadataProvider,
-  getBookMetadataProviderLabel,
+  bookMetadataProviderLabels,
   isBookMetadataProvider,
 } from "../../../../../books/metadata/providers"
 import {
@@ -40,11 +43,11 @@ const ProviderIntroStack = styled(Stack)(function styleProviderIntroStack({
   }
 })
 
-const PROVIDER_DESCRIPTIONS: Record<BookMetadataProvider, string> = {
-  link: "Information from the book's file at its source.",
-  file: "Information embedded inside the file itself.",
-  catalog: "Information an online catalog holds about the book.",
-  user: "Information you entered manually.",
+const PROVIDER_DESCRIPTIONS: Record<BookMetadataProvider, MessageDescriptor> = {
+  link: msg`Information from the book's file at its source.`,
+  file: msg`Information embedded inside the file itself.`,
+  catalog: msg`Information an online catalog holds about the book.`,
+  user: msg`Information you entered manually.`,
 }
 
 /**
@@ -58,6 +61,7 @@ const findProviderEntry = (
 
 export const BookMetadataProviderScreen = memo(
   function BookMetadataProviderScreen() {
+    const { i18n } = useLingui()
     const { id: bookId, provider } =
       useParams<PathParam<typeof ROUTES.BOOK_METADATA_PROVIDER>>()
     const { data: book } = useBook({ id: bookId })
@@ -80,16 +84,16 @@ export const BookMetadataProviderScreen = memo(
     return (
       <Page bottomGutter={false}>
         <TopBarNavigation
-          title={getBookMetadataProviderLabel(validProvider)}
+          title={i18n._(bookMetadataProviderLabels[validProvider])}
           showBack
         />
         <MetadataProviderPageContainer disableGutters>
           <ProviderIntroStack>
             <Typography variant="overline" color="text.secondary">
-              Metadata provider
+              <Trans>Metadata provider</Trans>
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              {PROVIDER_DESCRIPTIONS[validProvider]}
+              {i18n._(PROVIDER_DESCRIPTIONS[validProvider])}
             </Typography>
           </ProviderIntroStack>
           {validProvider === "link" && (
