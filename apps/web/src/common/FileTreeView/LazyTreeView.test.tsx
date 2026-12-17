@@ -33,7 +33,7 @@ const toFile = (id: string, label: string): TreeNode => ({
 
 const NO_ITEM_IDS: string[] = []
 
-const ONE_MINUTE = 60_000
+const TEN_MINUTES = 10 * 60_000
 
 const CHILDREN_BY_FOLDER_ID: Record<string, TreeNode[]> = {
   books: [toFile("dune", "Dune.epub"), toFolder("saga", "Saga")],
@@ -273,7 +273,7 @@ describe("LazyTreeView", () => {
     expect(await findTreeItem(/^Emma/)).toBeTruthy()
   })
 
-  it("loads the children of an open folder again every minute", async () => {
+  it("does not load the children of an open folder again while the tab stays shown", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] })
     const childrenLoader = createChildrenLoader()
     renderTree(
@@ -286,13 +286,10 @@ describe("LazyTreeView", () => {
     await vi.waitFor(function expectBooksLoaded() {
       expect(screen.getByRole("treeitem", { name: /^Dune/ })).toBeTruthy()
     })
-    childrenLoader.load.mockResolvedValue(BOOKS_WITH_EMMA)
 
-    await vi.advanceTimersByTimeAsync(ONE_MINUTE)
+    await vi.advanceTimersByTimeAsync(TEN_MINUTES)
 
-    await vi.waitFor(function expectBooksLoadedAgain() {
-      expect(screen.getByRole("treeitem", { name: /^Emma/ })).toBeTruthy()
-    })
+    expect(childrenLoader.load.mock.calls).toEqual([["books"]])
   })
 
   it("keeps the last children and reports nothing when a refresh fails", async () => {

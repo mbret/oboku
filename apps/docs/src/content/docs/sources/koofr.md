@@ -24,7 +24,7 @@ The form tests the connection while you fill it in.
 
 ## Add books
 
-When you add a book from Koofr, pick a connector, then browse your places and their folders. An open folder loads its content again when you come back to oboku's tab, and every minute. A place is a storage space of your Koofr account: your own storage, a device you connected to Koofr, or a folder that someone shared with you.
+When you add a book from Koofr, pick a connector, then browse your places and their folders. A place is a storage space of your Koofr account: your own storage, a device you connected to Koofr, or a folder that someone shared with you.
 
 ## Connect for OPDS servers
 
@@ -47,7 +47,6 @@ To keep a sync from running forever, oboku stops listing your Koofr files after 
 Below the picker, the form shows a tree of what the sync covers, as your library will hold it:
 
 - To see the tree, select **Connect** in its frame. **Pick folders and files** connects too. While oboku remembers your app password, the form connects on its own.
-- In the tree and in the picker, an open folder loads its content again when you come back to oboku's tab, and every minute. It then shows the changes that you made in Koofr. If that load fails, the folder keeps the content that it shows. If a folder fails to load when you open it, oboku shows an error.
 - Each pick stays under the folders that lead to it from its place. If you pick `Books/Sci-Fi`, the tree shows `Koofr`, then `Books`, then `Sci-Fi`.
 - A folder at the top of the tree becomes a shelf, and the books of the folders inside it join it. Since each pick stays under its place, the place is the shelf: if you pick `Books/Sci-Fi`, `Koofr` becomes the shelf and `Sci-Fi` is a folder inside it. With Everything, each place is a shelf too.
 - To make the folders inside a folder the shelves, mark that folder and each folder above it, such as its place, as **Not a shelf**. Select the directives button next to its name, then set **Shelf** to **Not a shelf**. For example, mark `Koofr` and `Books` to get one shelf per folder in `Books`. See the [`not-shelf` directive](/guides/directives#not-shelf).

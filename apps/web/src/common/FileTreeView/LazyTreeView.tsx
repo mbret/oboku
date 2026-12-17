@@ -72,8 +72,6 @@ export type LazyTree = {
   ) => void
 }
 
-const FOLDER_REFRESH_INTERVAL = 60_000
-
 const toFolderChildrenQueryOptions = ({
   treeId,
   folderId,
@@ -122,7 +120,6 @@ const toRefreshedFolderQueries = ({
       refetchOnMount: true,
       refetchOnWindowFocus: true,
       refetchOnReconnect: true,
-      refetchInterval: FOLDER_REFRESH_INTERVAL,
     }
   })
 
@@ -136,9 +133,9 @@ const toRefreshedFolderQueries = ({
  *   load. `childrenLoader.onError` reports a load that fails. Opening a
  *   folder while its children load joins that load.
  * - The children of each open folder that the user sees also load again when
- *   its parent opens again, when the tab shows again, when the network comes
- *   back and every minute. If such a load fails, the folder keeps its last
- *   children and nothing reports the error.
+ *   its parent opens again, when the tab shows again and when the network
+ *   comes back. If such a load fails, the folder keeps its last children and
+ *   nothing reports the error.
  * - Without `childrenLoader`, each folder holds all its children, so a folder
  *   without children shows no expand arrow.
  * - A loaded child that is also in `items` shows only at the top.

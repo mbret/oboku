@@ -42,7 +42,6 @@ A Synology File Station library sync covers either **Everything** or the folders
 Below the picker, the form shows a tree of what the sync covers, as your library will hold it:
 
 - To see the tree, select **Connect** in its frame. **Pick folders and files** connects too. While oboku remembers your master password, the form connects on its own. If the NAS ends the session, for example after a restart, **Connect** shows again.
-- In the tree and in the picker, an open folder loads its content again when you come back to oboku's tab, and every minute. It then shows the changes that you made on the NAS. If that load fails, the folder keeps the content that it shows. If a folder fails to load when you open it, oboku shows an error.
 - Each pick is at the top of the tree. A pick inside another pick shows only inside it. A folder at the top of the tree becomes a shelf, and the books of the folders inside it join it.
 - With Everything, the shared folders are at the top of the tree. Each one becomes a shelf, as if you picked it.
 - To make the folders inside a picked folder the shelves, mark the picked folder as **Not a shelf**. Select the directives button next to its name, then set **Shelf** to **Not a shelf**. See the [`not-shelf` directive](/guides/directives#not-shelf).
