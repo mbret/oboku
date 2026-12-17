@@ -25,7 +25,7 @@ import { activateLocale } from "../../../i18n/activateLocale"
 import { openAppTestDatabase } from "../../../rxdb/appDatabase.fixture"
 import type { SynologyConnectorSession } from "./client"
 import { SynologyIntegrationScreen } from "./SynologyIntegrationScreen"
-import { createTestHttpClientApi } from "./testing/testHttpClientApi"
+import { createTestHttpClientApi } from "../../plugins/common/testing/testHttpClientApi"
 import {
   type SynologySessionSource,
   useWithSynologySession,
