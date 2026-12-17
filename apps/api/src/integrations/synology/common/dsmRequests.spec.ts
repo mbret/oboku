@@ -131,7 +131,7 @@ describe("with a NAS on a private network", () => {
       {
         failure: "the response body fails",
         handler: abortResponseBody,
-        code: "ERR_BAD_RESPONSE",
+        code: "ECONNRESET",
       },
       {
         failure: "a redirect leads to an invalid URL",
