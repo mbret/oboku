@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import { useMemo, useCallback, memo } from "react"
 import { Box, Button, Stack } from "@mui/material"
 import { ShelfList } from "../../shelves/lists/ShelfList"
@@ -23,7 +24,7 @@ export const LibraryShelvesScreen = memo(function LibraryShelvesScreen() {
         }}
       >
         <Button fullWidth variant="outlined" onClick={openAddShelfDialog}>
-          Create a new shelf
+          <Trans>Create a new shelf</Trans>
         </Button>
       </Box>
     ),

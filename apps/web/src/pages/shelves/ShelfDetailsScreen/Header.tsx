@@ -1,4 +1,5 @@
 import { Box, Chip, Stack, Typography, useTheme } from "@mui/material"
+import { Trans } from "@lingui/react/macro"
 import { memo } from "react"
 import { useShelfCoverUri } from "../../../shelves/useShelfCoverUri"
 import { useLocalSettings } from "../../../settings/useLocalSettings"
@@ -125,7 +126,9 @@ export const Header = memo(function Header({ id }: { id: string | undefined }) {
                 alignItems: "center",
               }}
             >
-              <Typography variant="body2">Publisher:</Typography>
+              <Typography variant="body2">
+                <Trans>Publisher:</Trans>
+              </Typography>
               {metadata.publisherName && (
                 <Chip size="small" label={metadata.publisherName} />
               )}

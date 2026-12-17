@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { type ReactNode, memo } from "react"
 import {
   Badge,
@@ -22,6 +23,7 @@ export const DesktopDrawer = memo(function DesktopDrawer({
 }: {
   children: ReactNode
 }) {
+  const { i18n } = useLingui()
   const { pathname } = useLocation()
   const { unreadCount } = useUnreadNotificationsCount()
 
@@ -65,7 +67,7 @@ export const DesktopDrawer = memo(function DesktopDrawer({
                   <Icon />
                 )}
               </ListItemIcon>
-              <ListItemText primary={label} />
+              <ListItemText primary={i18n._(label)} />
             </ListItemButton>
           ))}
         </List>

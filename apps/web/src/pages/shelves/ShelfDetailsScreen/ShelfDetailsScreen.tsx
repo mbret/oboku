@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { TopBarNavigation } from "../../../navigation/TopBarNavigation"
 import {
   Box,
@@ -93,6 +94,7 @@ const bookListStyle = { width: "100%" }
 const EMPTY_BOOK_IDS: string[] = []
 
 export const ShelfDetailsScreen = () => {
+  const { t } = useLingui()
   const { id } = useParams<PathParam<typeof ROUTES.SHELF_DETAILS>>()
   const { viewMode, sorting } = useSignalValue(
     shelfDetailsScreenListControlsStateSignal,
@@ -186,8 +188,8 @@ export const ShelfDetailsScreen = () => {
             }}
             indicatorColor="primary"
           >
-            <Tab label="Books" value="books" />
-            <Tab label="Details" value="details" />
+            <Tab label={t`Books`} value="books" />
+            <Tab label={t`Details`} value="details" />
           </Tabs>
         )}
         {tab === "books" && (
@@ -215,8 +217,8 @@ export const ShelfDetailsScreen = () => {
             }}
             renderEmptyList={
               <EmptyList
-                image={{ src: EmptyLibraryAsset, alt: "Empty library" }}
-                description="It looks like your library is empty for the moment. Maybe it's time to add a new book"
+                image={{ src: EmptyLibraryAsset, alt: t`Empty library` }}
+                description={t`It looks like your library is empty for the moment. Maybe it's time to add a new book`}
               />
             }
           />

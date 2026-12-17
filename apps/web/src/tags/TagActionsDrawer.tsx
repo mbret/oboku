@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { useState, useEffect } from "react"
 import Dialog from "@mui/material/Dialog"
 import {
@@ -33,6 +34,7 @@ export const TagActionsDrawer = ({
   openWith: string | undefined
   onClose: () => void
 }) => {
+  const { t } = useLingui()
   const { data: tag } = useTag(openWith)
   const { mutate: editTag } = useUpdateTag()
   const [isEditTagDialogOpenedWithId, setIsEditTagDialogOpenedWithId] =
@@ -55,7 +57,7 @@ export const TagActionsDrawer = ({
             <ListItemIcon>
               <EditRounded />
             </ListItemIcon>
-            <ListItemText primary="Rename" />
+            <ListItemText primary={t`Rename`} />
           </ListItemButton>
           <ListItemButton
             onClick={() =>
@@ -67,8 +69,8 @@ export const TagActionsDrawer = ({
               <Checkbox selected={!!tag?.isProtected} />
             </ListItemIcon>
             <ListItemText
-              primary="Mark as protected"
-              secondary="This will lock and hide books behind it. Use unlock features to display them"
+              primary={t`Mark as protected`}
+              secondary={t`This will lock and hide books behind it. Use unlock features to display them`}
             />
           </ListItemButton>
           <ListItemButton
@@ -81,8 +83,8 @@ export const TagActionsDrawer = ({
               <Checkbox selected={!!tag?.isBlurEnabled} />
             </ListItemIcon>
             <ListItemText
-              primary="Blur covers"
-              secondary="Apply a blur filter on book covers. Useful for sensitive content"
+              primary={t`Blur covers`}
+              secondary={t`Apply a blur filter on book covers. Useful for sensitive content`}
             />
           </ListItemButton>
           <ListItemButton
@@ -96,7 +98,7 @@ export const TagActionsDrawer = ({
             <ListItemIcon>
               <LibraryAddRounded />
             </ListItemIcon>
-            <ListItemText primary="Manage books" />
+            <ListItemText primary={t`Manage books`} />
           </ListItemButton>
         </List>
         <Divider />
@@ -110,7 +112,7 @@ export const TagActionsDrawer = ({
             <ListItemIcon>
               <DeleteForeverRounded />
             </ListItemIcon>
-            <ListItemText primary="Remove" />
+            <ListItemText primary={t`Remove`} />
           </ListItemButton>
         </List>
       </Drawer>
@@ -135,6 +137,7 @@ const EditTagDialog = ({
   id: string | undefined
   onClose: () => void
 }) => {
+  const { t } = useLingui()
   const [name, setName] = useState("")
   const { data: tag } = useTag(id)
   const { name: tagName } = tag ?? {}
@@ -159,11 +162,13 @@ const EditTagDialog = ({
 
   return (
     <Dialog onClose={onInnerClose} open={open}>
-      <DialogTitle>Tag: {tagName}</DialogTitle>
+      <DialogTitle>
+        <Trans>Tag: {tagName}</Trans>
+      </DialogTitle>
       <DialogContent>
         <TextField
           autoFocus
-          label="Name"
+          label={t`Name`}
           type="text"
           fullWidth
           value={name}
@@ -179,7 +184,7 @@ const EditTagDialog = ({
           }}
           color="primary"
         >
-          Save
+          <Trans>Save</Trans>
         </Button>
       </DialogActions>
     </Dialog>

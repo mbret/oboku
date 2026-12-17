@@ -1,3 +1,5 @@
+import { plural } from "@lingui/core/macro"
+import { Trans, useLingui } from "@lingui/react/macro"
 import { ExpandMore } from "@mui/icons-material"
 import {
   Accordion as MuiAccordion,
@@ -42,6 +44,9 @@ const SeeMore = ({
   search: string
   type: "book" | "shelf"
 }) => {
+  const { t } = useLingui()
+  const resultCount = size ?? 0
+
   return (
     <List>
       <ListItemButton
@@ -55,7 +60,7 @@ const SeeMore = ({
       >
         <ListItemText
           style={{ textAlign: "center" }}
-          primary={`See more (${size ?? 0} results)`}
+          primary={t`See more (${plural(resultCount, { one: "# result", other: "# results" })})`}
         />
       </ListItemButton>
     </List>
@@ -81,6 +86,7 @@ const StyledForm = styled(`form`)(({ theme }) => ({
 }))
 
 export const SearchScreen = () => {
+  const { t } = useLingui()
   const [searchParams, setSearchParams] = useSearchParams()
   const { data: config } = useConfig()
   const searchMaxPreviewItems = config?.SEARCH_MAX_PREVIEW_ITEMS ?? 0
@@ -100,6 +106,8 @@ export const SearchScreen = () => {
     searchStateSignal.update(searchParams.get("value") || "")
   })
 
+  const bookCount = books.length
+  const shelfCount = shelves.length
   const visibleShelves = useMemo(
     () => shelves.slice(0, searchMaxPreviewItems),
     [shelves, searchMaxPreviewItems],
@@ -120,7 +128,7 @@ export const SearchScreen = () => {
         middleComponent={
           <StyledForm autoComplete="off" onSubmit={onSubmit}>
             <SearchInput
-              placeholder="Alice in wonderland, myTag, ..."
+              placeholder={t`Alice in wonderland, myTag, ...`}
               value={value || ""}
               sx={{
                 color: "inherit",
@@ -128,7 +136,7 @@ export const SearchScreen = () => {
               }}
               inputRef={inputRef as any}
               autoFocus
-              inputProps={{ "aria-label": "search" }}
+              inputProps={{ "aria-label": t`Search` }}
               onChange={(e) => {
                 searchStateSignal.update(e.target.value)
                 setSearchParams(
@@ -160,7 +168,9 @@ export const SearchScreen = () => {
             expandIcon={<ExpandMore />}
             aria-controls="panel1a-content"
           >
-            <Typography>Books ({books.length ?? 0})</Typography>
+            <Typography>
+              <Trans>Books ({bookCount})</Trans>
+            </Typography>
           </AccordionSummary>
           <AccordionDetails
             {...(books.length && {
@@ -186,7 +196,9 @@ export const SearchScreen = () => {
                   )}
                 </>
               ) : (
-                <Typography>No results</Typography>
+                <Typography>
+                  <Trans>No results</Trans>
+                </Typography>
               )}
             </Box>
           </AccordionDetails>
@@ -199,7 +211,9 @@ export const SearchScreen = () => {
           onChange={(_, expanded) => setShelvesExpanded(expanded)}
         >
           <AccordionSummary expandIcon={<ExpandMore />}>
-            <Typography>Shelves ({shelves.length ?? 0})</Typography>
+            <Typography>
+              <Trans>Shelves ({shelfCount})</Trans>
+            </Typography>
           </AccordionSummary>
           <AccordionDetails
             {...(shelves.length && {
@@ -216,7 +230,9 @@ export const SearchScreen = () => {
                 )}
               </>
             ) : (
-              <Typography>No results</Typography>
+              <Typography>
+                <Trans>No results</Trans>
+              </Typography>
             )}
           </AccordionDetails>
         </Accordion>

@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { GroupsRounded, PersonRounded } from "@mui/icons-material"
 import {
   Link,
@@ -60,19 +61,21 @@ function QuotaUsageListItem({
 }
 
 export function QuotasScreen() {
+  const { t } = useLingui()
   const quotaQuery = useProxiedDownloadQuota()
   const { data: quota, isLoading, isError } = quotaQuery
   const isUnavailable = isQueryUnavailable(quotaQuery)
+  const resetDate = quota && resetDateFormatter.format(new Date(quota.resetsAt))
 
   return (
     <Page>
-      <TopBarNavigation title="Quotas" showBack />
+      <TopBarNavigation title={t`Quotas`} showBack />
       <PageContainer disableGutters>
-        <PageSection title="Download quotas">
+        <PageSection title={t`Download quotas`}>
           <ListItem>
             <ListItemText
               secondary={
-                <>
+                <Trans>
                   Books your reading apps download from your{" "}
                   <Link component={RouterLink} to={ROUTES.OPDS_SERVERS}>
                     OPDS servers
@@ -80,27 +83,31 @@ export function QuotasScreen() {
                   pass through oboku's server, and so do books from connectors
                   and web addresses that use it as a proxy. They count towards
                   your monthly quota and towards the quota of all users.
-                </>
+                </Trans>
               }
             />
           </ListItem>
           {isLoading && (
             <ListItem>
-              <LoadingAlert subject="download quotas" />
+              <LoadingAlert>
+                <Trans>Loading download quotas…</Trans>
+              </LoadingAlert>
             </ListItem>
           )}
           {isError && (
             <ListItem>
               <FetchErrorAlert>
-                Something went wrong while loading the download quotas. Please
-                try again later.
+                <Trans>
+                  Something went wrong while loading the download quotas. Please
+                  try again later.
+                </Trans>
               </FetchErrorAlert>
             </ListItem>
           )}
           {isUnavailable && (
             <ListItem>
               <UnavailableAlert>
-                The download quotas can't be loaded right now.
+                <Trans>The download quotas can't be loaded right now.</Trans>
               </UnavailableAlert>
             </ListItem>
           )}
@@ -108,20 +115,20 @@ export function QuotasScreen() {
             <>
               <QuotaUsageListItem
                 icon={<PersonRounded />}
-                primary="You"
+                primary={t`You`}
                 usedBytes={quota.userUsedBytes}
                 quotaBytes={quota.userQuotaBytes}
-                caption="You can download up to this amount while the quota of all users lasts."
+                caption={t`You can download up to this amount while the quota of all users lasts.`}
               />
               <QuotaUsageListItem
                 icon={<GroupsRounded />}
-                primary="All users"
+                primary={t`All users`}
                 usedBytes={quota.usedBytes}
                 quotaBytes={quota.quotaBytes}
               />
               <ListItem>
                 <ListItemText
-                  secondary={`Both quotas start over on ${resetDateFormatter.format(new Date(quota.resetsAt))}.`}
+                  secondary={t`Both quotas start over on ${resetDate}.`}
                 />
               </ListItem>
             </>

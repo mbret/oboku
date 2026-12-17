@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import type React from "react"
 import { type ComponentProps, memo } from "react"
 import AppBar from "@mui/material/AppBar"
@@ -63,6 +64,7 @@ export const TopBarNavigation = memo(function TopBarNavigation({
     libraryStateSignal,
     selectIsLibraryUnlocked,
   )
+  const { t } = useLingui()
   const theme = useTheme()
   const paletteMode = theme.palette.mode
   const { goBackOrReplaceWith } = useGoBackOrReplaceWith()
@@ -80,7 +82,7 @@ export const TopBarNavigation = memo(function TopBarNavigation({
       <Toolbar>
         {showBack && (
           <IconButton
-            aria-label="Back"
+            aria-label={t`Back`}
             edge="start"
             onClick={() => goBackOrReplaceWith(goBackFallback)}
             size="large"
@@ -135,12 +137,12 @@ export const TopBarNavigation = memo(function TopBarNavigation({
                 <Search />
               </Box>
               <SearchInput
-                placeholder="Search"
+                placeholder={t`Search`}
                 readOnly
                 sx={{
                   color: "inherit",
                 }}
-                inputProps={{ "aria-label": "search" }}
+                inputProps={{ "aria-label": t`Search` }}
               />
             </Box>
           )}
@@ -155,7 +157,7 @@ export const TopBarNavigation = memo(function TopBarNavigation({
         >
           {hasLockLibrary && isLibraryUnlocked && (
             <IconButton
-              aria-label="Lock library"
+              aria-label={t`Lock library`}
               onClick={lockLibrary}
               size="large"
               color="inherit"
@@ -166,7 +168,7 @@ export const TopBarNavigation = memo(function TopBarNavigation({
           {rightComponent}
           {!rightComponent && !!onMoreClick && (
             <IconButton
-              aria-label="More actions"
+              aria-label={t`More actions`}
               onClick={onMoreClick}
               size="large"
               color="inherit"

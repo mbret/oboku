@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { memo } from "react"
 import { TopBarNavigation } from "../../navigation/TopBarNavigation"
 import {
@@ -35,6 +36,7 @@ const SecretListItem = memo(function SecretListItem({
   masterKey?: string
   onClick: () => void
 }) {
+  const { t } = useLingui()
   const { data: secret } = useSecret(id)
   const { data: decryptedSecret, isPending } = useDecryptedSecret({
     id,
@@ -43,8 +45,8 @@ const SecretListItem = memo(function SecretListItem({
   const secretValue = !masterKey
     ? "***********"
     : isPending
-      ? "Decrypting..."
-      : (decryptedSecret ?? "Unable to decrypt")
+      ? t`Decrypting...`
+      : (decryptedSecret ?? t`Unable to decrypt`)
 
   return (
     <ListItemButton onClick={onClick}>
@@ -57,6 +59,7 @@ const SecretListItem = memo(function SecretListItem({
 })
 
 export const SecretsScreen = memo(function SecretsScreen() {
+  const { t } = useLingui()
   const { data: accountSettings } = useSettings()
   const { data: secrets } = useSecrets()
   const { masterKey, unlockMasterKey } = useUnlockMasterKey()
@@ -86,7 +89,7 @@ export const SecretsScreen = memo(function SecretsScreen() {
   return (
     <>
       <Page bottomGutter={false}>
-        <TopBarNavigation title={"Secrets"} />
+        <TopBarNavigation title={t`Secrets`} />
         <PageContainer>
           <Stack
             sx={{
@@ -95,26 +98,30 @@ export const SecretsScreen = memo(function SecretsScreen() {
             }}
           >
             <Alert severity="info" variant="standard">
-              Learn more about secrets{" "}
-              <Link href={links.documentationSecrets}>here</Link>
+              <Trans>
+                Learn more about secrets{" "}
+                <Link href={links.documentationSecrets}>here</Link>
+              </Trans>
             </Alert>
             {!hasMasterPassword && (
               <Alert severity="warning">
-                You need to initialize your Master Password to use secrets
+                <Trans>
+                  You need to initialize your Master Password to use secrets
+                </Trans>
               </Alert>
             )}
             <Button
               disabled={!hasMasterPassword || !!masterKey}
               onClick={unlockMasterKey}
             >
-              {masterKey ? "Unlocked" : "Unlock"}
+              {masterKey ? <Trans>Unlocked</Trans> : <Trans>Unlock</Trans>}
             </Button>
             <Button
               disabled={!hasMasterPassword}
               onClick={handleAddSecret}
               variant="contained"
             >
-              Add a secret
+              <Trans>Add a secret</Trans>
             </Button>
           </Stack>
         </PageContainer>

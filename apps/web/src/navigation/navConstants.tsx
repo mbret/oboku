@@ -1,3 +1,4 @@
+import { msg } from "@lingui/core/macro"
 import {
   AccountCircleRounded,
   LocalLibraryRounded,
@@ -8,28 +9,33 @@ import {
 import { ROUTES } from "./routes"
 
 export const navItems = [
-  { icon: HomeRounded, label: "Home", route: ROUTES.HOME, matchPattern: "/" },
+  {
+    icon: HomeRounded,
+    label: msg`Home`,
+    route: ROUTES.HOME,
+    matchPattern: "/",
+  },
   {
     icon: LocalLibraryRounded,
-    label: "Library",
+    label: msg`Library`,
     route: ROUTES.LIBRARY_ROOT,
     matchPattern: "/library/*",
   },
   {
     icon: CloudSyncRounded,
-    label: "Sync",
+    label: msg`Sync`,
     route: ROUTES.SYNC,
     matchPattern: "/sync/*",
   },
   {
     icon: ExtensionRounded,
-    label: "Integrations",
+    label: msg`Integrations`,
     route: ROUTES.INTEGRATIONS,
     matchPattern: "/integrations/*",
   },
   {
     icon: AccountCircleRounded,
-    label: "Profile",
+    label: msg`Profile`,
     route: ROUTES.PROFILE,
     matchPattern: "/profile/*",
   },

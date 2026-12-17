@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { memo } from "react"
 import {
   IconButton,
@@ -44,6 +45,7 @@ export const ShelfListItem = memo(function ShelfListItem({
   id: string
   showSeriesChip?: boolean
 } & ListItemProps) {
+  const { t } = useLingui()
   const { data: config } = useConfig()
   const { data: item } = useShelf({
     id,
@@ -108,12 +110,15 @@ export const ShelfListItem = memo(function ShelfListItem({
           />
 
           {isEmptyShelf ? (
-            <LockIconSpan role="img" aria-label="This shelf cannot be edited">
+            <LockIconSpan
+              role="img"
+              aria-label={t`This shelf cannot be edited`}
+            >
               <LockRounded />
             </LockIconSpan>
           ) : (
             <IconButton
-              aria-label="More actions"
+              aria-label={t`More actions`}
               disableFocusRipple
               disableRipple
               disableTouchRipple

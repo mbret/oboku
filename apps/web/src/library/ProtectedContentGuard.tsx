@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { memo } from "react"
 import { Button, Stack, Typography, styled } from "@mui/material"
 import { LockRounded } from "@mui/icons-material"
@@ -29,18 +30,22 @@ const HeroLockRoundedIcon = styled(LockRounded)({
  * decide when to render this instead of the actual content.
  */
 export const ProtectedContentGuard = memo(function ProtectedContentGuard({
-  title = "This content is protected",
-  description = "Unlock protected contents to view and manage it.",
+  title,
+  description,
 }: {
   title?: string
   description?: string
 }) {
+  const { t } = useLingui()
+
   return (
     <RootStack>
       <HeroLockRoundedIcon color="primary" />
-      <Typography variant="h6">{title}</Typography>
+      <Typography variant="h6">
+        {title ?? t`This content is protected`}
+      </Typography>
       <Typography variant="body2" color="text.secondary">
-        {description}
+        {description ?? t`Unlock protected contents to view and manage it.`}
       </Typography>
       <Button
         variant="contained"
@@ -48,7 +53,7 @@ export const ProtectedContentGuard = memo(function ProtectedContentGuard({
         onClick={unlockLibrary}
         startIcon={<LockRounded />}
       >
-        Unlock library
+        <Trans>Unlock library</Trans>
       </Button>
     </RootStack>
   )
