@@ -35,7 +35,22 @@ Your [OPDS servers](/guides/opds-servers) can serve the books of a WebDAV connec
 
 ## Sync behavior
 
-When you sync you can provide a directory as "root" or leave it empty for `/` path. This directory is from where the sync begins and therefore all sub folders will start being detected as shelves.
+A WebDAV library sync covers either **Everything** or the folders and files that you pick.
+
+- **Everything** covers each folder and file at the address of the connector. Each sync lists them again, so it also takes what you add later.
+- A folder that you pick comes with everything inside it. If you pick a folder and also an item inside it, the sync ignores the second pick: the item comes with the folder.
+- To remove picks, tick them in the tree below the picker, then select the delete button. A pick that the server no longer finds, such as a folder that you moved, stays in the tree as **Not found**, so you can remove it and pick the folder again.
+- While **Everything** is checked, the sync ignores your picks but keeps them. Uncheck it to sync only your picks again.
+
+Below the picker, the form shows a tree of what the sync covers, as your library will hold it:
+
+- Each pick is at the top of the tree. A pick inside another pick shows only inside it. A folder at the top of the tree becomes a shelf, and the books of the folders inside it join it.
+- With Everything, each folder at the address of the connector becomes a shelf.
+- To make the folders inside a picked folder the shelves, mark the picked folder as **Not a shelf**. Select the directives button next to its name, then set **Shelf** to **Not a shelf**. See the [`not-shelf` directive](/guides/directives#not-shelf).
+- The directives button next to each folder and file also sets its other [directives](/guides/directives#set-directives-without-renaming), such as **Ignore**. You do not need to rename a folder or a file for oboku.
+- The [directives](/guides/directives) in the names of your folders and files apply too. The tree view cannot change them.
+
+If you move or rename a folder or a file, set the directives that you set on it in the tree again.
 
 ## Book identity
 
@@ -50,4 +65,4 @@ A library sync creates a new book instead when:
 
 In a rare case, a library sync gives a book the wrong file: you delete a book's file, and an unrelated new file with the same size, date and extension appears in the same sync. The new file then gets the old book's reading progress, highlights and tags.
 
-If you move a folder that is a shelf, the next sync makes a new shelf of it.
+If you move a folder that is a shelf, the next sync makes a new shelf of it. If you move or rename a folder or a file that a library sync picks, the sync fails until you pick it again. A library sync of Everything takes the new path.
