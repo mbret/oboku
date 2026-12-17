@@ -1,24 +1,17 @@
-import {
-  assertNever,
-  type LibrarySyncDocType,
-  type LibrarySyncDocTypeFor,
-  type SourceType,
+import type {
+  LibrarySyncDocType,
+  LibrarySyncDocTypeFor,
+  SourceType,
 } from "@oboku/shared"
 import type { DeepReadonly } from "rxdb"
 import { pluginsByType } from "./configure"
+import type { UseLibrarySyncInfo } from "./types"
 
-// TypeScript cannot narrow a generic discriminated-union parameter via
-// control flow, so the runtime guard + assertion is the only safe option.
-const librarySyncArgs = <T extends SourceType>(
-  librarySync: DeepReadonly<LibrarySyncDocType> | null | undefined,
+const isLibrarySyncOfType = <T extends SourceType>(
+  librarySync: DeepReadonly<LibrarySyncDocType>,
   type: T,
-) => {
-  const narrowed = (librarySync?.type === type ? librarySync : undefined) as
-    | DeepReadonly<LibrarySyncDocTypeFor<T>>
-    | undefined
-
-  return { enabled: !!narrowed, librarySync: narrowed }
-}
+): librarySync is DeepReadonly<LibrarySyncDocTypeFor<T>> =>
+  librarySync.type === type
 
 /**
  * Calls each plugin's `useLibrarySyncInfo` by name. Plugin members named `use*` are
@@ -28,68 +21,39 @@ const librarySyncArgs = <T extends SourceType>(
 export const usePluginLibrarySyncLabel = (
   librarySync?: DeepReadonly<LibrarySyncDocType> | null,
 ) => {
-  const drive = pluginsByType.DRIVE.useLibrarySyncInfo(
-    librarySyncArgs(librarySync, "DRIVE"),
-  )
-  const dropbox = pluginsByType.dropbox.useLibrarySyncInfo(
-    librarySyncArgs(librarySync, "dropbox"),
-  )
-  const oneDrive = pluginsByType["one-drive"].useLibrarySyncInfo(
-    librarySyncArgs(librarySync, "one-drive"),
-  )
-  const file = pluginsByType.file.useLibrarySyncInfo(
-    librarySyncArgs(librarySync, "file"),
-  )
-  const synologyDrive = pluginsByType["synology-drive"].useLibrarySyncInfo(
-    librarySyncArgs(librarySync, "synology-drive"),
-  )
-  const synologyFileStation = pluginsByType[
-    "synology-file-station"
-  ].useLibrarySyncInfo(librarySyncArgs(librarySync, "synology-file-station"))
-  const koofr = pluginsByType.koofr.useLibrarySyncInfo(
-    librarySyncArgs(librarySync, "koofr"),
-  )
-  const uri = pluginsByType.URI.useLibrarySyncInfo(
-    librarySyncArgs(librarySync, "URI"),
-  )
-  const webdav = pluginsByType.webdav.useLibrarySyncInfo(
-    librarySyncArgs(librarySync, "webdav"),
-  )
-  const server = pluginsByType.server.useLibrarySyncInfo(
-    librarySyncArgs(librarySync, "server"),
-  )
-  const opds = pluginsByType.opds.useLibrarySyncInfo(
-    librarySyncArgs(librarySync, "opds"),
-  )
+  const paramsFor = <T extends SourceType>(type: T) => {
+    const librarySyncOfType =
+      librarySync && isLibrarySyncOfType(librarySync, type)
+        ? librarySync
+        : undefined
 
-  const librarySyncType = librarySync?.type
-
-  switch (librarySyncType) {
-    case "DRIVE":
-      return drive?.name
-    case "dropbox":
-      return dropbox?.name
-    case "one-drive":
-      return oneDrive?.name
-    case "file":
-      return file?.name
-    case "synology-drive":
-      return synologyDrive?.name
-    case "synology-file-station":
-      return synologyFileStation?.name
-    case "koofr":
-      return koofr?.name
-    case "URI":
-      return uri?.name
-    case "webdav":
-      return webdav?.name
-    case "server":
-      return server?.name
-    case "opds":
-      return opds?.name
-    case undefined:
-      return undefined
-    default:
-      return assertNever(librarySyncType)
+    return { enabled: !!librarySyncOfType, librarySync: librarySyncOfType }
   }
+
+  const librarySyncInfoBySource: Record<
+    SourceType,
+    ReturnType<UseLibrarySyncInfo>
+  > = {
+    DRIVE: pluginsByType.DRIVE.useLibrarySyncInfo(paramsFor("DRIVE")),
+    URI: pluginsByType.URI.useLibrarySyncInfo(paramsFor("URI")),
+    dropbox: pluginsByType.dropbox.useLibrarySyncInfo(paramsFor("dropbox")),
+    file: pluginsByType.file.useLibrarySyncInfo(paramsFor("file")),
+    koofr: pluginsByType.koofr.useLibrarySyncInfo(paramsFor("koofr")),
+    "one-drive": pluginsByType["one-drive"].useLibrarySyncInfo(
+      paramsFor("one-drive"),
+    ),
+    opds: pluginsByType.opds.useLibrarySyncInfo(paramsFor("opds")),
+    server: pluginsByType.server.useLibrarySyncInfo(paramsFor("server")),
+    "synology-drive": pluginsByType["synology-drive"].useLibrarySyncInfo(
+      paramsFor("synology-drive"),
+    ),
+    "synology-file-station": pluginsByType[
+      "synology-file-station"
+    ].useLibrarySyncInfo(paramsFor("synology-file-station")),
+    webdav: pluginsByType.webdav.useLibrarySyncInfo(paramsFor("webdav")),
+  }
+
+  return librarySync
+    ? librarySyncInfoBySource[librarySync.type].name
+    : undefined
 }

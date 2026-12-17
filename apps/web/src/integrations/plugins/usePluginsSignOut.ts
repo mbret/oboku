@@ -1,3 +1,4 @@
+import type { SourceType } from "@oboku/shared"
 import { Logger } from "../../debug/logger.shared"
 import { pluginsByType } from "./configure"
 
@@ -7,37 +8,23 @@ import { pluginsByType } from "./configure"
  * new plugin adds its line here.
  */
 export const usePluginsSignOut = () => {
-  const dropboxSignOut = pluginsByType.dropbox.useSignOut()
-  const driveSignOut = pluginsByType.DRIVE.useSignOut()
-  const oneDriveSignOut = pluginsByType["one-drive"].useSignOut()
-  const uriSignOut = pluginsByType.URI.useSignOut()
-  const fileSignOut = pluginsByType.file.useSignOut()
-  const synologyDriveSignOut = pluginsByType["synology-drive"].useSignOut()
-  const synologyFileStationSignOut =
-    pluginsByType["synology-file-station"].useSignOut()
-  const koofrSignOut = pluginsByType.koofr.useSignOut()
-  const webdavSignOut = pluginsByType.webdav.useSignOut()
-  const serverSignOut = pluginsByType.server.useSignOut()
-  const opdsSignOut = pluginsByType.opds.useSignOut()
-
-  const signOutByPlugin: {
-    [K in keyof typeof pluginsByType]: () => void
-  } = {
-    dropbox: dropboxSignOut,
-    DRIVE: driveSignOut,
-    "one-drive": oneDriveSignOut,
-    URI: uriSignOut,
-    file: fileSignOut,
-    "synology-drive": synologyDriveSignOut,
-    "synology-file-station": synologyFileStationSignOut,
-    koofr: koofrSignOut,
-    webdav: webdavSignOut,
-    server: serverSignOut,
-    opds: opdsSignOut,
+  const signOutBySource: Record<SourceType, () => void> = {
+    DRIVE: pluginsByType.DRIVE.useSignOut(),
+    URI: pluginsByType.URI.useSignOut(),
+    dropbox: pluginsByType.dropbox.useSignOut(),
+    file: pluginsByType.file.useSignOut(),
+    koofr: pluginsByType.koofr.useSignOut(),
+    "one-drive": pluginsByType["one-drive"].useSignOut(),
+    opds: pluginsByType.opds.useSignOut(),
+    server: pluginsByType.server.useSignOut(),
+    "synology-drive": pluginsByType["synology-drive"].useSignOut(),
+    "synology-file-station":
+      pluginsByType["synology-file-station"].useSignOut(),
+    webdav: pluginsByType.webdav.useSignOut(),
   }
 
   return function signOutPlugins() {
-    Object.entries(signOutByPlugin).forEach(function signOutPlugin([
+    Object.entries(signOutBySource).forEach(function signOutPlugin([
       type,
       signOut,
     ]) {

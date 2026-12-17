@@ -80,7 +80,7 @@ export type UseRefreshMetadataVariables<T extends SourceType = SourceType> = {
   linkData?: LinkDataForSource<T> | null
 }
 
-/** Params for usePluginRefreshMetadata(); discriminated union on linkType. */
+/** Params for usePluginRefreshMetadata(). */
 export type UseRefreshMetadataRequest = UseRefreshMetadataVariables<SourceType>
 
 export type UseRefreshMetadataHook<T extends SourceType = SourceType> = (
