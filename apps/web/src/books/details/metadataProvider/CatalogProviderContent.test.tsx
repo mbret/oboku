@@ -1,6 +1,10 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import type { ReactElement } from "react"
 import type { CatalogMetadata } from "@oboku/shared"
 import { cleanup, render, screen, within } from "@testing-library/react"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, beforeAll, describe, expect, it } from "vitest"
+import { activateLocale } from "../../../i18n/activateLocale"
 import { CatalogProviderContent } from "./CatalogProviderContent"
 
 function getRowWithText(text: string) {
@@ -26,11 +30,19 @@ const OPEN_LIBRARY_MATCH = {
   metadata: { titles: [{ value: "Mistborn" }] },
 } satisfies CatalogMetadata
 
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
+
 afterEach(cleanup)
+
+function renderInEnglish(ui: ReactElement) {
+  return render(<I18nProvider i18n={i18n}>{ui}</I18nProvider>)
+}
 
 describe("CatalogProviderContent, the cover link it renders", () => {
   it("opens the cover in a new tab without leaking the referrer", () => {
-    render(
+    renderInEnglish(
       <CatalogProviderContent
         entry={{ type: "googleBookApi", coverLink: COVER_URL }}
       />,
@@ -44,7 +56,7 @@ describe("CatalogProviderContent, the cover link it renders", () => {
   })
 
   it("keeps the url out of the label and reachable on hover", () => {
-    render(
+    renderInEnglish(
       <CatalogProviderContent
         entry={{ type: "googleBookApi", coverLink: COVER_URL }}
       />,
@@ -57,7 +69,7 @@ describe("CatalogProviderContent, the cover link it renders", () => {
   })
 
   it("renders no link when the volume advertises no cover", () => {
-    render(
+    renderInEnglish(
       <CatalogProviderContent
         entry={{ type: "googleBookApi", title: "BLAME! Vol 1" }}
       />,
@@ -69,7 +81,7 @@ describe("CatalogProviderContent, the cover link it renders", () => {
 
 describe("CatalogProviderContent, for a catalog match", () => {
   it("names the catalog and shows the record's fields", () => {
-    render(
+    renderInEnglish(
       <CatalogProviderContent
         entry={{
           ...OPEN_LIBRARY_MATCH,
@@ -89,7 +101,7 @@ describe("CatalogProviderContent, for a catalog match", () => {
   })
 
   it("links the catalog name to the matched record, in a new tab", () => {
-    render(
+    renderInEnglish(
       <CatalogProviderContent
         entry={{ ...OPEN_LIBRARY_MATCH, url: RECORD_URL }}
       />,
@@ -104,14 +116,14 @@ describe("CatalogProviderContent, for a catalog match", () => {
   })
 
   it("names the catalog without a link when the match has no url", () => {
-    render(<CatalogProviderContent entry={OPEN_LIBRARY_MATCH} />)
+    renderInEnglish(<CatalogProviderContent entry={OPEN_LIBRARY_MATCH} />)
 
     expect(screen.getByText("Open Library")).toBeTruthy()
     expect(screen.queryByRole("link")).toBeNull()
   })
 
   it("names Google Books for an entry stored before catalog matches", () => {
-    render(
+    renderInEnglish(
       <CatalogProviderContent
         entry={{ type: "googleBookApi", title: "BLAME! Vol 1" }}
       />,
@@ -124,7 +136,7 @@ describe("CatalogProviderContent, for a catalog match", () => {
 
 describe("CatalogProviderContent, the identifiers of a catalog match", () => {
   it("shows one row per identifier, labelled with its scheme", () => {
-    render(
+    renderInEnglish(
       <CatalogProviderContent
         entry={{
           ...OPEN_LIBRARY_MATCH,
@@ -153,7 +165,7 @@ describe("CatalogProviderContent, the identifiers of a catalog match", () => {
   })
 
   it("shows an empty identifiers row when the match states none", () => {
-    render(<CatalogProviderContent entry={OPEN_LIBRARY_MATCH} />)
+    renderInEnglish(<CatalogProviderContent entry={OPEN_LIBRARY_MATCH} />)
 
     expect(
       getRowWithText("Identifiers").getByLabelText("No value"),
