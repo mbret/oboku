@@ -15,7 +15,7 @@ To make a shelf a series you can either mark it in the app or use a [Directives]
 
 Open the actions of a shelf, select **Remove**, then confirm. Its books stay in your library.
 
-If a library sync still finds the folder or the feed of a shelf, its next run adds the shelf back. The shelf comes back without your changes, such as its new name. When you remove such a shelf, the dialog shows **Don't let library syncs add it back**. If you select it, each library sync that covers the shelf stores the [`not-shelf`](/guides/directives#not-shelf) directive for the folder, and makes no shelf of it at its next runs. The folder keeps its name.
+If a library sync still finds the folder or the feed of a shelf, its next run adds the shelf back. The shelf comes back without your changes, such as its new name. When you remove such a shelf, the dialog shows **Don't let library syncs add it back**. If you select it, library syncs set the [`not-shelf`](/guides/directives#not-shelf) directive on the folder, without renaming it, and stop making a shelf of it.
 
 To undo this, clear the directive in the tree view of the library sync, for example on a [Koofr](/sources/koofr#sync-behavior) library sync. A library sync whose form shows no tree view does not show its stored directives yet.
 
@@ -28,7 +28,7 @@ A library sync never removes a shelf. When no library sync finds the folder of a
 - remove its location from the library sync
 - remove the library sync
 
-You can then remove the shelf, and no library sync adds it back. A library sync that stops early, such as an [OPDS](/sources/opds#limitations) sync over its limits, makes none of your shelves your own.
+You can then remove the shelf, and no library sync adds it back. An [OPDS](/sources/opds#limitations) sync that stops early makes none of your shelves your own.
 
 If a library sync finds the folder again, the shelf belongs to that library sync again and keeps your changes.
 
@@ -42,5 +42,3 @@ Metadata for a series are automatically refreshed on two occasion:
 
 - **sync**: Your shelf will be refreshed if it has not been refreshed yet or if the link has been updated recently
 - **manual**: You can force a metadata refresh manually on the shelf detail page.
-
-The refresh of a shelf that no library sync covers does not read its source. It uses the name that its folder had at the last sync.

@@ -18,7 +18,7 @@ The connection is optional, and it is your decision for each connector. Without 
 
 ### What it changes
 
-When you connect a connector, oboku decrypts its password once and sends it to oboku's server, which keeps a copy of the connector with it and uses the password only while the connector still matches that copy. See [Passwords kept by oboku's server](/guides/secrets#passwords-kept-by-obokus-server) for what the server keeps and when it stops using it.
+When you connect a connector, oboku's server keeps its password, and the server can read it. See [Passwords kept by oboku's server](/guides/secrets#passwords-kept-by-obokus-server) for what the server keeps and when it stops using it.
 
 ### Connect
 
@@ -26,14 +26,6 @@ When you connect a connector, oboku decrypts its password once and sends it to o
 2. Under **Connection**, tap **Connect**.
 3. Read what oboku's server will keep, then tap **Connect**.
 4. Enter your master password.
-
-oboku's server signs in to the connector's server with the password first, and keeps nothing if it cannot. The screen then shows **Connected** and when you connected it.
-
-Connecting waits until your latest edits to the connector and its password reach oboku's server. If they do not reach it in time, for example while you are offline, try again later.
-
-If you edited the connector or its password since you connected it, the screen says so, and offers **Connect again**. On a WebDAV connector, turning **Use oboku's server as a proxy** on or off does not change the connection.
-
-In the list of connectors on **Integrations > WebDAV** and **Integrations > Koofr**, a connected connector shows **Connected**. If you edited the connector or its password after you connected it, the connector shows **Changed**.
 
 ### Disconnect
 
@@ -53,4 +45,4 @@ To delete a connector, open it from its source in **Integrations**, then tap **D
 
 To change your server address, username or password, edit the connector instead. Its books and library syncs then use the new values.
 
-Deleting a connector disconnects it too. If oboku cannot reach its server at that moment, the server can keep the password until the deletion has synced and a reading app browses the books or shelves of one of your OPDS catalogs, or you open a WebDAV or Koofr connector in oboku. To be sure, disconnect before you delete.
+Deleting a connector disconnects it too, but oboku's server can keep the password until a reading app browses one of your OPDS catalogs or you open a WebDAV or Koofr connector in oboku. To make the server forget it at once, disconnect the connector before you delete it.
