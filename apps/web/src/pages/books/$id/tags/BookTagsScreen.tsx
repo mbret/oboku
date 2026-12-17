@@ -3,6 +3,7 @@ import { type PathParam, useParams } from "react-router"
 import { useMutation } from "@tanstack/react-query"
 import { AddRounded } from "@mui/icons-material"
 import { IconButton } from "@mui/material"
+import { useLingui } from "@lingui/react/macro"
 import type { TagsDocType } from "@oboku/shared"
 import type { DeepReadonlyObject } from "rxdb"
 import { NotFoundPage } from "../../../../common/NotFoundPage"
@@ -28,6 +29,7 @@ const listStyle = { flex: 1 }
 const withoutGlobalErrorToast = { meta: { suppressGlobalErrorToast: true } }
 
 export const BookTagsScreen = memo(function BookTagsScreen() {
+  const { t } = useLingui()
   const { id: bookId } = useParams<PathParam<typeof ROUTES.BOOK_TAGS>>()
   const { data: tags = EMPTY_TAGS } = useTags()
   const { data: book } = useBook({ id: bookId })
@@ -59,10 +61,10 @@ export const BookTagsScreen = memo(function BookTagsScreen() {
 
   return (
     <Page sx={{ overflow: "hidden" }} bottomGutter={false}>
-      <TopBarNavigation title="Manage tags" showBack />
+      <TopBarNavigation title={t`Manage tags`} showBack />
       <EntitySelectionView
-        searchPlaceholder="Search tags…"
-        searchAriaLabel="Search tags"
+        searchPlaceholder={t`Search tags…`}
+        searchAriaLabel={t`Search tags`}
         items={tags}
         persistedIds={book?.tags}
         entityKey={bookId}
@@ -74,7 +76,7 @@ export const BookTagsScreen = memo(function BookTagsScreen() {
             onClick={openAddTagDialog}
             color="primary"
             disabled={isSaving}
-            aria-label="Create a new tag"
+            aria-label={t`Create a new tag`}
           >
             <AddRounded />
           </IconButton>

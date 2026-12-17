@@ -1,4 +1,5 @@
 import { memo, type CSSProperties } from "react"
+import { useLingui } from "@lingui/react/macro"
 import type { BookDocType } from "@oboku/shared"
 import type { DeepReadonlyObject } from "rxdb"
 import { BookList } from "./lists"
@@ -73,12 +74,13 @@ export const BookSelectionView = memo(function BookSelectionView({
   isSaving,
   onSave,
 }: BookSelectionViewProps) {
+  const { t } = useLingui()
   const { data: books = EMPTY_BOOKS } = useBooks()
 
   return (
     <EntitySelectionView
-      searchPlaceholder="Search books…"
-      searchAriaLabel="Search books"
+      searchPlaceholder={t`Search books…`}
+      searchAriaLabel={t`Search books`}
       items={books}
       persistedIds={persistedBookIds}
       entityKey={entityKey}

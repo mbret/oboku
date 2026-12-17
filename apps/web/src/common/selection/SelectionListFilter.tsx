@@ -6,11 +6,12 @@ import {
   Toolbar as MuiToolbar,
 } from "@mui/material"
 import { ClearRounded, SearchRounded } from "@mui/icons-material"
+import { useLingui } from "@lingui/react/macro"
 
 export type SelectionListFilterProps = {
   value: string
   onChange: (value: string) => void
-  placeholder?: string
+  placeholder: string
   autoFocus?: boolean
   /**
    * Matches `SelectionToolbar`'s variant prop so callers can stack both
@@ -36,11 +37,13 @@ export type SelectionListFilterProps = {
 export const SelectionListFilter = memo(function SelectionListFilter({
   value,
   onChange,
-  placeholder = "Search…",
+  placeholder,
   autoFocus,
   variant = "regular",
   ariaLabel,
 }: SelectionListFilterProps) {
+  const { t } = useLingui()
+
   return (
     <MuiToolbar variant={variant}>
       <TextField
@@ -67,7 +70,7 @@ export const SelectionListFilter = memo(function SelectionListFilter({
                   size="small"
                   edge="end"
                   onClick={() => onChange("")}
-                  aria-label="Clear search"
+                  aria-label={t`Clear search`}
                 >
                   <ClearRounded fontSize="small" />
                 </IconButton>

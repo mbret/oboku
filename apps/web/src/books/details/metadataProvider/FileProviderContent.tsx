@@ -10,8 +10,8 @@ import { MetadataFieldRow } from "./MetadataFieldRow"
 import { MetadataIdentifierRows } from "./MetadataIdentifierRows"
 import { BOOK_METADATA_FIELD_LABELS as L } from "./fieldLabels"
 import {
+  coverConfidenceLabels,
   formatBookMetadataDate,
-  formatCoverConfidence,
   formatList,
 } from "./formatters"
 
@@ -23,6 +23,7 @@ export const FileProviderContent = ({ entry }: Props) => {
   const { t, i18n } = useLingui()
   const fields = entry ? getBookMetadataEntryFields(entry) : undefined
   const identifiers = entry ? getBookMetadataEntryIdentifiers(entry) : []
+  const coverConfidence = fields?.coverConfidence
 
   return (
     <PageSection title={t`Fields`} dense>
@@ -55,7 +56,9 @@ export const FileProviderContent = ({ entry }: Props) => {
       <MetadataFieldRow label={i18n._(L.coverLink)} value={fields?.coverLink} />
       <MetadataFieldRow
         label={i18n._(L.coverConfidence)}
-        value={formatCoverConfidence(fields?.coverConfidence)}
+        value={
+          coverConfidence && i18n._(coverConfidenceLabels[coverConfidence])
+        }
       />
       <MetadataFieldRow
         label={i18n._(L.pageCount)}

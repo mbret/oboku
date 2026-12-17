@@ -11,6 +11,8 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material"
+import { plural } from "@lingui/core/macro"
+import { useLingui } from "@lingui/react/macro"
 
 export type SelectionToolbarProps = {
   selectionCount: number
@@ -45,18 +47,22 @@ export function SelectionToolbar({
   onUnselectAll,
   actions,
 }: SelectionToolbarProps) {
+  const { t } = useLingui()
   const selectAllDisabled =
     isActionPending ||
     (typeof totalCount === "number" && selectionCount >= totalCount)
   const unselectAllDisabled = isActionPending || selectionCount === 0
+  const cancelSelectionLabel = t`Cancel selection`
+  const selectAllLabel = t`Select all`
+  const unselectAllLabel = t`Unselect all`
 
   return (
     <MuiToolbar variant={variant}>
       {onCancel && (
-        <Tooltip title="Cancel selection">
+        <Tooltip title={cancelSelectionLabel}>
           <span>
             <IconButton
-              aria-label="Cancel selection"
+              aria-label={cancelSelectionLabel}
               edge="start"
               onClick={onCancel}
               color="primary"
@@ -78,7 +84,7 @@ export function SelectionToolbar({
         }}
       >
         <Typography color="primary" noWrap>
-          {selectionCount} selected
+          {t`${plural(selectionCount, { one: "# selected", other: "# selected" })}`}
         </Typography>
       </Stack>
       <Stack
@@ -89,10 +95,10 @@ export function SelectionToolbar({
         }}
       >
         {onSelectAll && (
-          <Tooltip title="Select all">
+          <Tooltip title={selectAllLabel}>
             <span>
               <IconButton
-                aria-label="Select all"
+                aria-label={selectAllLabel}
                 onClick={onSelectAll}
                 color="primary"
                 disabled={selectAllDisabled}
@@ -103,10 +109,10 @@ export function SelectionToolbar({
           </Tooltip>
         )}
         {onUnselectAll && (
-          <Tooltip title="Unselect all">
+          <Tooltip title={unselectAllLabel}>
             <span>
               <IconButton
-                aria-label="Unselect all"
+                aria-label={unselectAllLabel}
                 onClick={onUnselectAll}
                 color="primary"
                 disabled={unselectAllDisabled}
