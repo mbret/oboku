@@ -29,6 +29,7 @@
     "@prose-reader/enhancer-gallery": "catalog:prose-reader",
     "@prose-reader/enhancer-gestures": "catalog:prose-reader",
     "@prose-reader/enhancer-koreader": "catalog:prose-reader",
+    "@prose-reader/enhancer-narration": "catalog:prose-reader",
     "@prose-reader/enhancer-pdf": "catalog:prose-reader",
     "@prose-reader/enhancer-refit": "catalog:prose-reader",
     "@prose-reader/enhancer-search": "catalog:prose-reader",

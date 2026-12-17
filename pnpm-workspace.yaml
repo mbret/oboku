@@ -16,12 +16,13 @@ catalogs:
     "@prose-reader/enhancer-gallery": ^49.0.0
     "@prose-reader/enhancer-gestures": ^49.0.0
     "@prose-reader/enhancer-koreader": ^49.0.0
+    "@prose-reader/enhancer-narration": ^49.1.0
     "@prose-reader/enhancer-pdf": ^49.0.0
     "@prose-reader/enhancer-refit": ^49.0.0
     "@prose-reader/enhancer-search": ^49.0.0
     "@prose-reader/koreader": ^49.0.0
     "@prose-reader/metadata-fetcher": ^49.0.0
-    "@prose-reader/react-reader": ^49.0.0
+    "@prose-reader/react-reader": ^49.1.0
     "@prose-reader/shared": ^49.0.0
     "@prose-reader/streamer": ^49.0.0
     gesturx: ^14.0.0
