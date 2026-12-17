@@ -1,4 +1,5 @@
 import { formatBytes } from "@oboku/shared"
+import { useLingui } from "@lingui/react/macro"
 import { Box, List, ListItem, ListItemText, Stack } from "@mui/material"
 import { TagsRow } from "./TagsRow"
 import { DescriptionRow } from "./DescriptionRow"
@@ -11,9 +12,11 @@ import {
 } from "./metadataProvider/formatters"
 
 export const MetadataPane = ({ bookId }: { bookId?: string }) => {
+  const { t } = useLingui()
   const { data: book } = useBook({ id: bookId })
 
   const metadata = getMetadataFromBook(book)
+  const unknownValue = t`unknown`
 
   return (
     <Box>
@@ -33,11 +36,11 @@ export const MetadataPane = ({ bookId }: { bookId?: string }) => {
         >
           <MetadataItemList
             values={metadata.authors?.map((item) => ({ label: item }))}
-            label="Authors"
+            label={t`Authors`}
           />
           <MetadataItemList
             values={[{ label: metadata.publisher }]}
-            label="Publisher"
+            label={t`Publisher`}
           />
         </Stack>
         <List
@@ -46,32 +49,32 @@ export const MetadataPane = ({ bookId }: { bookId?: string }) => {
         >
           <ListItem disableGutters disablePadding>
             <ListItemText
-              primary="Published date"
-              secondary={formatBookMetadataDate(metadata.date) ?? "unknown"}
+              primary={t`Published date`}
+              secondary={formatBookMetadataDate(metadata.date) ?? unknownValue}
             />
           </ListItem>
           <ListItem disableGutters disablePadding>
             <ListItemText
-              primary="Language"
-              secondary={metadata.language ?? "unknown"}
+              primary={t`Language`}
+              secondary={metadata.language ?? unknownValue}
             />
           </ListItem>
           <ListItem disableGutters disablePadding>
             <ListItemText
-              primary="Subjects"
-              secondary={formatList(metadata.subjects) ?? "unknown"}
+              primary={t`Subjects`}
+              secondary={formatList(metadata.subjects) ?? unknownValue}
             />
           </ListItem>
           <ListItem disableGutters disablePadding>
             <ListItemText
-              primary="Page count"
-              secondary={metadata.pageCount ?? "unknown"}
+              primary={t`Page count`}
+              secondary={metadata.pageCount ?? unknownValue}
             />
           </ListItem>
           <ListItem disableGutters disablePadding>
             <ListItemText
-              primary="File size"
-              secondary={formatBytes(metadata.size) ?? "unknown"}
+              primary={t`File size`}
+              secondary={formatBytes(metadata.size) ?? unknownValue}
             />
           </ListItem>
         </List>
