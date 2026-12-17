@@ -2,6 +2,7 @@ import type {
   ConnectorConnectionDto,
   GoogleConnectionDto,
   SettingsConnectorDocType,
+  SourceType,
 } from "@oboku/shared"
 import {
   onlineManager,
@@ -27,6 +28,15 @@ import {
 import { CatalogSourcesSection } from "./CatalogSourcesSection"
 
 const mocks = vi.hoisted(function createCatalogSourcesMocks() {
+  const listedSourceTypes: ReadonlyArray<SourceType> = [
+    "DRIVE",
+    "dropbox",
+    "file",
+    "koofr",
+    "one-drive",
+    "webdav",
+  ]
+
   return {
     config: {
       FEATURE_GOOGLE_CONNECTION_ENABLED: true,
@@ -37,8 +47,24 @@ const mocks = vi.hoisted(function createCatalogSourcesMocks() {
       SHOW_DISABLED_PLUGINS: false,
     },
     useSettings: vi.fn(),
+    listedSourceTypes,
   }
 })
+
+vi.mock(
+  "../../plugins/configure",
+  async function listSomeSources(importOriginal) {
+    const configure =
+      await importOriginal<typeof import("../../plugins/configure")>()
+
+    return {
+      ...configure,
+      plugins: configure.plugins.filter(function isListed(plugin) {
+        return mocks.listedSourceTypes.includes(plugin.type)
+      }),
+    }
+  },
+)
 
 vi.mock("../../../auth/useIsAuthenticated", function mockIsAuthenticated() {
   return { useIsAuthenticated: () => true }
@@ -265,7 +291,7 @@ describe("CatalogSourcesSection", () => {
       ["Koofr", "/integrations/koofr"],
     ])
     expect(screen.getByText(/Google Drive/).textContent).toBe(
-      "Dropbox, Google Drive, Local file, OneDrive, OPDS catalog, Server files, Synology Drive, Synology File Station, Web address",
+      "Dropbox, Google Drive, Local file, OneDrive",
     )
   })
 
@@ -286,7 +312,7 @@ describe("CatalogSourcesSection", () => {
     renderSection()
 
     expect(screen.getByText(/Dropbox/).textContent).toBe(
-      "Dropbox, Local file, OneDrive, OPDS catalog, Server files, Synology Drive, Synology File Station, Web address",
+      "Dropbox, Local file, OneDrive",
     )
   })
 
@@ -295,7 +321,7 @@ describe("CatalogSourcesSection", () => {
     renderSection()
 
     expect(screen.getByText(/OneDrive/).textContent).toBe(
-      "Local file, OneDrive, OPDS catalog, Server files, Synology Drive, Synology File Station, Web address",
+      "Local file, OneDrive",
     )
   })
 })
