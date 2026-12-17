@@ -6,6 +6,7 @@ import { PLUGIN_NAME } from "./constants"
 import { useRefreshMetadata } from "./useRefreshMetadata"
 import { useSynchronize } from "./useSynchronize"
 import type { SourcePlugin } from "../../plugins/types"
+import { DropboxIntegrationScreen } from "../DropboxIntegrationScreen"
 import { useSignOut } from "./useSignOut"
 import { DownloadBook } from "./DownloadBook"
 import { useFileIdLinkInfo as useLinkInfo } from "../../plugins/common/linkInfo"
@@ -23,6 +24,10 @@ export const plugin: SourcePlugin<"dropbox"> = {
   name: PLUGIN_NAME,
   canUpsertFile: true,
   Icon: DropboxIcon,
+  integration: {
+    description: "Manage contents from Dropbox",
+    Screen: DropboxIntegrationScreen,
+  },
   UploadBookComponent: UploadBook,
   LibrarySyncForm,
   DownloadBookComponent: DownloadBook,

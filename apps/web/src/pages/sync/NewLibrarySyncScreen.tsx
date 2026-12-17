@@ -1,7 +1,7 @@
 import { memo } from "react"
 import { TopBarNavigation } from "../../navigation/TopBarNavigation"
 import { Navigate, type PathParam, useParams } from "react-router"
-import { plugins } from "../../integrations/plugins/configure"
+import { findPluginByUrlSegment } from "../../integrations/plugins/configure"
 import { ROUTES } from "../../navigation/routes"
 import { useGoBackOrReplaceWith } from "../../navigation/goBackOrReplaceWith"
 import { useCreateLibrarySync } from "../../librarySyncs/useCreateLibrarySync"
@@ -13,9 +13,7 @@ import { PageContainer } from "../../common/PageContainer"
 export const NewLibrarySyncScreen = memo(function NewLibrarySyncScreen() {
   const { type } = useParams<PathParam<typeof ROUTES.SYNC_NEW_LIBRARY_SYNC>>()
   const { goBackOrReplaceWith } = useGoBackOrReplaceWith()
-  const plugin = plugins.find(
-    (p) => p.type.toLowerCase() === type?.toLowerCase(),
-  )
+  const plugin = findPluginByUrlSegment(type)
   const PluginForm = plugin?.LibrarySyncForm
   const { mutate: createLibrarySync } = useCreateLibrarySync()
 

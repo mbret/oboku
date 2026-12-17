@@ -1,6 +1,7 @@
 import { SvgIcon } from "@mui/material"
 import { PLUGIN_SYNOLOGY_FILE_STATION_TYPE } from "@oboku/shared"
 import type { SourcePlugin } from "../../../plugins/types"
+import { SynologyFileStationIntegrationScreen } from "../SynologyFileStationIntegrationScreen"
 import { useFilePathLinkInfo as useLinkInfo } from "../../../plugins/common/linkInfo"
 import iconSynologyFileStation from "../../../../assets/icon_synology_file_station.png"
 import { ConnectorForm } from "./connectors/ConnectorForm"
@@ -24,6 +25,11 @@ export const plugin: SourcePlugin<"synology-file-station"> = {
   name: "Synology File Station",
   canSynchronize: true,
   Icon: SynologyFileStationIcon,
+  integration: {
+    description:
+      "Browse the shared folders of a Synology NAS and add books by path",
+    Screen: SynologyFileStationIntegrationScreen,
+  },
   UploadBookComponent: UploadBook,
   DownloadBookComponent: DownloadBook,
   LibrarySyncForm,

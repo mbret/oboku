@@ -178,6 +178,12 @@ export type LibrarySyncSubmitPayload = {
   directives?: ReadonlyArray<StoredDirectives>
 }
 
+export type SourceIntegration = {
+  /** The line under the source's name in the Integrations list. */
+  description: string
+  Screen: ComponentType
+}
+
 type ObokuPluginBase<T extends SourceType = SourceType> = {
   name: string
   canSynchronize?: boolean
@@ -193,6 +199,8 @@ type ObokuPluginBase<T extends SourceType = SourceType> = {
   SelectItemComponent?: ComponentType<SelectItemComponentProps<T>>
   DownloadBookComponent: ComponentType<DownloadBookComponentProps<T>>
   Provider?: ComponentType<{ children: ReactNode }>
+  /** The source's entry in the Integrations list, and its screen at `ROUTES.INTEGRATION`. */
+  integration?: SourceIntegration
   // The members below are hooks on purpose, even when no plugin calls a React
   // hook in them and they return a plain value: a hook can use any React
   // context, so the plugin API stays open to a future plugin. Never turn one

@@ -20,7 +20,7 @@ If oboku's server loses its access, for example because you removed oboku from y
 
 ## Connect
 
-Open **Integrations > Google**, then tap **Connect**. In Google's window:
+Open **Integrations > Google Drive**, then tap **Connect**. In Google's window:
 
 1. Choose the Google account you add your Drive books with. oboku reaches only the files picked with that account.
 2. Allow every permission oboku asks for.

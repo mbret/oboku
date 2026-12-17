@@ -36,10 +36,10 @@ const EVERY_PROVIDER_CONFIGURED = {
 
 const INTEGRATION_HREF_BY_NAME = {
   Dropbox: "/integrations/dropbox",
-  Google: "/integrations/google",
+  "Google Drive": "/integrations/drive",
   Koofr: "/integrations/koofr",
   OneDrive: "/integrations/one-drive",
-  "OPDS catalogs": "/integrations/opds/catalogs",
+  "OPDS catalog": "/integrations/opds",
   "Server files": "/integrations/server",
   "Synology Drive": "/integrations/synology-drive",
   "Synology File Station": "/integrations/synology-file-station",
@@ -97,7 +97,7 @@ describe("IntegrationsScreen", () => {
 
   it.each([
     ["Dropbox", "FEATURE_DROPBOX_ENABLED"],
-    ["Google", "FEATURE_GOOGLE_DRIVE_ENABLED"],
+    ["Google Drive", "FEATURE_GOOGLE_DRIVE_ENABLED"],
     ["OneDrive", "FEATURE_ONE_DRIVE_ENABLED"],
     ["Server files", "FEATURE_SERVER_SYNC_ENABLED"],
   ])("hides %s when the instance turns %s off", (name, featureFlag) => {

@@ -112,7 +112,7 @@ describe("QuotasScreen", () => {
     })
 
     expect(opdsServersLink.getAttribute("href")).toBe(
-      "/integrations/opds/servers",
+      "/integrations/opds-servers",
     )
   })
 

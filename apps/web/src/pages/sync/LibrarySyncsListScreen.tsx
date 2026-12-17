@@ -21,6 +21,7 @@ import {
 } from "@mui/icons-material"
 import { type LibrarySyncDocType, links } from "@oboku/shared"
 import { plugins } from "../../integrations/plugins/configure"
+import { toSourceUrlSegment } from "../../integrations/plugins/sourceUrlSegment"
 import { errorToMessage } from "../../errors/ErrorMessage"
 import { useLibrarySyncs } from "../../librarySyncs/useLibrarySyncs"
 import { generatePath, useNavigate, Link as RouterLink } from "react-router"
@@ -151,7 +152,7 @@ export const LibrarySyncsListScreen = memo(function LibrarySyncsListScreen() {
           if (plugin) {
             navigate(
               generatePath(ROUTES.SYNC_NEW_LIBRARY_SYNC, {
-                type: plugin.type,
+                type: toSourceUrlSegment(plugin.type),
               }),
             )
           }

@@ -35,16 +35,8 @@ import { KoreaderSyncServerScreen } from "../integrations/koreader/server/Koread
 import { KoreaderProgressSyncScreen } from "../integrations/koreader/client/KoreaderProgressSyncScreen"
 import { SendToKindleScreen } from "../integrations/kindle/SendToKindleScreen"
 import { IntegrationsScreen } from "../integrations/IntegrationsScreen"
-import { DropboxIntegrationScreen } from "../integrations/dropbox/DropboxIntegrationScreen"
-import { GoogleIntegrationScreen } from "../integrations/google/GoogleIntegrationScreen"
-import { OneDriveIntegrationScreen } from "../integrations/one-drive/OneDriveIntegrationScreen"
 import { OpdsServersScreen } from "../integrations/opds/servers/OpdsServersScreen"
-import { OpdsCatalogsScreen } from "../integrations/opds/catalogs/OpdsCatalogsScreen"
-import { ServerIntegrationScreen } from "../integrations/server/ServerIntegrationScreen"
-import { SynologyDriveIntegrationScreen } from "../integrations/synology/drive/SynologyDriveIntegrationScreen"
-import { SynologyFileStationIntegrationScreen } from "../integrations/synology/file-station/SynologyFileStationIntegrationScreen"
-import { WebdavIntegrationScreen } from "../integrations/webdav/WebdavIntegrationScreen"
-import { KoofrIntegrationScreen } from "../integrations/koofr/KoofrIntegrationScreen"
+import { SourceIntegrationScreen } from "../integrations/SourceIntegrationScreen"
 import { ROUTES } from "./routes"
 import { SignUpScreen } from "../pages/SignUpScreen"
 import { SecretsScreen } from "../pages/profile/SecretsScreen"
@@ -183,10 +175,6 @@ export const AppBrowserRouter = ({ children }: { children: ReactNode }) => {
                 element={<OpdsServersScreen />}
               />
               <Route
-                path={ROUTES.OPDS_CATALOGS.slice(1)}
-                element={<OpdsCatalogsScreen />}
-              />
-              <Route
                 path={ROUTES.SEND_TO_KINDLE.slice(1)}
                 element={<SendToKindleScreen />}
               />
@@ -199,36 +187,8 @@ export const AppBrowserRouter = ({ children }: { children: ReactNode }) => {
                 element={<StatisticsScreen />}
               />
               <Route
-                path={ROUTES.INTEGRATION_DROPBOX.slice(1)}
-                element={<DropboxIntegrationScreen />}
-              />
-              <Route
-                path={ROUTES.INTEGRATION_GOOGLE.slice(1)}
-                element={<GoogleIntegrationScreen />}
-              />
-              <Route
-                path={ROUTES.INTEGRATION_KOOFR.slice(1)}
-                element={<KoofrIntegrationScreen />}
-              />
-              <Route
-                path={ROUTES.INTEGRATION_ONE_DRIVE.slice(1)}
-                element={<OneDriveIntegrationScreen />}
-              />
-              <Route
-                path={ROUTES.INTEGRATION_SERVER.slice(1)}
-                element={<ServerIntegrationScreen />}
-              />
-              <Route
-                path={ROUTES.INTEGRATION_SYNOLOGY_DRIVE.slice(1)}
-                element={<SynologyDriveIntegrationScreen />}
-              />
-              <Route
-                path={ROUTES.INTEGRATION_SYNOLOGY_FILE_STATION.slice(1)}
-                element={<SynologyFileStationIntegrationScreen />}
-              />
-              <Route
-                path={ROUTES.INTEGRATION_WEBDAV.slice(1)}
-                element={<WebdavIntegrationScreen />}
+                path={ROUTES.INTEGRATION.slice(1)}
+                element={<SourceIntegrationScreen />}
               />
               <Route
                 path={ROUTES.INTEGRATION_CONNECTORS_NEW.slice(1)}
