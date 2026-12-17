@@ -11,9 +11,8 @@ import {
 import { useDatabase } from "../rxdb/RxDbProvider"
 import { map } from "rxjs"
 import type { Database } from "../rxdb"
-import { isRemovableFromSource } from "./isRemovableFromSource"
 
-export const createLinkQueryOptions = ({
+const createLinkQueryOptions = ({
   db,
   id,
 }: {
@@ -68,6 +67,5 @@ export const getLinkStateAsync = async ({
   return {
     ...jsonLink,
     isSynchronizable: !!linkPlugin?.canSynchronize,
-    isRemovableFromSource: isRemovableFromSource({ link: jsonLink }),
   }
 }

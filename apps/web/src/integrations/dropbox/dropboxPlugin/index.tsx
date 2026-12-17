@@ -1,6 +1,5 @@
 import { UploadBook } from "./UploadBook"
 import { SvgIcon } from "@mui/material"
-import { useUnsupportedRemoveResource } from "../../plugins/common/useUnsupportedRemoveResource"
 import { LibrarySyncForm } from "./LibrarySyncForm"
 import DropboxIconAsset from "../../../assets/dropbox.svg?react"
 import { PLUGIN_NAME } from "./constants"
@@ -22,14 +21,12 @@ const DropboxIcon = (props: React.ComponentProps<typeof SvgIcon>) => (
 export const plugin: SourcePlugin<"dropbox"> = {
   type: `dropbox`,
   name: PLUGIN_NAME,
-  canRemoveResource: false,
   canUpsertFile: true,
   Icon: DropboxIcon,
   UploadBookComponent: UploadBook,
   LibrarySyncForm,
   DownloadBookComponent: DownloadBook,
   UpsertFileComponent: UpsertFile,
-  useRemoveResource: useUnsupportedRemoveResource,
   useLinkInfo,
   useLibrarySyncInfo,
   useRefreshMetadata,

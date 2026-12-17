@@ -1,6 +1,5 @@
 import { SvgIcon } from "@mui/material"
 import { PLUGIN_SYNOLOGY_FILE_STATION_TYPE } from "@oboku/shared"
-import { useUnsupportedRemoveResource } from "../../../plugins/common/useUnsupportedRemoveResource"
 import type { SourcePlugin } from "../../../plugins/types"
 import { useFilePathLinkInfo as useLinkInfo } from "../../../plugins/common/linkInfo"
 import iconSynologyFileStation from "../../../../assets/icon_synology_file_station.png"
@@ -24,7 +23,6 @@ export const plugin: SourcePlugin<"synology-file-station"> = {
   type: PLUGIN_SYNOLOGY_FILE_STATION_TYPE,
   name: "Synology File Station",
   canSynchronize: true,
-  canRemoveResource: false,
   Icon: SynologyFileStationIcon,
   UploadBookComponent: UploadBook,
   DownloadBookComponent: DownloadBook,
@@ -34,7 +32,6 @@ export const plugin: SourcePlugin<"synology-file-station"> = {
   useLibrarySyncInfo,
   useRefreshMetadata,
   useSynchronize,
-  useRemoveResource: useUnsupportedRemoveResource,
   useSignOut: function useSynologyFileStationSignOut() {
     return function leaveSessionsToResetSessionQueries() {}
   },

@@ -1,5 +1,4 @@
 import type { SourcePlugin } from "../../plugins/types"
-import { useUnsupportedRemoveResource } from "../../plugins/common/useUnsupportedRemoveResource"
 import { TYPE } from "./constants"
 import { LibrarySyncForm } from "./LibrarySyncForm"
 import { useSynchronize } from "./useSynchronize"
@@ -21,7 +20,6 @@ const WebDAVIcon = (props: React.ComponentProps<typeof SvgIcon>) => (
 const plugin: SourcePlugin<"webdav"> = {
   type: TYPE,
   name: "WebDAV",
-  canRemoveResource: false,
   canSynchronize: true,
   Icon: WebDAVIcon,
   LibrarySyncForm,
@@ -31,7 +29,6 @@ const plugin: SourcePlugin<"webdav"> = {
   useLibrarySyncInfo,
   useLinkInfo,
   useRefreshMetadata,
-  useRemoveResource: useUnsupportedRemoveResource,
   useSignOut: () => () => {},
   DownloadBookComponent: DownloadBook,
 }

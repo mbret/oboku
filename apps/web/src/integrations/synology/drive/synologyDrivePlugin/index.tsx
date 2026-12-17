@@ -1,6 +1,5 @@
 import { SvgIcon } from "@mui/material"
 import { PLUGIN_SYNOLOGY_DRIVE_TYPE } from "@oboku/shared"
-import { useUnsupportedRemoveResource } from "../../../plugins/common/useUnsupportedRemoveResource"
 import type { SourcePlugin } from "../../../plugins/types"
 import { UploadBook } from "./UploadBook"
 import { useRefreshMetadata } from "./useRefreshMetadata"
@@ -21,7 +20,6 @@ const SynologyDriveIcon = (props: React.ComponentProps<typeof SvgIcon>) => (
 export const plugin: SourcePlugin<"synology-drive"> = {
   type: PLUGIN_SYNOLOGY_DRIVE_TYPE,
   name: "Synology Drive",
-  canRemoveResource: false,
   canSynchronize: true,
   Icon: SynologyDriveIcon,
   UploadBookComponent: UploadBook,
@@ -32,7 +30,6 @@ export const plugin: SourcePlugin<"synology-drive"> = {
   useLibrarySyncInfo,
   useRefreshMetadata,
   useSynchronize,
-  useRemoveResource: useUnsupportedRemoveResource,
   useSignOut: function useSynologyDriveSignOut() {
     return function leaveSessionsToResetSessionQueries() {}
   },

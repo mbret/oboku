@@ -2,7 +2,6 @@
 /// <reference types="@types/gapi.client.drive-v3" />
 /// <reference types="@types/google.accounts" />
 /// <reference types="@types/google.picker" />
-import { useUnsupportedRemoveResource } from "../../plugins/common/useUnsupportedRemoveResource"
 import { PLUGIN_NAME } from "./lib/constants"
 import GoogleDriveAsset from "../../../assets/google-drive.svg?react"
 import { SvgIcon } from "@mui/material"
@@ -28,7 +27,6 @@ const GoogleDriveIcon = (props: React.ComponentProps<typeof SvgIcon>) => (
 export const plugin: SourcePlugin<"DRIVE"> = {
   type: `DRIVE`,
   name: PLUGIN_NAME,
-  canRemoveResource: false,
   canUpsertFile: true,
   upsertPrunesVersionHistory: true,
   Icon: GoogleDriveIcon,
@@ -42,7 +40,6 @@ export const plugin: SourcePlugin<"DRIVE"> = {
   useLinkInfo,
   useRefreshMetadata,
   useSynchronize,
-  useRemoveResource: useUnsupportedRemoveResource,
   useSignOut: function useGoogleDriveSignOut() {
     return clearGoogleAccessToken
   },
