@@ -50,6 +50,8 @@ Below the picker, the form shows a tree of what the sync covers, as your library
 - The directives button next to each folder and file also sets its other [directives](/guides/directives#set-directives-without-renaming), such as **Ignore**. You do not need to rename a folder or a file for oboku.
 - The [directives](/guides/directives) in the names of your folders and files apply too. The tree view cannot change them.
 
+A WebDAV library sync that you created before picks has the directory that you typed as its pick, marked **Not a shelf**. Its shelves stay the folders inside that directory. A library sync with no directory covers Everything.
+
 If you move or rename a folder or a file, set the directives that you set on it in the tree again.
 
 ## Book identity
