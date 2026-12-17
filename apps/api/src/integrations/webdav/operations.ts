@@ -16,7 +16,7 @@ const UNANSWERED_REQUEST_ERROR_NAMES = ["FetchError", "AbortError"]
  * Throws the failure of a request of the webdav client made with `signal`,
  * for `.catch`.
  *
- * - webdav puts the `status` of an error answer on its error (webdav 5.11
+ * - webdav puts the `status` of an error answer on its error (webdav 5.12
  *   `createErrorFromResponse` and `parseStat`).
  * - node-fetch, under webdav, names a request that got no answer
  *   `FetchError`, and one whose signal aborted `AbortError`. That error drops
@@ -79,7 +79,7 @@ type FileFacts = Pick<WebdavLinkData, "fileSize" | "fileModifiedAt">
  * the server states both, so a library sync drops values it stored before.
  * The webdav client gives a size of 0 for a missing `getcontentlength`, and
  * `null`, against its `string` type, for a missing `getlastmodified`
- * (webdav 5.11 `prepareFileFromProps`).
+ * (webdav 5.12 `prepareFileFromProps`).
  */
 export const toStatedFileFacts = ({ size, lastmod }: FileStat): FileFacts => {
   const isSizeStated = Number.isSafeInteger(size) && size > 0
@@ -207,7 +207,7 @@ export async function downloadFromWebdav(
   client: WebDAVClient,
   filePath: string,
 ) {
-  // Not createReadStream: webdav 5.11 pipes the response into the stream it
+  // Not createReadStream: webdav 5.12 pipes the response into the stream it
   // returns, which then neither fails when the server drops the connection
   // nor closes the request when destroyed.
   const response = await client
