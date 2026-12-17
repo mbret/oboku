@@ -79,7 +79,7 @@ jobs:
 
   deploy-web-vercel:
     name: "Deploy web vercel"
-    needs: [build-and-test, release]
+    needs: [build-and-test, release, deploy-docker]
     uses: ./.github/workflows/_deploy-vercel.yml
     with:
       app_directory: "apps/web"
