@@ -1,14 +1,12 @@
 import { isBookProtected } from "@oboku/shared"
 import { useProtectedTagIds } from "../tags/helpers"
-import { createLinkQueryOptions, useLink } from "../links/states"
-import { isRemovableFromSource } from "../links/isRemovableFromSource"
+import { useLink } from "../links/states"
 import { map } from "rxjs"
 import { plugin as localPlugin } from "../integrations/plugins/local"
 import { useDatabase } from "../rxdb/RxDbProvider"
 import type { Database } from "../rxdb"
 import {
   type UseLiveQuery$Options,
-  useLiveQueries$,
   useLiveQuery$,
   useSignalValue,
 } from "reactjrx"
@@ -175,31 +173,6 @@ export const useIsBookLocal = ({ id }: { id?: string }) => {
   const isLocal = link && link?.type === localPlugin.type
 
   return { data: isLocal }
-}
-
-const combineBooksRemovableFromSource = (
-  results: ReturnType<typeof useLink>[],
-) => ({
-  data: results.some((result) => isRemovableFromSource({ link: result.data })),
-})
-
-export const useHasBooksRemovableFromSource = ({
-  ids,
-}: {
-  ids?: DeepReadonlyArray<string>
-}) => {
-  const { db } = useDatabase()
-  const { data: books } = useBooks({ ids, includeProtected: true })
-
-  return useLiveQueries$({
-    queries:
-      books?.flatMap((book) =>
-        book.links[0]
-          ? [createLinkQueryOptions({ db, id: book.links[0] })]
-          : [],
-      ) ?? [],
-    combine: combineBooksRemovableFromSource,
-  })
 }
 
 export const useIsBookProtected = (

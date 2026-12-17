@@ -105,20 +105,6 @@ export type UseSynchronizeHook<T extends SourceType = SourceType> = (options: {
   Extract<LibrarySyncDocType, { type: T }>
 >
 
-export type RemoveResourceResult<T extends SourceType = SourceType> =
-  | {
-      providerCredentials: SourceApiCredentials<T>
-    }
-  | {
-      isError: true
-      error?: Error
-      reason: `unknown`
-    }
-
-type UseRemoveResource<T extends SourceType = SourceType> = () => (
-  links: readonly LinkDocTypeForSource<T>[],
-) => Promise<RemoveResourceResult<T>>
-
 export type UpsertFileComponentProps<T extends SourceType = SourceType> = {
   link: LinkDocTypeForSource<T>
   file: Blob | File
@@ -195,7 +181,6 @@ export type LibrarySyncSubmitPayload = {
 type ObokuPluginBase<T extends SourceType = SourceType> = {
   name: string
   canSynchronize?: boolean
-  canRemoveResource: boolean
   /**
    * Unique ID for the plugin
    */
@@ -215,7 +200,6 @@ type ObokuPluginBase<T extends SourceType = SourceType> = {
   // each plugin's hook by name, or runs it in a component made for its type.
   useRefreshMetadata: UseRefreshMetadataHook<T>
   useSynchronize: UseSynchronizeHook<T>
-  useRemoveResource: UseRemoveResource<T>
   useLinkInfo: UseLinkInfo
   useLibrarySyncInfo: UseLibrarySyncInfo<T>
   useSignOut: () => () => void

@@ -1,5 +1,4 @@
 import { DnsRounded } from "@mui/icons-material"
-import { useUnsupportedRemoveResource } from "../../plugins/common/useUnsupportedRemoveResource"
 import type { SourcePlugin } from "../../plugins/types"
 import { TYPE } from "./constants"
 import { LibrarySyncForm } from "./LibrarySyncForm"
@@ -14,14 +13,12 @@ import { useSynchronize } from "./useSynchronize"
 export const plugin: SourcePlugin<"server"> = {
   type: TYPE,
   name: "Server files",
-  canRemoveResource: false,
   canSynchronize: true,
   Icon: DnsRounded,
   useLinkInfo,
   useLibrarySyncInfo,
   useRefreshMetadata,
   useSynchronize,
-  useRemoveResource: useUnsupportedRemoveResource,
   useSignOut: () => () => {},
   UploadBookComponent: UploadBook,
   DownloadBookComponent: DownloadBook,

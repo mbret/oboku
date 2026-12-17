@@ -108,14 +108,6 @@ msgstr "Allowed — the file may be downloaded to extract a cover and embedded m
 msgid "Alphabetical - A > Z"
 msgstr "Alphabetical - A > Z"
 
-#: src/books/RemoveBooksDialog.tsx
-msgid "Also delete the original file from its source"
-msgstr "Also delete the original file from its source"
-
-#: src/books/RemoveBooksDialog.tsx
-msgid "Also delete the original files from their sources"
-msgstr "Also delete the original files from their sources"
-
 #: src/settings/ReadingSettings.tsx
 msgid "Always"
 msgstr "Always"
@@ -886,14 +878,6 @@ msgstr "Oups! it looks like the book <0>{bookTitle}</0> is not supported yet. If
 msgid "Page count"
 msgstr "Page count"
 
-#: src/books/RemoveBooksDialog.tsx
-msgid "Permanently delete the original file from its source"
-msgstr "Permanently delete the original file from its source"
-
-#: src/books/RemoveBooksDialog.tsx
-msgid "Permanently delete the original files from their sources"
-msgstr "Permanently delete the original files from their sources"
-
 #: src/settings/ReadingSettings.tsx
 msgid "Prevent the device screen from turning off while reading"
 msgstr "Prevent the device screen from turning off while reading"
@@ -1325,10 +1309,6 @@ msgstr "This content is protected"
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "This oboku server is not set up to send emails, so it cannot send a book to a Kindle."
 msgstr "This oboku server is not set up to send emails, so it cannot send a book to a Kindle."
-
-#: src/books/RemoveBooksDialog.tsx
-msgid "This only applies to books from a remote source and may remove the original files permanently."
-msgstr "This only applies to books from a remote source and may remove the original files permanently."
 
 #: src/pages/profile/SecurityScreen.tsx
 msgid "This password is used to authorize sensitive actions, register secrets, etc."
