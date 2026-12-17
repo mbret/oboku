@@ -121,4 +121,4 @@ To keep the rest the same:
 
 ## In CI
 
-The `e2e` workflow runs the smoke tests on every pull request, except one that changes only Markdown, the agent skills, or the admin, Android, docs or landing apps. A manual run also captures the screenshots, in the `screenshots` job. On a failure, each job prints the stack's logs and uploads the Playwright report, with a trace of the failed test.
+The `e2e` workflow runs the smoke tests on every pull request, except one that changes only Markdown, the agent skills, or the admin, Android, docs or landing apps. A manual run also captures the screenshots, in the `screenshots` job. Both jobs pull the Docker Hub images through Google's mirror, `mirror.gcr.io`, because Docker Hub limits anonymous pulls. When the mirror does not keep an image, Docker pulls it from Docker Hub. On a failure, each job prints the stack's logs and uploads the Playwright report, with a trace of the failed test.

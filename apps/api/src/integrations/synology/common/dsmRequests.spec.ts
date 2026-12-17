@@ -16,6 +16,7 @@ import { inspect } from "node:util"
 import { ObokuErrorCode } from "@oboku/shared"
 import { isNonPublicAddressError } from "../../../http/publicAddress.js"
 import { setPrivateNetworkRequestsAllowed } from "../../../http/userAddressAgents.js"
+import { throwSignInError } from "../../plugins/throwSourceError.js"
 import { readSourceErrorCode } from "../../plugins/throwSourceError.fixture.js"
 import { downloadSynologyStream, signInSynology } from "./dsmRequests.js"
 
@@ -182,20 +183,20 @@ describe("with a NAS on a private network", () => {
       },
     )
 
-    it("fails as server unreachable when the NAS does not answer before the signal aborts", async () => {
+    it("fails as timed out when the NAS does not answer before the deadline, which a sign-in reports as server unreachable", async () => {
       const baseUrl = await serve(neverAnswer)
 
-      await expect(
-        readSourceErrorCode(
-          "synology-drive",
-          signIn(
-            { baseUrl, username: "alice", password },
-            { signal: AbortSignal.timeout(50) },
-          ),
-        ),
-      ).resolves.toBe(
-        ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+      const signingIn = signIn(
+        { baseUrl, username: "alice", password },
+        { signal: AbortSignal.timeout(50) },
       )
+
+      await expect(signingIn).rejects.toMatchObject({ kind: "timed-out" })
+      await expect(
+        signingIn.catch(throwSignInError("synology-drive")),
+      ).rejects.toMatchObject({
+        code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+      })
     })
 
     it.each([

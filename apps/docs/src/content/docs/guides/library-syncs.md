@@ -72,6 +72,10 @@ oboku does not sync on a schedule. After you add files at the source, select **S
 
 A sync runs on oboku's server, so it needs a connection to the internet.
 
+:::caution
+While a sync runs, wait for it to finish before you add books from its source one at a time. Otherwise the sync can add a file that you added by hand a second time, as another book. The next sync keeps both books, so remove one of them.
+:::
+
 ## What a sync does
 
 Each sync reads all the locations that its library sync covers:

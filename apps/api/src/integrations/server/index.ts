@@ -64,6 +64,7 @@ async function resolveClientAndPath(
  */
 const SERVER_SOURCE_ERROR_CODES: ErrorCodesByKind = {
   "no-answer": undefined,
+  "timed-out": undefined,
   refused: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
   "not-found": ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
   "rate-limited": undefined,

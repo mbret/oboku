@@ -20,7 +20,8 @@ export const toObokuErrorBody = (
 /**
  * The codes of a password or an access that a server refuses get 400: the
  * user can fix it. They never get 401, on which the web app refreshes the
- * session. The codes of a server that fails or does not answer get 502.
+ * session. The codes of a server that fails or does not answer get 502, and
+ * the code of a server that answers too late gets 504.
  */
 const ERROR_CODE_STATUSES: Record<ObokuErrorCode, HttpStatus> = {
   [ObokuErrorCode.UNKNOWN]: HttpStatus.INTERNAL_SERVER_ERROR,
@@ -41,6 +42,7 @@ const ERROR_CODE_STATUSES: Record<ObokuErrorCode, HttpStatus> = {
     HttpStatus.BAD_REQUEST,
   [ObokuErrorCode.ERROR_LIBRARY_SYNC_INTERNAL]:
     HttpStatus.INTERNAL_SERVER_ERROR,
+  [ObokuErrorCode.ERROR_DATASOURCE_TIMEOUT]: HttpStatus.GATEWAY_TIMEOUT,
   [ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND]: HttpStatus.NOT_FOUND,
   [ObokuErrorCode.ERROR_LINK_INVALID]: HttpStatus.BAD_REQUEST,
   [ObokuErrorCode.ERROR_NO_LINK]: HttpStatus.BAD_REQUEST,

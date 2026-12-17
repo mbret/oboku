@@ -11,9 +11,10 @@ export type ErrorCodesByKind = Record<
   ObokuErrorCode | undefined
 >
 
-/** The user entered the server's address, so a failure other than a refusal or a missing file asks to check it. */
+/** The user entered the server's address, so a failure other than a refusal, a missing file or a deadline asks to check it. */
 export const CONNECTOR_ERROR_CODES: ErrorCodesByKind = {
   "no-answer": ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+  "timed-out": ObokuErrorCode.ERROR_DATASOURCE_TIMEOUT,
   refused: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
   "not-found": ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
   "rate-limited": ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
@@ -24,6 +25,7 @@ export const CONNECTOR_ERROR_CODES: ErrorCodesByKind = {
 
 export const ACCOUNT_SOURCE_ERROR_CODES: ErrorCodesByKind = {
   "no-answer": ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+  "timed-out": ObokuErrorCode.ERROR_DATASOURCE_TIMEOUT,
   refused: ObokuErrorCode.ERROR_DATASOURCE_UNAUTHORIZED,
   "not-found": ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
   "rate-limited": ObokuErrorCode.ERROR_DATASOURCE_RATE_LIMIT_EXCEEDED,
@@ -33,6 +35,7 @@ export const ACCOUNT_SOURCE_ERROR_CODES: ErrorCodesByKind = {
 
 export const NO_ERROR_CODES: ErrorCodesByKind = {
   "no-answer": undefined,
+  "timed-out": undefined,
   refused: undefined,
   "not-found": undefined,
   "rate-limited": undefined,
@@ -50,13 +53,16 @@ const CODES_BY_ERROR_CLASS: ReadonlyArray<
 
 /**
  * A sign-in asks for no book file, so a path that the server does not find is
- * a failure of the server or of its address, not a missing file.
+ * a failure of the server or of its address, not a missing file. A server
+ * that does not answer a sign-in in time can be out of reach, such as behind
+ * a router that drops the request, so a deadline counts as no answer.
  */
 export const toSignInErrorCodes = (
   codesByKind: ErrorCodesByKind,
 ): ErrorCodesByKind => ({
   ...codesByKind,
   "not-found": codesByKind["unreadable-answer"],
+  "timed-out": codesByKind["no-answer"],
 })
 
 /**

@@ -90,7 +90,7 @@ export const LibrarySyncsListScreen = memo(function LibrarySyncsListScreen() {
                     primary={<LibrarySyncLabel librarySync={librarySync} />}
                     secondary={
                       librarySync?.syncStatus === "fetching" ? (
-                        "Syncing..."
+                        "Syncing... Wait for the sync to finish before you add books from this source."
                       ) : librarySync?.lastSyncErrorCode ? (
                         <Box
                           component="span"
