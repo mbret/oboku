@@ -72,6 +72,12 @@ export type LazyTree = {
   ) => void
 }
 
+/**
+ * The first load of a folder starts before the tree watches the folder, and
+ * can end before React renders.
+ */
+const UNWATCHED_FOLDER_CACHE_TIME = 60_000
+
 const toFolderChildrenQueryOptions = ({
   treeId,
   folderId,
@@ -87,6 +93,7 @@ const toFolderChildrenQueryOptions = ({
       return load(folderId)
     },
     staleTime: 0,
+    gcTime: UNWATCHED_FOLDER_CACHE_TIME,
     retry: false,
     networkMode: "always",
     meta: { suppressErrorLog: true },

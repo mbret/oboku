@@ -5,9 +5,11 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query"
 import {
+  act,
   cleanup,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
   within,
@@ -67,22 +69,22 @@ function LazyTreeOf({
   return <LazyTreeView tree={tree} selectedItems={NO_ITEM_IDS} />
 }
 
+const createAppQueryClient = () =>
+  new QueryClient({ defaultOptions: { queries: { gcTime: 0 } } })
+
+const toQueryClientWrapper = (queryClient: QueryClient) =>
+  function QueryClientOfTest({ children }: { children: ReactNode }) {
+    return (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    )
+  }
+
 const renderTree = (element: ReactNode) => {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { gcTime: 0 } },
-  })
+  const queryClient = createAppQueryClient()
 
   return {
     queryClient,
-    ...render(element, {
-      wrapper: function QueryClientOfTest({ children }) {
-        return (
-          <QueryClientProvider client={queryClient}>
-            {children}
-          </QueryClientProvider>
-        )
-      },
-    }),
+    ...render(element, { wrapper: toQueryClientWrapper(queryClient) }),
   }
 }
 
@@ -383,5 +385,35 @@ describe("LazyTreeView", () => {
     expect(childrenLoader.load).toHaveBeenCalledTimes(2)
     reload.resolve(BOOKS_WITH_EMMA)
     expect(await findTreeItem(/^Emma/)).toBeTruthy()
+  })
+
+  it("keeps the children of a first load that ends before the tree renders", async () => {
+    const childrenLoader = createChildrenLoader()
+    const pendingReload = Promise.withResolvers<TreeNode[]>()
+    childrenLoader.load
+      .mockImplementationOnce(loadFromLibrary)
+      .mockReturnValue(pendingReload.promise)
+    const queryClient = createAppQueryClient()
+    const { result } = renderHook(
+      () =>
+        useLazyTree({ items: [toFolder("books", "Books")], childrenLoader }),
+      { wrapper: toQueryClientWrapper(queryClient) },
+    )
+
+    // act holds the render until its callback ends.
+    await act(async function openBooksAndWaitBeforeRender() {
+      result.current.onExpandedItemsChange(null, ["books"])
+      await vi.waitFor(function expectFirstLoadEnded() {
+        expect(queryClient.isFetching()).toBe(0)
+      })
+      await new Promise(function waitForTimersOfLoadEnd(resolve) {
+        setTimeout(resolve, 0)
+      })
+    })
+
+    expect(result.current.items[0]?.children.map((child) => child.id)).toEqual([
+      "dune",
+      "saga",
+    ])
   })
 })
