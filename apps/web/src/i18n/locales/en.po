@@ -35,6 +35,10 @@ msgstr "{localOnlyBookCount, plural, one {# book you added directly from this de
 msgid "{maxSendsPerDay} books a day"
 msgstr "{maxSendsPerDay} books a day"
 
+#: src/common/selection/SelectionToolbar.tsx
+msgid "{selectionCount, plural, one {# selected} other {# selected}}"
+msgstr "{selectionCount, plural, one {# selected} other {# selected}}"
+
 #: src/pages/profile/ProfileScreen.tsx
 msgid "{unreadCount, plural, one {# unread} other {# unread}}"
 msgstr "{unreadCount, plural, one {# unread} other {# unread}}"
@@ -201,6 +205,10 @@ msgstr "Bypass any eventual cache"
 msgid "Cancel"
 msgstr "Cancel"
 
+#: src/common/selection/SelectionToolbar.tsx
+msgid "Cancel selection"
+msgstr "Cancel selection"
+
 #: src/books/details/metadataProvider/CatalogProviderContent.tsx
 msgid "Catalog"
 msgstr "Catalog"
@@ -221,6 +229,10 @@ msgstr "Checking your KOReader position..."
 #: src/library/books/Toolbar.tsx
 msgid "Clear filters"
 msgstr "Clear filters"
+
+#: src/common/selection/SelectionListFilter.tsx
+msgid "Clear search"
+msgstr "Clear search"
 
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Click to lock"
@@ -267,11 +279,13 @@ msgstr "Cover address"
 msgid "Cover origin"
 msgstr "Cover origin"
 
+#: src/pages/books/$id/shelves/BookShelvesScreen.tsx
 #: src/pages/library/LibraryShelvesScreen.tsx
 #: src/shelves/AddShelfDialog.tsx
 msgid "Create a new shelf"
 msgstr "Create a new shelf"
 
+#: src/pages/books/$id/tags/BookTagsScreen.tsx
 #: src/pages/library/LibraryTagsScreen.tsx
 #: src/tags/AddTagDialog.tsx
 msgid "Create a new tag"
@@ -296,6 +310,10 @@ msgstr "Date"
 #: src/library/books/Toolbar.tsx
 msgid "Date added"
 msgstr "Date added"
+
+#: src/books/details/metadataProvider/formatters.ts
+msgid "Declared by the file"
+msgstr "Declared by the file"
 
 #: src/pages/profile/SecretsScreen.tsx
 msgid "Decrypting..."
@@ -447,6 +465,7 @@ msgstr "Explore my library"
 #: src/books/details/metadataProvider/CatalogProviderContent.tsx
 #: src/books/details/metadataProvider/FileProviderContent.tsx
 #: src/books/details/metadataProvider/LinkProviderContent.tsx
+#: src/books/details/metadataProvider/UserProviderContent.tsx
 msgid "Fields"
 msgstr "Fields"
 
@@ -467,6 +486,10 @@ msgstr "File size"
 #: src/library/shelves/filters/ReadingStateFilterDialog.tsx
 msgid "Finished"
 msgstr "Finished"
+
+#: src/books/details/metadataProvider/formatters.ts
+msgid "First page"
+msgstr "First page"
 
 #: src/books/details/BookMetadataTabPane.tsx
 msgid "Fix metadata in file"
@@ -551,6 +574,7 @@ msgid "Interested in this book"
 msgstr "Interested in this book"
 
 #: src/books/details/metadataProvider/LinkProviderContent.tsx
+#: src/books/details/metadataProvider/UserProviderContent.tsx
 msgid "ISBN"
 msgstr "ISBN"
 
@@ -639,6 +663,7 @@ msgid "Manage books"
 msgstr "Manage books"
 
 #: src/books/drawer/BookActionsDrawer.tsx
+#: src/pages/books/$id/shelves/BookShelvesScreen.tsx
 msgid "Manage shelves"
 msgstr "Manage shelves"
 
@@ -647,6 +672,7 @@ msgid "Manage storage"
 msgstr "Manage storage"
 
 #: src/books/drawer/BookActionsDrawer.tsx
+#: src/pages/books/$id/tags/BookTagsScreen.tsx
 msgid "Manage tags"
 msgstr "Manage tags"
 
@@ -1035,6 +1061,8 @@ msgstr "Retrieving metadata information..."
 msgid "Rights"
 msgstr "Rights"
 
+#: src/books/details/metadataProvider/UserProviderContent.tsx
+#: src/common/selection/EntitySelectionView.tsx
 #: src/integrations/kindle/SendToKindleScreen.tsx
 #: src/shelves/ShelfActionsDrawer/RenameShelfDialog.tsx
 #: src/tags/TagActionsDrawer.tsx
@@ -1045,6 +1073,30 @@ msgstr "Save"
 #: src/pages/SearchScreen.tsx
 msgid "Search"
 msgstr "Search"
+
+#: src/books/BookSelectionView.tsx
+msgid "Search books"
+msgstr "Search books"
+
+#: src/books/BookSelectionView.tsx
+msgid "Search books…"
+msgstr "Search books…"
+
+#: src/pages/books/$id/shelves/BookShelvesScreen.tsx
+msgid "Search shelves"
+msgstr "Search shelves"
+
+#: src/pages/books/$id/shelves/BookShelvesScreen.tsx
+msgid "Search shelves…"
+msgstr "Search shelves…"
+
+#: src/pages/books/$id/tags/BookTagsScreen.tsx
+msgid "Search tags"
+msgstr "Search tags"
+
+#: src/pages/books/$id/tags/BookTagsScreen.tsx
+msgid "Search tags…"
+msgstr "Search tags…"
 
 #: src/pages/profile/ProfileScreen.tsx
 #: src/pages/profile/SecretsScreen.tsx
@@ -1059,6 +1111,10 @@ msgstr "Security"
 #: src/pages/SearchScreen.tsx
 msgid "See more ({resultCount, plural, one {# result} other {# results}})"
 msgstr "See more ({resultCount, plural, one {# result} other {# results}})"
+
+#: src/common/selection/SelectionToolbar.tsx
+msgid "Select all"
+msgstr "Select all"
 
 #: src/common/MultipleChoiceDrawer.tsx
 msgid "selected"
@@ -1183,6 +1239,11 @@ msgstr "Sort by"
 
 #: src/books/metadata/providers.tsx
 msgctxt "metadata provider"
+msgid "Source"
+msgstr "Source"
+
+#: src/books/details/BookSourceSection.tsx
+msgctxt "where the book file comes from"
 msgid "Source"
 msgstr "Source"
 
@@ -1350,6 +1411,10 @@ msgstr "Unlock protected contents to view and manage it."
 #: src/pages/profile/SecretsScreen.tsx
 msgid "Unlocked"
 msgstr "Unlocked"
+
+#: src/common/selection/SelectionToolbar.tsx
+msgid "Unselect all"
+msgstr "Unselect all"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Up to {maxFileSize} for a book"

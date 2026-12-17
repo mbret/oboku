@@ -8,6 +8,7 @@ import {
   styled,
 } from "@mui/material"
 import { MoreVertRounded } from "@mui/icons-material"
+import { Trans } from "@lingui/react/macro"
 import { memo, useState } from "react"
 import { useSourcePlugin } from "../../integrations/plugins/useSourcePlugin"
 import { PluginSelectItem } from "../../integrations/plugins/PluginSelectItem"
@@ -50,7 +51,11 @@ export const BookSourceSection = memo(function BookSourceSection({
       <List
         disablePadding
         dense
-        subheader={<ListSubheader>Source</ListSubheader>}
+        subheader={
+          <ListSubheader>
+            <Trans context="where the book file comes from">Source</Trans>
+          </ListSubheader>
+        }
       >
         {!!link && !!sourcePlugin && (
           <ListItemButton
