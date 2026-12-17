@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../../i18n/activateLocale"
 import type {
   KoofrConnectorDocType,
   KoofrLibrarySyncLocation,
@@ -13,7 +16,7 @@ import {
   within,
 } from "@testing-library/react"
 import type { FormEventHandler, ReactNode } from "react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { beforeAll, afterEach, describe, expect, it, vi } from "vitest"
 import { userEvent } from "vitest/browser"
 
 const mocks = vi.hoisted(function createLibrarySyncFormMocks() {
@@ -158,30 +161,36 @@ const renderForm = (
   const onSubmit = vi.fn()
 
   render(
-    <QueryClientProvider client={new QueryClient()}>
-      <LibrarySyncForm
-        librarySync={{
-          _id: "library-sync",
-          _rev: "1-library-sync",
-          rxdbMeta: { lwt: 0 },
-          rx_model: "datasource",
-          type: "koofr",
-          createdAt: "2026-01-01T00:00:00.000Z",
-          modifiedAt: null,
-          lastSyncedAt: null,
-          syncStatus: null,
-          data_v2: { connectorId: koofrConnector.id, items },
-          directives,
-        }}
-        onSubmit={onSubmit}
-        submitLabel="Save"
-      />
-    </QueryClientProvider>,
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider client={new QueryClient()}>
+        <LibrarySyncForm
+          librarySync={{
+            _id: "library-sync",
+            _rev: "1-library-sync",
+            rxdbMeta: { lwt: 0 },
+            rx_model: "datasource",
+            type: "koofr",
+            createdAt: "2026-01-01T00:00:00.000Z",
+            modifiedAt: null,
+            lastSyncedAt: null,
+            syncStatus: null,
+            data_v2: { connectorId: koofrConnector.id, items },
+            directives,
+          }}
+          onSubmit={onSubmit}
+          submitLabel="Save"
+        />
+      </QueryClientProvider>
+    </I18nProvider>,
   )
   const toSavedDirectives = () => onSubmit.mock.lastCall?.[0]?.directives
 
   return { onSubmit, toSavedDirectives }
 }
+
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
 
 describe("LibrarySyncForm (Koofr)", () => {
   afterEach(() => {
@@ -327,6 +336,30 @@ describe("LibrarySyncForm (Koofr)", () => {
 
     expect(await findTreeViewItem(/^Books/)).toBeTruthy()
     expect(mocks.extractConnectorData).toHaveBeenCalledTimes(1)
+  })
+
+  it("asks for a pick or Everything only once the user saves", async () => {
+    renderForm()
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Select another connector" }),
+    )
+    await userEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
+    await userEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
+
+    expect(
+      screen.queryByText(
+        "Pick at least one folder or file, or check Everything.",
+      ),
+    ).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    expect(
+      await screen.findByText(
+        "Pick at least one folder or file, or check Everything.",
+      ),
+    ).toBeTruthy()
   })
 
   it("asks for a pick or Everything", async () => {

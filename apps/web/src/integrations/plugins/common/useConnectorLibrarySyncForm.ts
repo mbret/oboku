@@ -1,8 +1,4 @@
-import {
-  type ConnectorLibrarySyncData,
-  isEverythingOrPicked,
-  type StoredDirectives,
-} from "@oboku/shared"
+import type { ConnectorLibrarySyncData } from "@oboku/shared"
 import { useController, useForm } from "react-hook-form"
 import { errorToHelperText } from "../../../common/forms/errorToHelperText"
 import type { ConnectorSelectorProps } from "../../../connectors/ConnectorSelector"
@@ -12,32 +8,22 @@ import type {
 } from "../types"
 import {
   buildLibrarySyncSubmitPayload,
-  type FormDefaultsSource,
   getLibrarySyncFormBaseDefaults,
+  getLocationsFormDefaults,
+  type LocationsFormFields,
+  type LocationsLibrarySync,
+  toLocationsLibrarySyncData,
+  validateEverythingOrPicked,
 } from "./librarySyncFormHelpers"
 import { toConnectorConnection } from "./connectorConnection"
 
-type ConnectorLibrarySync<Location> = FormDefaultsSource & {
-  readonly directives?: ReadonlyArray<StoredDirectives>
+type ConnectorLibrarySync<Location> = LocationsLibrarySync<Location> & {
   readonly data_v2?: Readonly<ConnectorLibrarySyncData<Location>>
 }
 
-type ConnectorLibrarySyncFormData<Location> = LibrarySyncFormData<{
-  connectorId: string
-  everything: boolean
-  locations: Location[]
-  directives: StoredDirectives[]
-}>
-
-function validateEverythingOrPicked(
-  locations: ReadonlyArray<unknown>,
-  { everything }: { everything: boolean },
-) {
-  return (
-    isEverythingOrPicked({ everything, items: locations }) ||
-    "Pick at least one folder or file, or check Everything."
-  )
-}
+type ConnectorLibrarySyncFormData<Location> = LibrarySyncFormData<
+  LocationsFormFields<Location> & { connectorId: string }
+>
 
 /**
  * The form of a library sync for a source that signs in with a connector, and
@@ -63,13 +49,11 @@ export function useConnectorLibrarySyncForm<Session, Location>({
   const { control, handleSubmit } = useForm<
     ConnectorLibrarySyncFormData<Location>
   >({
-    mode: "onChange",
+    mode: "onSubmit",
     defaultValues: {
       ...getLibrarySyncFormBaseDefaults(librarySync),
+      ...getLocationsFormDefaults(librarySync),
       connectorId: librarySync?.data_v2?.connectorId ?? "",
-      everything: librarySync?.data_v2?.everything ?? false,
-      locations: [...(librarySync?.data_v2?.items ?? [])],
-      directives: [...(librarySync?.directives ?? [])],
     },
   })
   const { field: connectorField, fieldState: connectorFieldState } =
@@ -107,8 +91,7 @@ export function useConnectorLibrarySyncForm<Session, Location>({
     submit: handleSubmit(function submitLibrarySync(data) {
       const data_v2: ConnectorLibrarySyncData<Location> = {
         connectorId: data.connectorId,
-        everything: data.everything,
-        items: data.locations,
+        ...toLocationsLibrarySyncData(data),
       }
 
       onSubmit({

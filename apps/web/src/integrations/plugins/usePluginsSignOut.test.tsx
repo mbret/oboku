@@ -6,13 +6,14 @@ import { googleAccessTokenSignal } from "../google/auth"
 import { pluginsByType } from "./configure"
 import { dropboxAuthSignal } from "../dropbox/dropboxPlugin/lib/auth"
 import { msalAccountSignal } from "../one-drive/oneDrivePlugin/auth/auth"
-import { synologyDriveSessionSignal } from "../synology/drive/synologyDrivePlugin/auth/auth"
 import { usePluginsSignOut } from "./usePluginsSignOut"
 
-const synologyDriveSession = {
-  auth: { baseUrl: "https://nas.example.com", username: "reader" },
-  sid: "nas-session-id",
-  proxyThroughServer: false,
+const googleAccessToken = {
+  access_token: "google-access-token",
+  expires_in: "3600",
+  token_type: "Bearer",
+  scope: "https://www.googleapis.com/auth/drive.file",
+  created_at: Date.now(),
 }
 
 describe("usePluginsSignOut", () => {
@@ -20,24 +21,8 @@ describe("usePluginsSignOut", () => {
     vi.restoreAllMocks()
   })
 
-  it("forgets the Synology Drive session so the next account in this tab does not inherit it", () => {
-    synologyDriveSessionSignal.update(synologyDriveSession)
-
-    const { result } = renderHook(usePluginsSignOut)
-
-    result.current()
-
-    expect(synologyDriveSessionSignal.getValue()).toBeUndefined()
-  })
-
   it("forgets the Google Drive access token so the next account in this tab does not inherit it", () => {
-    googleAccessTokenSignal.next({
-      access_token: "google-access-token",
-      expires_in: "3600",
-      token_type: "Bearer",
-      scope: "https://www.googleapis.com/auth/drive.file",
-      created_at: Date.now(),
-    })
+    googleAccessTokenSignal.next(googleAccessToken)
 
     const { result } = renderHook(usePluginsSignOut)
 
@@ -75,7 +60,7 @@ describe("usePluginsSignOut", () => {
   })
 
   it("logs a plugin whose sign-out throws and still signs the others out", () => {
-    synologyDriveSessionSignal.update(synologyDriveSession)
+    googleAccessTokenSignal.next(googleAccessToken)
     const signOutError = new Error("Dropbox sign-out failed")
     const useDropboxSignOut = pluginsByType.dropbox.useSignOut
     onTestFinished(function restoreDropboxSignOut() {
@@ -93,7 +78,7 @@ describe("usePluginsSignOut", () => {
     const { result } = renderHook(usePluginsSignOut)
 
     expect(result.current).not.toThrow()
-    expect(synologyDriveSessionSignal.getValue()).toBeUndefined()
+    expect(googleAccessTokenSignal.getValue()).toBeUndefined()
     expect(logError).toHaveBeenCalledWith(
       expect.stringContaining("dropbox"),
       signOutError,

@@ -62,6 +62,71 @@ describe("SyncReport", () => {
     ])
   })
 
+  it("marks a tag that gains a book as updated", () => {
+    const report = new SyncReport("data-source-1", "reader@example.com")
+
+    report.upsertReference("book-dune", "Dune.epub")
+    report.addOrUpdateBookToTag({
+      tag: { _id: "tag-classic", name: "classic" },
+      book: { _id: "book-dune" },
+    })
+
+    expect(report.prepare().report).toEqual([
+      {
+        id: "tag-classic",
+        rx_model: "tag",
+        label: "classic",
+        updated: true,
+        linkedTo: [{ id: "book-dune", label: "Dune.epub", rx_model: "book" }],
+      },
+    ])
+  })
+
+  it("marks a shelf that gains a book as updated", () => {
+    const report = new SyncReport("data-source-1", "reader@example.com")
+
+    report.upsertReference("book-dune", "Dune.epub")
+    report.addBooksToShelf({
+      shelf: {
+        _id: "shelf-scifi",
+        metadata: [{ type: "link", title: "Sci-fi" }],
+      },
+      books: [{ _id: "book-dune" }],
+    })
+
+    expect(report.prepare().report).toEqual([
+      {
+        id: "shelf-scifi",
+        rx_model: "obokucollection",
+        label: "Sci-fi",
+        updated: true,
+        linkedTo: [{ id: "book-dune", label: "Dune.epub", rx_model: "book" }],
+      },
+    ])
+  })
+
+  it("keeps a shelf that the sync added as added when it gains a book", () => {
+    const report = new SyncReport("data-source-1", "reader@example.com")
+    const scifi = {
+      _id: "shelf-scifi",
+      metadata: [{ type: "link" as const, title: "Sci-fi" }],
+    }
+
+    report.upsertReference("book-dune", "Dune.epub")
+    report.addShelf(scifi)
+    report.addBooksToShelf({ shelf: scifi, books: [{ _id: "book-dune" }] })
+
+    expect(report.prepare().report).toEqual([
+      {
+        id: "shelf-scifi",
+        rx_model: "obokucollection",
+        label: "Sci-fi",
+        added: true,
+        linkedTo: [{ id: "book-dune", label: "Dune.epub", rx_model: "book" }],
+      },
+    ])
+  })
+
   it("gives an empty linkedTo to an entry linked to no item", () => {
     const report = new SyncReport("data-source-1", "reader@example.com")
 

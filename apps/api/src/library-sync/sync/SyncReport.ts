@@ -43,14 +43,6 @@ export class SyncReport {
     this.errorCode = errorCode
   }
 
-  protected addEntryIfAbsent(entry: RecordedEntry) {
-    const key = toEntryKey(entry.rx_model, entry.id)
-
-    if (!this.entries.has(key)) {
-      this.entries.set(key, entry)
-    }
-  }
-
   protected getOrCreateEntry(
     rx_model: SyncReportEntryDto["rx_model"],
     { id, label }: { id: string; label?: string | null },
@@ -145,16 +137,20 @@ export class SyncReport {
     }
   }
 
+  protected updateItem(rx_model: SyncReportEntryDto["rx_model"], id: string) {
+    const item = this.getOrCreateEntry(rx_model, { id })
+
+    if (!item.added && !item.deleted) {
+      item.updated = true
+    }
+  }
+
   addBook(id: string, label?: string) {
     this.addItem("book", { id, label })
   }
 
   updateBook(bookId: string) {
-    const item = this.getOrCreateEntry("book", { id: bookId })
-
-    if (!item.added && !item.deleted) {
-      item.updated = true
-    }
+    this.updateItem("book", bookId)
   }
 
   deleteBook(bookId: string) {
@@ -170,11 +166,7 @@ export class SyncReport {
   }
 
   updateLink(id: string) {
-    const item = this.getOrCreateEntry("link", { id })
-
-    if (!item.added && !item.deleted) {
-      item.updated = true
-    }
+    this.updateItem("link", id)
   }
 
   addTag(tag: Partial<TagsDocType> & { _id: string }) {
@@ -182,7 +174,7 @@ export class SyncReport {
   }
 
   updateTag(id: string) {
-    this.addEntryIfAbsent({ id, rx_model: "tag", updated: true })
+    this.updateItem("tag", id)
   }
 
   addOrUpdateBookToTag({
@@ -226,10 +218,6 @@ export class SyncReport {
     }
   }
 
-  deleteTag(id: string) {
-    this.addEntryIfAbsent({ id, rx_model: "tag", deleted: true })
-  }
-
   addShelf(item: Partial<ShelfDocType> & { _id: string }) {
     this.addItem("obokucollection", {
       id: item._id,
@@ -238,7 +226,7 @@ export class SyncReport {
   }
 
   updateShelf(id: string) {
-    this.addEntryIfAbsent({ id, rx_model: "obokucollection", updated: true })
+    this.updateItem("obokucollection", id)
   }
 
   addShelvesToBook({

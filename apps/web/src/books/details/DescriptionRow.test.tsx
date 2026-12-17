@@ -1,11 +1,18 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
 import type { BookMetadata } from "@oboku/shared"
 import { cleanup, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { activateLocale } from "../../i18n/activateLocale"
 import { DescriptionRow } from "./DescriptionRow"
 
 const { useBook } = vi.hoisted(() => ({ useBook: vi.fn() }))
 
 vi.mock("../states", () => ({ useBook }))
+
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
 
 afterEach(cleanup)
 
@@ -17,7 +24,11 @@ const renderRowForDescription = (description: string) => {
   }
   useBook.mockReturnValue({ data: { _id: "book-1", metadata: [fileMetadata] } })
 
-  return render(<DescriptionRow bookId="book-1" />)
+  return render(
+    <I18nProvider i18n={i18n}>
+      <DescriptionRow bookId="book-1" />
+    </I18nProvider>,
+  )
 }
 
 describe("DescriptionRow", () => {

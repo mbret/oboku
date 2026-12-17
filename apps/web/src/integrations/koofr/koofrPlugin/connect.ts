@@ -4,9 +4,7 @@ import {
   listKoofrFiles,
   listKoofrPlaces,
 } from "@oboku/shared"
-import type { FolderLoader } from "../../../common/FileTreeView"
 import { useExtractConnectorData } from "../../../connectors/useExtractConnectorData"
-import { notifyError } from "../../../notifications/toasts"
 import { toFileNodes, toKoofrLocation } from "./browse"
 import { toKoofrUserError } from "./errors"
 
@@ -51,19 +49,3 @@ export const listKoofrFolder = async (
 
   return toFileNodes(folder, await listKoofrFiles(credentials, folder))
 }
-
-/**
- * Lists a folder of a tree of the Koofr account. A failure shows a toast and
- * lists nothing.
- */
-export const createKoofrFolderLoader = (
-  credentials: KoofrCredentials,
-): FolderLoader =>
-  async function loadKoofrFolder(nodeId) {
-    try {
-      return await listKoofrFolder(credentials, nodeId)
-    } catch (error) {
-      notifyError(toKoofrUserError(error))
-      throw error
-    }
-  }

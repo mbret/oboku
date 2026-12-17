@@ -80,7 +80,7 @@ export type UseRefreshMetadataVariables<T extends SourceType = SourceType> = {
   linkData?: LinkDataForSource<T> | null
 }
 
-/** Params for usePluginRefreshMetadata(); discriminated union on linkType. */
+/** Params for usePluginRefreshMetadata(). */
 export type UseRefreshMetadataRequest = UseRefreshMetadataVariables<SourceType>
 
 export type UseRefreshMetadataHook<T extends SourceType = SourceType> = (
@@ -104,20 +104,6 @@ export type UseSynchronizeHook<T extends SourceType = SourceType> = (options: {
   Error | null,
   Extract<LibrarySyncDocType, { type: T }>
 >
-
-export type RemoveResourceResult<T extends SourceType = SourceType> =
-  | {
-      providerCredentials: SourceApiCredentials<T>
-    }
-  | {
-      isError: true
-      error?: Error
-      reason: `unknown`
-    }
-
-type UseRemoveResource<T extends SourceType = SourceType> = () => (
-  links: readonly LinkDocTypeForSource<T>[],
-) => Promise<RemoveResourceResult<T>>
 
 export type UpsertFileComponentProps<T extends SourceType = SourceType> = {
   link: LinkDocTypeForSource<T>
@@ -192,10 +178,15 @@ export type LibrarySyncSubmitPayload = {
   directives?: ReadonlyArray<StoredDirectives>
 }
 
+export type SourceIntegration = {
+  /** The line under the source's name in the Integrations list. */
+  description: string
+  Screen: ComponentType
+}
+
 type ObokuPluginBase<T extends SourceType = SourceType> = {
   name: string
   canSynchronize?: boolean
-  canRemoveResource: boolean
   /**
    * Unique ID for the plugin
    */
@@ -208,6 +199,8 @@ type ObokuPluginBase<T extends SourceType = SourceType> = {
   SelectItemComponent?: ComponentType<SelectItemComponentProps<T>>
   DownloadBookComponent: ComponentType<DownloadBookComponentProps<T>>
   Provider?: ComponentType<{ children: ReactNode }>
+  /** The source's entry in the Integrations list, and its screen at `ROUTES.INTEGRATION`. */
+  integration?: SourceIntegration
   // The members below are hooks on purpose, even when no plugin calls a React
   // hook in them and they return a plain value: a hook can use any React
   // context, so the plugin API stays open to a future plugin. Never turn one
@@ -215,7 +208,6 @@ type ObokuPluginBase<T extends SourceType = SourceType> = {
   // each plugin's hook by name, or runs it in a component made for its type.
   useRefreshMetadata: UseRefreshMetadataHook<T>
   useSynchronize: UseSynchronizeHook<T>
-  useRemoveResource: UseRemoveResource<T>
   useLinkInfo: UseLinkInfo
   useLibrarySyncInfo: UseLibrarySyncInfo<T>
   useSignOut: () => () => void

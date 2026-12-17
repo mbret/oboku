@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import { memo } from "react"
 import { Typography, Box } from "@mui/material"
 import { HomeBookList } from "./HomeBookList"
@@ -18,7 +19,7 @@ export const RecentlyAddedSection = memo(function RecentlyAddedSection() {
               paddingTop: 2,
             }}
           >
-            Recently added
+            <Trans>Recently added</Trans>
           </Typography>
           <HomeBookList
             data={recentlyAddedBooks}

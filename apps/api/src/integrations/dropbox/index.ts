@@ -1,49 +1,24 @@
 /**
  * @see https://github.com/dropbox/dropbox-sdk-js/tree/main/examples/javascript/download
  */
-import { Dropbox, DropboxResponseError, type files } from "dropbox"
+import { Dropbox, type files } from "dropbox"
 import { Readable } from "node:stream"
 import {
+  type DropboxApiCredentials,
   getDataFromLibrarySync,
-  isDropboxPathNotFound,
-  READER_ACCEPTED_EXTENSIONS,
+  isEverythingOrPicked,
   itemIdentityFields,
 } from "@oboku/shared"
-import { toFetchFailure } from "../../http/fetchFailure.js"
-import {
-  createStatusFailure,
-  RemoteRequestError,
-} from "../../http/remoteRequestError.js"
-import {
-  type SourcePlugin,
-  type SynchronizeAbleItem,
-  MODIFIED_AT_UNSUPPORTED,
-} from "../plugins/types.js"
+import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../plugins/types.js"
 import { ACCOUNT_SOURCE_ERROR_CODES } from "../plugins/sourceErrorCodes.js"
-import { createThrottler } from "../plugins/createThrottler.js"
 import { findNoMovedLinks, toSourceIdentity } from "../plugins/helpers.js"
+import { throwDropboxFailure } from "./dropboxFailure.js"
+import { listDropboxSyncItems } from "./sync.js"
 
 const DROPBOX_TYPE = "dropbox"
 
-/**
- * Throws the failure of a request to Dropbox, for `.catch`. The SDK throws a
- * `DropboxResponseError` for an answer with a failed status, and passes on
- * the errors of `fetch`.
- */
-function throwDropboxFailure(error: unknown): never {
-  if (!(error instanceof DropboxResponseError)) throw toFetchFailure(error)
-
-  const message = `Dropbox request failed with status ${error.status}`
-
-  if (isDropboxPathNotFound(error)) {
-    throw new RemoteRequestError("not-found", message, {
-      status: error.status,
-      cause: error,
-    })
-  }
-
-  throw createStatusFailure(message, error.status, error)
-}
+const createDropbox = ({ accessToken }: DropboxApiCredentials) =>
+  new Dropbox({ accessToken })
 
 export const sourcePlugin: SourcePlugin<"dropbox"> = {
   type: DROPBOX_TYPE,
@@ -59,13 +34,9 @@ export const sourcePlugin: SourcePlugin<"dropbox"> = {
       data: itemIdentityFields.dropbox(item.linkData),
     }),
   getFolderMetadata: async ({ link, providerCredentials }) => {
-    const token = providerCredentials.accessToken
-    const dbx = new Dropbox({
-      accessToken: `${token ?? ""}`,
-    })
     const { fileId } = link.data
 
-    const response = await dbx
+    const response = await createDropbox(providerCredentials)
       .filesGetMetadata({
         path: `${fileId}`,
       })
@@ -76,13 +47,9 @@ export const sourcePlugin: SourcePlugin<"dropbox"> = {
     }
   },
   getFileMetadata: async ({ link, providerCredentials }) => {
-    const token = providerCredentials.accessToken
-    const dbx = new Dropbox({
-      accessToken: `${token ?? ""}`,
-    })
     const { fileId } = link.data
 
-    const response = await dbx
+    const response = await createDropbox(providerCredentials)
       .filesGetMetadata({
         path: `${fileId}`,
       })
@@ -116,13 +83,9 @@ export const sourcePlugin: SourcePlugin<"dropbox"> = {
    * @see https://www.dropbox.com/developers/documentation/http/documentation#files-download
    */
   download: async (link, providerCredentials) => {
-    const token = providerCredentials.accessToken
-    const dbx = new Dropbox({
-      accessToken: `${token ?? ""}`,
-    })
     const { fileId } = link.data
 
-    const response = await dbx
+    const response = await createDropbox(providerCredentials)
       .filesDownload({
         path: `${fileId}`,
       })
@@ -149,108 +112,17 @@ export const sourcePlugin: SourcePlugin<"dropbox"> = {
   },
   findMovedLinks: findNoMovedLinks,
   sync: async ({ providerCredentials, librarySync }) => {
-    const throttle = createThrottler(50)
+    const { everything = false, items = [] } =
+      getDataFromLibrarySync<"dropbox">(librarySync) ?? {}
 
-    const token = providerCredentials.accessToken
-    const dbx = new Dropbox({
-      accessToken: token ?? undefined,
-    })
-
-    const { folderId } = getDataFromLibrarySync<"dropbox">(librarySync) ?? {}
-
-    if (!folderId) {
-      throw new Error("library sync not found or invalid")
+    if (!isEverythingOrPicked({ everything, items })) {
+      throw new Error("The Dropbox library sync has no item to sync")
     }
 
-    const getContentsFromFolder = throttle(
-      async (id: string): Promise<SynchronizeAbleItem<"dropbox">[]> => {
-        type Res = Awaited<
-          ReturnType<typeof dbx.filesListFolder>
-        >["result"]["entries"]
-
-        const getNextRes = throttle(
-          async (
-            cursor?:
-              | Awaited<
-                  ReturnType<typeof dbx.filesListFolder>
-                >["result"]["cursor"]
-              | undefined,
-          ): Promise<Res> => {
-            let response: Awaited<
-              ReturnType<typeof dbx.filesListFolderContinue>
-            >
-            if (cursor) {
-              response = await dbx
-                .filesListFolderContinue({ cursor })
-                .catch(throwDropboxFailure)
-            } else {
-              response = await dbx
-                .filesListFolder({
-                  path: id,
-                  include_deleted: false,
-                  include_non_downloadable_files: false,
-                  include_media_info: true,
-                })
-                .catch(throwDropboxFailure)
-            }
-            const data = response.result.entries.filter(
-              (entry) =>
-                entry[".tag"] === "folder" ||
-                READER_ACCEPTED_EXTENSIONS.some((extension) =>
-                  entry.name.toLowerCase().endsWith(extension),
-                ),
-            )
-
-            if (response.result.has_more) {
-              return [...data, ...(await getNextRes(response.result.cursor))]
-            }
-            return data
-          },
-        )
-
-        const results = await getNextRes()
-
-        return Promise.all(
-          results.map(async (item): Promise<SynchronizeAbleItem<"dropbox">> => {
-            if (item[".tag"] === "file") {
-              return {
-                type: "file",
-                linkData: {
-                  fileId: (item as files.FileMetadataReference).id,
-                },
-                name: item.name,
-                modifiedAt: item.server_modified,
-              }
-            }
-
-            return {
-              type: "folder",
-              linkData: {
-                fileId: (item as files.FolderMetadataReference).id,
-              },
-              items: await getContentsFromFolder(
-                (item as files.FolderMetadataReference).id,
-              ),
-              name: item.name,
-              modifiedAt: new Date().toISOString(),
-            }
-          }),
-        )
-      },
-    )
-
-    const [items, rootFolderResponse] = await Promise.all([
-      await getContentsFromFolder(folderId),
-      await dbx
-        .filesGetMetadata({
-          path: folderId,
-        })
-        .catch(throwDropboxFailure),
-    ])
-
-    return {
+    return listDropboxSyncItems({
+      dropbox: createDropbox(providerCredentials),
+      everything,
       items,
-      name: rootFolderResponse.result.name,
-    }
+    })
   },
 }

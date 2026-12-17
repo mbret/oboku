@@ -1,18 +1,16 @@
 import { memo, useState } from "react"
 import type { TreeNode } from "../../../common/FileTreeView"
+import { notifyError } from "../../../notifications/toasts"
 import { AddBookFileBrowseStep } from "../../../upload/AddBookFileBrowseStep"
-import { AddBookFromConnectorDialog } from "../../../upload/AddBookFromConnectorDialog"
+import { AddBookFromSourceDialog } from "../../../upload/AddBookFromSourceDialog"
 import { UploadConnectorSelectionStep } from "../../../upload/UploadConnectorSelectionStep"
 import type {
   UploadBookComponentProps,
   UploadBookToAddPayload,
 } from "../../plugins/types"
 import { toKoofrLocation, toPlaceNodes } from "./browse"
-import {
-  createKoofrFolderLoader,
-  type KoofrSession,
-  useConnectKoofr,
-} from "./connect"
+import { type KoofrSession, listKoofrFolder, useConnectKoofr } from "./connect"
+import { toKoofrUserError } from "./errors"
 
 function FileBrowseStep({
   authResult: { connectorId, credentials, places },
@@ -44,7 +42,14 @@ function FileBrowseStep({
   return (
     <AddBookFileBrowseStep
       initialItems={toPlaceNodes(places)}
-      onLoadChildren={createKoofrFolderLoader(credentials)}
+      childrenLoader={{
+        load: function loadKoofrFolder(nodeId) {
+          return listKoofrFolder(credentials, nodeId)
+        },
+        onError: function notifyKoofrError(error) {
+          notifyError(toKoofrUserError(error))
+        },
+      }}
       headerSubtitle={`Connected as ${credentials.username}`}
       onCancel={onCancel}
       onBack={onBack}
@@ -71,7 +76,7 @@ export const UploadBook = memo(function UploadBook({
   }
 
   return (
-    <AddBookFromConnectorDialog onClose={closeWithoutBooks} title={title}>
+    <AddBookFromSourceDialog onClose={closeWithoutBooks} title={title}>
       {authResult ? (
         <FileBrowseStep
           authResult={authResult}
@@ -87,6 +92,6 @@ export const UploadBook = memo(function UploadBook({
           onClose={closeWithoutBooks}
         />
       )}
-    </AddBookFromConnectorDialog>
+    </AddBookFromSourceDialog>
   )
 })

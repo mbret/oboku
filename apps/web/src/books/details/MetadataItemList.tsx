@@ -1,4 +1,5 @@
 import { EditOutlined } from "@mui/icons-material"
+import { Trans, useLingui } from "@lingui/react/macro"
 import {
   Button,
   Chip,
@@ -19,7 +20,7 @@ export const MetadataItemList = ({
   values,
   label,
   onEditClick,
-  emptyLabel = "Unknown",
+  emptyLabel,
   ...rest
 }: {
   values?: DeepReadonlyArray<{ label?: string; to?: string }>
@@ -27,6 +28,8 @@ export const MetadataItemList = ({
   emptyLabel?: string
   onEditClick?: () => void
 } & StackProps) => {
+  const { t } = useLingui()
+
   return (
     <StyledRoot {...rest}>
       <Stack
@@ -50,7 +53,7 @@ export const MetadataItemList = ({
             onClick={onEditClick}
             startIcon={<EditOutlined />}
           >
-            Edit
+            <Trans>Edit</Trans>
           </Button>
         )}
       </Stack>
@@ -62,11 +65,11 @@ export const MetadataItemList = ({
         }}
       >
         {!values?.length && (
-          <Typography variant="caption">{emptyLabel}</Typography>
+          <Typography variant="caption">{emptyLabel ?? t`Unknown`}</Typography>
         )}
         {values?.map((item, index) => (
           <Chip
-            label={item.label ?? "unknown"}
+            label={item.label ?? t`unknown`}
             size="medium"
             key={index}
             style={{

@@ -803,6 +803,32 @@ describe("OPDS crawl", () => {
     )
   })
 
+  it("fails as timed out once a feed page passes its deadline", async () => {
+    const deadline = new AbortController()
+    const createDeadline = vi
+      .spyOn(AbortSignal, "timeout")
+      .mockReturnValue(deadline.signal)
+    onTestFinished(function restoreDeadline() {
+      createDeadline.mockRestore()
+    })
+    const catalog = await startServer({ "/opds": { body: feed() } })
+    catalog.onRequest.mockImplementation(function passFeedPageDeadline() {
+      deadline.abort(
+        new DOMException("The feed page timed out", "TimeoutError"),
+      )
+    })
+    allowServers(catalog)
+
+    const crawling = crawlCatalog({
+      feedUrl: `${catalog.origin}/opds`,
+      connectorUrl: catalog.origin,
+    })
+
+    await expect(readSourceErrorCode("opds", crawling)).resolves.toBe(
+      ObokuErrorCode.ERROR_DATASOURCE_TIMEOUT,
+    )
+  })
+
   it("stops following navigation ten feeds deep", async () => {
     const depths = Array.from({ length: 12 }, (_, depth) => depth)
     const catalog = await startServer(

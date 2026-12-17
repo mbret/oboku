@@ -1,6 +1,6 @@
 import { DnsRounded } from "@mui/icons-material"
-import { useUnsupportedRemoveResource } from "../../plugins/common/useUnsupportedRemoveResource"
 import type { SourcePlugin } from "../../plugins/types"
+import { ConnectorIntegrationScreen } from "../../../connectors/ConnectorIntegrationScreen"
 import { TYPE } from "./constants"
 import { LibrarySyncForm } from "./LibrarySyncForm"
 import { ConnectorForm } from "./connectors/ConnectorForm"
@@ -14,14 +14,24 @@ import { useSynchronize } from "./useSynchronize"
 export const plugin: SourcePlugin<"server"> = {
   type: TYPE,
   name: "Server files",
-  canRemoveResource: false,
   canSynchronize: true,
   Icon: DnsRounded,
+  integration: {
+    description: "Manage contents from your oboku server",
+    Screen: function ServerIntegrationScreen() {
+      return (
+        <ConnectorIntegrationScreen
+          title="Server files"
+          connectorType="server"
+          maxConnectors={1}
+        />
+      )
+    },
+  },
   useLinkInfo,
   useLibrarySyncInfo,
   useRefreshMetadata,
   useSynchronize,
-  useRemoveResource: useUnsupportedRemoveResource,
   useSignOut: () => () => {},
   UploadBookComponent: UploadBook,
   DownloadBookComponent: DownloadBook,

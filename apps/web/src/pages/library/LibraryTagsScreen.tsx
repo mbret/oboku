@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import { useState, useCallback, useMemo } from "react"
 import { Box, Button } from "@mui/material"
 import { TagActionsDrawer } from "../../tags/TagActionsDrawer"
@@ -20,7 +21,7 @@ export const LibraryTagsScreen = () => {
         }}
       >
         <Button fullWidth variant="outlined" onClick={openAddTagDialog}>
-          Create a new tag
+          <Trans>Create a new tag</Trans>
         </Button>
       </Box>
     ),

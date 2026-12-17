@@ -1,6 +1,9 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../i18n/activateLocale"
 import { cleanup, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { beforeAll, afterEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(function createIntegrationsScreenMocks() {
   return { useConfig: vi.fn() }
@@ -33,10 +36,10 @@ const EVERY_PROVIDER_CONFIGURED = {
 
 const INTEGRATION_HREF_BY_NAME = {
   Dropbox: "/integrations/dropbox",
-  Google: "/integrations/google",
+  "Google Drive": "/integrations/drive",
   Koofr: "/integrations/koofr",
   OneDrive: "/integrations/one-drive",
-  "OPDS catalogs": "/integrations/opds/catalogs",
+  "OPDS catalog": "/integrations/opds",
   "Server files": "/integrations/server",
   "Synology Drive": "/integrations/synology-drive",
   "Synology File Station": "/integrations/synology-file-station",
@@ -47,9 +50,11 @@ function renderIntegrationsScreen(config: Record<string, boolean>) {
   mocks.useConfig.mockReturnValue({ data: config })
 
   render(
-    <MemoryRouter>
-      <IntegrationsScreen />
-    </MemoryRouter>,
+    <I18nProvider i18n={i18n}>
+      <MemoryRouter>
+        <IntegrationsScreen />
+      </MemoryRouter>
+    </I18nProvider>,
   )
 }
 
@@ -60,6 +65,10 @@ function getIntegrationLink(name: string) {
 function queryIntegrationLink(name: string) {
   return screen.queryByRole("link", { name: new RegExp(`^${name}`) })
 }
+
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
 
 describe("IntegrationsScreen", () => {
   afterEach(() => {
@@ -88,7 +97,7 @@ describe("IntegrationsScreen", () => {
 
   it.each([
     ["Dropbox", "FEATURE_DROPBOX_ENABLED"],
-    ["Google", "FEATURE_GOOGLE_DRIVE_ENABLED"],
+    ["Google Drive", "FEATURE_GOOGLE_DRIVE_ENABLED"],
     ["OneDrive", "FEATURE_ONE_DRIVE_ENABLED"],
     ["Server files", "FEATURE_SERVER_SYNC_ENABLED"],
   ])("hides %s when the instance turns %s off", (name, featureFlag) => {

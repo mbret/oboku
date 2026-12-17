@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../../i18n/activateLocale"
 import type { KoofrConnectorDocType } from "@oboku/shared"
 import {
   MutationCache,
@@ -13,7 +16,7 @@ import {
   within,
 } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { beforeAll, afterEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(function createUploadMocks() {
   return {
@@ -85,24 +88,30 @@ const renderUploadBook = () => {
   })
 
   render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
-        <UploadBook
-          onClose={onClose}
-          requestPopup={async function grantPopup() {
-            return true
-          }}
-          TagsSelector={function NoTagsSelector() {
-            return null
-          }}
-          title="Add a book from Koofr"
-        />
-      </MemoryRouter>
-    </QueryClientProvider>,
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <UploadBook
+            onClose={onClose}
+            requestPopup={async function grantPopup() {
+              return true
+            }}
+            TagsSelector={function NoTagsSelector() {
+              return null
+            }}
+            title="Add a book from Koofr"
+          />
+        </MemoryRouter>
+      </QueryClientProvider>
+    </I18nProvider>,
   )
 
   return { onClose, onMutationError }
 }
+
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
 
 describe("UploadBook (Koofr)", () => {
   afterEach(() => {

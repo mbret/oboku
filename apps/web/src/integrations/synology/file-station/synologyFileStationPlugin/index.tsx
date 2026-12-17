@@ -1,10 +1,9 @@
 import { SvgIcon } from "@mui/material"
 import { PLUGIN_SYNOLOGY_FILE_STATION_TYPE } from "@oboku/shared"
-import { useUnsupportedRemoveResource } from "../../../plugins/common/useUnsupportedRemoveResource"
 import type { SourcePlugin } from "../../../plugins/types"
+import { SynologyFileStationIntegrationScreen } from "../SynologyFileStationIntegrationScreen"
 import { useFilePathLinkInfo as useLinkInfo } from "../../../plugins/common/linkInfo"
 import iconSynologyFileStation from "../../../../assets/icon_synology_file_station.png"
-import { clearSynologyFileStationSession } from "./auth"
 import { ConnectorForm } from "./connectors/ConnectorForm"
 import { DownloadBook } from "./DownloadBook"
 import { LibrarySyncForm } from "./LibrarySyncForm"
@@ -25,8 +24,12 @@ export const plugin: SourcePlugin<"synology-file-station"> = {
   type: PLUGIN_SYNOLOGY_FILE_STATION_TYPE,
   name: "Synology File Station",
   canSynchronize: true,
-  canRemoveResource: false,
   Icon: SynologyFileStationIcon,
+  integration: {
+    description:
+      "Browse the shared folders of a Synology NAS and add books by path",
+    Screen: SynologyFileStationIntegrationScreen,
+  },
   UploadBookComponent: UploadBook,
   DownloadBookComponent: DownloadBook,
   LibrarySyncForm,
@@ -35,8 +38,7 @@ export const plugin: SourcePlugin<"synology-file-station"> = {
   useLibrarySyncInfo,
   useRefreshMetadata,
   useSynchronize,
-  useRemoveResource: useUnsupportedRemoveResource,
   useSignOut: function useSynologyFileStationSignOut() {
-    return clearSynologyFileStationSession
+    return function leaveSessionsToResetSessionQueries() {}
   },
 }

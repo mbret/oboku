@@ -73,57 +73,31 @@ export type ConnectionParams = {
   proxyThroughServer?: boolean
 }
 
-type ConnectionExtraParams<D extends ConnectionParams = ConnectionParams> =
-  Partial<Omit<D, keyof ConnectionParams>>
-
-type ResolvedConnectionParams<D extends ConnectionParams = ConnectionParams> =
-  ConnectionParams & ConnectionExtraParams<D>
-
-function getConnectionExtraParams<D extends ConnectionParams>(
-  connectionData: ConnectionData<D>,
-): ConnectionExtraParams<D> {
-  const {
-    url: _url,
-    username: _username,
-    passwordAsSecretId: _passwordAsSecretId,
-    allowSelfSigned: _allowSelfSigned,
-    proxyThroughServer: _proxyThroughServer,
-    ...extra
-  } = connectionData
-
-  // TypeScript cannot infer that removing the base fields leaves only D's extra fields.
-  return extra as unknown as ConnectionExtraParams<D>
+export type ConnectionData = Pick<
+  ConnectionParams,
+  "url" | "username" | "allowSelfSigned" | "proxyThroughServer"
+> & {
+  passwordAsSecretId: string
 }
 
-export type ConnectionData<D extends ConnectionParams = ConnectionParams> =
-  Pick<
-    ConnectionParams,
-    "url" | "username" | "allowSelfSigned" | "proxyThroughServer"
-  > & {
-    passwordAsSecretId: string
-  } & ConnectionExtraParams<D>
+/** Async test connection; receives the resolved credentials. */
+export type TestConnectionFn = (params: ConnectionParams) => Promise<boolean>
 
-/** Async test connection; receives resolved credentials plus any extra fields. */
-export type TestConnectionFn<D extends ConnectionParams = ConnectionParams> = (
-  params: ResolvedConnectionParams<D>,
-) => Promise<boolean>
-
-export type TestConnectionProps<D extends ConnectionParams = ConnectionParams> =
-  {
-    connectionData: ConnectionData<D>
-    connectorType: SettingsConnectorType
-    testConnection: TestConnectionFn<D>
-  }
+export type TestConnectionProps = {
+  connectionData: ConnectionData
+  connectorType: SettingsConnectorType
+  testConnection: TestConnectionFn
+}
 
 /**
- * Resolves credentials from connectionData, merges in any extra fields,
- * runs testConnection and renders ConnectionStatus.
+ * Resolves credentials from connectionData, runs testConnection and renders
+ * ConnectionStatus.
  */
-export function TestConnection<D extends ConnectionParams = ConnectionParams>({
+export function TestConnection({
   connectionData,
   connectorType,
   testConnection,
-}: TestConnectionProps<D>) {
+}: TestConnectionProps) {
   const { masterKey, unlockMasterKey } = useUnlockMasterKey()
   const {
     url,
@@ -132,7 +106,6 @@ export function TestConnection<D extends ConnectionParams = ConnectionParams>({
     allowSelfSigned,
     proxyThroughServer,
   } = connectionData
-  const extra = getConnectionExtraParams(connectionData)
   const connectionKey = JSON.stringify(connectionData)
   const isSettled = useDebouncedValue(connectionKey, 500) === connectionKey
   const { data: unlockedMasterKey } = useUnlockedMasterKey()
@@ -142,13 +115,12 @@ export function TestConnection<D extends ConnectionParams = ConnectionParams>({
     enabled: !!passwordAsSecretId && !!unlockedMasterKey,
   })
 
-  const params: ResolvedConnectionParams<D> = {
+  const params: ConnectionParams = {
     url,
     username,
     password: secret ?? "",
     allowSelfSigned,
     proxyThroughServer,
-    ...extra,
   }
   const hasValidUrl =
     !CONNECTOR_DETAILS[connectorType].hasUrl || isHttpUrl(params.url)

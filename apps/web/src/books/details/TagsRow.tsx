@@ -1,4 +1,5 @@
 import { Button, Chip, Stack, styled } from "@mui/material"
+import { Trans } from "@lingui/react/macro"
 import { generatePath, useNavigate } from "react-router"
 import { useTags } from "../../tags/helpers"
 import { useBook } from "../states"
@@ -40,7 +41,7 @@ export const TagsRow = ({ bookId }: { bookId?: string }) => {
         }}
         startIcon={<EditOutlined />}
       >
-        Edit tags
+        <Trans>Edit tags</Trans>
       </Button>
     </TagsRowStack>
   )

@@ -1,11 +1,9 @@
 import { memo, useState } from "react"
-import { AddBookFromConnectorDialog } from "../../../upload/AddBookFromConnectorDialog"
+import { AddBookFromSourceDialog } from "../../../upload/AddBookFromSourceDialog"
 import type { UploadBookComponentProps } from "../../plugins/types"
 import type { WebdavBackedType } from "./constants"
-import {
-  ConnectorSelectionStep,
-  type WebdavAuthResult,
-} from "./upload/ConnectorSelectionStep"
+import type { WebdavSession } from "./auth/useConnectWebdav"
+import { ConnectorSelectionStep } from "./upload/ConnectorSelectionStep"
 import {
   FileBrowseStep,
   type WebdavUploadBookToAddPayload,
@@ -29,7 +27,7 @@ export function WebdavUploadBook<T extends WebdavBackedType>({
   title,
   webdavUrl,
 }: WebdavUploadBookProps<T>) {
-  const [authResult, setAuthResult] = useState<WebdavAuthResult | undefined>(
+  const [authResult, setAuthResult] = useState<WebdavSession | undefined>(
     undefined,
   )
 
@@ -42,7 +40,7 @@ export function WebdavUploadBook<T extends WebdavBackedType>({
   }
 
   return (
-    <AddBookFromConnectorDialog onClose={closeWithoutBooks} title={title}>
+    <AddBookFromSourceDialog onClose={closeWithoutBooks} title={title}>
       {authResult ? (
         <FileBrowseStep
           authResult={authResult}
@@ -61,7 +59,7 @@ export function WebdavUploadBook<T extends WebdavBackedType>({
           webdavUrl={webdavUrl}
         />
       )}
-    </AddBookFromConnectorDialog>
+    </AddBookFromSourceDialog>
   )
 }
 

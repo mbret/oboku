@@ -8,21 +8,17 @@ The Synology File Station source reads the shared folders of a Synology NAS thro
 
 If your NAS runs the Synology Drive Server package, use the [Synology Drive](/sources/synology-drive) source instead. Synology Drive gives each file an id that stays the same when you move or rename the file, so a book always keeps its file.
 
-File Station gives a file no such id. oboku identifies a file by its path in its shared folder, such as `/books/Dune.epub`, so a book can lose its file when you move or rename it: see [Book identity](#book-identity). Use File Station when you cannot or do not want to install Synology Drive Server.
+With File Station, a book can lose its file when you move or rename the file: see [Book identity](#book-identity). Use File Station when you cannot or do not want to install Synology Drive Server.
 
 ## Book identity
 
-oboku identifies a File Station book by its connector and its path. It also keeps the size and the last-modified date of the book's file. File Station gives no id and no fingerprint of a file's content, so oboku uses these two instead.
-
-If you move or rename a file on the NAS, the next library sync of its connector finds its book: a new file with the same size, date and extension, while the NAS no longer has the old path. The book keeps its reading progress, tags and shelves. It joins the shelves of its new folders, and stays in those of its old ones.
-
-If several new files match, such as two copies of one file, the book goes to the one with the name of its old file, without its [directives](/guides/directives). The same rule applies when several books whose file is gone match.
+If you move or rename a file on the NAS, the next library sync of its connector keeps its book, with its reading progress, tags and shelves. The book joins the shelves of its new folders, and stays in those of its old ones.
 
 A library sync creates a new book instead when:
 
-- in the case above, no single new file has the name of the old file;
-- the file got a new date in the move. A copy, or a download followed by an upload, usually gives one;
-- no library sync read the file's size and date before the move, such as for a book that you added by hand and that no library sync covers.
+- the file got a new last-modified date in the move. A copy, or a download followed by an upload, usually gives one;
+- several files have the same size, date and extension, such as two copies of one file, and oboku cannot tell by its name which one is the old file;
+- no library sync covered the file before the move, such as for a book that you added by hand.
 
 In a rare case, a library sync gives a book the wrong file: you delete a book's file, and an unrelated new file with the same size, date and extension appears in the same sync. The new file then gets the old book's reading progress, highlights and tags.
 
@@ -33,7 +29,7 @@ If you move a folder that is a shelf, the next sync makes a new shelf of it. If 
 A Synology File Station library sync covers either **Everything** or the folders and files that you pick.
 
 - **Everything** covers each shared folder that the account can read. Each sync lists them again, so it also takes what you add later, such as a new shared folder.
-- To pick folders and files, select **Pick folders and files**. oboku signs in with the connector first. Then the picker shows the shared folders that the account can read. You can pick a whole shared folder.
+- To pick folders and files, select **Pick folders and files**. You can pick a whole shared folder.
 - A folder that you pick comes with everything inside it. If you pick a folder and also an item inside it, the sync ignores the second pick: the item comes with the folder.
 - The picker and the sync leave out the folders that DSM keeps for itself: `#recycle` and the folders whose name starts with `@`, such as `@eaDir`.
 - To remove picks, tick them in the tree below the picker, then select the delete button. A pick that File Station no longer finds, such as a folder that you moved, stays in the tree as **Not found**, so you can remove it and pick the folder again.
@@ -41,14 +37,13 @@ A Synology File Station library sync covers either **Everything** or the folders
 
 Below the picker, the form shows a tree of what the sync covers, as your library will hold it:
 
-- To see the tree, select **Connect** in its frame. **Pick folders and files** connects too. While oboku remembers your master password, the form connects on its own. If the NAS ends the session, for example after a restart, **Connect** shows again.
 - Each pick is at the top of the tree. A pick inside another pick shows only inside it. A folder at the top of the tree becomes a shelf, and the books of the folders inside it join it.
-- With Everything, the shared folders are at the top of the tree. Each one becomes a shelf, as if you picked it.
+- With Everything, each shared folder becomes a shelf.
 - To make the folders inside a picked folder the shelves, mark the picked folder as **Not a shelf**. Select the directives button next to its name, then set **Shelf** to **Not a shelf**. See the [`not-shelf` directive](/guides/directives#not-shelf).
 - The directives button next to each folder and file also sets its other [directives](/guides/directives#set-directives-without-renaming), such as **Ignore**. You do not need to rename a folder or a file for oboku.
-- The [directives](/guides/directives) in the names of your folders and files apply too. The tree shows the folders that become shelves, those that are not, and the items that are ignored. A lock marks what a name sets, which the tree view cannot change.
+- The [directives](/guides/directives) in the names of your folders and files apply too. The tree view cannot change them.
 
-oboku stores a directive that you set in the tree under the path of its folder or file. If you move or rename that folder or file, set the directive again.
+If you move or rename a folder or a file, set the directives that you set on it in the tree again.
 
 ## Connector
 
@@ -64,15 +59,13 @@ Make sure you allow CORS otherwise the oboku client device will not be able to a
 
 ## Use oboku's server as a proxy
 
-If your NAS refuses requests from the browser, check **Use oboku's server as a proxy** on the connector. Your browser then sends no request to your NAS.
-
-oboku's server then signs in to your NAS, tests the connection, lists your NAS's folders when you add a book or choose the locations of a sync, and downloads your books from it and passes them on to you. The app keeps the session that the server opened, as it does without the setting, and sends it with each of these requests. The server only downloads a file whose size the NAS states, and stops at that size. These downloads count towards your [monthly download quota](/guides/opds-servers#monthly-download-quota) and towards the quota of all users. **Profile > Quotas** shows how much of each is used this month.
+If your NAS refuses requests from the browser, check **Use oboku's server as a proxy** on the connector. oboku's server then reaches your NAS for you. It cannot download a file whose size the NAS does not state. The books that it downloads count towards your [monthly download quota](/guides/opds-servers#monthly-download-quota) and towards the quota of all users. **Profile > Quotas** shows how much of each is used this month.
 
 Without the setting, your browser downloads books from the NAS, and they do not count towards the quota.
 
 ## Servers on your local network
 
-oboku's server connects to your NAS for syncs and downloads, and to test the connection and list your folders when it is the connector's proxy. It only reaches servers on the public internet unless its instance allows private networks. A server on the machine oboku runs on counts as private too. On a self-hosted instance, an admin can allow your server, or private networks as a whole, from the [admin panel](/self-hosting/admin#private-networks) to use a server on your local network or on that machine.
+oboku's server reaches your NAS for syncs, and for every request when the connector uses it as a proxy. It only reaches servers on the public internet unless its instance allows private networks, and the machine that runs oboku counts as private too. On a self-hosted instance, an admin can allow your server, or private networks as a whole, from the [admin panel](/self-hosting/admin#private-networks).
 
 ## Self Signed certificate
 

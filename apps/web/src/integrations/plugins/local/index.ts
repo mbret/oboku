@@ -7,7 +7,6 @@ import {
   PLUGIN_FILE_TYPE,
 } from "@oboku/shared"
 import { memo, useEffect } from "react"
-import { useUnsupportedRemoveResource } from "../common/useUnsupportedRemoveResource"
 import { useRefreshMetadata } from "./useRefreshMetadata"
 import { useSynchronize } from "./useSynchronize"
 import { useLinkInfo } from "./useLinkInfo"
@@ -16,7 +15,6 @@ import { useLibrarySyncInfo } from "./useLibrarySyncInfo"
 export const plugin: SourcePlugin<"file"> = {
   type: PLUGIN_FILE_TYPE,
   name: "Local file",
-  canRemoveResource: false,
   canSynchronize: false,
   UploadBookComponent: UploadBook,
   Icon: SdStorageRounded,
@@ -24,7 +22,6 @@ export const plugin: SourcePlugin<"file"> = {
   useLibrarySyncInfo,
   useRefreshMetadata,
   useSynchronize,
-  useRemoveResource: useUnsupportedRemoveResource,
   useSignOut: () => () => {},
   DownloadBookComponent: memo(function DownloadBook({ onError }) {
     useEffect(() => {

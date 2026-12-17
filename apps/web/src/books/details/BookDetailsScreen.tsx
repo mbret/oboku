@@ -1,4 +1,5 @@
 import { memo } from "react"
+import { Trans, useLingui } from "@lingui/react/macro"
 import Button from "@mui/material/Button"
 import {
   CloudDownloadRounded,
@@ -106,6 +107,7 @@ export const BookDetailsScreen = memo(function BookDetailsScreen() {
   // TODO: re-check on a newer React Compiler; drop this opt-out once it compiles.
   "use no memo"
 
+  const { t } = useLingui()
   const navigate = useNavigate()
   const { mutate: downloadFile } = useDownloadBook()
   const cancelDownload = useCancelBookDownload()
@@ -130,6 +132,8 @@ export const BookDetailsScreen = memo(function BookDetailsScreen() {
 
   if (book === null) return <NotFoundPage />
 
+  const authorNames = formatList(metadata?.authors) || t`Unknown`
+
   return (
     <Page>
       <TopBarNavigation color="transparent" showBack={true} />
@@ -138,10 +142,10 @@ export const BookDetailsScreen = memo(function BookDetailsScreen() {
           <CoverPane bookId={book?._id} />
           <HeaderTextStack>
             <Typography variant="body1">
-              {metadata?.title || "Unknown"}
+              {metadata?.title || t`Unknown`}
             </Typography>
             <ItalicTypography variant="body2">
-              By {formatList(metadata?.authors) || "Unknown"}
+              <Trans>By {authorNames}</Trans>
             </ItalicTypography>
           </HeaderTextStack>
         </HeaderStack>
@@ -154,7 +158,7 @@ export const BookDetailsScreen = memo(function BookDetailsScreen() {
               onClick={() => book && downloadFile(book)}
               disabled={!link}
             >
-              Download
+              <Trans>Download</Trans>
             </ActionButton>
           )}
           {downloadState?.downloadState === "downloading" && (
@@ -163,7 +167,7 @@ export const BookDetailsScreen = memo(function BookDetailsScreen() {
               color="primary"
               onClick={() => book?._id && cancelDownload(book._id)}
             >
-              Downloading...
+              <Trans>Downloading...</Trans>
             </ActionButton>
           )}
           {downloadState?.downloadState === "downloaded" && (
@@ -176,11 +180,11 @@ export const BookDetailsScreen = memo(function BookDetailsScreen() {
                 navigate(generatePath(ROUTES.READER, { id: book._id }))
               }
             >
-              Read
+              <Trans context="open the book">Read</Trans>
             </ActionButton>
           )}
           <IconButton
-            aria-label="More actions"
+            aria-label={t`More actions`}
             onClick={() => {
               if (!book) return
 
@@ -202,8 +206,8 @@ export const BookDetailsScreen = memo(function BookDetailsScreen() {
             setSearchParams(next, { replace: true })
           }}
         >
-          <Tab label="Details" value="details" />
-          <Tab label="Metadata" value="metadata" />
+          <Tab label={t`Details`} value="details" />
+          <Tab label={t`Metadata`} value="metadata" />
         </Tabs>
         {currentTab === "details" ? (
           <BookDetailsTabPane bookId={id} />

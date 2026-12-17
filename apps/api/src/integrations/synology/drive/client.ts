@@ -22,15 +22,16 @@ import {
 import {
   downloadSynologyStream,
   requestSynologyJson,
+  SYNOLOGY_SYNC_CONCURRENCY,
   signInSynology,
   type SynologyRequestSession,
   throwItemReadFailure,
 } from "../common/dsmRequests.js"
 import {
-  listSynologySynchronizeAbleItems,
-  type SynologySyncEntry,
-  listSynologySynchronizeAbleTree,
-} from "../common/listSynologySynchronizeAbleItems.js"
+  listPickedSynchronizeAbleItems,
+  type SyncEntry,
+  listSynchronizeAbleTree,
+} from "../../plugins/listSynchronizeAbleTree.js"
 
 const logger = new Logger("SynologyDriveClient")
 
@@ -149,7 +150,7 @@ const toSyncEntry = ({
   connectorId: string
   item: SynologyDriveItem
   session: SynologyRequestSession
-}): SynologySyncEntry<"synology-drive", SynologyDriveItem> => {
+}): SyncEntry<"synology-drive", SynologyDriveItem> => {
   const fileId = getSynologyDriveItemFileId(item)
 
   if (!fileId) return undefined
@@ -186,8 +187,9 @@ const listPickedSyncItems = async ({
   items: readonly string[]
   session: SynologyRequestSession
 }) =>
-  listSynologySynchronizeAbleItems({
+  listPickedSynchronizeAbleItems({
     picks: items,
+    concurrency: SYNOLOGY_SYNC_CONCURRENCY,
     readPick: function readDriveItem(fileId) {
       return getSynologyDriveItem({ fileId, session })
     },
@@ -218,8 +220,9 @@ const listEverythingSyncItems = async ({
   }
 
   return {
-    items: await listSynologySynchronizeAbleTree({
+    items: await listSynchronizeAbleTree({
       items,
+      concurrency: SYNOLOGY_SYNC_CONCURRENCY,
       toSyncEntry: function toDriveSyncEntry(item) {
         return toSyncEntry({ connectorId, item, session })
       },

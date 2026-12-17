@@ -11,13 +11,41 @@ msgstr ""
 msgid "? books"
 msgstr "? livres"
 
+#: src/books/RemoveBooksDialog.tsx
+msgid "{bookCount, plural, one {You are about to remove this book from your library, are you sure ?} other {You are about to remove # books from your library, are you sure ?}}"
+msgstr "{bookCount, plural, one {Vous êtes sur le point de supprimer ce livre de votre bibliothèque. Voulez-vous continuer ?} other {Vous êtes sur le point de supprimer # livres de votre bibliothèque. Voulez-vous continuer ?}}"
+
+#: src/pages/profile/manage-storage/ManageStorageScreen.tsx
+msgid "{cachedCoverCount, plural, one {# cover is cached} other {# covers are cached}} for a total of {coversWeight}"
+msgstr "{cachedCoverCount, plural, one {# couverture en cache} other {# couvertures en cache}} pour un total de {coversWeight}"
+
 #: src/books/BookCount.tsx
 msgid "{count, plural, one {# book} other {# books}}"
 msgstr "{count, plural, one {# livre} other {# livres}}"
 
+#: src/books/details/MetadataProviderPane.tsx
+msgid "{count, plural, one {# property} other {# properties}}"
+msgstr "{count, plural, one {# propriété} other {# propriétés}}"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "{localOnlyBookCount, plural, one {# book you added directly from this device has no cloud copy and will be permanently lost.} other {# books you added directly from this device have no cloud copy and will be permanently lost.}}"
+msgstr "{localOnlyBookCount, plural, one {# livre ajouté directement depuis cet appareil n'a aucune copie dans le cloud et sera définitivement perdu.} other {# livres ajoutés directement depuis cet appareil n'ont aucune copie dans le cloud et seront définitivement perdus.}}"
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "{maxSendsPerDay} books a day"
 msgstr "{maxSendsPerDay} livres par jour"
+
+#: src/common/selection/SelectionToolbar.tsx
+msgid "{selectionCount, plural, one {# selected} other {# selected}}"
+msgstr "{selectionCount, plural, one {# sélectionné} other {# sélectionnés}}"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "{unreadCount, plural, one {# unread} other {# unread}}"
+msgstr "{unreadCount, plural, one {# non lue} other {# non lues}}"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "{usedStorage} ({usedStoragePercent}%) used of {storageQuota}"
+msgstr "{usedStorage} ({usedStoragePercent} %) utilisés sur {storageQuota}"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "1. Approve oboku in your Amazon account"
@@ -35,6 +63,27 @@ msgstr "3. Envoyez un livre"
 msgid "A book added from this device cannot be sent"
 msgstr "Un livre ajouté depuis cet appareil ne peut pas être envoyé"
 
+#: src/shelves/RemoveShelfDialog.tsx
+msgid "A library sync made this shelf from a folder or a feed, so its next run adds it back."
+msgstr "Une synchronisation de bibliothèque a créé cette étagère à partir d'un dossier ou d'un flux : elle la rajoutera à sa prochaine exécution."
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Account"
+msgstr "Compte"
+
+#: src/shelves/AddShelfDialog.tsx
+#: src/tags/AddTagDialog.tsx
+msgid "Add"
+msgstr "Ajouter"
+
+#: src/library/books/LibraryBooksScreen.tsx
+msgid "Add a new book"
+msgstr "Ajouter un livre"
+
+#: src/pages/profile/SecretsScreen.tsx
+msgid "Add a secret"
+msgstr "Ajouter un secret"
+
 #: src/pages/profile/InstallAppListItem.tsx
 msgid "Add oboku to your home screen or desktop"
 msgstr "Ajouter oboku à votre écran d'accueil ou à votre bureau"
@@ -43,6 +92,22 @@ msgstr "Ajouter oboku à votre écran d'accueil ou à votre bureau"
 msgid "Address to approve"
 msgstr "Adresse à approuver"
 
+#: src/pages/SearchScreen.tsx
+msgid "Alice in wonderland, myTag, ..."
+msgstr "Alice au pays des merveilles, monÉtiquette, ..."
+
+#: src/quotas/QuotasScreen.tsx
+msgid "All users"
+msgstr "Tous les utilisateurs"
+
+#: src/books/metadata/BookMetadataPolicyPane.tsx
+msgid "Allowed — the file may be downloaded to extract a cover and embedded metadata."
+msgstr "Autorisé : le fichier peut être téléchargé pour en extraire une couverture et les métadonnées intégrées."
+
+#: src/books/lists/SortByDialog.tsx
+msgid "Alphabetical - A > Z"
+msgstr "Alphabétique - A > Z"
+
 #: src/settings/ReadingSettings.tsx
 msgid "Always"
 msgstr "Toujours"
@@ -50,6 +115,24 @@ msgstr "Toujours"
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Amazon accepts no comic archive by email, and oboku converts nothing."
 msgstr "Amazon n'accepte aucune archive de bande dessinée par e-mail, et oboku ne convertit rien."
+
+#: src/library/LibraryFiltersDrawer.tsx
+#: src/library/shelves/filters/ReadingStateFilterDialog.tsx
+msgid "Any"
+msgstr "Indifférent"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "App Version"
+msgstr "Version de l'application"
+
+#: src/tags/TagActionsDrawer.tsx
+msgid "Apply a blur filter on book covers. Useful for sensitive content"
+msgstr "Applique un flou sur les couvertures des livres. Utile pour le contenu sensible"
+
+#: src/books/details/MetadataPane.tsx
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Authors"
+msgstr "Auteurs"
 
 #: src/settings/ReadingSettings.tsx
 msgid "Automatic (based on device)"
@@ -63,17 +146,236 @@ msgstr "Masquer automatiquement les directives dans le nom des étagères"
 msgid "Automatically switch to fullscreen upon opening"
 msgstr "Passer en plein écran à l'ouverture"
 
+#: src/pages/profile/manage-storage/ManageStorageScreen.tsx
+msgid "Available storage"
+msgstr "Stockage disponible"
+
+#: src/navigation/TopBarNavigation.tsx
+msgid "Back"
+msgstr "Retour"
+
+#: src/tags/TagActionsDrawer.tsx
+msgid "Blur covers"
+msgstr "Flouter les couvertures"
+
+#: src/reader/navigation/BookFinishedDialog.tsx
+msgid "Book finished"
+msgstr "Livre terminé"
+
+#: src/search/SearchScreenExpanded.tsx
+msgid "Book results for \"{truncatedSearch}\""
+msgstr "Livres trouvés pour « {truncatedSearch} »"
+
+#: src/library/LibraryTopTabNavigator.tsx
+#: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
+#: src/pages/StatisticsScreen.tsx
+msgid "Books"
+msgstr "Livres"
+
+#: src/pages/SearchScreen.tsx
+msgid "Books ({bookCount})"
+msgstr "Livres ({bookCount})"
+
+#: src/quotas/QuotasScreen.tsx
+msgid "Books your reading apps download from your <0>OPDS servers</0> pass through oboku's server, and so do books from connectors and web addresses that use it as a proxy. They count towards your monthly quota and towards the quota of all users."
+msgstr "Les livres que vos applications de lecture téléchargent depuis vos <0>serveurs OPDS</0> passent par le serveur d'oboku, tout comme les livres des connecteurs et des adresses web qui l'utilisent comme proxy. Ils comptent dans votre quota mensuel et dans le quota de tous les utilisateurs."
+
+#: src/quotas/QuotasScreen.tsx
+msgid "Both quotas start over on {resetDate}."
+msgstr "Les deux quotas repartent de zéro le {resetDate}."
+
+#: src/books/details/BookDetailsScreen.tsx
+msgid "By {authorNames}"
+msgstr "Par {authorNames}"
+
+#: src/books/metadata/BookMetadataPolicyPane.tsx
+msgid "Bypass any eventual cache"
+msgstr "Ignore le cache éventuel"
+
+#: src/common/forms/CancelButton.tsx
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Cancel"
+msgstr "Annuler"
+
+#: src/common/selection/SelectionToolbar.tsx
+msgid "Cancel selection"
+msgstr "Annuler la sélection"
+
+#: src/books/details/metadataProvider/CatalogProviderContent.tsx
+msgid "Catalog"
+msgstr "Catalogue"
+
+#: src/books/metadata/providers.tsx
+msgctxt "metadata provider"
+msgid "Catalog"
+msgstr "Catalogue"
+
+#: src/pages/profile/SecurityScreen.tsx
+msgid "Change Master Password"
+msgstr "Changer le mot de passe principal"
+
+#: src/reader/BookLoading.tsx
+msgid "Checking your KOReader position..."
+msgstr "Vérification de votre position KOReader..."
+
+#: src/library/books/Toolbar.tsx
+msgid "Clear filters"
+msgstr "Effacer les filtres"
+
+#: src/common/selection/SelectionListFilter.tsx
+msgid "Clear search"
+msgstr "Effacer la recherche"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Click to lock"
+msgstr "Cliquez pour verrouiller"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Click to unlock"
+msgstr "Cliquez pour déverrouiller"
+
+#: src/navigation/DialogTopBar.tsx
+#: src/reader/navigation/BookFinishedDialog.tsx
+msgid "Close"
+msgstr "Fermer"
+
 #: src/pages/SettingsScreen.tsx
 msgid "Color mode"
 msgstr "Mode de couleur"
 
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Content type"
+msgstr "Type de contenu"
+
+#: src/reader/BookLoading.tsx
+msgid "Continue anyway"
+msgstr "Continuer quand même"
+
+#: src/home/ContinueReadingSection.tsx
+msgid "Continue reading"
+msgstr "Continuer la lecture"
+
+#: src/home/ContinueShelvesSection.tsx
+msgid "Continue your shelves"
+msgstr "Continuer vos étagères"
+
+#: src/reader/BookLoading.tsx
+msgid "Couldn't check your KOReader position."
+msgstr "Impossible de vérifier votre position KOReader."
+
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Cover address"
+msgstr "Adresse de la couverture"
+
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Cover origin"
+msgstr "Origine de la couverture"
+
+#: src/pages/books/$id/shelves/BookShelvesScreen.tsx
+#: src/pages/library/LibraryShelvesScreen.tsx
+#: src/shelves/AddShelfDialog.tsx
+msgid "Create a new shelf"
+msgstr "Créer une étagère"
+
+#: src/pages/books/$id/tags/BookTagsScreen.tsx
+#: src/pages/library/LibraryTagsScreen.tsx
+#: src/tags/AddTagDialog.tsx
+msgid "Create a new tag"
+msgstr "Créer une étiquette"
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
+#: src/pages/profile/ProfileScreen.tsx
+#: src/pages/profile/SecurityScreen.tsx
 msgid "Danger zone"
 msgstr "Zone de danger"
 
 #: src/theme/themeOptions.ts
 msgid "Dark"
 msgstr "Sombre"
+
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Date"
+msgstr "Date"
+
+#: src/books/lists/SortByDialog.tsx
+#: src/common/lists/ListActionsToolbar.tsx
+#: src/library/books/Toolbar.tsx
+msgid "Date added"
+msgstr "Date d'ajout"
+
+#: src/books/details/metadataProvider/formatters.ts
+msgid "Declared by the file"
+msgstr "Déclarée par le fichier"
+
+#: src/pages/profile/SecretsScreen.tsx
+msgid "Decrypting..."
+msgstr "Déchiffrement..."
+
+#: src/books/RemoveBooksDialog.tsx
+msgid "Delete"
+msgstr "Supprimer"
+
+#: src/books/RemoveBooksDialog.tsx
+msgid "Delete a book"
+msgstr "Supprimer un livre"
+
+#: src/pages/profile/manage-storage/ManageStorageScreen.tsx
+msgid "Delete all covers cached"
+msgstr "Supprimer toutes les couvertures en cache"
+
+#: src/pages/profile/manage-storage/ManageStorageScreen.tsx
+msgid "Delete all downloads"
+msgstr "Supprimer tous les téléchargements"
+
+#: src/books/RemoveBooksDialog.tsx
+msgid "Delete books"
+msgstr "Supprimer des livres"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Delete my account"
+msgstr "Supprimer mon compte"
+
+#: src/reader/navigation/BookFinishedDialog.tsx
+msgid "Delete the downloaded file from this device"
+msgstr "Supprimer le fichier téléchargé de cet appareil"
+
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Description"
+msgstr "Description"
+
+#: src/books/details/BookDetailsScreen.tsx
+#: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
+msgid "Details"
+msgstr "Détails"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Developer options"
+msgstr "Options pour les développeurs"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Device"
+msgstr "Appareil"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Device settings"
+msgstr "Paramètres de l'appareil"
+
+#: src/books/details/MetadataProviderPane.tsx
+msgid "Directives"
+msgstr "Directives"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Disable debug mode"
+msgstr "Désactiver le mode débogage"
+
+#: src/books/metadata/BookMetadataPolicyPane.tsx
+msgid "Disabled — the file is never downloaded during a metadata refresh."
+msgstr "Désactivé : le fichier n'est jamais téléchargé lors d'une actualisation des métadonnées."
+
+#: src/books/drawer/BookActionsDrawer.tsx
+#: src/shelves/ShelfActionsDrawer/ShelfActionsDrawer.tsx
+msgid "Disabled by metadata fetching policy"
+msgstr "Désactivé par la règle de récupération des métadonnées"
 
 #: src/settings/ReadingSettings.tsx
 msgid "Display the current book progress on overlay of the book (not in comics)"
@@ -83,13 +385,62 @@ msgstr "Affiche la progression par-dessus le livre (sauf pour les bandes dessin�
 msgid "Display the current time on overlay of the book (not in comics)"
 msgstr "Affiche l'heure par-dessus le livre (sauf pour les bandes dessinées)"
 
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Documentation"
+msgstr "Documentation"
+
+#: src/library/shelves/filters/FiltersDrawer.tsx
+msgid "Does not hide shelves which contain only not interested books"
+msgstr "Ne masque pas les étagères qui ne contiennent que des livres non intéressants"
+
+#: src/shelves/RemoveShelfDialog.tsx
+msgid "Don't let library syncs add it back"
+msgstr "Empêcher les synchronisations de bibliothèque de la rajouter"
+
+#: src/books/details/BookDetailsScreen.tsx
+msgid "Download"
+msgstr "Télécharger"
+
+#: src/quotas/QuotasScreen.tsx
+msgid "Download quotas"
+msgstr "Quotas de téléchargement"
+
+#: src/books/details/BookDetailsScreen.tsx
+msgid "Downloading..."
+msgstr "Téléchargement..."
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Downloads: {usedDownloads} used of {downloadQuota} this month"
+msgstr "Téléchargements : {usedDownloads} utilisés sur {downloadQuota} ce mois-ci"
+
 #: src/theme/themeOptions.ts
 msgid "E-ink"
 msgstr "E-ink"
 
+#: src/books/details/MetadataItemList.tsx
+msgid "Edit"
+msgstr "Modifier"
+
+#: src/books/details/BookMetadataTabPane.tsx
+msgid "Edit metadata embedded in the downloaded book file."
+msgstr "Modifiez les métadonnées intégrées au fichier du livre téléchargé."
+
+#: src/books/details/TagsRow.tsx
+msgid "Edit tags"
+msgstr "Modifier les étiquettes"
+
 #: src/integrations/kindle/SendToKindleListItem.tsx
 msgid "Email a book of your library to your Kindle"
 msgstr "Envoyez un livre de votre bibliothèque à votre Kindle par e-mail"
+
+#: src/library/books/LibraryBooksScreen.tsx
+#: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
+msgid "Empty library"
+msgstr "Bibliothèque vide"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Enable debug mode"
+msgstr "Activer le mode débogage"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Enter an address that ends with @kindle.com"
@@ -99,21 +450,168 @@ msgstr "Saisissez une adresse qui se termine par @kindle.com"
 msgid "EPUB, PDF and text files"
 msgstr "Fichiers EPUB, PDF et texte"
 
+#: src/pages/HomeScreen.tsx
+msgid "Explore my library"
+msgstr "Explorer ma bibliothèque"
+
+#: src/books/details/metadataProvider/CatalogProviderContent.tsx
+#: src/books/details/metadataProvider/FileProviderContent.tsx
+#: src/books/details/metadataProvider/LinkProviderContent.tsx
+#: src/books/details/metadataProvider/UserProviderContent.tsx
+msgid "Fields"
+msgstr "Champs"
+
+#: src/books/metadata/providers.tsx
+msgctxt "metadata provider"
+msgid "File"
+msgstr "Fichier"
+
+#: src/books/metadata/BookMetadataPolicyPane.tsx
+msgid "File download"
+msgstr "Téléchargement du fichier"
+
+#: src/books/details/MetadataPane.tsx
+msgid "File size"
+msgstr "Taille du fichier"
+
+#: src/library/helpers.ts
+#: src/library/shelves/filters/ReadingStateFilterDialog.tsx
+msgid "Finished"
+msgstr "Terminé"
+
+#: src/books/details/metadataProvider/formatters.ts
+msgid "First page"
+msgstr "Première page"
+
+#: src/books/details/BookMetadataTabPane.tsx
+msgid "Fix metadata in file"
+msgstr "Corriger les métadonnées du fichier"
+
+#: src/books/metadata/BookMetadataPolicyPane.tsx
+msgid "Force metadata refresh"
+msgstr "Forcer l'actualisation des métadonnées"
+
 #: src/pages/SettingsScreen.tsx
 msgid "General"
 msgstr "Général"
+
+#: src/reader/BookError.tsx
+#: src/reader/BookLoading.tsx
+msgid "Go back"
+msgstr "Retour"
+
+#: src/books/drawer/BookActionsDrawer.tsx
+msgid "Go to details"
+msgstr "Voir les détails"
+
+#: src/books/details/metadataProvider/LinkProviderContent.tsx
+msgid "Google volume ID"
+msgstr "ID de volume Google"
+
+#: src/navigation/navConstants.tsx
+#: src/pages/HomeScreen.tsx
+msgid "Home"
+msgstr "Accueil"
+
+#: src/books/details/metadataProvider/MetadataIdentifierRows.tsx
+msgid "Identifiers"
+msgstr "Identifiants"
+
+#: src/books/details/BookDetailsTabPane.tsx
+msgid "Improve and tune the downloaded book file content."
+msgstr "Améliorez et ajustez le contenu du fichier du livre téléchargé."
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Inbox"
+msgstr "Boîte de réception"
+
+#: src/books/details/metadataProvider/LinkProviderContent.tsx
+msgid "Inferred from directives"
+msgstr "Déduit des directives"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Information"
+msgstr "Informations"
+
+#: src/pages/books/$id/metadata/$provider/BookMetadataProviderScreen.tsx
+msgid "Information an online catalog holds about the book."
+msgstr "Informations qu'un catalogue en ligne détient sur le livre."
+
+#: src/pages/books/$id/metadata/$provider/BookMetadataProviderScreen.tsx
+msgid "Information embedded inside the file itself."
+msgstr "Informations intégrées au fichier lui-même."
+
+#: src/pages/books/$id/metadata/$provider/BookMetadataProviderScreen.tsx
+msgid "Information from the book's file at its source."
+msgstr "Informations du fichier du livre à sa source."
+
+#: src/pages/books/$id/metadata/$provider/BookMetadataProviderScreen.tsx
+msgid "Information you entered manually."
+msgstr "Informations que vous avez saisies vous-même."
+
+#: src/pages/profile/SecurityScreen.tsx
+msgid "Initialize my Master Password"
+msgstr "Définir mon mot de passe principal"
 
 #: src/pages/profile/InstallAppListItem.tsx
 msgid "Install the app"
 msgstr "Installer l'application"
 
+#: src/navigation/navConstants.tsx
+msgid "Integrations"
+msgstr "Intégrations"
+
+#: src/books/drawer/BookActionsDrawer.tsx
+msgid "Interested in this book"
+msgstr "Ce livre m'intéresse"
+
+#: src/books/details/metadataProvider/LinkProviderContent.tsx
+#: src/books/details/metadataProvider/UserProviderContent.tsx
+msgid "ISBN"
+msgstr "ISBN"
+
+#: src/library/books/LibraryBooksScreen.tsx
+#: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
+msgid "It looks like your library is empty for the moment. Maybe it's time to add a new book"
+msgstr "Votre bibliothèque est vide pour le moment. C'est peut-être le moment d'ajouter un livre"
+
+#: src/pages/profile/manage-storage/ManageStorageScreen.tsx
+msgid "It seems that you have some extra downloaded files not linked to your current library."
+msgstr "Certains fichiers téléchargés ne sont liés à aucun livre de votre bibliothèque."
+
+#: src/shelves/RemoveShelfDialog.tsx
+msgid "Its books stay in your library."
+msgstr "Ses livres restent dans votre bibliothèque."
+
 #: src/settings/ReadingSettings.tsx
 msgid "Keep screen on"
 msgstr "Garder l'écran allumé"
 
+#: src/books/details/MetadataPane.tsx
 #: src/pages/SettingsScreen.tsx
 msgid "Language"
 msgstr "Langue"
+
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Languages"
+msgstr "Langues"
+
+#: src/books/metadata/BookMetadataPolicyPane.tsx
+msgid "Last refreshed on {lastRefreshedDate}"
+msgstr "Dernière actualisation le {lastRefreshedDate}"
+
+#: src/pages/profile/SecurityScreen.tsx
+msgid "Last resort if you really lost your password"
+msgstr "Dernier recours si vous avez vraiment perdu votre mot de passe"
+
+#: src/pages/profile/SecretsScreen.tsx
+msgid "Learn more about secrets <0>here</0>"
+msgstr "En savoir plus sur les secrets <0>ici</0>"
+
+#: src/library/LibraryTopTabNavigator.tsx
+#: src/navigation/navConstants.tsx
+msgid "Library"
+msgstr "Bibliothèque"
 
 #: src/theme/themeOptions.ts
 msgid "Light"
@@ -123,13 +621,184 @@ msgstr "Clair"
 msgid "Limits"
 msgstr "Limites"
 
+#: src/quotas/QuotasScreen.tsx
+msgid "Loading download quotas…"
+msgstr "Chargement des quotas de téléchargement…"
+
+#: src/notifications/inbox/NotificationsScreen.tsx
+msgid "Loading notifications…"
+msgstr "Chargement des notifications…"
+
+#: src/pages/profile/manage-storage/ManageStorageScreen.tsx
+msgid "Local books will not be deleted"
+msgstr "Les livres ajoutés depuis cet appareil ne seront pas supprimés"
+
+#: src/navigation/TopBarNavigation.tsx
+msgid "Lock library"
+msgstr "Verrouiller la bibliothèque"
+
+#: src/pages/HomeScreen.tsx
+msgid "Looks like you are not reading anything right now. How about starting today ?"
+msgstr "Vous ne lisez rien en ce moment. Pourquoi ne pas commencer aujourd'hui ?"
+
+#: src/pages/shelves/$id/books/ShelfBooksScreen.tsx
+msgid "Manage {shelfTitle} books"
+msgstr "Gérer les livres de {shelfTitle}"
+
+#: src/pages/library/tags/$id/books/TagBooksScreen.tsx
+msgid "Manage {tagName} books"
+msgstr "Gérer les livres de {tagName}"
+
+#: src/shelves/ShelfActionsDrawer/ShelfActionsDrawer.tsx
+#: src/tags/TagActionsDrawer.tsx
+msgid "Manage books"
+msgstr "Gérer les livres"
+
+#: src/books/drawer/BookActionsDrawer.tsx
+#: src/pages/books/$id/shelves/BookShelvesScreen.tsx
+msgid "Manage shelves"
+msgstr "Gérer les étagères"
+
+#: src/pages/profile/manage-storage/ManageStorageScreen.tsx
+msgid "Manage storage"
+msgstr "Gérer le stockage"
+
+#: src/books/drawer/BookActionsDrawer.tsx
+#: src/pages/books/$id/tags/BookTagsScreen.tsx
+msgid "Manage tags"
+msgstr "Gérer les étiquettes"
+
+#: src/shelves/ShelfActionsDrawer/ShelfActionsDrawer.tsx
+msgid "Mark all books as finished"
+msgstr "Marquer tous les livres comme terminés"
+
+#: src/shelves/ShelfActionsDrawer/ShelfActionsDrawer.tsx
+msgid "Mark all books as interested"
+msgstr "Marquer tous les livres comme intéressants"
+
+#: src/shelves/ShelfActionsDrawer/ShelfActionsDrawer.tsx
+msgid "Mark all books as not interested"
+msgstr "Marquer tous les livres comme non intéressants"
+
+#: src/notifications/inbox/NotificationsScreen.tsx
+msgid "Mark all read"
+msgstr "Tout marquer comme lu"
+
+#: src/books/drawer/BookActionsDrawer.tsx
+msgid "Mark as finished"
+msgstr "Marquer comme terminé"
+
+#: src/tags/TagActionsDrawer.tsx
+msgid "Mark as protected"
+msgstr "Marquer comme protégée"
+
+#: src/books/drawer/BookActionsDrawer.tsx
+msgid "Mark as unread"
+msgstr "Marquer comme non lu"
+
+#: src/books/details/BookDetailsScreen.tsx
+msgid "Metadata"
+msgstr "Métadonnées"
+
+#: src/books/metadata/BookMetadataPolicyPane.tsx
+msgid "Metadata fetching"
+msgstr "Récupération des métadonnées"
+
+#: src/pages/books/$id/metadata/$provider/BookMetadataProviderScreen.tsx
+msgid "Metadata provider"
+msgstr "Fournisseur de métadonnées"
+
+#: src/books/details/MetadataProviderPane.tsx
+msgid "Metadata providers"
+msgstr "Fournisseurs de métadonnées"
+
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Modified at"
+msgstr "Modifié le"
+
+#: src/reader/navigation/MoreDialog.tsx
+msgid "More"
+msgstr "Plus"
+
+#: src/books/details/BookDetailsScreen.tsx
+#: src/navigation/TopBarNavigation.tsx
+#: src/shelves/lists/ShelfListItem.tsx
+msgid "More actions"
+msgstr "Plus d'actions"
+
+#: src/books/details/MetadataProviderPane.tsx
+msgid "Move {providerLabel} down"
+msgstr "Descendre {providerLabel}"
+
+#: src/books/details/MetadataProviderPane.tsx
+msgid "Move {providerLabel} up"
+msgstr "Monter {providerLabel}"
+
+#: src/shelves/AddShelfDialog.tsx
+#: src/shelves/ShelfActionsDrawer/RenameShelfDialog.tsx
+#: src/tags/AddTagDialog.tsx
+#: src/tags/TagActionsDrawer.tsx
+msgid "Name"
+msgstr "Nom"
+
 #: src/settings/ReadingSettings.tsx
 msgid "Never"
 msgstr "Jamais"
 
+#: src/books/details/MetadataProviderPane.tsx
+msgid "No data yet"
+msgstr "Aucune donnée pour le moment"
+
+#: src/books/details/metadataProvider/LinkProviderContent.tsx
+msgid "No directives detected. Add directives like [oboku~isbn~123] to the filename to override or enrich metadata."
+msgstr "Aucune directive détectée. Ajoutez des directives comme [oboku~isbn~123] au nom du fichier pour remplacer ou enrichir les métadonnées."
+
+#: src/books/details/MetadataProviderPane.tsx
+msgid "No directives in filename"
+msgstr "Aucune directive dans le nom du fichier"
+
+#: src/books/details/MetadataProviderPane.tsx
+msgid "No information entered yet"
+msgstr "Aucune information saisie pour le moment"
+
+#: src/pages/SearchScreen.tsx
+msgid "No results"
+msgstr "Aucun résultat"
+
+#: src/books/details/DescriptionRow.tsx
+msgid "No synopsis! Try to refresh metadata."
+msgstr "Aucun résumé ! Essayez d'actualiser les métadonnées."
+
+#: src/books/details/metadataProvider/MetadataFieldRow.tsx
+msgid "No value"
+msgstr "Aucune valeur"
+
+#: src/search/list/FiltersDrawer.tsx
+msgctxt "not interested contents"
+msgid "None"
+msgstr "Non"
+
+#: src/books/details/ShelvesPane.tsx
+msgctxt "shelves of a book"
+msgid "None yet"
+msgstr "Aucune pour le moment"
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Not for a book added from a device"
 msgstr "Pas pour un livre ajouté depuis un appareil"
+
+#: src/books/drawer/BookActionsDrawer.tsx
+msgid "Not interested in this book"
+msgstr "Ce livre ne m'intéresse pas"
+
+#: src/library/helpers.ts
+msgid "Not started"
+msgstr "Pas commencé"
+
+#: src/notifications/inbox/NotificationsScreen.tsx
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Notifications"
+msgstr "Notifications"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "oboku can email a book of your library to your Kindle. oboku's server reads the book from its source, then sends it with Amazon's Send to Kindle."
@@ -151,17 +820,63 @@ msgstr "oboku vous prévient quand l'e-mail est parti. Amazon livre ensuite le l
 msgid "oboku's server cannot reach a file that is only on your device."
 msgstr "Le serveur d'oboku ne peut pas atteindre un fichier qui se trouve seulement sur votre appareil."
 
+#: src/library/LibraryFiltersDrawer.tsx
+msgid "Ok"
+msgstr "OK"
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "On Amazon's website, open \"Manage Your Content and Devices\", then \"Preferences\", then \"Personal Document Settings\". Add this address to the \"Approved Personal Document E-mail List\". Amazon ignores the emails of any other sender."
 msgstr "Sur le site d'Amazon, ouvrez « Gérer votre contenu et vos appareils », puis « Préférences », puis « Paramètres des documents personnels ». Ajoutez cette adresse à la « Liste d'adresses e-mail approuvées pour les documents personnels ». Amazon ignore les e-mails de tout autre expéditeur."
+
+#: src/library/shelves/filters/ReadingStateFilterDialog.tsx
+msgid "Ongoing"
+msgstr "En cours"
+
+#: src/search/list/FiltersDrawer.tsx
+msgctxt "not interested contents"
+msgid "Only"
+msgstr "Uniquement"
+
+#: src/library/LibraryFiltersDrawer.tsx
+msgid "Only show downloaded"
+msgstr "Afficher seulement les livres téléchargés"
+
+#: src/library/LibraryFiltersDrawer.tsx
+msgid "Only show not interested books"
+msgstr "Afficher seulement les livres non intéressants"
 
 #: src/pages/SettingsScreen.tsx
 msgid "Only when unlocked (safe)"
 msgstr "Seulement une fois déverrouillé (sûr)"
 
+#: src/books/details/metadataProvider/CatalogProviderContent.tsx
+msgid "Open image"
+msgstr "Ouvrir l'image"
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Open the actions of a book, then tap \"Send to Kindle\"."
 msgstr "Ouvrez les actions d'un livre, puis touchez « Envoyer vers Kindle »."
+
+#: src/books/details/BookDetailsTabPane.tsx
+msgid "Optimize your book"
+msgstr "Optimiser votre livre"
+
+#: src/books/details/MetadataProviderPane.tsx
+msgid "Ordered by display priority. Use the arrows to swap File and Catalog."
+msgstr "Triés par priorité d'affichage. Utilisez les flèches pour échanger Fichier et Catalogue."
+
+#: src/reader/BookError.tsx
+msgid "Oups!"
+msgstr "Oups !"
+
+#: src/reader/BookError.tsx
+msgid "Oups! it looks like the book <0>{bookTitle}</0> is not supported yet. If you would like to be able to open it please visit the <1>documentation</1> and try to reach out."
+msgstr "Oups ! Le livre <0>{bookTitle}</0> n'est pas encore pris en charge. Si vous souhaitez pouvoir l'ouvrir, consultez la <1>documentation</1> et contactez-nous."
+
+#: src/books/details/MetadataPane.tsx
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Page count"
+msgstr "Nombre de pages"
 
 #: src/settings/ReadingSettings.tsx
 msgid "Prevent the device screen from turning off while reading"
@@ -171,18 +886,139 @@ msgstr "Empêche l'écran de s'éteindre pendant la lecture"
 msgid "Privacy & sensitive content"
 msgstr "Confidentialité et contenu sensible"
 
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Privacy Policy"
+msgstr "Politique de confidentialité"
+
+#: src/navigation/navConstants.tsx
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Profile"
+msgstr "Profil"
+
+#: src/pages/profile/manage-storage/StoragePersistenceListItem.tsx
+msgid "Protect storage from deletion"
+msgstr "Protéger le stockage contre la suppression"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Protected contents are hidden"
+msgstr "Les contenus protégés sont masqués"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Protected contents are visible"
+msgstr "Les contenus protégés sont visibles"
+
+#: src/pages/profile/manage-storage/StoragePersistenceListItem.tsx
+msgid "Protected from automatic deletion by the browser."
+msgstr "Protégé contre la suppression automatique par le navigateur."
+
+#: src/books/details/MetadataPane.tsx
+msgid "Published date"
+msgstr "Date de publication"
+
+#: src/books/details/MetadataPane.tsx
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Publisher"
+msgstr "Éditeur"
+
+#: src/pages/shelves/ShelfDetailsScreen/Header.tsx
+msgid "Publisher:"
+msgstr "Éditeur :"
+
+#: src/pages/profile/ProfileScreen.tsx
+#: src/quotas/QuotasScreen.tsx
+msgid "Quotas"
+msgstr "Quotas"
+
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Rating"
+msgstr "Note"
+
+#: src/books/details/BookDetailsScreen.tsx
+msgctxt "open the book"
+msgid "Read"
+msgstr "Lire"
+
+#: src/pages/profile/manage-storage/StoragePersistenceListItem.tsx
+msgid "Read more"
+msgstr "En savoir plus"
+
 #: src/pages/SettingsScreen.tsx
 #: src/reader/settings/SettingsList.tsx
 msgid "Reading"
 msgstr "Lecture"
+
+#: src/library/helpers.ts
+msgctxt "reading state"
+msgid "Reading"
+msgstr "En cours"
+
+#: src/library/LibraryFiltersDrawer.tsx
+#: src/library/shelves/filters/FiltersDrawer.tsx
+#: src/library/shelves/filters/ReadingStateFilterDialog.tsx
+msgid "Reading state"
+msgstr "État de lecture"
+
+#: src/books/lists/SortByDialog.tsx
+#: src/common/lists/ListActionsToolbar.tsx
+#: src/library/books/Toolbar.tsx
+msgid "Recent activity"
+msgstr "Activité récente"
+
+#: src/home/RecentlyAddedSection.tsx
+msgid "Recently added"
+msgstr "Ajoutés récemment"
+
+#: src/books/drawer/BookActionsDrawer.tsx
+#: src/shelves/ShelfActionsDrawer/ShelfActionsDrawer.tsx
+msgid "Refresh metadata"
+msgstr "Actualiser les métadonnées"
+
+#: src/shelves/ShelfActionsDrawer/ShelfActionsDrawer.tsx
+msgid "Refreshing metadata..."
+msgstr "Actualisation des métadonnées..."
+
+#: src/pages/profile/manage-storage/StoragePersistenceListItem.tsx
+msgid "Refused by the browser. Installing oboku as an app usually helps."
+msgstr "Refusé par le navigateur. Installer oboku comme application aide en général."
 
 #: src/reader/settings/SettingsList.tsx
 msgid "Reload book"
 msgstr "Recharger le livre"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
+#: src/shelves/RemoveShelfDialog.tsx
+#: src/shelves/ShelfActionsDrawer/ShelfActionsDrawer.tsx
+#: src/tags/TagActionsDrawer.tsx
 msgid "Remove"
 msgstr "Supprimer"
+
+#: src/shelves/RemoveShelfDialog.tsx
+msgid "Remove \"{displayTitle}\"?"
+msgstr "Supprimer « {displayTitle} » ?"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Remove all contents from your account"
+msgstr "Supprimer tous les contenus de votre compte"
+
+#: src/books/drawer/BookActionsDrawer.tsx
+msgid "Remove from library"
+msgstr "Supprimer de la bibliothèque"
+
+#: src/pages/profile/SecurityScreen.tsx
+msgid "Remove Master Password"
+msgstr "Supprimer le mot de passe principal"
+
+#: src/shelves/RemoveShelfDialog.tsx
+msgid "Remove shelf?"
+msgstr "Supprimer l'étagère ?"
+
+#: src/books/drawer/BookActionsDrawer.tsx
+msgid "Remove the book download"
+msgstr "Supprimer le téléchargement du livre"
+
+#: src/pages/profile/manage-storage/ManageStorageScreen.tsx
+msgid "Remove to free up space"
+msgstr "Supprimer pour libérer de l'espace"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Remove your Kindle address"
@@ -192,9 +1028,77 @@ msgstr "Supprimer l'adresse de votre Kindle"
 msgid "Remove your Kindle address?"
 msgstr "Supprimer l'adresse de votre Kindle ?"
 
+#: src/shelves/ShelfActionsDrawer/ShelfActionsDrawer.tsx
+#: src/tags/TagActionsDrawer.tsx
+msgid "Rename"
+msgstr "Renommer"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Reset account"
+msgstr "Réinitialiser le compte"
+
+#: src/books/details/BookDetailsTabPane.tsx
+msgid "Retrieving metadata information..."
+msgstr "Récupération des métadonnées..."
+
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Rights"
+msgstr "Droits"
+
+#: src/books/details/metadataProvider/UserProviderContent.tsx
+#: src/common/selection/EntitySelectionView.tsx
 #: src/integrations/kindle/SendToKindleScreen.tsx
+#: src/shelves/ShelfActionsDrawer/RenameShelfDialog.tsx
+#: src/tags/TagActionsDrawer.tsx
 msgid "Save"
 msgstr "Enregistrer"
+
+#: src/navigation/TopBarNavigation.tsx
+#: src/pages/SearchScreen.tsx
+msgid "Search"
+msgstr "Rechercher"
+
+#: src/books/BookSelectionView.tsx
+msgid "Search books"
+msgstr "Rechercher des livres"
+
+#: src/books/BookSelectionView.tsx
+msgid "Search books…"
+msgstr "Rechercher des livres…"
+
+#: src/pages/books/$id/shelves/BookShelvesScreen.tsx
+msgid "Search shelves"
+msgstr "Rechercher des étagères"
+
+#: src/pages/books/$id/shelves/BookShelvesScreen.tsx
+msgid "Search shelves…"
+msgstr "Rechercher des étagères…"
+
+#: src/pages/books/$id/tags/BookTagsScreen.tsx
+msgid "Search tags"
+msgstr "Rechercher des étiquettes"
+
+#: src/pages/books/$id/tags/BookTagsScreen.tsx
+msgid "Search tags…"
+msgstr "Rechercher des étiquettes…"
+
+#: src/pages/profile/ProfileScreen.tsx
+#: src/pages/profile/SecretsScreen.tsx
+msgid "Secrets"
+msgstr "Secrets"
+
+#: src/pages/profile/ProfileScreen.tsx
+#: src/pages/profile/SecurityScreen.tsx
+msgid "Security"
+msgstr "Sécurité"
+
+#: src/pages/SearchScreen.tsx
+msgid "See more ({resultCount, plural, one {# result} other {# results}})"
+msgstr "Voir plus ({resultCount, plural, one {# résultat} other {# résultats}})"
+
+#: src/common/selection/SelectionToolbar.tsx
+msgid "Select all"
+msgstr "Tout sélectionner"
 
 #: src/common/MultipleChoiceDrawer.tsx
 msgid "selected"
@@ -219,9 +1123,39 @@ msgstr "Envoi du livre à votre Kindle…"
 msgid "Sending to {kindleEmail}"
 msgstr "Envoi vers {kindleEmail}"
 
+#: src/shelves/lists/ShelfListItemCover.tsx
+msgid "Series"
+msgstr "Série"
+
 #: src/pages/SettingsScreen.tsx
 msgid "Settings"
 msgstr "Paramètres"
+
+#: src/search/SearchScreenExpanded.tsx
+msgid "Shelf results for \"{truncatedSearch}\""
+msgstr "Étagères trouvées pour « {truncatedSearch} »"
+
+#: src/books/details/ShelvesPane.tsx
+#: src/library/LibraryTopTabNavigator.tsx
+#: src/pages/StatisticsScreen.tsx
+msgid "Shelves"
+msgstr "Étagères"
+
+#: src/pages/SearchScreen.tsx
+msgid "Shelves ({shelfCount})"
+msgstr "Étagères ({shelfCount})"
+
+#: src/common/lists/ListActionsToolbar.tsx
+msgid "Show as compact list"
+msgstr "Afficher en liste compacte"
+
+#: src/common/lists/ListActionsToolbar.tsx
+msgid "Show as grid"
+msgstr "Afficher en grille"
+
+#: src/common/lists/ListActionsToolbar.tsx
+msgid "Show as list"
+msgstr "Afficher en liste"
 
 #: src/settings/ReadingSettings.tsx
 msgid "Show current progress"
@@ -231,17 +1165,130 @@ msgstr "Afficher la progression"
 msgid "Show current time"
 msgstr "Afficher l'heure"
 
+#: src/common/lists/ListActionsToolbar.tsx
+msgid "Show filters"
+msgstr "Afficher les filtres"
+
+#: src/common/lists/ListActionsToolbar.tsx
+msgid "Show filters, {numberOfFiltersApplied, plural, one {# applied} other {# applied}}"
+msgstr "Afficher les filtres, {numberOfFiltersApplied, plural, one {# appliqué} other {# appliqués}}"
+
+#: src/search/list/FiltersDrawer.tsx
+msgid "Show not interested contents"
+msgstr "Afficher les contenus non intéressants"
+
+#: src/library/shelves/filters/FiltersDrawer.tsx
+msgid "Show not interested shelves"
+msgstr "Afficher les étagères non intéressantes"
+
 #: src/pages/SettingsScreen.tsx
 msgid "Show shelves containing protected content"
 msgstr "Afficher les étagères qui contiennent du contenu protégé"
+
+#: src/reader/BookLoading.tsx
+msgid "Sign in again"
+msgstr "Se reconnecter"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Sign out"
+msgstr "Se déconnecter"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Sign out?"
+msgstr "Se déconnecter ?"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Signing out erases everything downloaded on this device."
+msgstr "La déconnexion efface tout ce qui est téléchargé sur cet appareil."
+
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Size"
+msgstr "Taille"
+
+#: src/quotas/QuotasScreen.tsx
+msgid "Something went wrong while loading the download quotas. Please try again later."
+msgstr "Une erreur s'est produite lors du chargement des quotas de téléchargement. Veuillez réessayer plus tard."
+
+#: src/notifications/inbox/NotificationsScreen.tsx
+msgid "Something went wrong while loading your notifications. Please try again later."
+msgstr "Une erreur s'est produite lors du chargement de vos notifications. Veuillez réessayer plus tard."
+
+#: src/reader/BookError.tsx
+msgid "Sorry it looks like we are unable to load the book. If the problem persist try to restart the app. If it still does not work, <0>contact us</0>"
+msgstr "Désolé, impossible de charger le livre. Si le problème persiste, redémarrez l'application. Si cela ne fonctionne toujours pas, <0>contactez-nous</0>"
+
+#: src/books/lists/SortByDialog.tsx
+msgid "Sort by"
+msgstr "Trier par"
+
+#: src/books/metadata/providers.tsx
+msgctxt "metadata provider"
+msgid "Source"
+msgstr "Source"
+
+#: src/books/details/BookSourceSection.tsx
+msgctxt "where the book file comes from"
+msgid "Source"
+msgstr "Source"
+
+#: src/pages/profile/ProfileScreen.tsx
+#: src/pages/StatisticsScreen.tsx
+msgid "Statistics"
+msgstr "Statistiques"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Storage"
+msgstr "Stockage"
+
+#: src/pages/profile/manage-storage/StoragePersistenceListItem.tsx
+msgid "Storage is protected"
+msgstr "Le stockage est protégé"
+
+#: src/books/details/MetadataPane.tsx
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Subjects"
+msgstr "Sujets"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Support"
+msgstr "Assistance"
+
+#: src/navigation/navConstants.tsx
+msgid "Sync"
+msgstr "Synchronisation"
+
+#: src/library/LibraryTopTabNavigator.tsx
+msgid "Sync library"
+msgstr "Synchroniser la bibliothèque"
 
 #: src/theme/themeOptions.ts
 msgid "System"
 msgstr "Système"
 
+#: src/tags/TagActionsDrawer.tsx
+msgid "Tag: {tagName}"
+msgstr "Étiquette : {tagName}"
+
+#: src/library/LibraryFiltersDrawer.tsx
+#: src/library/LibraryTopTabNavigator.tsx
+msgid "Tags"
+msgstr "Étiquettes"
+
+#: src/tags/TagsSelectionDialog.tsx
+msgid "Tags selection"
+msgstr "Sélection d'étiquettes"
+
 #: src/integrations/kindle/useSendBookToKindle.ts
 msgid "The book is on its way. Amazon delivers it to your Kindle in a few minutes."
 msgstr "Le livre est en route. Amazon le livre sur votre Kindle en quelques minutes."
+
+#: src/pages/profile/manage-storage/StoragePersistenceListItem.tsx
+msgid "The browser may delete your library and uploaded books to reclaim space. Tap to protect."
+msgstr "Le navigateur peut supprimer votre bibliothèque et les livres importés pour libérer de l'espace. Touchez pour protéger."
+
+#: src/quotas/QuotasScreen.tsx
+msgid "The download quotas can't be loaded right now."
+msgstr "Les quotas de téléchargement ne peuvent pas être chargés pour le moment."
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "The file goes through oboku's server, so it counts on your download quota."
@@ -255,30 +1302,166 @@ msgstr "La même page d'Amazon affiche l'adresse de chaque Kindle, sous « Param
 msgid "Theming"
 msgstr "Apparence"
 
+#: src/library/ProtectedContentGuard.tsx
+msgid "This content is protected"
+msgstr "Ce contenu est protégé"
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "This oboku server is not set up to send emails, so it cannot send a book to a Kindle."
 msgstr "Ce serveur oboku n'est pas configuré pour envoyer des e-mails, il ne peut donc pas envoyer de livre à un Kindle."
+
+#: src/pages/profile/SecurityScreen.tsx
+msgid "This password is used to authorize sensitive actions, register secrets, etc."
+msgstr "Ce mot de passe autorise les actions sensibles, l'enregistrement de secrets, etc."
+
+#: src/shelves/lists/ShelfListItem.tsx
+msgid "This shelf cannot be edited"
+msgstr "Cette étagère ne peut pas être modifiée"
+
+#: src/pages/shelves/$id/books/ShelfBooksScreen.tsx
+msgid "This shelf contains protected books"
+msgstr "Cette étagère contient des livres protégés"
+
+#: src/pages/library/tags/$id/books/TagBooksScreen.tsx
+msgid "This tag is protected"
+msgstr "Cette étiquette est protégée"
+
+#: src/tags/TagActionsDrawer.tsx
+msgid "This will lock and hide books behind it. Use unlock features to display them"
+msgstr "Verrouille et masque les livres qui portent cette étiquette. Déverrouillez la bibliothèque pour les afficher"
+
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Title"
+msgstr "Titre"
+
+#: src/books/details/metadataProvider/LinkProviderContent.tsx
+msgid "Title (raw)"
+msgstr "Titre (brut)"
+
+#: src/pages/StatisticsScreen.tsx
+msgid "Total of books"
+msgstr "Nombre de livres"
+
+#: src/pages/StatisticsScreen.tsx
+msgid "Total of shelves"
+msgstr "Nombre d'étagères"
+
+#: src/reader/BookLoading.tsx
+msgid "Try again"
+msgstr "Réessayer"
+
+#: src/pages/profile/SecretsScreen.tsx
+msgid "Unable to decrypt"
+msgstr "Impossible de déchiffrer"
 
 #: src/pages/SettingsScreen.tsx
 msgid "Unblur cover when protected content is visible"
 msgstr "Ne plus flouter les couvertures quand le contenu protégé est visible"
 
+#: src/books/details/MetadataItemList.tsx
+#: src/books/details/MetadataPane.tsx
+msgid "unknown"
+msgstr "inconnu"
+
+#: src/books/details/BookDetailsScreen.tsx
+#: src/books/details/MetadataItemList.tsx
+msgid "Unknown"
+msgstr "Inconnu"
+
+#: src/pages/profile/SecretsScreen.tsx
+msgid "Unlock"
+msgstr "Déverrouiller"
+
+#: src/library/ProtectedContentGuard.tsx
+msgid "Unlock library"
+msgstr "Déverrouiller la bibliothèque"
+
+#: src/pages/library/tags/$id/books/TagBooksScreen.tsx
+msgid "Unlock protected contents to view and manage every book in this tag."
+msgstr "Déverrouillez les contenus protégés pour voir et gérer tous les livres de cette étiquette."
+
+#: src/pages/shelves/$id/books/ShelfBooksScreen.tsx
+msgid "Unlock protected contents to view and manage every book on this shelf."
+msgstr "Déverrouillez les contenus protégés pour voir et gérer tous les livres de cette étagère."
+
+#: src/library/ProtectedContentGuard.tsx
+msgid "Unlock protected contents to view and manage it."
+msgstr "Déverrouillez les contenus protégés pour le voir et le gérer."
+
+#: src/pages/profile/SecretsScreen.tsx
+msgid "Unlocked"
+msgstr "Déverrouillé"
+
+#: src/common/selection/SelectionToolbar.tsx
+msgid "Unselect all"
+msgstr "Tout désélectionner"
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Up to {maxFileSize} for a book"
 msgstr "Jusqu'à {maxFileSize} par livre"
+
+#: src/books/metadata/providers.tsx
+msgctxt "metadata provider"
+msgid "User"
+msgstr "Utilisateur"
+
+#: src/books/details/metadataProvider/LinkProviderContent.tsx
+msgid "Values parsed from directives embedded in the filename. Edit the file's name at its source to change them."
+msgstr "Valeurs lues dans les directives du nom du fichier. Modifiez le nom du fichier à sa source pour les changer."
 
 #: src/pages/SettingsScreen.tsx
 msgid "Will display a shelf named \"My shelf [oboku~foo]\" as \"My shelf\""
 msgstr "Affiche une étagère nommée « Mon étagère [oboku~foo] » comme « Mon étagère »"
 
+#: src/search/list/FiltersDrawer.tsx
+msgctxt "not interested contents"
+msgid "Yes"
+msgstr "Oui"
+
 #: src/pages/SettingsScreen.tsx
 msgid "Yes (unsafe)"
 msgstr "Oui (non sûr)"
+
+#: src/quotas/QuotasScreen.tsx
+msgid "You"
+msgstr "Vous"
+
+#: src/quotas/QuotasScreen.tsx
+msgid "You can download up to this amount while the quota of all users lasts."
+msgstr "Vous pouvez télécharger jusqu'à cette quantité tant que le quota de tous les utilisateurs n'est pas épuisé."
+
+#: src/notifications/inbox/NotificationsScreen.tsx
+msgid "You do not have any notifications right now."
+msgstr "Vous n'avez aucune notification pour le moment."
+
+#: src/library/LibraryFiltersDrawer.tsx
+msgid "You have selected tags"
+msgstr "Vous avez sélectionné des étiquettes"
 
 #: src/reader/settings/SettingsList.tsx
 msgid "You may try to reload the book if you encounter weird behavior or crash"
 msgstr "Rechargez le livre s'il se comporte de façon étrange ou s'il plante"
 
+#: src/pages/profile/SecretsScreen.tsx
+msgid "You need to initialize your Master Password to use secrets"
+msgstr "Définissez votre mot de passe principal pour utiliser les secrets"
+
+#: src/reader/navigation/BookFinishedDialog.tsx
+msgid "You reached the end of this book."
+msgstr "Vous avez terminé ce livre."
+
+#: src/reader/BookLoading.tsx
+msgid "Your book is loading..."
+msgstr "Votre livre est en cours de chargement..."
+
 #: src/integrations/kindle/useSendBookToKindle.ts
 msgid "Your Kindle address has not reached oboku's server yet. Check your connection, then send again."
 msgstr "L'adresse de votre Kindle n'a pas encore atteint le serveur d'oboku. Vérifiez votre connexion, puis renvoyez le livre."
+
+#: src/reader/BookLoading.tsx
+msgid "Your KOReader sync server refused your password."
+msgstr "Votre serveur de synchronisation KOReader a refusé votre mot de passe."
+
+#: src/notifications/inbox/NotificationsScreen.tsx
+msgid "Your notifications can't be loaded right now."
+msgstr "Vos notifications ne peuvent pas être chargées pour le moment."

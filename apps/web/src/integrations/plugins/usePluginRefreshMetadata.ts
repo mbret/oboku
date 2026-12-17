@@ -1,10 +1,5 @@
-import {
-  assertNever,
-  type SourceApiCredentials,
-  type SourceType,
-} from "@oboku/shared"
+import type { SourceApiCredentials, SourceType } from "@oboku/shared"
 import type { UseMutationOptions } from "@tanstack/react-query"
-import { useCallback } from "react"
 import { useCreateRequestPopupDialog } from "./useCreateRequestPopupDialog"
 import type {
   UseRefreshMetadataRequest,
@@ -12,9 +7,16 @@ import type {
 } from "./types"
 import { pluginsByType } from "./configure"
 
-type RefreshMetadataResult = {
-  providerCredentials: SourceApiCredentials<SourceType>
+type RefreshMetadataBySource = {
+  [K in SourceType]: (
+    variables: UseRefreshMetadataVariables<K>,
+  ) => Promise<{ providerCredentials: SourceApiCredentials<K> }>
 }
+
+const refreshMetadataWithPluginOf = <K extends SourceType>(
+  refreshMetadataBySource: RefreshMetadataBySource,
+  variables: UseRefreshMetadataVariables<K>,
+) => refreshMetadataBySource[variables.linkType](variables)
 
 /**
  * Calls each plugin's `useRefreshMetadata` by name. Plugin members named `use*` are
@@ -25,152 +27,37 @@ export const usePluginRefreshMetadata = (
   options?: Pick<UseMutationOptions, "meta">,
 ) => {
   const createRequestPopupDialog = useCreateRequestPopupDialog()
-  const meta = options?.meta
+  const optionsFor = (type: SourceType) => ({
+    requestPopup: createRequestPopupDialog({ name: pluginsByType[type].name }),
+    meta: options?.meta,
+  })
 
-  const { mutateAsync: refreshWebdavMetadata } =
-    pluginsByType.webdav.useRefreshMetadata({
-      requestPopup: createRequestPopupDialog({
-        name: pluginsByType.webdav.name,
-      }),
-      meta,
-    })
-  const { mutateAsync: refreshSynologyDriveMetadata } = pluginsByType[
-    "synology-drive"
-  ].useRefreshMetadata({
-    requestPopup: createRequestPopupDialog({
-      name: pluginsByType["synology-drive"].name,
-    }),
-    meta,
-  })
-  const { mutateAsync: refreshSynologyFileStationMetadata } = pluginsByType[
-    "synology-file-station"
-  ].useRefreshMetadata({
-    requestPopup: createRequestPopupDialog({
-      name: pluginsByType["synology-file-station"].name,
-    }),
-    meta,
-  })
-  const { mutateAsync: refreshKoofrMetadata } =
-    pluginsByType.koofr.useRefreshMetadata({
-      requestPopup: createRequestPopupDialog({
-        name: pluginsByType.koofr.name,
-      }),
-      meta,
-    })
-  const { mutateAsync: refreshDropboxMetadata } =
-    pluginsByType.dropbox.useRefreshMetadata({
-      requestPopup: createRequestPopupDialog({
-        name: pluginsByType.dropbox.name,
-      }),
-      meta,
-    })
-  const { mutateAsync: refreshDriveMetadata } =
-    pluginsByType.DRIVE.useRefreshMetadata({
-      requestPopup: createRequestPopupDialog({
-        name: pluginsByType.DRIVE.name,
-      }),
-      meta,
-    })
-  const { mutateAsync: refreshOneDriveMetadata } = pluginsByType[
-    "one-drive"
-  ].useRefreshMetadata({
-    requestPopup: createRequestPopupDialog({
-      name: pluginsByType["one-drive"].name,
-    }),
-    meta,
-  })
-  const { mutateAsync: refreshFileMetadata } =
-    pluginsByType.file.useRefreshMetadata({
-      requestPopup: createRequestPopupDialog({ name: pluginsByType.file.name }),
-      meta,
-    })
-  const { mutateAsync: refreshUriMetadata } =
-    pluginsByType.URI.useRefreshMetadata({
-      requestPopup: createRequestPopupDialog({ name: pluginsByType.URI.name }),
-      meta,
-    })
-  const { mutateAsync: refreshServerMetadata } =
-    pluginsByType.server.useRefreshMetadata({
-      requestPopup: createRequestPopupDialog({
-        name: pluginsByType.server.name,
-      }),
-      meta,
-    })
-  const { mutateAsync: refreshOpdsMetadata } =
-    pluginsByType.opds.useRefreshMetadata({
-      requestPopup: createRequestPopupDialog({
-        name: pluginsByType.opds.name,
-      }),
-      meta,
-    })
+  const refreshMetadataBySource: RefreshMetadataBySource = {
+    DRIVE: pluginsByType.DRIVE.useRefreshMetadata(optionsFor("DRIVE"))
+      .mutateAsync,
+    URI: pluginsByType.URI.useRefreshMetadata(optionsFor("URI")).mutateAsync,
+    dropbox: pluginsByType.dropbox.useRefreshMetadata(optionsFor("dropbox"))
+      .mutateAsync,
+    file: pluginsByType.file.useRefreshMetadata(optionsFor("file")).mutateAsync,
+    koofr: pluginsByType.koofr.useRefreshMetadata(optionsFor("koofr"))
+      .mutateAsync,
+    "one-drive": pluginsByType["one-drive"].useRefreshMetadata(
+      optionsFor("one-drive"),
+    ).mutateAsync,
+    opds: pluginsByType.opds.useRefreshMetadata(optionsFor("opds")).mutateAsync,
+    server: pluginsByType.server.useRefreshMetadata(optionsFor("server"))
+      .mutateAsync,
+    "synology-drive": pluginsByType["synology-drive"].useRefreshMetadata(
+      optionsFor("synology-drive"),
+    ).mutateAsync,
+    "synology-file-station": pluginsByType[
+      "synology-file-station"
+    ].useRefreshMetadata(optionsFor("synology-file-station")).mutateAsync,
+    webdav: pluginsByType.webdav.useRefreshMetadata(optionsFor("webdav"))
+      .mutateAsync,
+  }
 
-  return useCallback(
-    async (
-      params: UseRefreshMetadataRequest,
-    ): Promise<RefreshMetadataResult> => {
-      switch (params.linkType) {
-        case "webdav":
-          // The switch routes by linkType first, so this narrows the broader
-          // request shape back to the source-specific hook input.
-          return refreshWebdavMetadata(
-            params as UseRefreshMetadataVariables<"webdav">,
-          )
-        case "synology-drive":
-          return refreshSynologyDriveMetadata(
-            params as UseRefreshMetadataVariables<"synology-drive">,
-          )
-        case "synology-file-station":
-          return refreshSynologyFileStationMetadata(
-            params as UseRefreshMetadataVariables<"synology-file-station">,
-          )
-        case "koofr":
-          return refreshKoofrMetadata(
-            params as UseRefreshMetadataVariables<"koofr">,
-          )
-        case "dropbox":
-          return refreshDropboxMetadata(
-            params as UseRefreshMetadataVariables<"dropbox">,
-          )
-        case "DRIVE":
-          return refreshDriveMetadata(
-            params as UseRefreshMetadataVariables<"DRIVE">,
-          )
-        case "one-drive":
-          return refreshOneDriveMetadata(
-            params as UseRefreshMetadataVariables<"one-drive">,
-          )
-        case "file":
-          return refreshFileMetadata(
-            params as UseRefreshMetadataVariables<"file">,
-          )
-        case "URI":
-          return refreshUriMetadata(
-            params as UseRefreshMetadataVariables<"URI">,
-          )
-        case "server":
-          return refreshServerMetadata(
-            params as UseRefreshMetadataVariables<"server">,
-          )
-        case "opds":
-          return refreshOpdsMetadata(
-            params as UseRefreshMetadataVariables<"opds">,
-          )
-        default:
-          return assertNever(params.linkType)
-      }
-    },
-    [
-      refreshDriveMetadata,
-      refreshDropboxMetadata,
-      refreshFileMetadata,
-      refreshKoofrMetadata,
-      refreshOneDriveMetadata,
-      refreshOpdsMetadata,
-      refreshServerMetadata,
-      refreshSynologyDriveMetadata,
-      refreshSynologyFileStationMetadata,
-      refreshUriMetadata,
-      refreshWebdavMetadata,
-    ],
-  )
+  return function refreshMetadata(variables: UseRefreshMetadataRequest) {
+    return refreshMetadataWithPluginOf(refreshMetadataBySource, variables)
+  }
 }

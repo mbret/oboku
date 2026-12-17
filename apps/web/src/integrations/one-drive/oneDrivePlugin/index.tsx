@@ -1,7 +1,7 @@
 import { PLUGIN_ONE_DRIVE_TYPE } from "@oboku/shared"
-import { useUnsupportedRemoveResource } from "../../plugins/common/useUnsupportedRemoveResource"
 import OneDriveAsset from "../../../assets/Microsoft_OneDrive_Icon_2025_-_present.svg?react"
 import type { SourcePlugin } from "../../plugins/types"
+import { OneDriveIntegrationScreen } from "../OneDriveIntegrationScreen"
 import { clearOneDriveSession } from "./auth/auth"
 import { LibrarySyncForm } from "./sync/LibrarySyncForm"
 import { DownloadBook } from "./DownloadBook"
@@ -23,10 +23,13 @@ const OneDriveIcon = (props: React.ComponentProps<typeof SvgIcon>) => (
 export const plugin: SourcePlugin<"one-drive"> = {
   canSynchronize: true,
   canUpsertFile: true,
-  canRemoveResource: false,
   LibrarySyncForm,
   DownloadBookComponent: DownloadBook,
   Icon: OneDriveIcon,
+  integration: {
+    description: "Manage contents from Microsoft OneDrive",
+    Screen: OneDriveIntegrationScreen,
+  },
   name: "OneDrive",
   Provider,
   type: PLUGIN_ONE_DRIVE_TYPE,
@@ -34,7 +37,6 @@ export const plugin: SourcePlugin<"one-drive"> = {
   UpsertFileComponent: UpsertFile,
   useLinkInfo,
   useRefreshMetadata,
-  useRemoveResource: useUnsupportedRemoveResource,
   useSignOut: () => () => {
     void clearOneDriveSession()
   },

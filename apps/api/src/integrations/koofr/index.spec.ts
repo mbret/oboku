@@ -688,12 +688,18 @@ describe("Koofr source plugin", () => {
       },
     })
 
-    await expect(
-      syncLibrary({
-        connectorId: "connector",
-        items: [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
-      }),
-    ).rejects.toMatchObject({ kind: "no-answer", cause: timeout })
+    const syncing = syncLibrary({
+      connectorId: "connector",
+      items: [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
+    })
+
+    await expect(syncing).rejects.toMatchObject({
+      kind: "timed-out",
+      cause: timeout,
+    })
+    await expect(readSourceErrorCode("koofr", syncing)).resolves.toBe(
+      ObokuErrorCode.ERROR_DATASOURCE_TIMEOUT,
+    )
     expect(
       fetchMock.mock.calls.map(([, init]) => init?.signal?.aborted),
     ).toEqual([true, true, true, true])

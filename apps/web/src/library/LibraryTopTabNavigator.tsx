@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { useEffect, useMemo, useState } from "react"
 import { Tab, Tabs, IconButton } from "@mui/material"
 import { useNavigate, useLocation, Outlet } from "react-router"
@@ -10,6 +11,7 @@ import { triggerReplication } from "../rxdb/replication/triggerReplication"
 import { ROUTES } from "../navigation/routes"
 
 export const LibraryTopTabNavigator = () => {
+  const { t } = useLingui()
   const location = useLocation()
   const navigate = useNavigate()
   const [syncActive, setSyncActive] = useState(false)
@@ -26,7 +28,7 @@ export const LibraryTopTabNavigator = () => {
   const TopBarNavigationRightComponent = useMemo(
     () => (
       <IconButton
-        aria-label="Sync library"
+        aria-label={t`Sync library`}
         disabled={activeSyncs > 0}
         onClick={() => {
           triggerReplication()
@@ -38,7 +40,7 @@ export const LibraryTopTabNavigator = () => {
         <Sync />
       </IconButton>
     ),
-    [activeSyncs],
+    [activeSyncs, t],
   )
 
   return (
@@ -53,7 +55,7 @@ export const LibraryTopTabNavigator = () => {
       <TopBarOverlayProvider
         topBar={
           <TopBarNavigation
-            title="Library"
+            title={t`Library`}
             showBack={false}
             hasSearch
             hasLockLibrary
@@ -72,9 +74,9 @@ export const LibraryTopTabNavigator = () => {
             navigate(value, { replace: true })
           }}
         >
-          <Tab label="Books" value={ROUTES.LIBRARY_BOOKS} />
-          <Tab label="Shelves" value={ROUTES.LIBRARY_SHELVES} />
-          <Tab label="Tags" value={ROUTES.LIBRARY_TAGS} />
+          <Tab label={t`Books`} value={ROUTES.LIBRARY_BOOKS} />
+          <Tab label={t`Shelves`} value={ROUTES.LIBRARY_SHELVES} />
+          <Tab label={t`Tags`} value={ROUTES.LIBRARY_TAGS} />
         </Tabs>
         <Outlet />
       </TopBarOverlayProvider>

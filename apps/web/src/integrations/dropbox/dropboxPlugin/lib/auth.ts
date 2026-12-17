@@ -1,7 +1,7 @@
 import type { DropboxApiCredentials } from "@oboku/shared"
 import { DropboxAuth } from "dropbox"
 import { CancelError } from "../../../../errors/errors.shared"
-import { signal } from "reactjrx"
+import { SIGNAL_RESET, signal } from "reactjrx"
 import { dropboxAuthCallbackPath } from "../../../plugins/common/authCallbackEntrypoints.shared"
 import { hasMinimumValidityLeft } from "../../../plugins/common/tokenValidity"
 
@@ -14,12 +14,20 @@ const MINIMUM_DROPBOX_TOKEN_VALIDITY_MS = 1000 * 60 * 60
 
 export const dropboxAuthSignal = signal<DropboxAuth | undefined>({})
 
+export const forgetDropboxAuth = () => {
+  dropboxAuthSignal.update(SIGNAL_RESET)
+}
+
 type DropboxAuthRequest = {
   requestPopup: () => Promise<boolean>
   clientId?: string
 }
 
-const isAccessTokenStillSufficient = () => {
+/**
+ * Whether the access token in use stays valid long enough for the API to run
+ * a library sync with it, so that oboku can use it without a sign-in window.
+ */
+export const isAccessTokenStillSufficient = () => {
   const accessTokenExpiresAt: Date | undefined = dropboxAuthSignal
     .getValue()
     ?.getAccessTokenExpiresAt()

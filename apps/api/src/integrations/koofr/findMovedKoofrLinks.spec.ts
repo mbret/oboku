@@ -2,6 +2,7 @@ import type { LinkDocTypeForSource } from "@oboku/shared"
 import type createNano from "nano"
 import type { Mock } from "vitest"
 import { toAnsweredStatus } from "../../http/remoteRequestError.js"
+import { CONNECTOR_READ_DEADLINE_MS } from "../plugins/connectorHelpers.js"
 import type { SynchronizeAbleItem } from "../plugins/types.js"
 import { findMovedKoofrLinks } from "./findMovedKoofrLinks.js"
 
@@ -77,6 +78,22 @@ const createUserDb = ({
   return db as unknown as createNano.DocumentScope<unknown> & typeof db
 }
 
+/**
+ * An answer that sends one byte and then nothing more. Its body fails with the
+ * reason of `signal` when it aborts, as the body of a fetch answer does.
+ */
+const toUnendingAnswer = (signal: RequestInit["signal"]) =>
+  new Response(
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode("{"))
+        signal?.addEventListener("abort", function errorBodyOnAbort() {
+          controller.error(signal.reason)
+        })
+      },
+    }),
+  )
+
 describe("findMovedKoofrLinks", () => {
   const originalFetch = global.fetch
   let fetchMock: Mock<typeof fetch>
@@ -108,6 +125,7 @@ describe("findMovedKoofrLinks", () => {
 
   afterEach(() => {
     global.fetch = originalFetch
+    vi.restoreAllMocks()
   })
 
   it("finds the book file of a file moved and renamed since the last sync, once Koofr no longer finds its old path", async () => {
@@ -204,5 +222,35 @@ describe("findMovedKoofrLinks", () => {
     }).catch((error: unknown) => error)
 
     expect(toAnsweredStatus(error)).toBe(503)
+  })
+
+  it("fails as timed out when Koofr's answer about the old path is still unfinished at the request deadline", async () => {
+    const deadline = new AbortController()
+    const timeout = new DOMException("The request timed out", "TimeoutError")
+    const movedFile = toBookFile("/Archive/Dune.epub")
+    const createDeadline = vi
+      .spyOn(AbortSignal, "timeout")
+      .mockReturnValue(deadline.signal)
+    fetchMock.mockImplementation(async function answerWithoutEnd(_input, init) {
+      return toUnendingAnswer(init?.signal)
+    })
+
+    const movedLinks = findMovedKoofrLinks({
+      files: [movedFile],
+      bookFiles: [movedFile],
+      connectorId: "connector",
+      credentials,
+      db: createUserDb({ links: [toLink("dune", "/Books/Dune.epub")] }),
+    })
+    await vi.waitFor(function expectInfoRequestSent() {
+      expect(fetchMock).toHaveBeenCalledOnce()
+    })
+    deadline.abort(timeout)
+
+    expect(createDeadline).toHaveBeenCalledWith(CONNECTOR_READ_DEADLINE_MS)
+    await expect(movedLinks).rejects.toMatchObject({
+      kind: "timed-out",
+      cause: timeout,
+    })
   })
 })

@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { memo } from "react"
 import { TopBarNavigation } from "../navigation/TopBarNavigation"
 import { Typography, useTheme, Button, Box } from "@mui/material"
@@ -11,6 +12,7 @@ import { ContinueShelvesSection } from "../home/ContinueShelvesSection"
 import { Page } from "../common/Page"
 
 export const HomeScreen = memo(function HomeScreen() {
+  const { t } = useLingui()
   const theme = useTheme()
   const navigate = useNavigate()
   const { data: continueReadingBooks, isPending } = useContinueReadingBooks()
@@ -18,7 +20,7 @@ export const HomeScreen = memo(function HomeScreen() {
   return (
     <Page bottomGutter={false}>
       <TopBarNavigation
-        title={"Home"}
+        title={t`Home`}
         showBack={false}
         hasSearch
         hasLockLibrary
@@ -54,8 +56,10 @@ export const HomeScreen = memo(function HomeScreen() {
               variant="body1"
               align="center"
             >
-              Looks like you are not reading anything right now. How about
-              starting today ?
+              <Trans>
+                Looks like you are not reading anything right now. How about
+                starting today ?
+              </Trans>
             </Typography>
             <Button
               variant="outlined"
@@ -63,7 +67,7 @@ export const HomeScreen = memo(function HomeScreen() {
               size="large"
               onClick={() => navigate(ROUTES.LIBRARY_BOOKS, { replace: true })}
             >
-              Explore my library
+              <Trans>Explore my library</Trans>
             </Button>
           </div>
         )}

@@ -5,6 +5,7 @@ import {
 } from "@oboku/synology"
 import { isXMLHttpResponseError } from "../../../http/httpClient.web"
 import type { Download } from "../../../http/useDownload"
+import { isSessionRefusedStatus, SynologyAuthenticationError } from "./client"
 
 const throwDownloadError = async (blob: Blob) => {
   const failure = parseSynologyDownloadFailure(JSON.parse(await blob.text()))
@@ -57,7 +58,7 @@ const downloadBlobFromUrl = async ({
 /**
  * The file of the first of `urls` that answers other than 404, downloaded by
  * the browser. DSM answers a refused download with a JSON error instead of
- * the file.
+ * the file. An answer of 401 or 403 throws `SynologyAuthenticationError`.
  */
 export const downloadSynologyBlob = async ({
   download,
@@ -84,11 +85,13 @@ export const downloadSynologyBlob = async ({
           }),
         }
       } catch (error) {
-        const isNotFound = isXMLHttpResponseError(error) && error.status === 404
+        const status = isXMLHttpResponseError(error) ? error.status : undefined
 
-        if (!isNotFound) throw error
+        if (status === 404) return { type: "not-found" }
 
-        return { type: "not-found" }
+        throw isSessionRefusedStatus(status)
+          ? new SynologyAuthenticationError(status)
+          : error
       }
     },
     toNotFoundError: () =>

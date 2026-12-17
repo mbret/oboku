@@ -9,7 +9,7 @@ import type {
   SettingsConnectorDocType,
   SettingsResolvedConnectorData,
 } from "@oboku/shared"
-import { isConnectorOfType } from "../rxdb/collections/settings"
+import { findConnector$ } from "./findConnector"
 import type { PushableDocument } from "../rxdb/replication/awaitDocumentsPushed"
 
 type ExtractedConnectorData<T extends SettingsConnectorDocType["type"]> = {
@@ -39,25 +39,7 @@ export const useExtractConnectorData = <
     mutationFn: ({ connectorId }: { connectorId: string }) =>
       getLatestDatabase().pipe(
         switchMap((database) =>
-          from(database.settings.findOne("settings").exec()).pipe(
-            throwIfNotDefined,
-            map((settings) => {
-              const connector = settings.connectors?.find(
-                ({ id }) => id === connectorId,
-              )
-
-              if (!connector) {
-                throw new Error(`Connector ${connectorId} not found`)
-              }
-
-              if (!isConnectorOfType(connector, type)) {
-                throw new Error(
-                  `Connector ${connectorId} is not a ${type} connector`,
-                )
-              }
-
-              return { settings, connector }
-            }),
+          findConnector$(database, { connectorId, type }).pipe(
             switchMap(({ settings, connector }) =>
               from(requestMasterKey()).pipe(
                 switchMap((masterKey) =>

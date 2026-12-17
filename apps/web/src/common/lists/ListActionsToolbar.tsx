@@ -1,3 +1,5 @@
+import { msg, plural } from "@lingui/core/macro"
+import { Trans, useLingui } from "@lingui/react/macro"
 import { type ComponentProps, memo, useState } from "react"
 import {
   Toolbar,
@@ -20,9 +22,9 @@ export type ListActionSorting = ComponentProps<typeof SortByDialog>["value"]
 export type ListActionViewMode = "grid" | "list" | "compact" | "horizontal"
 
 const switchToViewModeLabels = {
-  grid: "Show as grid",
-  list: "Show as list",
-  compact: "Show as compact list",
+  grid: msg`Show as grid`,
+  list: msg`Show as list`,
+  compact: msg`Show as compact list`,
 }
 
 export const ViewModeIconButton = ({
@@ -32,12 +34,13 @@ export const ViewModeIconButton = ({
   viewMode: ListActionViewMode
   onViewModeChange?: (viewMode: ListActionViewMode) => void
 }) => {
+  const { i18n } = useLingui()
   const nextViewMode =
     viewMode === "compact" ? "grid" : viewMode === "list" ? "compact" : "list"
 
   return (
     <IconButton
-      aria-label={switchToViewModeLabels[nextViewMode]}
+      aria-label={i18n._(switchToViewModeLabels[nextViewMode])}
       color="primary"
       onClick={function switchToNextViewMode() {
         onViewModeChange?.(nextViewMode)
@@ -62,14 +65,15 @@ export const FiltersIconButton = ({
   numberOfFiltersApplied: number
   onClick: () => void
 }) => {
+  const { t } = useLingui()
   const hasFiltersApplied = numberOfFiltersApplied > 0
 
   return (
     <IconButton
       aria-label={
         hasFiltersApplied
-          ? `Show filters, ${numberOfFiltersApplied} applied`
-          : "Show filters"
+          ? t`Show filters, ${plural(numberOfFiltersApplied, { one: "# applied", other: "# applied" })}`
+          : t`Show filters`
       }
       edge="start"
       onClick={onClick}
@@ -138,11 +142,13 @@ export const ListActionsToolbar = memo(function ListActionsToolbar({
                 onClick={() => setIsSortingDialogOpened(true)}
                 startIcon={<SortRounded />}
               >
-                {sorting === "activity"
-                  ? "Recent activity"
-                  : sorting === "alpha"
-                    ? "A > Z"
-                    : "Date added"}
+                {sorting === "activity" ? (
+                  <Trans>Recent activity</Trans>
+                ) : sorting === "alpha" ? (
+                  "A > Z"
+                ) : (
+                  <Trans>Date added</Trans>
+                )}
               </Button>
             </div>
           )}

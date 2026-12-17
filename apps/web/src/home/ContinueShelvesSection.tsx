@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import { memo, useMemo } from "react"
 import { Typography, Box } from "@mui/material"
 import { useContinueShelves } from "./useContinueShelves"
@@ -19,7 +20,7 @@ export const ContinueShelvesSection = memo(function ContinueShelvesSection() {
           paddingTop: 2,
         }}
       >
-        Continue your shelves
+        <Trans>Continue your shelves</Trans>
       </Typography>
       <HomeShelfList data={shelfIds} />
     </Box>

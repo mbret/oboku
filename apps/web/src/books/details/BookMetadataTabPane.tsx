@@ -1,4 +1,5 @@
 import { memo } from "react"
+import { useLingui } from "@lingui/react/macro"
 import {
   List,
   ListItem,
@@ -34,6 +35,7 @@ const ActionListItemButton = styled(ListItemButton)({}) as typeof ListItemButton
 export const BookMetadataTabPane = memo(function BookMetadataTabPane({
   bookId,
 }: Props) {
+  const { t } = useLingui()
   const { data: book } = useBook({ id: bookId })
   const {
     override: metadataFetchOverride,
@@ -58,8 +60,8 @@ export const BookMetadataTabPane = memo(function BookMetadataTabPane({
               <AutoFixHighRounded />
             </ListItemIcon>
             <ListItemText
-              primary="Fix metadata in file"
-              secondary="Edit metadata embedded in the downloaded book file."
+              primary={t`Fix metadata in file`}
+              secondary={t`Edit metadata embedded in the downloaded book file.`}
             />
             <ChevronRightRounded />
           </ActionListItemButton>

@@ -144,7 +144,31 @@ describe("getFromCatalog", () => {
     await expect(nextChunk).rejects.toThrow(
       `OPDS request to ${catalog.origin} failed: canceled`,
     )
+    await expect(nextChunk).rejects.toMatchObject({ kind: "no-answer" })
     await expect(nextChunk).rejects.not.toHaveProperty("config")
+  })
+
+  it("reports an answer that passes its deadline as timed out", async () => {
+    const catalog = await startServer({
+      "/opds": { body: "<feed>", keepsAnswerOpen: true },
+    })
+    allowServers(catalog)
+    const deadline = new AbortController()
+
+    const { stream } = await getFromCatalog(
+      connectorFor({ connectorUrl: catalog.origin }),
+      new URL(`${catalog.origin}/opds`),
+      { signal: deadline.signal },
+    )
+    const chunks = stream[Symbol.asyncIterator]()
+    await chunks.next()
+    deadline.abort(new DOMException("The feed timed out", "TimeoutError"))
+    const nextChunk = chunks.next()
+
+    await expect(nextChunk).rejects.toMatchObject({ kind: "timed-out" })
+    await expect(readSourceErrorCode("opds", nextChunk)).resolves.toBe(
+      ObokuErrorCode.ERROR_DATASOURCE_TIMEOUT,
+    )
   })
 
   it("closes the answer when its reader stops early", async () => {

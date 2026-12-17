@@ -1,7 +1,7 @@
 import { Alert } from "@mui/material"
 import { ConnectorForm } from "../../../connectors/ConnectorForm"
 import type { ConnectorFormProps } from "../../plugins/types"
-import type { SynologySessionSource } from "./useRequestSynologySession"
+import type { SynologySessionSource } from "./useWithSynologySession"
 import { useTestSynologyConnection } from "./useTestSynologyConnection"
 
 export function SynologyConnectorForm({

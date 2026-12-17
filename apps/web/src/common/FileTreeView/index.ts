@@ -3,7 +3,7 @@ export { collectSelectedNodes } from "./collectSelectedNodes"
 export {
   LazyTreeView,
   useLazyTree,
-  type FolderLoader,
+  type ChildrenLoader,
   type LazyTree,
 } from "./LazyTreeView"
 export { TreeView, type TreeItem, type TreeNode } from "./TreeView"

@@ -1,7 +1,7 @@
 import { Dialog, DialogTitle, useMediaQuery, useTheme } from "@mui/material"
 import type { ReactNode } from "react"
 
-export function AddBookFromConnectorDialog({
+export function AddBookFromSourceDialog({
   children,
   onClose,
   title,

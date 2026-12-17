@@ -13,7 +13,6 @@ import {
   getFolderMetadataFromWebdav,
   downloadFromWebdav,
   walkDirectoryContents,
-  withoutFileFacts,
 } from "../webdav/operations.js"
 import { findNoMovedLinks, toConnectorIdentity } from "../plugins/helpers.js"
 
@@ -64,6 +63,7 @@ async function resolveClientAndPath(
  */
 const SERVER_SOURCE_ERROR_CODES: ErrorCodesByKind = {
   "no-answer": undefined,
+  "timed-out": undefined,
   refused: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
   "not-found": ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
   "rate-limited": undefined,
@@ -118,12 +118,7 @@ export const sourcePlugin: SourcePlugin<"server"> = {
       providerCredentials.password,
     )
 
-    const sourceItems = await walkDirectoryContents(
-      client,
-      "/",
-      connectorId,
-      withoutFileFacts,
-    )
+    const sourceItems = await walkDirectoryContents(client, "/", connectorId)
 
     /**
      * The WebDAV root "/" lists each server source as a top-level folder.

@@ -1,7 +1,7 @@
 import { RssFeedRounded } from "@mui/icons-material"
 import { PLUGIN_OPDS_TYPE } from "@oboku/shared"
 import type { SourcePlugin } from "../../plugins/types"
-import { useUnsupportedRemoveResource } from "../../plugins/common/useUnsupportedRemoveResource"
+import { ConnectorIntegrationScreen } from "../../../connectors/ConnectorIntegrationScreen"
 import { LibrarySyncForm } from "./LibrarySyncForm"
 import { ConnectorForm } from "./connectors/ConnectorForm"
 import { DownloadBook } from "./DownloadBook"
@@ -13,9 +13,20 @@ import { useSynchronize } from "./useSynchronize"
 export const plugin: SourcePlugin<"opds"> = {
   type: PLUGIN_OPDS_TYPE,
   name: "OPDS catalog",
-  canRemoveResource: false,
   canSynchronize: true,
   Icon: RssFeedRounded,
+  integration: {
+    description:
+      "Sync the free books of an OPDS catalog, like Komga or Calibre-Web",
+    Screen: function OpdsCatalogIntegrationScreen() {
+      return (
+        <ConnectorIntegrationScreen
+          title="OPDS catalogs"
+          connectorType="opds"
+        />
+      )
+    },
+  },
   LibrarySyncForm,
   ConnectorForm,
   DownloadBookComponent: DownloadBook,
@@ -23,7 +34,6 @@ export const plugin: SourcePlugin<"opds"> = {
   useLibrarySyncInfo,
   useRefreshMetadata,
   useSynchronize,
-  useRemoveResource: useUnsupportedRemoveResource,
   useSignOut: function useOpdsSignOut() {
     return function signOutOfOpds() {}
   },

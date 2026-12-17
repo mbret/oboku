@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import { memo } from "react"
 import { Typography, Box } from "@mui/material"
 import { useContinueReadingBooks } from "./useContinueReadingBooks"
@@ -18,7 +19,7 @@ export const ContinueReadingSection = memo(function ContinueReadingSection() {
               paddingTop: 2,
             }}
           >
-            Continue reading
+            <Trans>Continue reading</Trans>
           </Typography>
           <HomeBookList
             data={continueReadingBooks}

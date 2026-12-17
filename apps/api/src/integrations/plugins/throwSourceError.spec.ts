@@ -10,10 +10,12 @@ import {
   RemoteRequestError,
 } from "../../http/remoteRequestError.js"
 import { FileSizeUnstatedError } from "./sourceFile.js"
-import { throwSourceError } from "./throwSourceError.js"
+import { throwSignInError, throwSourceError } from "./throwSourceError.js"
 
 const createAnsweredFailure = (status: number) =>
   createStatusFailure(`Invalid response: ${status}`, status)
+
+const DEADLINE_MESSAGE = "The operation was aborted due to timeout"
 
 const SOURCE_FAILURES: ReadonlyArray<
   [string, SourceType, unknown, ObokuErrorCode]
@@ -72,6 +74,12 @@ const SOURCE_FAILURES: ReadonlyArray<
     ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
   ],
   [
+    "Drive past the deadline of its request",
+    "DRIVE",
+    new RemoteRequestError("timed-out", DEADLINE_MESSAGE),
+    ObokuErrorCode.ERROR_DATASOURCE_TIMEOUT,
+  ],
+  [
     "any other error status of Dropbox",
     "dropbox",
     createAnsweredFailure(500),
@@ -111,6 +119,12 @@ const SOURCE_FAILURES: ReadonlyArray<
     ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
   ],
   [
+    "a connector's server past the deadline of its request",
+    "opds",
+    new RemoteRequestError("timed-out", DEADLINE_MESSAGE),
+    ObokuErrorCode.ERROR_DATASOURCE_TIMEOUT,
+  ],
+  [
     "a connector's server that answers what the client cannot read",
     "webdav",
     new RemoteRequestError("unreadable-answer", "No root multistatus found"),
@@ -139,6 +153,12 @@ const SOURCE_FAILURES: ReadonlyArray<
     "koofr",
     new RemoteRequestError("no-answer", "fetch failed"),
     ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+  ],
+  [
+    "Koofr past the deadline of its request",
+    "koofr",
+    new RemoteRequestError("timed-out", DEADLINE_MESSAGE),
+    ObokuErrorCode.ERROR_DATASOURCE_TIMEOUT,
   ],
   [
     "a book file that the WebDAV server of the server source does not find",
@@ -174,6 +194,11 @@ const FAILURES_NOT_CAUSED_BY_THE_SOURCE: ReadonlyArray<
     "the WebDAV server that oboku runs for the server source out of reach",
     "server",
     new RemoteRequestError("no-answer", "connect ECONNREFUSED"),
+  ],
+  [
+    "the WebDAV server that oboku runs for the server source past the deadline of its request",
+    "server",
+    new RemoteRequestError("timed-out", DEADLINE_MESSAGE),
   ],
   [
     "a Node programmer error with a string code during a connector's request",
@@ -226,4 +251,25 @@ describe("throwSourceError", () => {
       await expect(throwing).rejects.toBe(error)
     },
   )
+})
+
+describe("throwSignInError", () => {
+  it.each([
+    [
+      "asks to check the address of a connector's server that does not answer in time",
+      "webdav",
+      ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+    ],
+    [
+      "gives Koofr, whose address the user does not enter, its code for no answer when it does not answer in time",
+      "koofr",
+      ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+    ],
+  ] as const)("%s", (_case, connectorType, code) => {
+    const error = new RemoteRequestError("timed-out", DEADLINE_MESSAGE)
+
+    expect(() => throwSignInError(connectorType)(error)).toThrow(
+      expect.objectContaining({ code, cause: error }),
+    )
+  })
 })

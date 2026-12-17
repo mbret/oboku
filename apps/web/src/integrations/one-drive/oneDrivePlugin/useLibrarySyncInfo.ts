@@ -1,5 +1,5 @@
 import type { UseLibrarySyncInfo } from "../../plugins/types"
-import { getLabelWithLocationCount } from "../../plugins/common/librarySyncLabel"
+import { getLabelWithLocations } from "../../plugins/common/librarySyncLabel"
 import { ONE_DRIVE_PLUGIN_NAME } from "./constants"
 
 export const useLibrarySyncInfo: UseLibrarySyncInfo<"one-drive"> = ({
@@ -12,9 +12,10 @@ export const useLibrarySyncInfo: UseLibrarySyncInfo<"one-drive"> = ({
     }
   }
 
-  const locationsCount = librarySync?.data_v2?.items?.length ?? 0
-
   return {
-    name: getLabelWithLocationCount(ONE_DRIVE_PLUGIN_NAME, locationsCount),
+    name: getLabelWithLocations(
+      ONE_DRIVE_PLUGIN_NAME,
+      librarySync.data_v2 ?? {},
+    ),
   }
 }

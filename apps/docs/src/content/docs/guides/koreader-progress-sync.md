@@ -18,29 +18,18 @@ oboku signs in with the password, then keeps only the key KOReader sync clients 
 
 ## What syncs
 
-- **As you read**, oboku sends your position to the server a few seconds after it stops moving. Offline, it goes out once you are back online, even if you closed oboku in between.
-- **When you open a book**, oboku asks the server where the book was left. When another device left the book after you last read it in oboku, the book opens where that device left it.
+- **As you read**, oboku sends your position to the server. Offline, it sends it once you are back online.
+- **When you open a book**, it opens where the device that read it last left it.
 
-oboku does not send a position:
-
-- that the book has since moved on from: you read on in it on another device, marked it as read or unread, or it opened where another device left it;
-- when the server already keeps it, or keeps a position it received after you got there. A server dates a position when it receives it, so when two devices read offline, the first one back online can win even if the other read later;
-- earlier in the book than the one the server keeps, when the server does not date its positions;
-- that oboku tried to send while the server refused your password;
-- that was still waiting when you signed out or switched accounts.
+When two devices read offline, the first one back online can win, even if the other one read later. On a server that does not date positions, the position furthest into the book wins.
 
 The positions of EPUB books, PDFs and comic archives (CBZ, CBR and CBT) sync. Other books keep their position in oboku only.
 
 Devices recognize a book only when they identify it the same way. oboku identifies a book by the content of its file, as KOReader does by default (the "binary" document matching method). Keep that method on your devices, and read the same copy of the file everywhere.
 
-## While a book opens
+## If your password changes
 
-The book opens once the server has answered. When the answer takes more than a few seconds, **Continue anyway** opens the book where oboku left it.
-
-- **The server can't be reached**, or doesn't answer within 15 seconds: tap **Try again**, or **Continue anyway**.
-- **The server refuses your password**, for example after it changed: tap **Sign in again**, then turn progress sync off and on again with the new password.
-
-Offline, the book opens right away, where oboku left it.
+If the server refuses your password, for example after you changed it, turn progress sync off, then on again with the new password. The positions that you read while the server refused it do not sync.
 
 ## Turn it off
 

@@ -127,6 +127,7 @@ const downloadFromKoofr = async (
 /** Koofr has one address, so a failure that Koofr does not explain is a failure of Koofr, not of an address the user entered. */
 const KOOFR_ERROR_CODES: ErrorCodesByKind = {
   "no-answer": ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
+  "timed-out": ObokuErrorCode.ERROR_DATASOURCE_TIMEOUT,
   refused: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
   "not-found": ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
   "rate-limited": ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,

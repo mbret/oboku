@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../i18n/activateLocale"
 import {
   act,
   cleanup,
@@ -8,7 +11,7 @@ import {
 } from "@testing-library/react"
 import { type ReactNode, StrictMode } from "react"
 import { MemoryRouter } from "react-router"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { beforeAll, afterEach, describe, expect, it, vi } from "vitest"
 import { userEvent } from "vitest/browser"
 import { z } from "zod"
 import { NavigationRouter } from "@oboku/react-router-navigation"
@@ -33,19 +36,27 @@ const menuOverlay = defineHistoryOverlay("menu", z.literal(true))
 function ScreenWithBottomTabBar({ children }: { children: ReactNode }) {
   return (
     <StrictMode>
-      <NavigationRouter>
-        <BottomTabBar>{children}</BottomTabBar>
-      </NavigationRouter>
+      <I18nProvider i18n={i18n}>
+        <NavigationRouter>
+          <BottomTabBar>{children}</BottomTabBar>
+        </NavigationRouter>
+      </I18nProvider>
     </StrictMode>
   )
 }
 
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
+
 describe("BottomTabBar", () => {
   it("names each tab link after its destination", () => {
     render(
-      <MemoryRouter initialEntries={["/library/books"]}>
-        <BottomTabBar>{null}</BottomTabBar>
-      </MemoryRouter>,
+      <I18nProvider i18n={i18n}>
+        <MemoryRouter initialEntries={["/library/books"]}>
+          <BottomTabBar>{null}</BottomTabBar>
+        </MemoryRouter>
+      </I18nProvider>,
     )
 
     const linkNames = screen

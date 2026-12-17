@@ -1,7 +1,7 @@
 import { SvgIcon } from "@mui/material"
 import { PLUGIN_SYNOLOGY_DRIVE_TYPE } from "@oboku/shared"
-import { useUnsupportedRemoveResource } from "../../../plugins/common/useUnsupportedRemoveResource"
 import type { SourcePlugin } from "../../../plugins/types"
+import { SynologyDriveIntegrationScreen } from "../SynologyDriveIntegrationScreen"
 import { UploadBook } from "./UploadBook"
 import { useRefreshMetadata } from "./useRefreshMetadata"
 import { DownloadBook } from "./DownloadBook"
@@ -11,7 +11,6 @@ import { useSynchronize } from "./useSynchronize"
 import { useFileIdLinkInfo as useLinkInfo } from "../../../plugins/common/linkInfo"
 import iconSynologyDrive from "../../../../assets/icon_synology_drive_01.png"
 import { useLibrarySyncInfo } from "./useLibrarySyncInfo"
-import { clearSynologyDriveSession } from "./auth/auth"
 
 const SynologyDriveIcon = (props: React.ComponentProps<typeof SvgIcon>) => (
   <SvgIcon {...props}>
@@ -22,9 +21,13 @@ const SynologyDriveIcon = (props: React.ComponentProps<typeof SvgIcon>) => (
 export const plugin: SourcePlugin<"synology-drive"> = {
   type: PLUGIN_SYNOLOGY_DRIVE_TYPE,
   name: "Synology Drive",
-  canRemoveResource: false,
   canSynchronize: true,
   Icon: SynologyDriveIcon,
+  integration: {
+    description:
+      "Browse a Synology Drive library and add books by stable file id",
+    Screen: SynologyDriveIntegrationScreen,
+  },
   UploadBookComponent: UploadBook,
   DownloadBookComponent: DownloadBook,
   LibrarySyncForm,
@@ -33,8 +36,7 @@ export const plugin: SourcePlugin<"synology-drive"> = {
   useLibrarySyncInfo,
   useRefreshMetadata,
   useSynchronize,
-  useRemoveResource: useUnsupportedRemoveResource,
   useSignOut: function useSynologyDriveSignOut() {
-    return clearSynologyDriveSession
+    return function leaveSessionsToResetSessionQueries() {}
   },
 }

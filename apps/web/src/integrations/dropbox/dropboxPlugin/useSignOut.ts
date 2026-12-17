@@ -1,8 +1,5 @@
-import { SIGNAL_RESET } from "reactjrx"
-import { dropboxAuthSignal } from "./lib/auth"
+import { forgetDropboxAuth } from "./lib/auth"
 
 export const useSignOut = () => {
-  return () => {
-    dropboxAuthSignal.update(SIGNAL_RESET)
-  }
+  return forgetDropboxAuth
 }

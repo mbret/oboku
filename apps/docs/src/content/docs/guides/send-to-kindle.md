@@ -22,14 +22,12 @@ Your Kindle address is part of your settings: it syncs between the devices of yo
 
 Open the actions of a book, then select **Send to Kindle**.
 
-oboku's server reads the book from its source, then emails it. If the source needs a sign-in, such as Google Drive, the sign-in opens first.
-
-oboku tells you when the email left. Amazon then converts the book and delivers it to your Kindle, most often in a few minutes.
+oboku emails the book to your Kindle address. Amazon then converts it and delivers it to your Kindle, most often in a few minutes.
 
 ## Limits
 
 - **EPUB, PDF and text files only.** Amazon accepts no comic archive (`.cbz`, `.cbr`) by email, and oboku converts nothing.
-- **25 MB for a book**, unless the instance sets another limit. The screen shows the limit that applies. Amazon accepts 50 MB in an email, and email servers accept less.
+- **25 MB for a book**, unless the instance sets another limit.
 - **10 books a day** for each account. The count starts again at midnight, UTC.
 - **Not for a book added from a device.** oboku's server cannot reach a file that is only on your device.
 - **A send counts on your download quota**, because the file goes through oboku's server. **Profile > Quotas** shows your usage.

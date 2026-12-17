@@ -1,24 +1,24 @@
 import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 import { page } from "vitest/browser"
-import { AddBookFromConnectorDialog } from "./AddBookFromConnectorDialog"
+import { AddBookFromSourceDialog } from "./AddBookFromSourceDialog"
 
 const renderDialogAt = async (viewport: { width: number; height: number }) => {
   await page.viewport(viewport.width, viewport.height)
 
   render(
-    <AddBookFromConnectorDialog
+    <AddBookFromSourceDialog
       onClose={function ignoreClose() {}}
       title="Add a book from WebDAV"
     >
       <div />
-    </AddBookFromConnectorDialog>,
+    </AddBookFromSourceDialog>,
   )
 
   return screen.getByRole("dialog").getBoundingClientRect()
 }
 
-describe("AddBookFromConnectorDialog", () => {
+describe("AddBookFromSourceDialog", () => {
   afterEach(function cleanUpDialog() {
     cleanup()
   })

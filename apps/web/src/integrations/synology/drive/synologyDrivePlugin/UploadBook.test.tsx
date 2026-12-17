@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../../../i18n/activateLocale"
 import {
   createApiClient,
   type SynologyDriveBrowseItemDto,
@@ -12,7 +15,7 @@ import {
   within,
 } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { beforeAll, afterEach, describe, expect, it, vi } from "vitest"
 import { type HttpApiClientWeb, HttpClientApiContext } from "../../../../http"
 
 const mocks = vi.hoisted(function createUploadMocks() {
@@ -37,7 +40,16 @@ vi.mock(
   },
 )
 
-import { clearSynologyDriveSession } from "./auth/auth"
+vi.mock("../../../../rxdb/RxDbProvider", async function mockRxDbProvider() {
+  const { createFakeSettingsDatabaseModule } = await import(
+    "../../common/testing/fakeSettingsDatabase"
+  )
+
+  return createFakeSettingsDatabaseModule(function listSavedConnectors() {
+    return mocks.useConnectors().data
+  })
+})
+
 import { UploadBook } from "./UploadBook"
 
 const API_URL = "https://api.oboku.test"
@@ -117,27 +129,32 @@ const renderUploadBook = () => {
   const onClose = vi.fn()
 
   render(
-    <QueryClientProvider client={new QueryClient()}>
-      <HttpClientApiContext.Provider value={httpClientApi}>
-        <MemoryRouter>
-          <UploadBook
-            onClose={onClose}
-            requestPopup={async () => true}
-            TagsSelector={() => null}
-            title="Add a book"
-          />
-        </MemoryRouter>
-      </HttpClientApiContext.Provider>
-    </QueryClientProvider>,
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider client={new QueryClient()}>
+        <HttpClientApiContext.Provider value={httpClientApi}>
+          <MemoryRouter>
+            <UploadBook
+              onClose={onClose}
+              requestPopup={async () => true}
+              TagsSelector={() => null}
+              title="Add a book"
+            />
+          </MemoryRouter>
+        </HttpClientApiContext.Provider>
+      </QueryClientProvider>
+    </I18nProvider>,
   )
 
   return { onClose }
 }
 
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
+
 describe("UploadBook (Synology Drive)", () => {
   afterEach(() => {
     cleanup()
-    clearSynologyDriveSession()
     vi.clearAllMocks()
   })
 

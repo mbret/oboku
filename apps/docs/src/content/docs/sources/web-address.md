@@ -18,7 +18,7 @@ Your browser downloads the book from its address, so the server that hosts it ha
 
 Some servers refuse downloads from the browser, and you cannot change their CORS answers. For such a server, check **Use oboku's server as a proxy** when you add the book.
 
-oboku's server then downloads the book from its address and passes it on to you. It only downloads a file whose size the server states, and stops at that size. It passes the file on as the server sends it, with the type and the file name the server states. These downloads count towards your [monthly download quota](/guides/opds-servers#monthly-download-quota) and towards the quota of all users.
+oboku's server then downloads the book for you. It cannot download a file whose size the server does not state. These downloads count towards your [monthly download quota](/guides/opds-servers#monthly-download-quota) and towards the quota of all users.
 
 Without the setting, your browser downloads the book from its address, and the download does not count towards the quota.
 
@@ -28,7 +28,7 @@ Open the book's details, then select the web address under **Source**. The form 
 
 ## Servers on your local network
 
-oboku's server downloads the book to read its metadata, such as its title and cover, and to pass it on to you when the book uses it as a proxy. It only reaches servers on the public internet unless its instance allows private networks. A server on the machine oboku runs on counts as private too. On a self-hosted instance, an admin can allow your server, or private networks as a whole, from the [admin panel](/self-hosting/admin#private-networks).
+oboku's server downloads the book to read its metadata, such as its title and cover, and to pass it on to you when the book uses it as a proxy. It only reaches servers on the public internet unless its instance allows private networks, and the machine that runs oboku counts as private too. On a self-hosted instance, an admin can allow your server, or private networks as a whole, from the [admin panel](/self-hosting/admin#private-networks).
 
 ## Self-signed certificate
 

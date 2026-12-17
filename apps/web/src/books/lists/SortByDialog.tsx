@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { useEffect, useState } from "react"
 import {
   Dialog,
@@ -22,6 +23,7 @@ export const SortByDialog = ({
   onChange?: (sort: Sorting) => void
   value?: Sorting
 }) => {
+  const { t } = useLingui()
   const [innerSorting, setInnerSorting] = useState<Sorting>(value)
 
   useEffect(() => {
@@ -38,7 +40,9 @@ export const SortByDialog = ({
 
   return (
     <Dialog onClose={onClose} open={open}>
-      <DialogTitle>Sort by</DialogTitle>
+      <DialogTitle>
+        <Trans>Sort by</Trans>
+      </DialogTitle>
       <List>
         <ListItemButton onClick={() => onSortChange("alpha")}>
           <ListItemIcon>
@@ -48,7 +52,7 @@ export const SortByDialog = ({
               <RadioButtonUnchecked />
             )}
           </ListItemIcon>
-          <ListItemText primary="Alphabetical - A > Z" />
+          <ListItemText primary={t`Alphabetical - A > Z`} />
         </ListItemButton>
         <ListItemButton onClick={() => onSortChange("date")}>
           <ListItemIcon>
@@ -58,7 +62,7 @@ export const SortByDialog = ({
               <RadioButtonUnchecked />
             )}
           </ListItemIcon>
-          <ListItemText primary="Date added" />
+          <ListItemText primary={t`Date added`} />
         </ListItemButton>
         <ListItemButton onClick={() => onSortChange("activity")}>
           <ListItemIcon>
@@ -68,7 +72,7 @@ export const SortByDialog = ({
               <RadioButtonUnchecked />
             )}
           </ListItemIcon>
-          <ListItemText primary="Recent activity" />
+          <ListItemText primary={t`Recent activity`} />
         </ListItemButton>
       </List>
     </Dialog>

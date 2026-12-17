@@ -70,16 +70,11 @@ A library sync runs only when you start it:
 
 oboku does not sync on a schedule. After you add files at the source, select **Sync now** to add them to your library. With Google Drive or OneDrive, pick the new files in the library sync first.
 
-oboku's server reads the source and writes the result to your library, so a sync needs a connection to the internet. Your devices then receive the changes.
+A sync runs on oboku's server, so it needs a connection to the internet.
 
-The **Sync** screen shows the state of each library sync: **Syncing...**, the date of its last sync, or why its last sync did not succeed. The details page of a library sync shows the same state. When a sync ends, you get a **Sync finished** notification. The **Reports** tab shows what each sync did: how long it took, and how many books, shelves, tags and book files it created or updated.
-
-Select **Show details** on a report to list:
-
-- Each book, shelf, tag and book file that the sync created.
-- Each tag and shelf that the sync gave to a book.
-- Each book whose metadata the sync fetched.
-- Each book and shelf whose metadata the sync did not refresh, because its file or folder is on another connector or account.
+:::caution
+While a sync runs, wait for it to finish before you add books from its source one at a time. Otherwise the sync can add a file that you added by hand a second time, as another book. The next sync keeps both books, so remove one of them.
+:::
 
 ## What a sync does
 
@@ -90,14 +85,12 @@ Each sync reads all the locations that its library sync covers:
 - **The names of files and folders apply.** oboku reads the [directives](/guides/directives) in them. For example, a folder named `Manga [oboku~tags~manga]` gives the `manga` tag to each book inside it.
 - **Metadata is fetched.** oboku fetches the metadata and the cover of each new book. It fetches them again for a book whose file changed, or that has no cover. See [Metadata providers](/guides/metadata-providers).
 
-### How oboku knows a file
+### Moved and renamed files
 
-oboku identifies a file in a way that depends on its source:
+If you move or rename a file at its source, the next sync keeps its book, with its reading progress, bookmarks and tags:
 
-- oboku identifies a Google Drive file by its ID. If you move or rename the file in Google Drive, it keeps its book.
-- oboku identifies a Koofr file by its place and its path, and keeps the MD5 of its content. If you move or rename the file in Koofr, the next sync finds its book by that MD5, so it keeps its book. The sync then fetches the metadata of the book again. See [Book identity](/sources/koofr#book-identity) for when a moved file gets a new book.
-- oboku identifies a WebDAV file by its path. If you move or rename the file, it gets a new book.
-- oboku identifies a Synology File Station file by its path, and keeps its size and last-modified date. If you move or rename the file, the next sync finds its book by its size, date and extension, so it keeps its book. See [Book identity](/sources/synology-file-station#book-identity) for when a moved file gets a new book.
+- **Google Drive, Dropbox, OneDrive and Synology Drive**: always, because these sources give each file an ID that a move keeps.
+- **Koofr, WebDAV and Synology File Station**: in most cases. See when a moved file gets a new book for [Koofr](/sources/koofr#book-identity), [WebDAV](/sources/webdav#book-identity) and [Synology File Station](/sources/synology-file-station#book-identity). A moved or renamed folder that is a shelf becomes a new shelf.
 
 See [Identifier based on resource and source](/guides/resources-matching-and-sync#identifier-based-on-resource-and-source).
 
@@ -121,9 +114,9 @@ oboku gives each folder of a library sync one of these roles:
 
 The folders at the top of a library sync depend on its source:
 
-- **Google Drive, OneDrive, Synology Drive and Synology File Station**: the folders that you pick.
+- **Google Drive, OneDrive, Dropbox, WebDAV, Synology Drive and Synology File Station**: the folders that you pick.
 - **Koofr**: the places of your account. See [Koofr](/sources/koofr#sync-behavior).
-- **WebDAV, Dropbox and Server files**: the folders inside the folder that the library sync starts from. That folder is not a shelf.
+- **Server files**: the folders inside the folder that the library sync starts from. That folder is not a shelf.
 - **OPDS catalog**: see [Which feed to sync](/sources/opds#which-feed-to-sync).
 
 For example, a library sync whose top folder is `Comics`:

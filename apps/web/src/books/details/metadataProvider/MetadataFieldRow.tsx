@@ -1,15 +1,20 @@
 import { Box, ListItem, ListItemText } from "@mui/material"
 import type { ReactNode } from "react"
+import { useLingui } from "@lingui/react/macro"
 
 /**
  * Visible glyph for "no value", paired with a screen-reader-friendly
  * label so assistive tech doesn't announce "em dash" (or skip it).
  */
-const EmptyValue = () => (
-  <Box component="span" aria-label="No value">
-    —
-  </Box>
-)
+const EmptyValue = () => {
+  const { t } = useLingui()
+
+  return (
+    <Box component="span" aria-label={t`No value`}>
+      —
+    </Box>
+  )
+}
 
 /**
  * One read-only row in the metadata provider detail screen: label on top,

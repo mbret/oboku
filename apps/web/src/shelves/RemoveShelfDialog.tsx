@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import {
   Button,
   Checkbox,
@@ -26,6 +27,7 @@ export function RemoveShelfDialog({
   onCancel: () => void
   onConfirm: (variables: RemoveShelfVariables) => void
 }) {
+  const { t } = useLingui()
   const [isStoreNotShelfDirectiveChecked, setIsStoreNotShelfDirectiveChecked] =
     useState(false)
   const { data: shelf } = useShelf({ id: shelfId })
@@ -33,14 +35,16 @@ export function RemoveShelfDialog({
   const { data: isShelfCoveredByLibrarySync = false } =
     useIsShelfCoveredByLibrarySync(shelf)
   const dialogTitle = displayTitle
-    ? `Remove "${displayTitle}"?`
-    : "Remove shelf?"
+    ? t`Remove "${displayTitle}"?`
+    : t`Remove shelf?`
 
   return (
     <Dialog open transitionDuration={0} onClose={onCancel}>
       <DialogTitle>{dialogTitle}</DialogTitle>
       <DialogContent>
-        <DialogContentText>Its books stay in your library.</DialogContentText>
+        <DialogContentText>
+          <Trans>Its books stay in your library.</Trans>
+        </DialogContentText>
         {isShelfCoveredByLibrarySync && (
           <FormControl>
             <FormControlLabel
@@ -55,11 +59,13 @@ export function RemoveShelfDialog({
                   }}
                 />
               }
-              label="Don't let library syncs add it back"
+              label={t`Don't let library syncs add it back`}
             />
             <FormHelperText>
-              A library sync made this shelf from a folder or a feed, so its
-              next run adds it back.
+              <Trans>
+                A library sync made this shelf from a folder or a feed, so its
+                next run adds it back.
+              </Trans>
             </FormHelperText>
           </FormControl>
         )}
@@ -76,7 +82,7 @@ export function RemoveShelfDialog({
           }}
           autoFocus
         >
-          Remove
+          <Trans>Remove</Trans>
         </Button>
       </DialogActions>
     </Dialog>

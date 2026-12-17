@@ -4,7 +4,7 @@ import type { TreeNode } from "../../../common/FileTreeView"
 import { useHttpClientApi } from "../../../http"
 import { notifyError } from "../../../notifications/toasts"
 import { AddBookFileBrowseStep } from "../../../upload/AddBookFileBrowseStep"
-import { AddBookFromConnectorDialog } from "../../../upload/AddBookFromConnectorDialog"
+import { AddBookFromSourceDialog } from "../../../upload/AddBookFromSourceDialog"
 import type {
   UploadBookComponentProps,
   UploadBookToAddPayload,
@@ -17,7 +17,7 @@ import type {
   SynologyFolderLoader,
   SynologyRootBrowser,
 } from "./useConnectSynology"
-import type { SynologySessionSource } from "./useRequestSynologySession"
+import type { SynologySessionSource } from "./useWithSynologySession"
 
 type SynologyBrowseProps<T extends SourceType, TItem> = {
   loadFolder: SynologyFolderLoader
@@ -43,16 +43,6 @@ function SynologyUploadBrowseStep<T extends SourceType, TItem>({
   }) {
   const httpClientApi = useHttpClientApi()
 
-  async function loadFolderOrNotify(nodeId: string) {
-    try {
-      return await loadFolder({ httpClientApi, session }, nodeId)
-    } catch (error) {
-      notifyError(error)
-
-      throw error
-    }
-  }
-
   function addBooks(selectedFiles: TreeNode[]) {
     onClose(
       selectedFiles.map(function toBookToAdd(file) {
@@ -75,7 +65,12 @@ function SynologyUploadBrowseStep<T extends SourceType, TItem>({
       onAddBooks={addBooks}
       onBack={onAccountChange}
       onCancel={closeWithoutBooks}
-      onLoadChildren={loadFolderOrNotify}
+      childrenLoader={{
+        load: function loadNasFolder(nodeId) {
+          return loadFolder({ httpClientApi, session }, nodeId)
+        },
+        onError: notifyError,
+      }}
     />
   )
 }
@@ -97,7 +92,6 @@ export function SynologyUploadBook<T extends SourceType, TItem>({
   >(undefined)
 
   function changeAccount() {
-    sessionSource.sessionSignal.update(undefined)
     setAuthResult(undefined)
   }
 
@@ -106,7 +100,7 @@ export function SynologyUploadBook<T extends SourceType, TItem>({
   }
 
   return (
-    <AddBookFromConnectorDialog onClose={closeWithoutBooks} title={title}>
+    <AddBookFromSourceDialog onClose={closeWithoutBooks} title={title}>
       {authResult ? (
         <SynologyUploadBrowseStep
           {...browseProps}
@@ -122,6 +116,6 @@ export function SynologyUploadBook<T extends SourceType, TItem>({
           sessionSource={sessionSource}
         />
       )}
-    </AddBookFromConnectorDialog>
+    </AddBookFromSourceDialog>
   )
 }

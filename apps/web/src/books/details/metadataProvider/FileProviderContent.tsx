@@ -1,5 +1,6 @@
 import type { FileMetadata, LegacyFileMetadata } from "@oboku/shared"
 import type { DeepReadonlyObject } from "rxdb"
+import { useLingui } from "@lingui/react/macro"
 import { PageSection } from "../../../common/PageSection"
 import {
   getBookMetadataEntryFields,
@@ -9,8 +10,8 @@ import { MetadataFieldRow } from "./MetadataFieldRow"
 import { MetadataIdentifierRows } from "./MetadataIdentifierRows"
 import { BOOK_METADATA_FIELD_LABELS as L } from "./fieldLabels"
 import {
+  coverConfidenceLabels,
   formatBookMetadataDate,
-  formatCoverConfidence,
   formatList,
 } from "./formatters"
 
@@ -19,40 +20,56 @@ type Props = {
 }
 
 export const FileProviderContent = ({ entry }: Props) => {
+  const { t, i18n } = useLingui()
   const fields = entry ? getBookMetadataEntryFields(entry) : undefined
   const identifiers = entry ? getBookMetadataEntryIdentifiers(entry) : []
+  const coverConfidence = fields?.coverConfidence
 
   return (
-    <PageSection title="Fields" dense>
-      <MetadataFieldRow label={L.title} value={fields?.title?.toString()} />
-      <MetadataFieldRow label={L.authors} value={formatList(fields?.authors)} />
-      <MetadataFieldRow label={L.description} value={fields?.description} />
-      <MetadataFieldRow label={L.publisher} value={fields?.publisher} />
-      <MetadataFieldRow label={L.rights} value={fields?.rights} />
+    <PageSection title={t`Fields`} dense>
       <MetadataFieldRow
-        label={L.languages}
+        label={i18n._(L.title)}
+        value={fields?.title?.toString()}
+      />
+      <MetadataFieldRow
+        label={i18n._(L.authors)}
+        value={formatList(fields?.authors)}
+      />
+      <MetadataFieldRow
+        label={i18n._(L.description)}
+        value={fields?.description}
+      />
+      <MetadataFieldRow label={i18n._(L.publisher)} value={fields?.publisher} />
+      <MetadataFieldRow label={i18n._(L.rights)} value={fields?.rights} />
+      <MetadataFieldRow
+        label={i18n._(L.languages)}
         value={formatList(fields?.languages)}
       />
       <MetadataFieldRow
-        label={L.date}
+        label={i18n._(L.date)}
         value={formatBookMetadataDate(fields?.date)}
       />
       <MetadataFieldRow
-        label={L.subjects}
+        label={i18n._(L.subjects)}
         value={formatList(fields?.subjects)}
       />
-      <MetadataFieldRow label={L.coverLink} value={fields?.coverLink} />
+      <MetadataFieldRow label={i18n._(L.coverLink)} value={fields?.coverLink} />
       <MetadataFieldRow
-        label={L.coverConfidence}
-        value={formatCoverConfidence(fields?.coverConfidence)}
+        label={i18n._(L.coverConfidence)}
+        value={
+          coverConfidence && i18n._(coverConfidenceLabels[coverConfidence])
+        }
       />
       <MetadataFieldRow
-        label={L.pageCount}
+        label={i18n._(L.pageCount)}
         value={
           fields?.pageCount !== undefined ? `${fields.pageCount}` : undefined
         }
       />
-      <MetadataFieldRow label={L.contentType} value={fields?.contentType} />
+      <MetadataFieldRow
+        label={i18n._(L.contentType)}
+        value={fields?.contentType}
+      />
       <MetadataIdentifierRows identifiers={identifiers} />
     </PageSection>
   )

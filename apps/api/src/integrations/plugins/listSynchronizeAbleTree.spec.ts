@@ -1,18 +1,18 @@
 import { describe, expect, it, vi } from "vitest"
 import {
-  listSynologySynchronizeAbleItems,
-  type SynologySyncEntry,
-} from "./listSynologySynchronizeAbleItems.js"
+  listPickedSynchronizeAbleItems,
+  type SyncEntry,
+} from "./listSynchronizeAbleTree.js"
 
-type NasItem = { path: string; isFolder: boolean }
+type SourceItem = { path: string; isFolder: boolean }
 
 const MODIFIED_AT = "2026-01-01T00:00:00.000Z"
 
-const file = (path: string): NasItem => ({ path, isFolder: false })
-const folder = (path: string): NasItem => ({ path, isFolder: true })
+const file = (path: string): SourceItem => ({ path, isFolder: false })
+const folder = (path: string): SourceItem => ({ path, isFolder: true })
 
-/** The items of each folder of the NAS, by the path of the folder. */
-const NAS_FOLDERS: Record<string, ReadonlyArray<NasItem>> = {
+/** The items of each folder of the source, by the path of the folder. */
+const SOURCE_FOLDERS: Record<string, ReadonlyArray<SourceItem>> = {
   "/books": [
     file("/books/Dune.epub"),
     file("/books/notes.docx"),
@@ -40,22 +40,24 @@ const wait = (delay: number) =>
     setTimeout(resolve, delay)
   })
 
-const listFromNas = ({
+const listFromSource = ({
   picks,
-  listFolder = async (path: string) => NAS_FOLDERS[path] ?? [],
+  listFolder = async (path: string) => SOURCE_FOLDERS[path] ?? [],
 }: {
   picks: string[]
-  listFolder?: (path: string) => Promise<ReadonlyArray<NasItem>>
+  listFolder?: (path: string) => Promise<ReadonlyArray<SourceItem>>
 }) =>
-  listSynologySynchronizeAbleItems({
+  listPickedSynchronizeAbleItems({
     picks,
-    readPick: async (path) => (path in NAS_FOLDERS ? folder(path) : file(path)),
+    concurrency: 2,
+    readPick: async (path) =>
+      path in SOURCE_FOLDERS ? folder(path) : file(path),
     toPickPath: (item) => item.path,
     toSyncEntry: function toEntry(
       item,
-    ): SynologySyncEntry<"synology-drive", NasItem> {
+    ): SyncEntry<"synology-drive", SourceItem> {
       const fields = {
-        linkData: { connectorId: "nas", fileId: item.path },
+        linkData: { connectorId: "source", fileId: item.path },
         modifiedAt: MODIFIED_AT,
         name: item.path.slice(item.path.lastIndexOf("/") + 1),
       }
@@ -74,16 +76,16 @@ const listFromNas = ({
     },
   })
 
-describe("listSynologySynchronizeAbleItems", () => {
+describe("listPickedSynchronizeAbleItems", () => {
   it("keeps the kept items of each folder, and leaves out a folder that keeps none", async () => {
-    const items = await listFromNas({ picks: ["/books"] })
+    const items = await listFromSource({ picks: ["/books"] })
 
     expect(items).toEqual([
       {
         type: "folder",
         name: "books",
         modifiedAt: MODIFIED_AT,
-        linkData: { connectorId: "nas", fileId: "/books" },
+        linkData: { connectorId: "source", fileId: "/books" },
         items: [
           expect.objectContaining({ type: "file", name: "Dune.epub" }),
           expect.objectContaining({
@@ -97,18 +99,18 @@ describe("listSynologySynchronizeAbleItems", () => {
   })
 
   it("reads a pick inside another pick, or picked twice, once", async () => {
-    const items = await listFromNas({
+    const items = await listFromSource({
       picks: ["/books/Sci-Fi", "/books", "/books"],
     })
 
     expect(items).toEqual([expect.objectContaining({ name: "books" })])
   })
 
-  it("lists at most two folders at the same time, at any depth", async () => {
+  it("lists at most `concurrency` folders at the same time, at any depth", async () => {
     const runningCounts = vi.fn<(count: number) => void>()
     let running = 0
 
-    await listFromNas({
+    await listFromSource({
       picks: ["/series"],
       listFolder: async function countRunningListings(path) {
         running += 1
@@ -116,7 +118,7 @@ describe("listSynologySynchronizeAbleItems", () => {
         await wait(5)
         running -= 1
 
-        return NAS_FOLDERS[path] ?? []
+        return SOURCE_FOLDERS[path] ?? []
       },
     })
 
@@ -126,14 +128,14 @@ describe("listSynologySynchronizeAbleItems", () => {
     )
   })
 
-  it("fails with the error of a folder that the NAS cannot list", async () => {
+  it("fails with the error of a folder that the source cannot list", async () => {
     await expect(
-      listFromNas({
+      listFromSource({
         picks: ["/books"],
         listFolder: async () => {
-          throw new Error("DSM could not read the item")
+          throw new Error("The source could not list the folder")
         },
       }),
-    ).rejects.toThrow("DSM could not read the item")
+    ).rejects.toThrow("The source could not list the folder")
   })
 })

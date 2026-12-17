@@ -1,76 +1,34 @@
-import { Button, Stack, Typography } from "@mui/material"
-import { useController, useForm } from "react-hook-form"
-import { useDropboxChoose } from "./lib/useDropboxChoose"
-import { LibrarySyncFormLayout } from "../../plugins/common/LibrarySyncFormLayout"
-import {
-  buildLibrarySyncSubmitPayload,
-  getLibrarySyncFormBaseDefaults,
-} from "../../plugins/common/librarySyncFormHelpers"
+import { memo } from "react"
 import type { DropboxLibrarySyncDocType } from "@oboku/shared"
-import type {
-  LibrarySyncFormData,
-  LibrarySyncFormInternalProps,
-} from "../../plugins/types"
+import { LibrarySyncFormLayout } from "../../plugins/common/LibrarySyncFormLayout"
+import { LibrarySyncLocations } from "../../plugins/common/LibrarySyncLocations"
+import { useLocationsLibrarySyncForm } from "../../plugins/common/useLocationsLibrarySyncForm"
+import type { LibrarySyncFormInternalProps } from "../../plugins/types"
+import { dropboxLocationsTree, useConnectDropbox } from "./locationsTree"
 
-type DropboxFormData = LibrarySyncFormData<{
-  folderId: string
-}>
-
-export const LibrarySyncForm = ({
+export const LibrarySyncForm = memo(function LibrarySyncForm({
   librarySync,
   onSubmit,
   submitLabel,
-}: LibrarySyncFormInternalProps<DropboxLibrarySyncDocType>) => {
+}: LibrarySyncFormInternalProps<DropboxLibrarySyncDocType>) {
   // react-hook-form is on React Compiler's incompatible-library list.
   // TODO: drop this opt-out once React Compiler handles react-hook-form, and verify the form still tracks state correctly.
   "use no memo"
 
-  const { control, handleSubmit } = useForm<DropboxFormData>({
-    mode: "onChange",
-    defaultValues: {
-      ...getLibrarySyncFormBaseDefaults(librarySync),
-      folderId: librarySync?.data_v2?.folderId ?? "",
-    },
-  })
-  const {
-    field: { onChange, value: folderId },
-  } = useController({
-    control,
-    rules: { required: false },
-    name: "folderId",
-  })
-  const { choose } = useDropboxChoose({
-    onSuccess: (files) => {
-      const id = files[0]?.id
-
-      onChange(id)
-    },
+  const connection = useConnectDropbox()
+  const form = useLocationsLibrarySyncForm({
+    librarySync,
+    onSubmit,
+    connection,
   })
 
   return (
     <LibrarySyncFormLayout
-      control={control}
-      onSubmit={handleSubmit((data) =>
-        onSubmit(
-          buildLibrarySyncSubmitPayload(data, { folderId: data.folderId }),
-        ),
-      )}
+      control={form.control}
+      onSubmit={form.submit}
       submitLabel={submitLabel}
     >
-      <Stack
-        sx={{
-          gap: 1,
-        }}
-      >
-        <Button
-          variant="outlined"
-          fullWidth
-          onClick={() => choose({ select: "folder" })}
-        >
-          Choose a folder
-        </Button>
-        <Typography noWrap>Selected: {folderId || "None"}</Typography>
-      </Stack>
+      <LibrarySyncLocations {...form.locations} plugin={dropboxLocationsTree} />
     </LibrarySyncFormLayout>
   )
-}
+})
