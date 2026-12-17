@@ -1,16 +1,23 @@
-import {
-  assertNever,
-  type LibrarySyncDocType,
-  type SourceApiCredentials,
-  type SourceType,
+import type {
+  LibrarySyncDocType,
+  LibrarySyncDocTypeFor,
+  SourceApiCredentials,
+  SourceType,
 } from "@oboku/shared"
-import { useCallback } from "react"
 import { useCreateRequestPopupDialog } from "./useCreateRequestPopupDialog"
 import { pluginsByType } from "./configure"
 
-type SynchronizeResult = {
-  providerCredentials: SourceApiCredentials<SourceType>
+type SynchronizeBySource = {
+  [K in SourceType]: (
+    librarySync: LibrarySyncDocTypeFor<K>,
+  ) => Promise<{ providerCredentials: SourceApiCredentials<K> }>
 }
+
+const synchronizeWithPluginOf = <K extends SourceType>(
+  synchronizeBySource: SynchronizeBySource,
+  type: K,
+  librarySync: LibrarySyncDocTypeFor<K>,
+) => synchronizeBySource[type](librarySync)
 
 /**
  * Calls each plugin's `useSynchronize` by name. Plugin members named `use*` are
@@ -19,102 +26,38 @@ type SynchronizeResult = {
  */
 export const usePluginSynchronize = () => {
   const createRequestPopupDialog = useCreateRequestPopupDialog()
-  const { mutateAsync: synchronizeWebdav } =
-    pluginsByType.webdav.useSynchronize({
-      requestPopup: createRequestPopupDialog({
-        name: pluginsByType.webdav.name,
-      }),
-    })
-  const { mutateAsync: synchronizeDropbox } =
-    pluginsByType.dropbox.useSynchronize({
-      requestPopup: createRequestPopupDialog({
-        name: pluginsByType.dropbox.name,
-      }),
-    })
-  const { mutateAsync: synchronizeSynologyDrive } = pluginsByType[
-    "synology-drive"
-  ].useSynchronize({
-    requestPopup: createRequestPopupDialog({
-      name: pluginsByType["synology-drive"].name,
-    }),
-  })
-  const { mutateAsync: synchronizeSynologyFileStation } = pluginsByType[
-    "synology-file-station"
-  ].useSynchronize({
-    requestPopup: createRequestPopupDialog({
-      name: pluginsByType["synology-file-station"].name,
-    }),
-  })
-  const { mutateAsync: synchronizeKoofr } = pluginsByType.koofr.useSynchronize({
-    requestPopup: createRequestPopupDialog({ name: pluginsByType.koofr.name }),
-  })
-  const { mutateAsync: synchronizeDrive } = pluginsByType.DRIVE.useSynchronize({
-    requestPopup: createRequestPopupDialog({ name: pluginsByType.DRIVE.name }),
-  })
-  const { mutateAsync: synchronizeOneDrive } = pluginsByType[
-    "one-drive"
-  ].useSynchronize({
-    requestPopup: createRequestPopupDialog({
-      name: pluginsByType["one-drive"].name,
-    }),
-  })
-  const { mutateAsync: synchronizeFile } = pluginsByType.file.useSynchronize({
-    requestPopup: createRequestPopupDialog({ name: pluginsByType.file.name }),
-  })
-  const { mutateAsync: synchronizeUri } = pluginsByType.URI.useSynchronize({
-    requestPopup: createRequestPopupDialog({ name: pluginsByType.URI.name }),
-  })
-  const { mutateAsync: synchronizeServer } =
-    pluginsByType.server.useSynchronize({
-      requestPopup: createRequestPopupDialog({
-        name: pluginsByType.server.name,
-      }),
-    })
-  const { mutateAsync: synchronizeOpds } = pluginsByType.opds.useSynchronize({
-    requestPopup: createRequestPopupDialog({ name: pluginsByType.opds.name }),
+  const optionsFor = (type: SourceType) => ({
+    requestPopup: createRequestPopupDialog({ name: pluginsByType[type].name }),
   })
 
-  return useCallback(
-    async (librarySync: LibrarySyncDocType): Promise<SynchronizeResult> => {
-      switch (librarySync.type) {
-        case "webdav":
-          return synchronizeWebdav(librarySync)
-        case "dropbox":
-          return synchronizeDropbox(librarySync)
-        case "synology-drive":
-          return synchronizeSynologyDrive(librarySync)
-        case "synology-file-station":
-          return synchronizeSynologyFileStation(librarySync)
-        case "koofr":
-          return synchronizeKoofr(librarySync)
-        case "DRIVE":
-          return synchronizeDrive(librarySync)
-        case "one-drive":
-          return synchronizeOneDrive(librarySync)
-        case "file":
-          return synchronizeFile(librarySync)
-        case "URI":
-          return synchronizeUri(librarySync)
-        case "server":
-          return synchronizeServer(librarySync)
-        case "opds":
-          return synchronizeOpds(librarySync)
-        default:
-          return assertNever(librarySync)
-      }
-    },
-    [
-      synchronizeDrive,
-      synchronizeDropbox,
-      synchronizeFile,
-      synchronizeKoofr,
-      synchronizeOneDrive,
-      synchronizeOpds,
-      synchronizeServer,
-      synchronizeSynologyDrive,
-      synchronizeSynologyFileStation,
-      synchronizeUri,
-      synchronizeWebdav,
-    ],
-  )
+  const synchronizeBySource: SynchronizeBySource = {
+    DRIVE: pluginsByType.DRIVE.useSynchronize(optionsFor("DRIVE")).mutateAsync,
+    URI: pluginsByType.URI.useSynchronize(optionsFor("URI")).mutateAsync,
+    dropbox: pluginsByType.dropbox.useSynchronize(optionsFor("dropbox"))
+      .mutateAsync,
+    file: pluginsByType.file.useSynchronize(optionsFor("file")).mutateAsync,
+    koofr: pluginsByType.koofr.useSynchronize(optionsFor("koofr")).mutateAsync,
+    "one-drive": pluginsByType["one-drive"].useSynchronize(
+      optionsFor("one-drive"),
+    ).mutateAsync,
+    opds: pluginsByType.opds.useSynchronize(optionsFor("opds")).mutateAsync,
+    server: pluginsByType.server.useSynchronize(optionsFor("server"))
+      .mutateAsync,
+    "synology-drive": pluginsByType["synology-drive"].useSynchronize(
+      optionsFor("synology-drive"),
+    ).mutateAsync,
+    "synology-file-station": pluginsByType[
+      "synology-file-station"
+    ].useSynchronize(optionsFor("synology-file-station")).mutateAsync,
+    webdav: pluginsByType.webdav.useSynchronize(optionsFor("webdav"))
+      .mutateAsync,
+  }
+
+  return function synchronize(librarySync: LibrarySyncDocType) {
+    return synchronizeWithPluginOf(
+      synchronizeBySource,
+      librarySync.type,
+      librarySync,
+    )
+  }
 }
