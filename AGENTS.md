@@ -275,10 +275,25 @@ Use one word for each concept, in code, in the UI and in the docs. Stored names 
 
 ### Docs: `apps/docs`
 
-- The user, self-hosting and development docs are the Markdown in `apps/docs/src/content/docs/`, built with Starlight and published to docs.oboku.me. Update them in the same change as the behaviour they document.
+- The user, self-hosting and development docs are the Markdown in `apps/docs/src/content/docs/`, built with Starlight and published to docs.oboku.me. Update them in the same change as the behaviour they document. On a user page, that is only a fact that the page must hold (see below).
 - A page's title is its `title` frontmatter, and the body starts at `##`. A new page needs an entry in the `sidebar` of `apps/docs/astro.config.ts`.
 - Link another page by its path on the site (`/guides/directives`), not by its file. The build fails on a broken internal link or anchor.
 - A page that moves or is renamed gets no redirect from its old path, and a reworded heading needs no `{ #id }` to keep its old anchor. oboku is free, so readers update their own bookmarks.
+
+### Docs: what the reader needs, not how oboku works
+
+The user pages are every page outside `development/` and `self-hosting/`. A good screen explains itself. A user page repeats nothing the screen already shows, and says nothing about how oboku works inside. Text the reader can do nothing with makes the page longer and helps no one.
+
+- **A user page holds what the reader cannot get from the screen**:
+  - steps outside oboku, such as making a Koofr app password or allowing CORS on a server;
+  - limits that the reader hits with no sign in the app, such as a sync that stops after 30 minutes;
+  - results that the reader cannot see, such as which folder becomes a shelf, when a moved file gets a new book, or what oboku's server keeps;
+  - how to fix a failure.
+- **Leave out the rest**: when a screen loads its data again, the retries and timeouts that the app handles or reports, sessions, caches, the order of internal steps, the labels and states that a screen shows, the reasons behind a design, and how the app handles an error that it already shows.
+- **Ask what the reader does differently after reading a line.** If the answer is nothing, delete the line. "An open folder loads its content again when you come back to oboku's tab, and every minute" is such a line: the folder shows its current content, which is what a reader expects.
+- **Most behaviour changes need no change to a user page.** Update one only when the change alters one of the facts above.
+- **Write a fact on one page and link to it** from the others. Do not copy a paragraph to each source page.
+- The PR description, the code and its tests hold how a behaviour works. The `development/` pages explain internals on purpose, and the `self-hosting/` pages explain what an operator configures and secures, so this rule does not apply to them.
 
 ### React components: do not use `FC`
 
