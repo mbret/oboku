@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../../../i18n/activateLocale"
 import {
   ObokuErrorCode,
   type SynologyFileStationBrowseItemDto,
@@ -12,10 +15,10 @@ import {
   within,
 } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { beforeAll, afterEach, describe, expect, it, vi } from "vitest"
 import { HttpClientApiContext } from "../../../../http"
 
-import { createTestHttpClientApi } from "../../common/testing/testHttpClientApi"
+import { createTestHttpClientApi } from "../../../plugins/common/testing/testHttpClientApi"
 
 const mocks = vi.hoisted(function createUploadMocks() {
   return {
@@ -127,18 +130,20 @@ const renderUploadBook = (queryClient = new QueryClient()) => {
   const onClose = vi.fn()
 
   render(
-    <QueryClientProvider client={queryClient}>
-      <HttpClientApiContext.Provider value={httpClientApi}>
-        <MemoryRouter>
-          <UploadBook
-            onClose={onClose}
-            requestPopup={async () => true}
-            TagsSelector={() => null}
-            title="Add a book"
-          />
-        </MemoryRouter>
-      </HttpClientApiContext.Provider>
-    </QueryClientProvider>,
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider client={queryClient}>
+        <HttpClientApiContext.Provider value={httpClientApi}>
+          <MemoryRouter>
+            <UploadBook
+              onClose={onClose}
+              requestPopup={async () => true}
+              TagsSelector={() => null}
+              title="Add a book"
+            />
+          </MemoryRouter>
+        </HttpClientApiContext.Provider>
+      </QueryClientProvider>
+    </I18nProvider>,
   )
 
   return { onClose }
@@ -151,6 +156,10 @@ const addDune = async () => {
   fireEvent.click(within(duneItem).getByRole("checkbox", { hidden: true }))
   fireEvent.click(screen.getByRole("button", { name: "Add 1 book" }))
 }
+
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
 
 describe("UploadBook (Synology File Station)", () => {
   afterEach(() => {

@@ -1,7 +1,10 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
 import type { BookMetadata, CatalogMetadata } from "@oboku/shared"
 import { cleanup, render, screen, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { activateLocale } from "../../i18n/activateLocale"
 
 const { useBook } = vi.hoisted(function createBookMock() {
   return { useBook: vi.fn() }
@@ -52,9 +55,11 @@ function renderPaneForBookMetadata(metadata: BookMetadata[]) {
   })
 
   render(
-    <MemoryRouter>
-      <MetadataProviderPane bookId="book-1" />
-    </MemoryRouter>,
+    <I18nProvider i18n={i18n}>
+      <MemoryRouter>
+        <MetadataProviderPane bookId="book-1" />
+      </MemoryRouter>
+    </I18nProvider>,
   )
 }
 
@@ -66,6 +71,10 @@ function getProviderRow(label: string) {
   return within(row)
 }
 
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
+
 afterEach(cleanup)
 
 describe("MetadataProviderPane, the properties of each provider", () => {
@@ -74,7 +83,7 @@ describe("MetadataProviderPane, the properties of each provider", () => {
 
     const catalogRow = getProviderRow("Catalog")
 
-    expect(catalogRow.getByText("1 properties")).toBeTruthy()
+    expect(catalogRow.getByText("1 property")).toBeTruthy()
     expect(catalogRow.getByText("10.1000/182")).toBeTruthy()
     expect(catalogRow.queryByText("No data yet")).toBeNull()
   })

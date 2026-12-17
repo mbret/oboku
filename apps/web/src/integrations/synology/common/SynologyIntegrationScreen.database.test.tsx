@@ -1,7 +1,9 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
 import { render, renderHook, screen } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { MemoryRouter } from "react-router"
-import { describe, expect, it, vi } from "vitest"
+import { beforeAll, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(function createIntegrationScreenMocks() {
   return { extractConnectorData: vi.fn() }
@@ -19,10 +21,11 @@ vi.mock(
 )
 
 import { HttpClientApiContext } from "../../../http"
+import { activateLocale } from "../../../i18n/activateLocale"
 import { openAppTestDatabase } from "../../../rxdb/appDatabase.fixture"
 import type { SynologyConnectorSession } from "./client"
 import { SynologyIntegrationScreen } from "./SynologyIntegrationScreen"
-import { createTestHttpClientApi } from "./testing/testHttpClientApi"
+import { createTestHttpClientApi } from "../../plugins/common/testing/testHttpClientApi"
 import {
   type SynologySessionSource,
   useWithSynologySession,
@@ -59,7 +62,9 @@ async function createDatabaseWithTwoNasConnectors() {
     return (
       <AppDatabaseWrapper>
         <HttpClientApiContext.Provider value={httpClientApi}>
-          <MemoryRouter>{children}</MemoryRouter>
+          <I18nProvider i18n={i18n}>
+            <MemoryRouter>{children}</MemoryRouter>
+          </I18nProvider>
         </HttpClientApiContext.Provider>
       </AppDatabaseWrapper>
     )
@@ -81,6 +86,10 @@ async function createDatabaseWithTwoNasConnectors() {
 
   return { wrapper, booksNasConnector }
 }
+
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
 
 describe("SynologyIntegrationScreen with the settings database", () => {
   it("shows Signed in on the connector that oboku signed in with, and only on it", async () => {

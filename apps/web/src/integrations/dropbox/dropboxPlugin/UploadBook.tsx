@@ -35,13 +35,13 @@ export const UploadBook = memo(function UploadBook({
       {session ? (
         <AddBookFileBrowseStep
           initialItems={toDropboxRootNodes(session)}
-          onLoadChildren={function loadFolderOrNotify(nodeId) {
-            return loadDropboxFolder(session, nodeId).catch(
-              function notifyAndThrow(error) {
-                notifyError(toDropboxUserError(error))
-                throw error
-              },
-            )
+          childrenLoader={{
+            load: function loadDropboxFolderChildren(nodeId) {
+              return loadDropboxFolder(session, nodeId)
+            },
+            onError: function notifyDropboxError(error) {
+              notifyError(toDropboxUserError(error))
+            },
           }}
           onCancel={closeWithoutBooks}
           onAddBooks={function addSelectedBooks(files) {

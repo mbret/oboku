@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../../i18n/activateLocale"
 import { type StoredDirectives, toItemIdentity } from "@oboku/shared"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
@@ -10,7 +13,15 @@ import {
 } from "@testing-library/react"
 import type { FormEventHandler, ReactNode } from "react"
 import { SIGNAL_RESET } from "reactjrx"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  beforeAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest"
 import { userEvent } from "vitest/browser"
 import { dropboxAuthSignal } from "./lib/auth"
 
@@ -77,29 +88,31 @@ const renderForm = (
   const onSubmit = vi.fn()
 
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })
-      }
-    >
-      <LibrarySyncForm
-        librarySync={{
-          _id: "library-sync",
-          _rev: "1-library-sync",
-          rxdbMeta: { lwt: 0 },
-          rx_model: "datasource",
-          type: "dropbox",
-          createdAt: "2026-01-01T00:00:00.000Z",
-          modifiedAt: null,
-          lastSyncedAt: null,
-          syncStatus: null,
-          data_v2: { everything, items },
-          directives,
-        }}
-        onSubmit={onSubmit}
-        submitLabel="Save"
-      />
-    </QueryClientProvider>,
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })
+        }
+      >
+        <LibrarySyncForm
+          librarySync={{
+            _id: "library-sync",
+            _rev: "1-library-sync",
+            rxdbMeta: { lwt: 0 },
+            rx_model: "datasource",
+            type: "dropbox",
+            createdAt: "2026-01-01T00:00:00.000Z",
+            modifiedAt: null,
+            lastSyncedAt: null,
+            syncStatus: null,
+            data_v2: { everything, items },
+            directives,
+          }}
+          onSubmit={onSubmit}
+          submitLabel="Save"
+        />
+      </QueryClientProvider>
+    </I18nProvider>,
   )
   const toSaved = () => onSubmit.mock.lastCall?.[0]
 
@@ -154,6 +167,10 @@ const storedFor = (
 
   return { target, directives }
 }
+
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
 
 describe("LibrarySyncForm (Dropbox)", () => {
   beforeEach(() => {

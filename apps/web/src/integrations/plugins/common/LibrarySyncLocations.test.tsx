@@ -1,4 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import {
+  focusManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query"
 import {
   cleanup,
   fireEvent,
@@ -115,6 +119,7 @@ const renderLocations = (
   const { rerender } = render(toElement(locations))
 
   return {
+    queryClient,
     onLocationsChange,
     setLocations: (locations: string[]) => rerender(toElement(locations)),
   }
@@ -141,9 +146,10 @@ describe("LibrarySyncLocations", () => {
     mocks.readLocation.mockImplementation(readFromItems)
   })
 
-  afterEach(() => {
+  afterEach(function resetLocationsTestState() {
     cleanup()
     vi.clearAllMocks()
+    focusManager.setFocused(undefined)
   })
 
   it("reads each location once per session, so that an edit reads only the new one", async () => {
@@ -287,6 +293,30 @@ describe("LibrarySyncLocations", () => {
     await connectToSource()
 
     expect(await findTreeViewItem(/^Books/)).toBeTruthy()
+  })
+
+  it("keeps the children of an open folder and shows no error when they fail to load again", async () => {
+    const onToast = vi.fn<(toast: AppToast) => void>()
+    const subscription = toastsSubject.subscribe(onToast)
+    mocks.loadFolder
+      .mockResolvedValueOnce([toFolderNode("emma")])
+      .mockRejectedValue(new SessionEndedError("The source ended the session."))
+    const { queryClient } = renderLocations(["books"])
+    await connectToSource()
+    const booksItem = await findTreeViewItem(/^Books/)
+    fireEvent.click(within(booksItem).getByText("Books"))
+    await within(booksItem).findByText("Emma.pdf")
+
+    focusManager.setFocused(false)
+    focusManager.setFocused(true)
+
+    await waitFor(function expectRefreshFailed() {
+      expect(mocks.loadFolder).toHaveBeenCalledTimes(2)
+      expect(queryClient.isFetching()).toBe(0)
+    })
+    expect(within(booksItem).getByText("Emma.pdf")).toBeTruthy()
+    expect(onToast).not.toHaveBeenCalled()
+    subscription.unsubscribe()
   })
 
   it("connects on its own when the connection needs nothing from the user", async () => {

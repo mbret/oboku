@@ -13,7 +13,6 @@ import {
   getFolderMetadataFromWebdav,
   downloadFromWebdav,
   walkDirectoryContents,
-  withoutFileFacts,
 } from "../webdav/operations.js"
 import { findNoMovedLinks, toConnectorIdentity } from "../plugins/helpers.js"
 
@@ -119,12 +118,7 @@ export const sourcePlugin: SourcePlugin<"server"> = {
       providerCredentials.password,
     )
 
-    const sourceItems = await walkDirectoryContents(
-      client,
-      "/",
-      connectorId,
-      withoutFileFacts,
-    )
+    const sourceItems = await walkDirectoryContents(client, "/", connectorId)
 
     /**
      * The WebDAV root "/" lists each server source as a top-level folder.

@@ -3,6 +3,7 @@ import { type PathParam, useParams } from "react-router"
 import { useMutation } from "@tanstack/react-query"
 import { AddRounded } from "@mui/icons-material"
 import { IconButton } from "@mui/material"
+import { useLingui } from "@lingui/react/macro"
 import type { ShelfDocType } from "@oboku/shared"
 import type { DeepReadonlyObject } from "rxdb"
 import { NotFoundPage } from "../../../../common/NotFoundPage"
@@ -29,6 +30,7 @@ const listStyle = { flex: 1 }
 const withoutGlobalErrorToast = { meta: { suppressGlobalErrorToast: true } }
 
 export const BookShelvesScreen = memo(function BookShelvesScreen() {
+  const { t } = useLingui()
   const { id: bookId } = useParams<PathParam<typeof ROUTES.BOOK_SHELVES>>()
   const { data: shelves = EMPTY_SHELVES } = useShelves()
   const { data: book } = useBook({ id: bookId })
@@ -64,10 +66,10 @@ export const BookShelvesScreen = memo(function BookShelvesScreen() {
 
   return (
     <Page sx={{ overflow: "hidden" }} bottomGutter={false}>
-      <TopBarNavigation title="Manage shelves" showBack />
+      <TopBarNavigation title={t`Manage shelves`} showBack />
       <EntitySelectionView
-        searchPlaceholder="Search shelves…"
-        searchAriaLabel="Search shelves"
+        searchPlaceholder={t`Search shelves…`}
+        searchAriaLabel={t`Search shelves`}
         items={shelves}
         persistedIds={book?.collections}
         entityKey={bookId}
@@ -79,7 +81,7 @@ export const BookShelvesScreen = memo(function BookShelvesScreen() {
             onClick={openAddShelfDialog}
             color="primary"
             disabled={isSaving}
-            aria-label="Create a new shelf"
+            aria-label={t`Create a new shelf`}
           >
             <AddRounded />
           </IconButton>

@@ -9,6 +9,7 @@ import {
 } from "@mui/material"
 import { memo, useMemo, useState } from "react"
 import {
+  type ChildrenLoader,
   collectSelectedNodes,
   LazyTreeView,
   type TreeNode,
@@ -19,8 +20,7 @@ import { CancelButton } from "../common/forms/CancelButton"
 export type AddBookFileBrowseStepProps = {
   /** Initial root-level items (e.g. from first listing). */
   initialItems: TreeNode[]
-  /** Load children for a folder. Returned nodes are merged into the tree. */
-  onLoadChildren: (nodeId: string) => Promise<TreeNode[]>
+  childrenLoader: ChildrenLoader
   /** Shown under the header (e.g. connector URL). */
   headerSubtitle?: string
   /** Called when user clicks Cancel. */
@@ -31,11 +31,6 @@ export type AddBookFileBrowseStepProps = {
   onAddBooks: (selectedFiles: TreeNode[]) => void
 }
 
-/**
- * Shared add-book file browse UI for plugins that list a remote tree (WebDAV, Synology, etc.).
- * Owns tree state, selection, and dialog layout; plugins supply data (initialItems, onLoadChildren)
- * and handle payload building (onAddBooks).
- */
 function DefaultHeader({
   selectedCount,
   subtitle,
@@ -66,15 +61,19 @@ function DefaultHeader({
   )
 }
 
+/**
+ * The add-book file browser of the sources that list a remote tree. The caller
+ * gives the items and `childrenLoader`, and builds the books in `onAddBooks`.
+ */
 export const AddBookFileBrowseStep = memo(function AddBookFileBrowseStep({
   initialItems,
-  onLoadChildren,
+  childrenLoader,
   headerSubtitle,
   onCancel,
   onBack,
   onAddBooks,
 }: AddBookFileBrowseStepProps) {
-  const tree = useLazyTree({ items: initialItems, onLoadChildren })
+  const tree = useLazyTree({ items: initialItems, childrenLoader })
   const [selectedIds, setSelectedIds] = useState<string[]>([])
 
   const selectedFiles = useMemo(

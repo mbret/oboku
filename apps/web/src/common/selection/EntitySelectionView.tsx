@@ -1,5 +1,6 @@
 import { memo, type ReactNode } from "react"
 import { Button, Stack, styled } from "@mui/material"
+import { Trans } from "@lingui/react/macro"
 import { SelectionListFilter } from "./SelectionListFilter"
 import { SelectionToolbar } from "./SelectionToolbar"
 import {
@@ -157,7 +158,7 @@ export const EntitySelectionView = memo(function EntitySelectionView<
           disabled={!hasChanges || isSaving}
           onClick={() => onSave({ toAdd, toRemove })}
         >
-          Save
+          <Trans>Save</Trans>
         </Button>
       </SaveActionStack>
     </FillStack>

@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../../i18n/activateLocale"
 import {
   links,
   type OpdsServerDto,
@@ -17,7 +20,15 @@ import {
   within,
 } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
-import { afterEach, describe, expect, it, type Mock, vi } from "vitest"
+import {
+  beforeAll,
+  afterEach,
+  describe,
+  expect,
+  it,
+  type Mock,
+  vi,
+} from "vitest"
 import { DialogProvider } from "../../../common/dialogs/DialogProvider"
 import { dialogSignal } from "../../../common/dialogs/state"
 import { HttpClientApiContext } from "../../../http"
@@ -103,15 +114,17 @@ const renderScreen = (listServers: Mock) => {
 
   setActiveProfileId("profile")
   render(
-    <QueryClientProvider client={queryClient}>
-      <HttpClientApiContext.Provider value={client}>
-        <MemoryRouter>
-          <DialogProvider>
-            <OpdsServersScreen />
-          </DialogProvider>
-        </MemoryRouter>
-      </HttpClientApiContext.Provider>
-    </QueryClientProvider>,
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider client={queryClient}>
+        <HttpClientApiContext.Provider value={client}>
+          <MemoryRouter>
+            <DialogProvider>
+              <OpdsServersScreen />
+            </DialogProvider>
+          </MemoryRouter>
+        </HttpClientApiContext.Provider>
+      </QueryClientProvider>
+    </I18nProvider>,
   )
 
   return api
@@ -131,6 +144,10 @@ const confirmDialog = async (action: string) => {
     expect(screen.queryByRole("dialog")).toBeNull()
   })
 }
+
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
 
 describe("OpdsServersScreen", () => {
   afterEach(() => {

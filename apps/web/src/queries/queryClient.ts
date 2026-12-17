@@ -25,6 +25,12 @@ declare module "@tanstack/react-query" {
        */
       notifyErrors?: boolean
       /**
+       * Log no error of the query, so that Sentry gets none. Its errors come
+       * from outside oboku, such as a source that is down, and the code that
+       * runs the query reports them or ignores them.
+       */
+      suppressErrorLog?: boolean
+      /**
        * Opt this query into the shared react-query offline snapshot. The
        * snapshot is busted on every release, so it is a warm-start nicety, not
        * durable storage — queries that own their durability elsewhere (rxdb,

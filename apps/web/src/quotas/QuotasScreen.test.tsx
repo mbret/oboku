@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../i18n/activateLocale"
 import type { UserProxiedDownloadQuotaResponseDto } from "@oboku/shared"
 import {
   onlineManager,
@@ -6,7 +9,15 @@ import {
 } from "@tanstack/react-query"
 import { cleanup, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
-import { afterEach, describe, expect, it, type Mock, vi } from "vitest"
+import {
+  beforeAll,
+  afterEach,
+  describe,
+  expect,
+  it,
+  type Mock,
+  vi,
+} from "vitest"
 import { HttpClientApiContext } from "../http"
 import type { HttpApiClientWeb } from "../http/HttpClientApi.web"
 import {
@@ -38,15 +49,21 @@ const renderScreen = (fetchQuota: Mock) => {
 
   setActiveProfileId("profile")
   render(
-    <QueryClientProvider client={queryClient}>
-      <HttpClientApiContext.Provider value={client}>
-        <MemoryRouter>
-          <QuotasScreen />
-        </MemoryRouter>
-      </HttpClientApiContext.Provider>
-    </QueryClientProvider>,
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider client={queryClient}>
+        <HttpClientApiContext.Provider value={client}>
+          <MemoryRouter>
+            <QuotasScreen />
+          </MemoryRouter>
+        </HttpClientApiContext.Provider>
+      </QueryClientProvider>
+    </I18nProvider>,
   )
 }
+
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
 
 describe("QuotasScreen", () => {
   afterEach(() => {

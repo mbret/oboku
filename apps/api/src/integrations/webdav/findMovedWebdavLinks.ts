@@ -10,8 +10,8 @@ import { throwWebdavFailure } from "./operations.js"
 /**
  * The connector's book files whose file moved or was renamed since the last
  * sync, found by the size, last-modified date and extension of their file. A
- * book file is gone when its path is in the library sync's folder, which the
- * listing covers whole, or when the server answers 404 for it.
+ * book file is gone when its path is in a folder of the library sync, which
+ * the listing covers whole, or when the server answers 404 for it.
  *
  * @throws the `RemoteRequestError` of the request when the server fails for
  * another reason than a missing file.
@@ -20,13 +20,13 @@ export const findMovedWebdavLinks = async ({
   files,
   bookFiles,
   connectorId,
-  rootDirectory,
+  coveredPaths,
   client,
   db,
 }: SyncListing<"webdav"> & {
   connectorId: string
-  /** The folder the library sync lists. */
-  rootDirectory: string
+  /** The paths of the files and folders that the library sync covers. */
+  coveredPaths: ReadonlyArray<string>
   client: WebDAVClient
   db: createNano.DocumentScope<unknown>
 }): Promise<MovedLink<"webdav">[]> => {
@@ -37,7 +37,7 @@ export const findMovedWebdavLinks = async ({
     }),
     files,
     bookFiles,
-    listedFolders: [rootDirectory],
+    listedFolders: coveredPaths,
     isMissing: function isMissingOnServer(filePath) {
       return client
         .stat(filePath)

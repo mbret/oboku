@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../../../i18n/activateLocale"
 import {
   ObokuErrorCode,
   type SynologyFileStationConnectorDocType,
@@ -16,10 +19,10 @@ import {
   within,
 } from "@testing-library/react"
 import type { FormEventHandler, ReactNode } from "react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { beforeAll, afterEach, describe, expect, it, vi } from "vitest"
 import { HttpClientApiContext } from "../../../../http"
 
-import { createTestHttpClientApi } from "../../common/testing/testHttpClientApi"
+import { createTestHttpClientApi } from "../../../plugins/common/testing/testHttpClientApi"
 
 const mocks = vi.hoisted(function createLibrarySyncFormMocks() {
   return { extractConnectorData: vi.fn() }
@@ -207,27 +210,29 @@ const renderForm = (items: ReadonlyArray<string> = []) => {
   const onSubmit = vi.fn()
 
   render(
-    <QueryClientProvider client={new QueryClient()}>
-      <HttpClientApiContext.Provider value={httpClientApi}>
-        <LibrarySyncForm
-          librarySync={{
-            _id: "library-sync",
-            _rev: "1-library-sync",
-            rxdbMeta: { lwt: 0 },
-            rx_model: "datasource",
-            type: "synology-file-station",
-            createdAt: "2026-01-01T00:00:00.000Z",
-            modifiedAt: null,
-            lastSyncedAt: null,
-            syncStatus: null,
-            data_v2: { connectorId: fileStationConnector.id, items },
-            directives: [],
-          }}
-          onSubmit={onSubmit}
-          submitLabel="Save"
-        />
-      </HttpClientApiContext.Provider>
-    </QueryClientProvider>,
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider client={new QueryClient()}>
+        <HttpClientApiContext.Provider value={httpClientApi}>
+          <LibrarySyncForm
+            librarySync={{
+              _id: "library-sync",
+              _rev: "1-library-sync",
+              rxdbMeta: { lwt: 0 },
+              rx_model: "datasource",
+              type: "synology-file-station",
+              createdAt: "2026-01-01T00:00:00.000Z",
+              modifiedAt: null,
+              lastSyncedAt: null,
+              syncStatus: null,
+              data_v2: { connectorId: fileStationConnector.id, items },
+              directives: [],
+            }}
+            onSubmit={onSubmit}
+            submitLabel="Save"
+          />
+        </HttpClientApiContext.Provider>
+      </QueryClientProvider>
+    </I18nProvider>,
   )
 
   return { onSubmit }
@@ -267,6 +272,10 @@ const save = async (onSubmit: ReturnType<typeof vi.fn>) => {
     expect(onSubmit).toHaveBeenCalledTimes(1)
   })
 }
+
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
 
 describe("LibrarySyncForm (Synology File Station)", () => {
   afterEach(() => {

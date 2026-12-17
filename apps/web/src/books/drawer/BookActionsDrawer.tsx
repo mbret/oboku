@@ -1,4 +1,5 @@
 import { memo } from "react"
+import { useLingui } from "@lingui/react/macro"
 import List from "@mui/material/List"
 import ListItemText from "@mui/material/ListItemText"
 import {
@@ -58,6 +59,7 @@ export const BookActionsDrawer = memo(function BookActionsDrawer() {
   // TODO: re-check on a newer React Compiler; drop this opt-out once it compiles.
   "use no memo"
 
+  const { t } = useLingui()
   const {
     value,
     isOpen: opened,
@@ -149,7 +151,7 @@ export const BookActionsDrawer = memo(function BookActionsDrawer() {
                   navigate(generatePath(ROUTES.BOOK_DETAILS, { id: book._id }))
                 }}
               >
-                <ListItemText primary="Go to details" />
+                <ListItemText primary={t`Go to details`} />
               </ListItemButton>
             )}
             {!actions &&
@@ -164,7 +166,7 @@ export const BookActionsDrawer = memo(function BookActionsDrawer() {
                   <ListItemIcon>
                     <UnreadIcon />
                   </ListItemIcon>
-                  <ListItemText primary="Mark as unread" />
+                  <ListItemText primary={t`Mark as unread`} />
                 </ListItemButton>
               )}
             {!actions &&
@@ -178,7 +180,7 @@ export const BookActionsDrawer = memo(function BookActionsDrawer() {
                   <ListItemIcon>
                     <MarkAsReadIcon />
                   </ListItemIcon>
-                  <ListItemText primary="Mark as finished" />
+                  <ListItemText primary={t`Mark as finished`} />
                 </ListItemButton>
               )}
             {!actions && (
@@ -203,8 +205,8 @@ export const BookActionsDrawer = memo(function BookActionsDrawer() {
                 <ListItemText
                   primary={
                     book.isNotInterested
-                      ? "Interested in this book"
-                      : "Not interested in this book"
+                      ? t`Interested in this book`
+                      : t`Not interested in this book`
                   }
                 />
               </ListItemButton>
@@ -218,7 +220,7 @@ export const BookActionsDrawer = memo(function BookActionsDrawer() {
                 <ListItemIcon>
                   <CollectionsRounded />
                 </ListItemIcon>
-                <ListItemText primary="Manage shelves" />
+                <ListItemText primary={t`Manage shelves`} />
               </ListItemButton>
             )}
             {!actions && (
@@ -230,7 +232,7 @@ export const BookActionsDrawer = memo(function BookActionsDrawer() {
                 <ListItemIcon>
                   <LocalOfferRounded />
                 </ListItemIcon>
-                <ListItemText primary="Manage tags" />
+                <ListItemText primary={t`Manage tags`} />
               </ListItemButton>
             )}
             <ListItemButton
@@ -244,10 +246,10 @@ export const BookActionsDrawer = memo(function BookActionsDrawer() {
                 <SyncRounded />
               </ListItemIcon>
               <ListItemText
-                primary="Refresh metadata"
+                primary={t`Refresh metadata`}
                 secondary={
                   metadataFetchDisabled
-                    ? "Disabled by metadata fetching policy"
+                    ? t`Disabled by metadata fetching policy`
                     : undefined
                 }
               />
@@ -271,7 +273,7 @@ export const BookActionsDrawer = memo(function BookActionsDrawer() {
                   <ListItemIcon>
                     <NoSimRounded />
                   </ListItemIcon>
-                  <ListItemText primary="Remove the book download" />
+                  <ListItemText primary={t`Remove the book download`} />
                 </ListItemButton>
               )}
             {/* {(actions?.includes('removeDownload') || !actions) && (book.downloadState === 'downloaded' && book.isLocal) && (
@@ -301,7 +303,7 @@ export const BookActionsDrawer = memo(function BookActionsDrawer() {
                   <ListItemIcon>
                     <DeleteForeverRounded />
                   </ListItemIcon>
-                  <ListItemText primary="Remove from library" />
+                  <ListItemText primary={t`Remove from library`} />
                 </ListItemButton>
               </List>
             </>

@@ -9,6 +9,7 @@ import {
   isDeadlineReason,
   RemoteRequestError,
 } from "../../http/remoteRequestError.js"
+import { withRequestFailures } from "../../http/userAddressRequest.js"
 
 const UNANSWERED_REQUEST_ERROR_NAMES = ["FetchError", "AbortError"]
 
@@ -16,7 +17,7 @@ const UNANSWERED_REQUEST_ERROR_NAMES = ["FetchError", "AbortError"]
  * Throws the failure of a request of the webdav client made with `signal`,
  * for `.catch`.
  *
- * - webdav puts the `status` of an error answer on its error (webdav 5.11
+ * - webdav puts the `status` of an error answer on its error (webdav 5.12
  *   `createErrorFromResponse` and `parseStat`).
  * - node-fetch, under webdav, names a request that got no answer
  *   `FetchError`, and one whose signal aborted `AbortError`. That error drops
@@ -67,7 +68,7 @@ export function throwWebdavFailure(
  * "stable source-supplied timestamp" cache property rather than
  * synthesizing a `Date.now()`.
  */
-const normalizeLastmod = (lastmod: string): string => {
+export const normalizeLastmod = (lastmod: string): string => {
   const parsed = new Date(lastmod)
   return Number.isNaN(parsed.getTime()) ? lastmod : parsed.toISOString()
 }
@@ -79,7 +80,7 @@ type FileFacts = Pick<WebdavLinkData, "fileSize" | "fileModifiedAt">
  * the server states both, so a library sync drops values it stored before.
  * The webdav client gives a size of 0 for a missing `getcontentlength`, and
  * `null`, against its `string` type, for a missing `getlastmodified`
- * (webdav 5.11 `prepareFileFromProps`).
+ * (webdav 5.12 `prepareFileFromProps`).
  */
 export const toStatedFileFacts = ({ size, lastmod }: FileStat): FileFacts => {
   const isSizeStated = Number.isSafeInteger(size) && size > 0
@@ -90,8 +91,6 @@ export const toStatedFileFacts = ({ size, lastmod }: FileStat): FileFacts => {
     ? { fileSize: size, fileModifiedAt: normalizeLastmod(lastmod) }
     : { fileSize: undefined, fileModifiedAt: undefined }
 }
-
-export const withoutFileFacts = (): FileFacts => ({})
 
 export type DirectoryWalkItem = {
   type: "file" | "folder"
@@ -105,7 +104,6 @@ export async function walkDirectoryContents(
   client: WebDAVClient,
   directory: string,
   connectorId: string,
-  toFileFacts: (file: FileStat) => FileFacts,
 ): Promise<DirectoryWalkItem[]> {
   const files = await client
     .getDirectoryContents(directory)
@@ -132,11 +130,7 @@ export async function walkDirectoryContents(
           type: file.type,
           modifiedAt: normalizeLastmod(file.lastmod),
           name: file.basename,
-          linkData: {
-            connectorId,
-            filePath: file.filename,
-            ...toFileFacts(file),
-          },
+          linkData: { connectorId, filePath: file.filename },
         },
       ]
     }
@@ -145,7 +139,6 @@ export async function walkDirectoryContents(
       client,
       file.filename,
       connectorId,
-      toFileFacts,
     )
 
     return [
@@ -164,10 +157,13 @@ export async function walkDirectoryContents(
 export async function getFileMetadataFromWebdav(
   client: WebDAVClient,
   filePath: string,
+  signal?: AbortSignal,
 ) {
   const response = await client
-    .stat(filePath, { details: true })
-    .catch(throwWebdavFailure)
+    .stat(filePath, { details: true, signal })
+    .catch(function throwStatFailure(error: unknown) {
+      return throwWebdavFailure(error, signal)
+    })
 
   if ("data" in response) {
     return {
@@ -207,7 +203,7 @@ export async function downloadFromWebdav(
   client: WebDAVClient,
   filePath: string,
 ) {
-  // Not createReadStream: webdav 5.11 pipes the response into the stream it
+  // Not createReadStream: webdav 5.12 pipes the response into the stream it
   // returns, which then neither fails when the server drops the connection
   // nor closes the request when destroyed.
   const response = await client
@@ -229,7 +225,7 @@ export async function downloadFromWebdav(
   }
 
   return {
-    stream: body,
+    stream: withRequestFailures("WebDAV download failed", body, undefined),
     size: toDecodedContentLength(response.headers),
     headers: response.headers,
   }

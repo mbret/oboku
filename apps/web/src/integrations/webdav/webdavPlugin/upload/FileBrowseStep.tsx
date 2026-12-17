@@ -1,42 +1,11 @@
-import {
-  isFileSupported,
-  type WebdavDirectoryItemDto,
-  type WebdavLinkData,
-} from "@oboku/shared"
-import { useCallback, useMemo } from "react"
+import type { WebdavLinkData } from "@oboku/shared"
 import type { TreeNode } from "../../../../common/FileTreeView"
 import { notifyError } from "../../../../notifications/toasts"
 import type { WebdavBackedType } from "../constants"
-import type { WebdavAuthResult } from "./ConnectorSelectionStep"
+import type { WebdavSession } from "../auth/useConnectWebdav"
+import { toWebdavNodes } from "../tree"
 import type { UploadBookToAddPayload } from "../../../plugins/types"
 import { AddBookFileBrowseStep } from "../../../../upload/AddBookFileBrowseStep"
-
-export const sortItems = (items: ReadonlyArray<WebdavDirectoryItemDto>) =>
-  [...items].sort((left, right) => {
-    if (left.type !== right.type) {
-      return left.type === "directory" ? -1 : 1
-    }
-    return left.basename.localeCompare(right.basename)
-  })
-
-export function toTreeNodeList(
-  items: ReadonlyArray<WebdavDirectoryItemDto>,
-): TreeNode[] {
-  return sortItems(items)
-    .filter(
-      (item) =>
-        item.type === "directory" ||
-        isFileSupported({ name: item.basename, mimeType: item.mime }),
-    )
-    .map((item) => ({
-      id: item.filename,
-      label: item.basename,
-      type: item.type === "directory" ? "folder" : "file",
-      fileType: item.mime,
-      etag: item.etag,
-      children: [],
-    }))
-}
 
 export type WebdavUploadBookToAddPayload<T extends WebdavBackedType> = {
   book: UploadBookToAddPayload["book"]
@@ -51,7 +20,7 @@ export function FileBrowseStep<T extends WebdavBackedType>({
   onClose,
   onGoBack,
 }: {
-  authResult: WebdavAuthResult
+  authResult: WebdavSession
   connectorType: T
   headerSubtitle?: string
   onCancel: () => void
@@ -59,26 +28,6 @@ export function FileBrowseStep<T extends WebdavBackedType>({
   onGoBack: () => void
 }) {
   const { connectorId, listDirectory } = authResult
-
-  const initialItems = useMemo(
-    function buildInitialItems() {
-      return toTreeNodeList(authResult.items)
-    },
-    [authResult.items],
-  )
-
-  const onLoadChildren = useCallback(
-    async function loadDirectoryChildren(nodeId: string) {
-      try {
-        const items = await listDirectory(nodeId)
-        return toTreeNodeList(items)
-      } catch (error) {
-        notifyError(error)
-        throw error
-      }
-    },
-    [listDirectory],
-  )
 
   const handleAddBooks = (selectedFiles: TreeNode[]) => {
     const booksToAdd: WebdavUploadBookToAddPayload<T>[] = selectedFiles.map(
@@ -104,8 +53,13 @@ export function FileBrowseStep<T extends WebdavBackedType>({
 
   return (
     <AddBookFileBrowseStep
-      initialItems={initialItems}
-      onLoadChildren={onLoadChildren}
+      initialItems={toWebdavNodes(authResult.items)}
+      childrenLoader={{
+        load: async function loadDirectoryChildren(nodeId) {
+          return toWebdavNodes(await listDirectory(nodeId))
+        },
+        onError: notifyError,
+      }}
       headerSubtitle={
         headerSubtitle ?? `Connected with connector ${authResult.url}`
       }

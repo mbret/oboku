@@ -1,10 +1,21 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
 import { type BookDocType, createBookDefaults } from "@oboku/shared"
 import type { Manifest } from "@prose-reader/shared"
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
 import { SIGNAL_RESET, SignalContextProvider } from "reactjrx"
 import { filter, firstValueFrom, NEVER } from "rxjs"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest"
+import { activateLocale } from "../i18n/activateLocale"
 import {
   type LocalSettings,
   localSettingsSignal,
@@ -254,17 +265,23 @@ vi.mock("./annotations/useReaderAnnotations", function mockReaderAnnotations() {
 
 import { Reader } from "./Reader"
 
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
+
 function TestReader({ usesReadingData = true }: { usesReadingData?: boolean }) {
   return (
-    <MemoryRouter>
-      <ThemeProvider>
-        <SignalContextProvider>
-          <div style={{ width: 600, height: 800 }}>
-            <Reader bookId={BOOK_ID} usesReadingData={usesReadingData} />
-          </div>
-        </SignalContextProvider>
-      </ThemeProvider>
-    </MemoryRouter>
+    <I18nProvider i18n={i18n}>
+      <MemoryRouter>
+        <ThemeProvider>
+          <SignalContextProvider>
+            <div style={{ width: 600, height: 800 }}>
+              <Reader bookId={BOOK_ID} usesReadingData={usesReadingData} />
+            </div>
+          </SignalContextProvider>
+        </ThemeProvider>
+      </MemoryRouter>
+    </I18nProvider>
   )
 }
 

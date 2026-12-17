@@ -1,3 +1,6 @@
+import type { MessageDescriptor } from "@lingui/core"
+import { msg } from "@lingui/core/macro"
+import { Trans, useLingui } from "@lingui/react/macro"
 import {
   Dialog,
   DialogActions,
@@ -16,15 +19,13 @@ import { CancelButton } from "../../../common/forms/CancelButton"
 type State = SignalValue<typeof libraryShelvesFiltersSignal>
 type ReadingState = State["readingState"]
 
-export const getLabel = (readingState: ReadingState) => {
-  switch (readingState) {
-    case "ongoing":
-      return "Ongoing"
-    case "finished":
-      return "Finished"
-    default:
-      return "Any"
-  }
+export const shelfReadingStateFilterLabels: Record<
+  ReadingState,
+  MessageDescriptor
+> = {
+  any: msg`Any`,
+  ongoing: msg`Ongoing`,
+  finished: msg`Finished`,
 }
 
 export const ReadingStateFilterDialog = memo(function ReadingStateFilterDialog({
@@ -34,12 +35,15 @@ export const ReadingStateFilterDialog = memo(function ReadingStateFilterDialog({
   open: boolean
   onClose: () => void
 }) {
+  const { i18n } = useLingui()
   const state = useSignalValue(libraryShelvesFiltersSignal)
   const readingStates = ["any", "ongoing", "finished"] as ReadingState[]
 
   return (
     <Dialog onClose={onClose} open={open}>
-      <DialogTitle>Reading state</DialogTitle>
+      <DialogTitle>
+        <Trans>Reading state</Trans>
+      </DialogTitle>
       <DialogContent>
         <FormControl>
           <RadioGroup
@@ -58,7 +62,7 @@ export const ReadingStateFilterDialog = memo(function ReadingStateFilterDialog({
                 key={readingState}
                 value={readingState}
                 control={<Radio />}
-                label={getLabel(readingState)}
+                label={i18n._(shelfReadingStateFilterLabels[readingState])}
               />
             ))}
           </RadioGroup>

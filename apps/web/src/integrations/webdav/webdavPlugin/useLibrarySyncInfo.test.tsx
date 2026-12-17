@@ -25,7 +25,7 @@ const librarySync: LibrarySyncDocTypeFor<"webdav"> = {
   modifiedAt: null,
   lastSyncedAt: null,
   syncStatus: null,
-  data_v2: { connectorId: "connector", directory: "/books" },
+  data_v2: { connectorId: "connector", items: ["/books"] },
 }
 
 const connectorWithoutUrl: Omit<WebdavConnectorDocType, "url"> = {
@@ -40,17 +40,17 @@ describe("useLibrarySyncInfo", () => {
     {
       form: "has a scheme",
       url: "https://nas.local:5005/dav",
-      label: "webdav://reader@nas.local/books",
+      label: "webdav://reader@nas.local (1 location)",
     },
     {
       form: "has no scheme",
       url: "192.168.1.10/dav",
-      label: "webdav://?",
+      label: "webdav://? (1 location)",
     },
     {
       form: "is a host and port",
       url: "nas.local:5005/dav",
-      label: "webdav://?",
+      label: "webdav://? (1 location)",
     },
   ])(
     "labels a source whose connector URL $form as $label",

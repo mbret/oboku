@@ -18,6 +18,8 @@ import {
 } from "@mui/icons-material"
 import { Fragment, type ReactNode, useMemo } from "react"
 import { generatePath, Link } from "react-router"
+import { plural } from "@lingui/core/macro"
+import { Trans, useLingui } from "@lingui/react/macro"
 import {
   BOOK_METADATA_FIELDS_BY_PROVIDER,
   directives,
@@ -33,8 +35,8 @@ import {
 } from "../metadata/fields"
 import {
   type BookMetadataProvider,
+  bookMetadataProviderLabels,
   getBookMetadataProviderIcon,
-  getBookMetadataProviderLabel,
   getCatalogProviderName,
   getOrderedBookMetadataProviders,
 } from "../metadata/providers"
@@ -160,6 +162,8 @@ function ProviderRowSecondary({
   sampleValues,
   emptyMessage,
 }: ProviderRowSecondaryProps) {
+  const { t } = useLingui()
+
   if (count === 0) {
     return <WarningTypography variant="body2">{emptyMessage}</WarningTypography>
   }
@@ -173,7 +177,9 @@ function ProviderRowSecondary({
 
   return (
     <Stack>
-      <Typography variant="body2">{count} properties</Typography>
+      <Typography variant="body2">
+        {t`${plural(count, { one: "# property", other: "# properties" })}`}
+      </Typography>
       <Typography variant="caption">
         {visibleValues.join(", ")}
         {hasOverflow ? ", …" : ""}
@@ -254,6 +260,7 @@ type DirectivesRowProps = {
 }
 
 function DirectivesRow({ bookId, linkTitle }: DirectivesRowProps) {
+  const { t } = useLingui()
   const parsed = useMemo(
     () =>
       linkTitle
@@ -270,10 +277,10 @@ function DirectivesRow({ bookId, linkTitle }: DirectivesRowProps) {
     <ProviderRow
       to={buildProviderRoute(bookId, "link")}
       icon={<LocalOfferOutlined />}
-      primary="Directives"
+      primary={t`Directives`}
       count={detectedValues.length}
       sampleValues={detectedValues}
-      emptyMessage="No directives in filename"
+      emptyMessage={t`No directives in filename`}
     />
   )
 }
@@ -299,6 +306,8 @@ function ProviderReorderActions({
   middle,
   onChange,
 }: ProviderReorderActionsProps) {
+  const { t, i18n } = useLingui()
+  const providerLabel = i18n._(bookMetadataProviderLabels[provider])
   const index = middle.indexOf(provider)
   const canMoveUp = index > 0
   const canMoveDown = index >= 0 && index < middle.length - 1
@@ -325,7 +334,7 @@ function ProviderReorderActions({
         size="small"
         disabled={!canMoveUp}
         onClick={() => swap(index, index - 1)}
-        aria-label={`Move ${getBookMetadataProviderLabel(provider)} up`}
+        aria-label={t`Move ${providerLabel} up`}
       >
         <KeyboardArrowUpRounded fontSize="small" />
       </ReorderIconButton>
@@ -334,7 +343,7 @@ function ProviderReorderActions({
         size="small"
         disabled={!canMoveDown}
         onClick={() => swap(index, index + 1)}
-        aria-label={`Move ${getBookMetadataProviderLabel(provider)} down`}
+        aria-label={t`Move ${providerLabel} down`}
       >
         <KeyboardArrowDownRounded fontSize="small" />
       </ReorderIconButton>
@@ -343,6 +352,7 @@ function ProviderReorderActions({
 }
 
 export function MetadataProviderPane({ bookId }: { bookId: string }) {
+  const { t, i18n } = useLingui()
   const { data: book } = useBook({ id: bookId })
   const { data: link } = useLink({ id: book?.links[0] })
   const plugin = link?.type ? pluginsByType[link?.type] : undefined
@@ -380,11 +390,17 @@ export function MetadataProviderPane({ bookId }: { bookId: string }) {
   return (
     <List
       dense
-      subheader={<ListSubheader>Metadata providers</ListSubheader>}
+      subheader={
+        <ListSubheader>
+          <Trans>Metadata providers</Trans>
+        </ListSubheader>
+      }
       disablePadding
     >
       <ListItem>
-        <ListItemText secondary="Ordered by display priority. Use the arrows to swap File and Catalog." />
+        <ListItemText
+          secondary={t`Ordered by display priority. Use the arrows to swap File and Catalog.`}
+        />
       </ListItem>
       {orderedProviders.map((provider) => {
         const entry = book?.metadata?.find(
@@ -419,7 +435,7 @@ export function MetadataProviderPane({ bookId }: { bookId: string }) {
               icon={getBookMetadataProviderIcon(provider)}
               primary={
                 <Typography>
-                  {getBookMetadataProviderLabel(provider)}
+                  {i18n._(bookMetadataProviderLabels[provider])}
                   {provider === "link" && (
                     <ProviderOriginTypography component="span" variant="body2">
                       ({plugin?.name})
@@ -436,8 +452,8 @@ export function MetadataProviderPane({ bookId }: { bookId: string }) {
               sampleValues={sampleValues}
               emptyMessage={
                 provider === "user"
-                  ? "No information entered yet"
-                  : "No data yet"
+                  ? t`No information entered yet`
+                  : t`No data yet`
               }
               overlay={
                 reorderable ? (

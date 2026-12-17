@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { useState } from "react"
 import Dialog from "@mui/material/Dialog"
 import {
@@ -25,6 +26,7 @@ const closeAddShelfDialog = () => {
 }
 
 export function AddShelfDialog() {
+  const { t } = useLingui()
   const { open } = useSignalValue(addShelfDialogSignal)
   const [name, setName] = useState("")
   const { mutate: addShelf } = useCreateShelf()
@@ -36,11 +38,13 @@ export function AddShelfDialog() {
 
   return (
     <Dialog onClose={onInnerClose} open={open}>
-      <DialogTitle>Create a new shelf</DialogTitle>
+      <DialogTitle>
+        <Trans>Create a new shelf</Trans>
+      </DialogTitle>
       <DialogContent>
         <TextField
           autoFocus
-          label="Name"
+          label={t`Name`}
           type="text"
           fullWidth
           margin="normal"
@@ -59,7 +63,7 @@ export function AddShelfDialog() {
           }}
           color="primary"
         >
-          Add
+          <Trans>Add</Trans>
         </Button>
       </DialogActions>
     </Dialog>

@@ -13,6 +13,8 @@ import {
   Typography,
 } from "@mui/material"
 import { useState } from "react"
+import { plural } from "@lingui/core/macro"
+import { Trans, useLingui } from "@lingui/react/macro"
 import { useHasBooksRemovableFromSource } from "./states"
 import type { RemoveBookMode, RemoveBooksPayload } from "./useRemoveBooks"
 import { CancelButton } from "../common/forms/CancelButton"
@@ -32,12 +34,16 @@ function RemoveBooksDialogContent({
   onRemoveFromSourceChange: (value: boolean) => void
   canRemoveFromSource: boolean
 }) {
-  const countLabel = bookCount === 1 ? "this book" : `${bookCount} books`
+  const { t } = useLingui()
 
   return (
     <RemoveBooksStack>
       <DialogContentText>
-        {`You are about to remove ${countLabel} from your library, are you sure ?`}
+        {t`${plural(bookCount, {
+          one: "You are about to remove this book from your library, are you sure ?",
+          other:
+            "You are about to remove # books from your library, are you sure ?",
+        })}`}
       </DialogContentText>
       {canRemoveFromSource && (
         <Alert
@@ -54,8 +60,8 @@ function RemoveBooksDialogContent({
                 input: {
                   "aria-label":
                     bookCount === 1
-                      ? "Also delete the original file from its source"
-                      : "Also delete the original files from their sources",
+                      ? t`Also delete the original file from its source`
+                      : t`Also delete the original files from their sources`,
                 },
               }}
             />
@@ -63,12 +69,14 @@ function RemoveBooksDialogContent({
         >
           <AlertTitle>
             {bookCount === 1
-              ? "Permanently delete the original file from its source"
-              : "Permanently delete the original files from their sources"}
+              ? t`Permanently delete the original file from its source`
+              : t`Permanently delete the original files from their sources`}
           </AlertTitle>
           <Typography variant="body2" color="error">
-            This only applies to books from a remote source and may remove the
-            original files permanently.
+            <Trans>
+              This only applies to books from a remote source and may remove the
+              original files permanently.
+            </Trans>
           </Typography>
         </Alert>
       )}
@@ -85,6 +93,7 @@ export function RemoveBooksDialog({
   onCancel: () => void
   onConfirm: (payload: RemoveBooksPayload) => void
 }) {
+  const { t } = useLingui()
   const [removeFromSource, setRemoveFromSource] = useState(false)
   const { data: canRemoveFromSource } = useHasBooksRemovableFromSource({
     ids: bookIds,
@@ -97,7 +106,7 @@ export function RemoveBooksDialog({
   return (
     <Dialog open transitionDuration={0} onClose={() => onCancel()}>
       <DialogTitle>
-        {bookIds.length === 1 ? "Delete a book" : "Delete books"}
+        {bookIds.length === 1 ? t`Delete a book` : t`Delete books`}
       </DialogTitle>
       <DialogContent>
         <RemoveBooksDialogContent
@@ -119,7 +128,7 @@ export function RemoveBooksDialog({
           color="primary"
           autoFocus
         >
-          Delete
+          <Trans>Delete</Trans>
         </Button>
       </DialogActions>
     </Dialog>

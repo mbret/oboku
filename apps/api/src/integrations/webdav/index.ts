@@ -9,6 +9,8 @@ import type {
 import { CONNECTOR_ERROR_CODES } from "../plugins/sourceErrorCodes.js"
 import {
   getDataFromLibrarySync,
+  isEverythingOrPicked,
+  WEBDAV_ROOT_PATH,
   type WebDAVLibrarySyncDocType,
   type WebdavConnectorDocType,
   itemIdentityFields,
@@ -24,11 +26,10 @@ import {
   getFileMetadataFromWebdav,
   getFolderMetadataFromWebdav,
   downloadFromWebdav,
-  toStatedFileFacts,
-  walkDirectoryContents,
 } from "./operations.js"
 import { toConnectorIdentity } from "../plugins/helpers.js"
 import { findMovedWebdavLinks } from "./findMovedWebdavLinks.js"
+import { listSynchronizeAbleItems } from "./listSynchronizeAbleItems.js"
 import { listWebdavDirectory } from "./listWebdavDirectory.js"
 import { streamWebdavFile } from "./streamWebdavFile.js"
 import { WebdavIntegrationModule } from "./webdav-integration.module.js"
@@ -97,18 +98,30 @@ const signInToWebdav = async ({
   password: string
   signal: AbortSignal
 }) => {
-  await listWebdavDirectory({ ...connector, password, path: "/", signal })
+  await listWebdavDirectory({
+    ...connector,
+    password,
+    path: WEBDAV_ROOT_PATH,
+    signal,
+  })
 }
 
-const resolveLibrarySyncClient = async ({
+const readLibrarySync = async ({
   providerCredentials,
   librarySync,
   db,
 }: SyncContext<"webdav">) => {
-  const { connectorId, directory } =
-    getDataFromLibrarySync<"webdav">(librarySync) ?? {}
+  const {
+    connectorId,
+    everything = false,
+    items = [],
+  } = getDataFromLibrarySync<"webdav">(librarySync) ?? {}
 
-  if (!connectorId || !providerCredentials?.password) {
+  if (
+    !connectorId ||
+    !isEverythingOrPicked({ everything, items }) ||
+    !providerCredentials?.password
+  ) {
     throw new Error("library sync not found or invalid")
   }
 
@@ -118,7 +131,13 @@ const resolveLibrarySyncClient = async ({
     password: providerCredentials.password,
   })
 
-  return { client, connectorId, rootDirectory: `/${directory ?? ""}` }
+  return {
+    client,
+    connectorId,
+    everything,
+    pickedPaths: items,
+    coveredPaths: everything ? [WEBDAV_ROOT_PATH] : items,
+  }
 }
 
 export const sourcePlugin: SourcePlugin<"webdav"> &
@@ -164,31 +183,27 @@ export const sourcePlugin: SourcePlugin<"webdav"> &
     return downloadFromWebdav(client, filePath)
   },
   findMovedLinks: async (listing, ctx) => {
-    const { client, connectorId, rootDirectory } =
-      await resolveLibrarySyncClient(ctx)
+    const { client, connectorId, coveredPaths } = await readLibrarySync(ctx)
 
     return findMovedWebdavLinks({
       ...listing,
       connectorId,
-      rootDirectory,
+      coveredPaths,
       client,
       db: ctx.db,
     })
   },
-  sync: async (options) => {
-    const { client, connectorId, rootDirectory } =
-      await resolveLibrarySyncClient(options)
-
-    const items = await walkDirectoryContents(
-      client,
-      rootDirectory,
-      connectorId,
-      toStatedFileFacts,
-    )
+  sync: async (ctx) => {
+    const { client, connectorId, everything, pickedPaths } =
+      await readLibrarySync(ctx)
 
     return {
-      name: rootDirectory,
-      items,
+      items: await listSynchronizeAbleItems({
+        client,
+        connectorId,
+        everything,
+        paths: pickedPaths,
+      }),
     }
   },
   streamProxiedFile: async ({ link, providerCredentials, db }) => {

@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { memo } from "react"
 import { Button, Stack } from "@mui/material"
 import { Page } from "../../common/Page"
@@ -16,6 +17,7 @@ import { PageContainer } from "../../common/PageContainer"
 import { isQueryUnavailable } from "../../queries/isQueryUnavailable"
 
 export const NotificationsScreen = memo(function NotificationsScreen() {
+  const { t } = useLingui()
   const notificationsQuery = useInboxNotifications()
   const {
     data: notifications,
@@ -35,7 +37,7 @@ export const NotificationsScreen = memo(function NotificationsScreen() {
   return (
     <Page>
       <TopBarNavigation
-        title="Notifications"
+        title={t`Notifications`}
         rightComponent={
           <Button
             color="inherit"
@@ -45,7 +47,7 @@ export const NotificationsScreen = memo(function NotificationsScreen() {
             }}
             disabled={!canMarkAllRead || markAllNotificationsAsSeen.isPending}
           >
-            Mark all read
+            <Trans>Mark all read</Trans>
           </Button>
         }
       />
@@ -63,13 +65,32 @@ export const NotificationsScreen = memo(function NotificationsScreen() {
             />
           ))}
 
-          {isInitialLoading && <LoadingAlert subject="notifications" />}
+          {isInitialLoading && (
+            <LoadingAlert>
+              <Trans>Loading notifications…</Trans>
+            </LoadingAlert>
+          )}
 
-          {hasError && <FetchErrorAlert subject="notifications" />}
+          {hasError && (
+            <FetchErrorAlert>
+              <Trans>
+                Something went wrong while loading your notifications. Please
+                try again later.
+              </Trans>
+            </FetchErrorAlert>
+          )}
 
-          {isUnavailable && <UnavailableAlert subject="notifications" />}
+          {isUnavailable && (
+            <UnavailableAlert>
+              <Trans>Your notifications can't be loaded right now.</Trans>
+            </UnavailableAlert>
+          )}
 
-          {isEmpty && <EmptyAlert subject="notifications" />}
+          {isEmpty && (
+            <EmptyAlert>
+              <Trans>You do not have any notifications right now.</Trans>
+            </EmptyAlert>
+          )}
 
           {notifications?.map((notification) => (
             <NotificationCard

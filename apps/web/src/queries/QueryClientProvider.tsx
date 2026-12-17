@@ -81,7 +81,9 @@ const createClients = (
       onError: (error, query) => {
         if (error instanceof CancelError) return
 
-        console.error(error)
+        if (!query.meta?.suppressErrorLog) {
+          console.error(error)
+        }
 
         if (query.meta?.notifyErrors) {
           notifyError(error)

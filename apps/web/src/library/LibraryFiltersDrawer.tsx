@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { useState } from "react"
 import Dialog from "@mui/material/Dialog"
 import {
@@ -11,7 +12,7 @@ import {
   ListItemButton,
 } from "@mui/material"
 import { ArrowForwardIosRounded } from "@mui/icons-material"
-import { getDisplayableReadingState, useToggleTag } from "./helpers"
+import { readingStateLabels, useToggleTag } from "./helpers"
 import { useTagIds } from "../tags/helpers"
 import { ReadingStateState } from "@oboku/shared"
 import { DownloadState } from "../download/states"
@@ -28,6 +29,7 @@ export const LibraryFiltersDrawer = ({
   open: boolean
   onClose: () => void
 }) => {
+  const { t, i18n } = useLingui()
   const [isTagsDialogOpened, setIsTagsDialogOpened] = useState(false)
   const [isReadingStateDialogOpened, setIsReadingStateDialogOpened] =
     useState(false)
@@ -48,11 +50,11 @@ export const LibraryFiltersDrawer = ({
           <List>
             <ListItemButton onClick={() => setIsTagsDialogOpened(true)}>
               <ListItemText
-                primary="Tags"
+                primary={t`Tags`}
                 secondary={
                   (selectedTags?.length || 0) > 0
-                    ? "You have selected tags"
-                    : "Any"
+                    ? t`You have selected tags`
+                    : t`Any`
                 }
               />
               <ListItemIcon>
@@ -61,11 +63,13 @@ export const LibraryFiltersDrawer = ({
             </ListItemButton>
             <ListItemButton onClick={() => setIsReadingStateDialogOpened(true)}>
               <ListItemText
-                primary="Reading state"
+                primary={t`Reading state`}
                 secondary={
                   formatList(
-                    library.readingStates.map(getDisplayableReadingState),
-                  ) ?? "Any"
+                    library.readingStates.map((readingState) =>
+                      i18n._(readingStateLabels[readingState]),
+                    ),
+                  ) ?? t`Any`
                 }
               />
               <ListItemIcon>
@@ -83,7 +87,7 @@ export const LibraryFiltersDrawer = ({
                 }))
               }
             >
-              <ListItemText primary="Only show downloaded" />
+              <ListItemText primary={t`Only show downloaded`} />
               <ListItemIcon>
                 <Checkbox
                   selected={library.downloadState === DownloadState.Downloaded}
@@ -101,7 +105,7 @@ export const LibraryFiltersDrawer = ({
                 }))
               }
             >
-              <ListItemText primary="Only show not interested books" />
+              <ListItemText primary={t`Only show not interested books`} />
               <ListItemIcon>
                 <Checkbox selected={library.isNotInterested === "only"} />
               </ListItemIcon>
@@ -134,6 +138,7 @@ const ReadingStateDialog = ({
   open: boolean
   onClose: () => void
 }) => {
+  const { i18n } = useLingui()
   const library = useSignalValue(libraryStateSignal)
   const readingStates = [
     ReadingStateState.NotStarted,
@@ -143,7 +148,9 @@ const ReadingStateDialog = ({
 
   return (
     <Dialog onClose={onClose} aria-labelledby="simple-dialog-title" open={open}>
-      <DialogTitle>Reading state</DialogTitle>
+      <DialogTitle>
+        <Trans>Reading state</Trans>
+      </DialogTitle>
       {readingStates.map((readingState) => (
         <ListItemButton
           key={readingState}
@@ -163,13 +170,13 @@ const ReadingStateDialog = ({
             }
           }}
         >
-          <ListItemText primary={getDisplayableReadingState(readingState)} />
+          <ListItemText primary={i18n._(readingStateLabels[readingState])} />
           <Checkbox selected={library.readingStates.includes(readingState)} />
         </ListItemButton>
       ))}
       <DialogActions>
         <Button onClick={onClose} color="primary" autoFocus>
-          Ok
+          <Trans>Ok</Trans>
         </Button>
       </DialogActions>
     </Dialog>

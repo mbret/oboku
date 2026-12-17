@@ -1,13 +1,21 @@
 import { z } from "zod"
 import type { BaseLibrarySyncDocType } from "../../db/docTypes"
+import type { ConnectorLibrarySyncData } from "../../librarySyncs/connectorLibrarySyncData"
 
-/** WebDAV library sync config: connector reference plus optional sync directory. */
+/** The WebDAV URL itself, as the WebDAV client names it. */
+export const WEBDAV_ROOT_PATH = "/"
+
+/**
+ * WebDAV library sync config. Its picks are paths from the connector's URL,
+ * as the WebDAV client names them, like `/Books/Dune.epub`. Everything covers
+ * the connector's URL.
+ */
 export type WebDAVLibrarySyncDocType = Omit<
   BaseLibrarySyncDocType,
   "data_v2"
 > & {
   type: "webdav"
-  data_v2?: { connectorId?: string; directory?: string }
+  data_v2?: ConnectorLibrarySyncData<string>
 }
 
 export type WebdavConnectorDocType = {

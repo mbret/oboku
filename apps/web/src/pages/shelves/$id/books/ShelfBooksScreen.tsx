@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { memo } from "react"
 import { type PathParam, useParams } from "react-router"
 import { useMutation } from "@tanstack/react-query"
@@ -24,6 +25,7 @@ import type { ROUTES } from "../../../../navigation/routes"
 const withoutGlobalErrorToast = { meta: { suppressGlobalErrorToast: true } }
 
 export const ShelfBooksScreen = memo(function ShelfBooksScreen() {
+  const { t } = useLingui()
   const { id: shelfId } = useParams<PathParam<typeof ROUTES.SHELF_BOOKS>>()
   const { data: shelf } = useShelf({ id: shelfId })
   const metadata = useShelfComputedMetadata(shelf)
@@ -71,14 +73,15 @@ export const ShelfBooksScreen = memo(function ShelfBooksScreen() {
    * confirm the shelf is fully visible.
    */
   const isLocked = !!isShelfProtected && !isLibraryUnlocked
+  const shelfTitle = metadata.title
 
   return (
     <Page sx={{ overflow: "hidden" }} bottomGutter={false}>
-      <TopBarNavigation title={`Manage ${metadata.title} books`} showBack />
+      <TopBarNavigation title={t`Manage ${shelfTitle} books`} showBack />
       {isLocked ? (
         <ProtectedContentGuard
-          title="This shelf contains protected books"
-          description="Unlock protected contents to view and manage every book on this shelf."
+          title={t`This shelf contains protected books`}
+          description={t`Unlock protected contents to view and manage every book on this shelf.`}
         />
       ) : (
         <BookSelectionView

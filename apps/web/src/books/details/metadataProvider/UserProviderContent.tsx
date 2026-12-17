@@ -1,4 +1,5 @@
 import { Button, Stack, styled } from "@mui/material"
+import { Trans, useLingui } from "@lingui/react/macro"
 import type { BookMetadata, UserMetadata } from "@oboku/shared"
 import { useForm } from "react-hook-form"
 import type { DeepReadonlyObject } from "rxdb"
@@ -53,6 +54,7 @@ export const UserProviderContent = ({ bookId, metadata }: Props) => {
   // TODO: drop this opt-out once React Compiler handles react-hook-form, and verify the form still tracks state correctly.
   "use no memo"
 
+  const { t } = useLingui()
   const { mutate: modifyBook, isPending } = useIncrementalBookModify()
 
   const {
@@ -102,11 +104,11 @@ export const UserProviderContent = ({ bookId, metadata }: Props) => {
       noValidate
       sx={{ flex: 1, minHeight: 0 }}
     >
-      <PageSection title="Fields" variant="stack">
+      <PageSection title={t`Fields`} variant="stack">
         <ControlledTextField
           control={control}
           name="isbn"
-          label="ISBN"
+          label={t`ISBN`}
           size="small"
           fullWidth
           disabled={isPending}
@@ -119,7 +121,7 @@ export const UserProviderContent = ({ bookId, metadata }: Props) => {
           fullWidth
           disabled={!isDirty || !isValid || isPending}
         >
-          Save
+          <Trans>Save</Trans>
         </Button>
       </SaveActionStack>
     </Stack>

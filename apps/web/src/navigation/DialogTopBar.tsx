@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { memo } from "react"
 import AppBar from "@mui/material/AppBar"
 import Toolbar from "@mui/material/Toolbar"
@@ -14,6 +15,8 @@ export const DialogTopBar = memo(function DialogTopBar({
   onClose: () => void
   hasBackNavigation?: boolean
 }) {
+  const { t } = useLingui()
+
   return (
     <AppBar position="static" elevation={0} color="transparent">
       <Toolbar>
@@ -21,7 +24,7 @@ export const DialogTopBar = memo(function DialogTopBar({
           edge="start"
           color="inherit"
           onClick={onClose}
-          aria-label="close"
+          aria-label={t`Close`}
           size="large"
         >
           {hasBackNavigation ? <ArrowBackIosRounded /> : <CloseRounded />}

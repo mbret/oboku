@@ -1,4 +1,4 @@
-import { assertNever, type LinkDocType } from "@oboku/shared"
+import type { LinkDocType, SourceType } from "@oboku/shared"
 import { pluginsByType } from "./configure"
 import type { RemoveResourceResult } from "./types"
 import { useMutation } from "@tanstack/react-query"
@@ -12,10 +12,24 @@ export type RemoveResourceGroupHandler = (
   group: RemoveResourceGroup,
 ) => Promise<RemoveResourceResult<LinkDocType["type"]>>
 
+type LinkOfType<T extends SourceType> = Extract<LinkDocType, { type: T }>
+
+type RemoveResourceBySource = {
+  [K in SourceType]: (
+    links: readonly LinkOfType<K>[],
+  ) => Promise<RemoveResourceResult<K>>
+}
+
 const isLinkOfType =
-  <T extends LinkDocType["type"]>(type: T) =>
-  (link: LinkDocType): link is Extract<LinkDocType, { type: T }> =>
+  <T extends SourceType>(type: T) =>
+  (link: LinkDocType): link is LinkOfType<T> =>
     link.type === type
+
+const removeResourceWithPluginOf = <K extends SourceType>(
+  removeResourceBySource: RemoveResourceBySource,
+  type: K,
+  links: readonly LinkDocType[],
+) => removeResourceBySource[type](links.filter(isLinkOfType(type)))
 
 /**
  * Calls each plugin's `useRemoveResource` by name. Plugin members named `use*` are
@@ -23,69 +37,28 @@ const isLinkOfType =
  * new plugin adds its line here.
  */
 export const usePluginRemoveResource = () => {
-  const removeResourceFromWebdav = pluginsByType.webdav.useRemoveResource()
-  const removeResourceFromDropbox = pluginsByType.dropbox.useRemoveResource()
-  const removeResourceFromSynologyDrive =
-    pluginsByType["synology-drive"].useRemoveResource()
-  const removeResourceFromSynologyFileStation =
-    pluginsByType["synology-file-station"].useRemoveResource()
-  const removeResourceFromKoofr = pluginsByType.koofr.useRemoveResource()
-  const removeResourceFromDrive = pluginsByType.DRIVE.useRemoveResource()
-  const removeResourceFromOneDrive =
-    pluginsByType["one-drive"].useRemoveResource()
-  const removeResourceFromFile = pluginsByType.file.useRemoveResource()
-  const removeResourceFromUri = pluginsByType.URI.useRemoveResource()
-  const removeResourceFromServer = pluginsByType.server.useRemoveResource()
-  const removeResourceFromOpds = pluginsByType.opds.useRemoveResource()
+  const removeResourceBySource: RemoveResourceBySource = {
+    DRIVE: pluginsByType.DRIVE.useRemoveResource(),
+    URI: pluginsByType.URI.useRemoveResource(),
+    dropbox: pluginsByType.dropbox.useRemoveResource(),
+    file: pluginsByType.file.useRemoveResource(),
+    koofr: pluginsByType.koofr.useRemoveResource(),
+    "one-drive": pluginsByType["one-drive"].useRemoveResource(),
+    opds: pluginsByType.opds.useRemoveResource(),
+    server: pluginsByType.server.useRemoveResource(),
+    "synology-drive": pluginsByType["synology-drive"].useRemoveResource(),
+    "synology-file-station":
+      pluginsByType["synology-file-station"].useRemoveResource(),
+    webdav: pluginsByType.webdav.useRemoveResource(),
+  }
 
   return useMutation({
-    mutationFn: async (group: RemoveResourceGroup) => {
-      switch (group.type) {
-        case "webdav":
-          return removeResourceFromWebdav(
-            group.links.filter(isLinkOfType("webdav")),
-          )
-        case "synology-drive":
-          return removeResourceFromSynologyDrive(
-            group.links.filter(isLinkOfType("synology-drive")),
-          )
-        case "synology-file-station":
-          return removeResourceFromSynologyFileStation(
-            group.links.filter(isLinkOfType("synology-file-station")),
-          )
-        case "koofr":
-          return removeResourceFromKoofr(
-            group.links.filter(isLinkOfType("koofr")),
-          )
-        case "dropbox":
-          return removeResourceFromDropbox(
-            group.links.filter(isLinkOfType("dropbox")),
-          )
-        case "DRIVE":
-          return removeResourceFromDrive(
-            group.links.filter(isLinkOfType("DRIVE")),
-          )
-        case "one-drive":
-          return removeResourceFromOneDrive(
-            group.links.filter(isLinkOfType("one-drive")),
-          )
-        case "file":
-          return removeResourceFromFile(
-            group.links.filter(isLinkOfType("file")),
-          )
-        case "URI":
-          return removeResourceFromUri(group.links.filter(isLinkOfType("URI")))
-        case "server":
-          return removeResourceFromServer(
-            group.links.filter(isLinkOfType("server")),
-          )
-        case "opds":
-          return removeResourceFromOpds(
-            group.links.filter(isLinkOfType("opds")),
-          )
-        default:
-          return assertNever(group.type)
-      }
+    mutationFn: async function removeResourceGroup(group: RemoveResourceGroup) {
+      return removeResourceWithPluginOf(
+        removeResourceBySource,
+        group.type,
+        group.links,
+      )
     },
   })
 }

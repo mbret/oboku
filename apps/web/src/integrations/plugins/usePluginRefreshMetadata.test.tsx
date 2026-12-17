@@ -1,51 +1,38 @@
 import { renderHook } from "@testing-library/react"
-import type { SourceType } from "@oboku/shared"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { PLUGIN_TYPES, pluginsByType, createRequestPopupDialog } = vi.hoisted(
-  function createPluginMocks() {
-    const PLUGIN_TYPES = [
-      "webdav",
-      "synology-drive",
-      "synology-file-station",
-      "koofr",
-      "dropbox",
-      "DRIVE",
-      "one-drive",
-      "file",
-      "URI",
-      "server",
-      "opds",
-    ] as const satisfies ReadonlyArray<SourceType>
+const { createRequestPopupDialog } = vi.hoisted(function createPopupMocks() {
+  return {
+    createRequestPopupDialog: vi.fn(
+      function createMockRequestPopupDialog(_options: { name: string }) {
+        return async function requestPopup() {
+          return true
+        }
+      },
+    ),
+  }
+})
 
-    return {
-      PLUGIN_TYPES,
-      pluginsByType: Object.fromEntries(
-        PLUGIN_TYPES.map(function createPluginMock(type) {
+vi.mock("./configure", async function mockPluginHooks(importOriginal) {
+  const { pluginsByType } = await importOriginal<typeof import("./configure")>()
+
+  return {
+    pluginsByType: Object.fromEntries(
+      Object.values(pluginsByType).map(
+        function mockRefreshMetadataHook(plugin) {
           return [
-            type,
+            plugin.type,
             {
-              name: `${type} display name`,
+              name: plugin.name,
               useRefreshMetadata: vi.fn(function useMockRefreshMetadata() {
                 return { mutateAsync: vi.fn() }
               }),
             },
           ]
-        }),
-      ),
-      createRequestPopupDialog: vi.fn(
-        function createMockRequestPopupDialog(_options: { name: string }) {
-          return async function requestPopup() {
-            return true
-          }
         },
       ),
-    }
-  },
-)
-
-vi.mock("./configure", function mockPlugins() {
-  return { pluginsByType }
+    ),
+  }
 })
 vi.mock("./useCreateRequestPopupDialog", function mockRequestPopupDialog() {
   return {
@@ -55,6 +42,7 @@ vi.mock("./useCreateRequestPopupDialog", function mockRequestPopupDialog() {
   }
 })
 
+import { pluginsByType } from "./configure"
 import { usePluginRefreshMetadata } from "./usePluginRefreshMetadata"
 
 describe("usePluginRefreshMetadata", function testUsePluginRefreshMetadata() {
@@ -69,8 +57,8 @@ describe("usePluginRefreshMetadata", function testUsePluginRefreshMetadata() {
       return usePluginRefreshMetadata({ meta })
     })
 
-    for (const type of PLUGIN_TYPES) {
-      expect(pluginsByType[type]?.useRefreshMetadata).toHaveBeenCalledWith(
+    for (const plugin of Object.values(pluginsByType)) {
+      expect(plugin.useRefreshMetadata).toHaveBeenCalledWith(
         expect.objectContaining({ meta }),
       )
     }
@@ -81,8 +69,8 @@ describe("usePluginRefreshMetadata", function testUsePluginRefreshMetadata() {
       return usePluginRefreshMetadata()
     })
 
-    for (const type of PLUGIN_TYPES) {
-      expect(pluginsByType[type]?.useRefreshMetadata).toHaveBeenCalledWith(
+    for (const plugin of Object.values(pluginsByType)) {
+      expect(plugin.useRefreshMetadata).toHaveBeenCalledWith(
         expect.objectContaining({ meta: undefined }),
       )
     }
@@ -93,15 +81,14 @@ describe("usePluginRefreshMetadata", function testUsePluginRefreshMetadata() {
       return usePluginRefreshMetadata()
     })
 
-    for (const type of PLUGIN_TYPES) {
-      const plugin = pluginsByType[type]
+    for (const plugin of Object.values(pluginsByType)) {
       const popupCallIndex = createRequestPopupDialog.mock.calls.findIndex(
-        ([options]) => options.name === plugin?.name,
+        ([options]) => options.name === plugin.name,
       )
       const popupNamedAfterPlugin =
         createRequestPopupDialog.mock.results[popupCallIndex]?.value
 
-      expect(plugin?.useRefreshMetadata).toHaveBeenCalledWith(
+      expect(plugin.useRefreshMetadata).toHaveBeenCalledWith(
         expect.objectContaining({ requestPopup: popupNamedAfterPlugin }),
       )
     }

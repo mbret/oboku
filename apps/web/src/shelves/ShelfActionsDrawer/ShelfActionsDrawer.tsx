@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import {
   Drawer,
   Divider,
@@ -44,6 +45,7 @@ export const shelfActionsDrawerOverlay = defineHistoryOverlay(
 )
 
 export const ShelfActionsDrawer = memo(function ShelfActionsDrawer() {
+  const { t } = useLingui()
   const {
     value,
     isOpen,
@@ -98,7 +100,7 @@ export const ShelfActionsDrawer = memo(function ShelfActionsDrawer() {
             <ListItemIcon>
               <Edit />
             </ListItemIcon>
-            <ListItemText primary="Rename" />
+            <ListItemText primary={t`Rename`} />
           </ListItemButton>
 
           {shelf && shelf._id !== config?.SHELF_EMPTY_ID && (
@@ -114,7 +116,7 @@ export const ShelfActionsDrawer = memo(function ShelfActionsDrawer() {
               <ListItemIcon>
                 <LibraryAddRounded />
               </ListItemIcon>
-              <ListItemText primary="Manage books" />
+              <ListItemText primary={t`Manage books`} />
             </ListItemButton>
           )}
           {shelf && shelf._id !== config?.SHELF_EMPTY_ID && (
@@ -130,12 +132,12 @@ export const ShelfActionsDrawer = memo(function ShelfActionsDrawer() {
               <ListItemText
                 primary={
                   isRefreshingMetadata
-                    ? "Refreshing metadata..."
-                    : "Refresh metadata"
+                    ? t`Refreshing metadata...`
+                    : t`Refresh metadata`
                 }
                 secondary={
                   metadataFetchDisabled
-                    ? "Disabled by metadata fetching policy"
+                    ? t`Disabled by metadata fetching policy`
                     : undefined
                 }
               />
@@ -156,7 +158,7 @@ export const ShelfActionsDrawer = memo(function ShelfActionsDrawer() {
               <ListItemIcon>
                 <CheckRounded />
               </ListItemIcon>
-              <ListItemText primary="Mark all books as finished" />
+              <ListItemText primary={t`Mark all books as finished`} />
             </ListItemButton>
           )}
           <ListItemButton
@@ -175,7 +177,7 @@ export const ShelfActionsDrawer = memo(function ShelfActionsDrawer() {
             <ListItemIcon>
               <ThumbDownOutlined />
             </ListItemIcon>
-            <ListItemText primary="Mark all books as not interested" />
+            <ListItemText primary={t`Mark all books as not interested`} />
           </ListItemButton>
           <ListItemButton
             onClick={function markShelfBooksAsInterested() {
@@ -193,7 +195,7 @@ export const ShelfActionsDrawer = memo(function ShelfActionsDrawer() {
             <ListItemIcon>
               <ThumbUpOutlined />
             </ListItemIcon>
-            <ListItemText primary="Mark all books as interested" />
+            <ListItemText primary={t`Mark all books as interested`} />
           </ListItemButton>
         </List>
         <Divider />
@@ -207,7 +209,7 @@ export const ShelfActionsDrawer = memo(function ShelfActionsDrawer() {
             <ListItemIcon>
               <DeleteForeverRounded />
             </ListItemIcon>
-            <ListItemText primary="Remove" />
+            <ListItemText primary={t`Remove`} />
           </ListItemButton>
         </List>
       </Drawer>

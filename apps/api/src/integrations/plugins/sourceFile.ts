@@ -38,7 +38,7 @@ export class FileSizeUnstatedError extends Error {
   }
 }
 
-export const isSizeStated = (size: number | undefined): size is number =>
+const isSizeStated = (size: number | undefined): size is number =>
   size !== undefined && size > 0
 
 /**

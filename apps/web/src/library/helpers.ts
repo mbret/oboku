@@ -1,3 +1,5 @@
+import type { MessageDescriptor } from "@lingui/core"
+import { msg } from "@lingui/core/macro"
 import { ReadingStateState } from "@oboku/shared"
 import { useCallback } from "react"
 import { libraryStateSignal } from "./books/states"
@@ -20,15 +22,12 @@ export const useToggleTag = () => {
   }, [])
 }
 
-export const getDisplayableReadingState = (readingState: ReadingStateState) => {
-  switch (readingState) {
-    case ReadingStateState.Finished:
-      return "Finished"
-    case ReadingStateState.NotStarted:
-      return "Not started"
-    case ReadingStateState.Reading:
-      return "Reading"
-    default:
-      return ""
+export const readingStateLabels: Record<ReadingStateState, MessageDescriptor> =
+  {
+    [ReadingStateState.Finished]: msg`Finished`,
+    [ReadingStateState.NotStarted]: msg`Not started`,
+    [ReadingStateState.Reading]: msg({
+      message: "Reading",
+      context: "reading state",
+    }),
   }
-}

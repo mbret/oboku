@@ -1,7 +1,10 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../i18n/activateLocale"
 import { cleanup, render, screen } from "@testing-library/react"
 import { userEvent } from "vitest/browser"
 import { Route, Routes } from "react-router"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { beforeAll, afterEach, describe, expect, it, vi } from "vitest"
 
 vi.mock(
   "../integrations/synology/drive/synologyDrivePlugin/connectors/ConnectorForm",
@@ -27,20 +30,26 @@ import { AddConnectorScreen } from "./AddConnectorScreen"
 function renderAddConnectorScreen(path: string) {
   window.history.replaceState(null, "", path)
   render(
-    <NavigationRouter>
-      <Routes>
-        <Route
-          path={ROUTES.INTEGRATION_CONNECTORS_NEW}
-          element={<AddConnectorScreen />}
-        />
-        <Route
-          path={ROUTES.INTEGRATION_SYNOLOGY_DRIVE}
-          element={<div>Synology Drive page</div>}
-        />
-      </Routes>
-    </NavigationRouter>,
+    <I18nProvider i18n={i18n}>
+      <NavigationRouter>
+        <Routes>
+          <Route
+            path={ROUTES.INTEGRATION_CONNECTORS_NEW}
+            element={<AddConnectorScreen />}
+          />
+          <Route
+            path={ROUTES.INTEGRATION_SYNOLOGY_DRIVE}
+            element={<div>Synology Drive page</div>}
+          />
+        </Routes>
+      </NavigationRouter>
+    </I18nProvider>,
   )
 }
+
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
 
 describe("AddConnectorScreen", () => {
   afterEach(() => {

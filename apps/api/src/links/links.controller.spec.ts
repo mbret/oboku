@@ -316,7 +316,7 @@ describe("LinksController", () => {
     )
   })
 
-  it("states the length the server's download states, and reserves it rather than the size its metadata states", async () => {
+  it("streams the file in one request when the server's download states its length, stating and reserving that length", async () => {
     download.mockResolvedValue({
       stream: Readable.from([Buffer.from(BOOK_BYTES)]),
       size: BOOK_BYTES.length,
@@ -327,6 +327,7 @@ describe("LinksController", () => {
 
     expect(response.status).toBe(200)
     expect(response.headers["content-length"]).toBe(String(BOOK_BYTES.length))
+    expect(getFileMetadata).not.toHaveBeenCalled()
     expect(reserveWithinQuotas).toHaveBeenCalledWith(
       expect.objectContaining({ bytes: BOOK_BYTES.length }),
     )
@@ -426,15 +427,21 @@ describe("LinksController", () => {
   })
 
   it.each(SERVER_FAILURES)(
-    "answers %s when the WebDAV server describes the file",
+    "answers %s when the WebDAV server describes the file for a download that states no length, closing the download",
     async (_, serverFailure, routeStatus, code) => {
+      const providerStream = Readable.from([Buffer.from(BOOK_BYTES)])
+      download.mockResolvedValue({
+        stream: providerStream,
+        headers: new Headers(),
+      })
       getFileMetadata.mockRejectedValue(serverFailure)
 
       const response = await downloadLink(WEBDAV_LINK._id)
 
       expect(response.status).toBe(routeStatus)
       expect(response.body).toEqual({ errors: [{ code }] })
-      expect(download).not.toHaveBeenCalled()
+      expect(providerStream.destroyed).toBe(true)
+      expect(reserveWithinQuotas).not.toHaveBeenCalled()
     },
   )
 
@@ -455,8 +462,13 @@ describe("LinksController", () => {
     ["no size", {}],
     ["a size of 0", { size: "0" }],
   ])(
-    "answers 502 when the WebDAV server states %s for the file",
+    "answers 502 with a code, closing the download, when the WebDAV server's download states no length and its metadata states %s",
     async (_, bookMetadata) => {
+      const providerStream = Readable.from([Buffer.from(BOOK_BYTES)])
+      download.mockResolvedValue({
+        stream: providerStream,
+        headers: new Headers(),
+      })
       getFileMetadata.mockResolvedValue({
         modifiedAt: "2026-11-16T08:00:00.000Z",
         bookMetadata,
@@ -468,7 +480,8 @@ describe("LinksController", () => {
       expect(response.body).toEqual({
         errors: [{ code: ObokuErrorCode.ERROR_PROXIED_DOWNLOAD_SIZE_UNKNOWN }],
       })
-      expect(download).not.toHaveBeenCalled()
+      expect(providerStream.destroyed).toBe(true)
+      expect(reserveWithinQuotas).not.toHaveBeenCalled()
     },
   )
 

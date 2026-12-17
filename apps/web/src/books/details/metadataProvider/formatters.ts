@@ -1,3 +1,5 @@
+import type { MessageDescriptor } from "@lingui/core"
+import { msg } from "@lingui/core/macro"
 import {
   type BookMetadataFields,
   type BOOK_METADATA_FIELDS_BY_PROVIDER,
@@ -45,17 +47,12 @@ const formatScalar = (
  * weight: one is the container's own declaration, the other the first page
  * of an archive that declares none.
  */
-export const formatCoverConfidence = (
-  coverConfidence: BookMetadataFields["coverConfidence"],
-): string | undefined => {
-  switch (coverConfidence) {
-    case "derived":
-      return "Declared by the file"
-    case "assumed":
-      return "First page"
-    default:
-      return undefined
-  }
+export const coverConfidenceLabels: Record<
+  NonNullable<BookMetadataFields["coverConfidence"]>,
+  MessageDescriptor
+> = {
+  derived: msg`Declared by the file`,
+  assumed: msg`First page`,
 }
 
 /**

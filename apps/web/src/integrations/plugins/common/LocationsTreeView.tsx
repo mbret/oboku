@@ -8,8 +8,8 @@ import {
 } from "@oboku/shared"
 import { useState } from "react"
 import {
+  type ChildrenLoader,
   LazyTreeView,
-  type FolderLoader,
   type TreeItem,
   type TreeNode,
   useLazyTree,
@@ -65,18 +65,18 @@ export type LocationsTreeViewDirectives = {
  * Shows each item that a library sync covers as it will be in the library: a
  * shelf, a folder marked "Not a shelf", or ignored. The folders that come
  * with their children, such as the parents of a pick, start open. With
- * `onLoadChildren`, the others load their children when opened.
+ * `childrenLoader`, the others load their children when opened.
  * - With `removal`, the user can tick the picks and remove them.
  * - With `directives`, the user can set the directives of each item.
  */
 export function LocationsTreeView({
   roots,
-  onLoadChildren,
+  childrenLoader,
   removal,
   directives,
 }: {
   roots: TreeNode[]
-  onLoadChildren?: FolderLoader
+  childrenLoader?: ChildrenLoader
   removal?: {
     locationIds: ReadonlyArray<string>
     onRemoveLocations: (locationIds: string[]) => void
@@ -86,7 +86,7 @@ export function LocationsTreeView({
   const lazyTree = useLazyTree({
     items: roots,
     defaultExpandedItems: toFolderIdsWithChildren(roots),
-    onLoadChildren,
+    childrenLoader,
   })
   const tree = lazyTree.items
   const [selectedIds, setSelectedIds] = useState<string[]>([])

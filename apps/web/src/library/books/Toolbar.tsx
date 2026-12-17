@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import { SortRounded, CloseRounded } from "@mui/icons-material"
 import { Button, Toolbar as MuiToolbar, Stack } from "@mui/material"
 import {
@@ -40,11 +41,13 @@ export const Toolbar = ({
           onClick={onSortClick}
           startIcon={<SortRounded />}
         >
-          {library.sorting === "activity"
-            ? "Recent activity"
-            : library.sorting === "alpha"
-              ? "A > Z"
-              : "Date added"}
+          {library.sorting === "activity" ? (
+            <Trans>Recent activity</Trans>
+          ) : library.sorting === "alpha" ? (
+            "A > Z"
+          ) : (
+            <Trans>Date added</Trans>
+          )}
         </Button>
         {numberOfFiltersApplied > 0 && (
           <Button
@@ -54,7 +57,7 @@ export const Toolbar = ({
             startIcon={<CloseRounded />}
             onClick={onClearFilterClick}
           >
-            Clear filters
+            <Trans>Clear filters</Trans>
           </Button>
         )}
       </Stack>

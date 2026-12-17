@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import {
   DialogContent,
   DialogTitle,
@@ -23,6 +24,7 @@ export const renameShelfDialogOverlay = defineHistoryOverlay(
 )
 
 export function RenameShelfDialog() {
+  const { t } = useLingui()
   const { value, close } = useHistoryOverlay(renameShelfDialogOverlay)
   const openWith = value?.shelfId
   const [name, setName] = useState("")
@@ -56,7 +58,7 @@ export function RenameShelfDialog() {
       <DialogContent>
         <TextField
           autoFocus
-          label="Name"
+          label={t`Name`}
           type="text"
           margin="normal"
           fullWidth
@@ -72,7 +74,7 @@ export function RenameShelfDialog() {
             openWith && onConfirm(openWith, name)
           }}
         >
-          Save
+          <Trans>Save</Trans>
         </Button>
       </DialogActions>
     </Dialog>

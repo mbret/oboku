@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../../i18n/activateLocale"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
   cleanup,
@@ -8,7 +11,15 @@ import {
   within,
 } from "@testing-library/react"
 import { SIGNAL_RESET } from "reactjrx"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  beforeAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest"
 import { dropboxAuthSignal } from "./lib/auth"
 
 const mocks = vi.hoisted(function createUploadBookMocks() {
@@ -38,16 +49,18 @@ const renderUploadBook = () => {
   const onClose = vi.fn()
 
   render(
-    <QueryClientProvider client={new QueryClient()}>
-      <UploadBook
-        onClose={onClose}
-        requestPopup={mocks.requestPopup}
-        TagsSelector={function NoTagsSelector() {
-          return null
-        }}
-        title="Add a book from Dropbox"
-      />
-    </QueryClientProvider>,
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider client={new QueryClient()}>
+        <UploadBook
+          onClose={onClose}
+          requestPopup={mocks.requestPopup}
+          TagsSelector={function NoTagsSelector() {
+            return null
+          }}
+          title="Add a book from Dropbox"
+        />
+      </QueryClientProvider>
+    </I18nProvider>,
   )
 
   return { onClose }
@@ -60,6 +73,10 @@ const findTreeItem = async (name: RegExp) => {
 
   return item
 }
+
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
 
 describe("UploadBook (Dropbox)", () => {
   beforeEach(() => {

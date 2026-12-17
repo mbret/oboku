@@ -8,7 +8,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 import { useId, useState } from "react"
-import type { FolderLoader } from "../../../common/FileTreeView"
+import type { ChildrenLoader } from "../../../common/FileTreeView"
 import { errorToMessage } from "../../../errors/ErrorMessage"
 import { isCancelError } from "../../../errors/errors.shared"
 import { notifyError } from "../../../notifications/toasts"
@@ -68,21 +68,21 @@ function TreePickerDialog<Session, Location>({
   browsing,
   session,
   locations,
-  loadFolder,
+  childrenLoader,
   onClose,
   onLocationsChange,
 }: {
   browsing: TreeBrowsing<Session, Location>
   session: Session
   locations: ReadonlyArray<Location>
-  loadFolder: FolderLoader
+  childrenLoader: ChildrenLoader
   onClose: () => void
   onLocationsChange: (locations: Location[]) => void
 }) {
   return (
     <PickLocationsDialog
       initialItems={browsing.toPickerRoots(session)}
-      onLoadChildren={loadFolder}
+      childrenLoader={childrenLoader}
       picks={locations.map(browsing.toPickedLocation)}
       onClose={onClose}
       onConfirm={function pickLocations(picks) {
@@ -243,16 +243,12 @@ export function LibrarySyncLocations<Session, Location, Item>({
           open: function openTreePicker() {
             setIsTreePickerOpen(true)
           },
-          loadFolder:
-            session &&
-            async function loadFolderOrReportError(nodeId: string) {
-              try {
-                return await browsing.loadFolder(session, nodeId)
-              } catch (error) {
-                reportSourceError(error)
-                throw error
-              }
+          childrenLoader: session && {
+            load: function loadFolder(nodeId: string) {
+              return browsing.loadFolder(session, nodeId)
             },
+            onError: reportSourceError,
+          },
           isPending: false,
           helperText: undefined,
         }
@@ -260,7 +256,7 @@ export function LibrarySyncLocations<Session, Location, Item>({
           open: function openSourcePicker(session: Session) {
             pickInSourceMutation.mutate({ browsing, session })
           },
-          loadFolder: undefined,
+          childrenLoader: undefined,
           isPending: pickInSourceMutation.isPending,
           helperText: SOURCE_PICKER_HELPER_TEXT,
         }
@@ -277,7 +273,7 @@ export function LibrarySyncLocations<Session, Location, Item>({
           },
         }
       : undefined
-  const { loadFolder } = picking
+  const { childrenLoader } = picking
   const locationsError = isEverythingChecked ? null : locationsQuery.error
   const connectError = librarySyncSession.error ?? locationsError ?? undefined
   const directivesMapping = plugin.directives
@@ -317,7 +313,7 @@ export function LibrarySyncLocations<Session, Location, Item>({
           session && roots
             ? {
                 roots,
-                onLoadChildren: loadFolder,
+                childrenLoader,
                 locationIds: nodeIds,
                 directives: directives &&
                   directivesMapping && {
@@ -365,12 +361,15 @@ export function LibrarySyncLocations<Session, Location, Item>({
             : undefined
         }
       />
-      {isTreePickerOpen && browsing.type === "tree" && session && loadFolder ? (
+      {isTreePickerOpen &&
+      browsing.type === "tree" &&
+      session &&
+      childrenLoader ? (
         <TreePickerDialog
           browsing={browsing}
           session={session}
           locations={uniqueLocations}
-          loadFolder={loadFolder}
+          childrenLoader={childrenLoader}
           onClose={function closePicker() {
             setIsTreePickerOpen(false)
           }}

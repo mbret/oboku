@@ -7,20 +7,19 @@ import {
   parseSynologyLoginPayload,
   requestFirstAnsweringSynologyApiAddress,
   SynologyApiError,
+  type SynologyApiAddressAnswer,
   type SynologyApiEndpoint,
   type SynologySession,
   type SynologySessionAuth,
 } from "@oboku/synology"
-import axios, { type AxiosError, type AxiosResponse } from "axios"
 import { text as readText } from "node:stream/consumers"
 import {
   createStatusFailure,
   isSuccessStatus,
   readAnswer,
   RemoteRequestError,
+  toRemoteRequestKind,
 } from "../../../http/remoteRequestError.js"
-import { toAxiosRequestFailure } from "../../../http/requestFailure.js"
-import { getUserAddressRequestOptions } from "../../../http/userAddressAgents.js"
 import {
   requestUserAddress,
   toHeaderText,
@@ -49,11 +48,60 @@ export const toSynologyRequestSession = ({
   allowSelfSigned,
 })
 
-const isAxiosNetworkError = (error: unknown): error is AxiosError =>
-  axios.isAxiosError(error) && !error.response
-
 const UNUSABLE_ANSWER =
   "DSM answered with an error or with a payload it does not know"
+
+type UserAddressAnswer = Awaited<ReturnType<typeof requestUserAddress>>
+
+/**
+ * What `read` reads from the success answer of DSM at `url`. An address that
+ * gives no answer, or that answers 404, makes
+ * `requestFirstAnsweringSynologyApiAddress` try the next one.
+ */
+async function requestApiAddress<T>({
+  url,
+  request,
+  headers,
+  allowSelfSigned,
+  signal,
+  read,
+}: {
+  url: URL
+  request: string
+  headers: Record<string, string>
+  allowSelfSigned?: boolean
+  signal?: AbortSignal
+  read: (answer: UserAddressAnswer) => Promise<T>
+}): Promise<SynologyApiAddressAnswer<T>> {
+  try {
+    const answer = await requestUserAddress({
+      url,
+      request,
+      headers,
+      allowSelfSigned,
+      signal,
+    })
+
+    if (!isSuccessStatus(answer.status)) {
+      answer.stream.destroy()
+
+      if (answer.status === 404) return { type: "not-found" }
+
+      throw createStatusFailure(
+        `${request} failed with status ${answer.status}`,
+        answer.status,
+      )
+    }
+
+    return { type: "answered", value: await read(answer) }
+  } catch (error) {
+    const isUnanswered = toRemoteRequestKind(error) === "no-answer"
+
+    if (!isUnanswered) throw error
+
+    return { type: "unreachable", error }
+  }
+}
 
 /**
  * The parsed answer of DSM to `params`, from the first API address of
@@ -73,54 +121,27 @@ export const requestSynologyJson = async <T>({
   params: URLSearchParams
   parse: (payload: unknown) => T
   signal?: AbortSignal
-}) =>
-  requestFirstAnsweringSynologyApiAddress<URL, T>({
+}) => {
+  const parsePayloadText = (payloadText: string) =>
+    parse(JSON.parse(payloadText))
+
+  return requestFirstAnsweringSynologyApiAddress<URL, T>({
     urls: buildApiUrls(baseUrl, endpoint),
-    request: async function requestApiAddress(url) {
+    request: function requestJsonFromAddress(url) {
       url.search = params.toString()
 
-      let response: AxiosResponse<unknown>
+      return requestApiAddress({
+        url,
+        request: `DSM request to ${url.origin}`,
+        headers: { Accept: "application/json" },
+        allowSelfSigned,
+        signal,
+        read: async function readJsonPayload({ stream }) {
+          const payloadText = await readText(stream)
 
-      try {
-        response = await axios.get(url.toString(), {
-          headers: {
-            Accept: "application/json",
-          },
-          ...getUserAddressRequestOptions({ allowSelfSigned }),
-          signal,
-          validateStatus: () => true,
-        })
-      } catch (error) {
-        if (!axios.isAxiosError(error)) {
-          throw error
-        }
-
-        const requestFailure = toAxiosRequestFailure(
-          `DSM request failed for ${url.origin}`,
-          error,
-          signal,
-        )
-
-        if (isAxiosNetworkError(error)) {
-          return { type: "unreachable", error: requestFailure }
-        }
-
-        throw requestFailure
-      }
-
-      if (isSuccessStatus(response.status)) {
-        return {
-          type: "answered",
-          value: readAnswer(UNUSABLE_ANSWER, parse, response.data),
-        }
-      }
-
-      if (response.status === 404) return { type: "not-found" }
-
-      throw createStatusFailure(
-        `DSM request failed with status ${response.status}`,
-        response.status,
-      )
+          return readAnswer(UNUSABLE_ANSWER, parsePayloadText, payloadText)
+        },
+      })
     },
     toNotFoundError: function toApiNotFoundError() {
       return new RemoteRequestError(
@@ -129,6 +150,7 @@ export const requestSynologyJson = async <T>({
       )
     },
   })
+}
 
 /** The error that DSM stated in the body of its answer, if it stated one. */
 const toAnsweredApiError = (error: unknown) =>
@@ -203,13 +225,30 @@ export const signInSynology = async ({
   }
 }
 
-type DownloadedFile = Pick<
-  Awaited<ReturnType<typeof requestUserAddress>>,
-  "headers" | "stream"
->
-
 const parseDownloadErrorCode = (payloadText: string) =>
   parseSynologyDownloadFailure(JSON.parse(payloadText))?.code
+
+async function readDownloadedFile({ headers, stream }: UserAddressAnswer) {
+  if (
+    isSynologyDownloadErrorContentType(toHeaderText(headers["content-type"]))
+  ) {
+    const downloadErrorPayload = await readText(stream)
+    const downloadErrorCode = readAnswer(
+      UNUSABLE_ANSWER,
+      parseDownloadErrorCode,
+      downloadErrorPayload,
+    )
+
+    throw new RemoteRequestError(
+      "unreadable-answer",
+      downloadErrorCode
+        ? `synology_download_failed:${downloadErrorCode}`
+        : "synology_download_failed",
+    )
+  }
+
+  return { stream, headers }
+}
 
 /**
  * The file stream of the first of `urls` that answers other than 404. DSM
@@ -222,66 +261,21 @@ export const downloadSynologyStream = async ({
   allowSelfSigned?: boolean
   urls: readonly string[]
 }) => {
-  return requestFirstAnsweringSynologyApiAddress<string, DownloadedFile>({
+  return requestFirstAnsweringSynologyApiAddress({
     urls,
-    request: async function downloadFromAddress(urlText) {
+    request: function downloadFromAddress(urlText) {
       const url = new URL(urlText)
-      let answer: Awaited<ReturnType<typeof requestUserAddress>>
 
-      try {
-        answer = await requestUserAddress({
-          url,
-          request: `DSM download from ${url.origin}`,
-          headers: {
-            Accept: "application/octet-stream",
-            ...UNCOMPRESSED_ANSWER_HEADERS,
-          },
-          allowSelfSigned,
-        })
-      } catch (error) {
-        const isUnanswered =
-          error instanceof RemoteRequestError && error.kind === "no-answer"
-
-        if (!isUnanswered) throw error
-
-        return { type: "unreachable", error }
-      }
-
-      if (!isSuccessStatus(answer.status)) {
-        answer.stream.destroy()
-
-        if (answer.status === 404) return { type: "not-found" }
-
-        throw createStatusFailure(
-          `DSM download failed with status ${answer.status}`,
-          answer.status,
-        )
-      }
-
-      if (
-        isSynologyDownloadErrorContentType(
-          toHeaderText(answer.headers["content-type"]),
-        )
-      ) {
-        const downloadErrorPayload = await readText(answer.stream)
-        const downloadErrorCode = readAnswer(
-          UNUSABLE_ANSWER,
-          parseDownloadErrorCode,
-          downloadErrorPayload,
-        )
-
-        throw new RemoteRequestError(
-          "unreadable-answer",
-          downloadErrorCode
-            ? `synology_download_failed:${downloadErrorCode}`
-            : "synology_download_failed",
-        )
-      }
-
-      return {
-        type: "answered",
-        value: { stream: answer.stream, headers: answer.headers },
-      }
+      return requestApiAddress({
+        url,
+        request: `DSM download from ${url.origin}`,
+        headers: {
+          Accept: "application/octet-stream",
+          ...UNCOMPRESSED_ANSWER_HEADERS,
+        },
+        allowSelfSigned,
+        read: readDownloadedFile,
+      })
     },
     toNotFoundError: function toDownloadNotFoundError() {
       return new RemoteRequestError(

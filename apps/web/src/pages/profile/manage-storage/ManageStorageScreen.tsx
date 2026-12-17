@@ -1,3 +1,5 @@
+import { plural } from "@lingui/core/macro"
+import { Trans, useLingui } from "@lingui/react/macro"
 import { useEffect, useMemo, useState } from "react"
 import { TopBarNavigation } from "../../../navigation/TopBarNavigation"
 import {
@@ -36,6 +38,7 @@ import { UsageProgress } from "../../../common/UsageProgress"
 const bookListStyle = { width: "100%" }
 
 export const ManageStorageScreen = () => {
+  const { t } = useLingui()
   const books = useDownloadedBooks()
   const bookIds = useMemo(() => books?.map((book) => book._id) ?? [], [books])
   const { data: visibleBooks } = useBooks()
@@ -80,9 +83,12 @@ export const ManageStorageScreen = () => {
     refreshStorageEstimate()
   }, [books, refreshStorageEstimate])
 
+  const coversWeight = formatBytes(coversWeightBytes)
+  const cachedCoverCount = covers ?? 0
+
   return (
     <Page ref={setScrollerEl} bottomGutter={false}>
-      <TopBarNavigation title={"Manage storage"} />
+      <TopBarNavigation title={t`Manage storage`} />
       <PageContainer disableGutters>
         <PageSection>
           <ListItem>
@@ -90,7 +96,7 @@ export const ManageStorageScreen = () => {
               <StorageRounded />
             </ListItemIcon>
             <ListItemText
-              primary="Available storage"
+              primary={t`Available storage`}
               disableTypography
               secondary={<UsageProgress usedBytes={usage} totalBytes={quota} />}
             />
@@ -101,8 +107,8 @@ export const ManageStorageScreen = () => {
               <ImageRounded />
             </ListItemIcon>
             <ListItemText
-              primary="Delete all covers cached"
-              secondary={`${covers} covers are cached for a total of ${formatBytes(coversWeightBytes)}`}
+              primary={t`Delete all covers cached`}
+              secondary={t`${plural(cachedCoverCount, { one: "# cover is cached", other: "# covers are cached" })} for a total of ${coversWeight}`}
             />
           </ListItemButton>
           {bookIdsToDisplay.length > 0 && (
@@ -111,8 +117,8 @@ export const ManageStorageScreen = () => {
                 <DeleteRounded />
               </ListItemIcon>
               <ListItemText
-                primary="Delete all downloads"
-                secondary="Local books will not be deleted"
+                primary={t`Delete all downloads`}
+                secondary={t`Local books will not be deleted`}
               />
             </ListItemButton>
           )}
@@ -122,15 +128,17 @@ export const ManageStorageScreen = () => {
         <PageContainer>
           <Alert severity="warning" style={{ marginBottom: theme.spacing(0) }}>
             <div style={{ marginBottom: theme.spacing(1) }}>
-              It seems that you have some extra downloaded files not linked to
-              your current library.
+              <Trans>
+                It seems that you have some extra downloaded files not linked to
+                your current library.
+              </Trans>
             </div>
             <Button
               variant="outlined"
               color="secondary"
               onClick={removeExtraBooks}
             >
-              Remove to free up space
+              <Trans>Remove to free up space</Trans>
             </Button>
           </Alert>
         </PageContainer>

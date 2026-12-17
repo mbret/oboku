@@ -38,7 +38,7 @@ import {
   SynologyAuthenticationError,
   type SynologyConnectorSession,
 } from "../../../common/client"
-import { createTestHttpClientApi } from "../../../common/testing/testHttpClientApi"
+import { createTestHttpClientApi } from "../../../../plugins/common/testing/testHttpClientApi"
 import { useWithSynologySession } from "../../../common/useWithSynologySession"
 import { synologyDriveSessionSource } from "./auth"
 
