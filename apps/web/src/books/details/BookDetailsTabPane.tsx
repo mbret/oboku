@@ -1,4 +1,5 @@
 import { memo } from "react"
+import { Trans, useLingui } from "@lingui/react/macro"
 import {
   Alert,
   List,
@@ -33,13 +34,16 @@ const PaddedStack = styled(Stack)(({ theme }) => ({
 export const BookDetailsTabPane = memo(function BookDetailsTabPane({
   bookId,
 }: Props) {
+  const { t } = useLingui()
   const { data: book } = useBook({ id: bookId })
 
   return (
     <SectionStack>
       {book?.metadataUpdateStatus === "fetching" && (
         <PaddedStack>
-          <Alert severity="warning">Retrieving metadata information...</Alert>
+          <Alert severity="warning">
+            <Trans>Retrieving metadata information...</Trans>
+          </Alert>
         </PaddedStack>
       )}
       <List dense disablePadding>
@@ -55,8 +59,8 @@ export const BookDetailsTabPane = memo(function BookDetailsTabPane({
               <AutoFixHighRounded />
             </ListItemIcon>
             <ListItemText
-              primary="Optimize your book"
-              secondary="Improve and tune the downloaded book file content."
+              primary={t`Optimize your book`}
+              secondary={t`Improve and tune the downloaded book file content.`}
             />
             <ChevronRightRounded />
           </ListItemButton>

@@ -1,4 +1,5 @@
 import { Alert, styled } from "@mui/material"
+import { Trans } from "@lingui/react/macro"
 import { createElement, type ReactNode } from "react"
 import { useBook } from "../states"
 import { getMetadataFromBook } from "../metadata"
@@ -37,7 +38,11 @@ export const DescriptionRow = ({ bookId }: { bookId?: string }) => {
     : []
 
   if (descriptionNodes.length === 0) {
-    return <Alert severity="info">No synopsis! Try to refresh metadata.</Alert>
+    return (
+      <Alert severity="info">
+        <Trans>No synopsis! Try to refresh metadata.</Trans>
+      </Alert>
+    )
   }
 
   return (

@@ -1,6 +1,9 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
 import type { BookMetadata } from "@oboku/shared"
 import { cleanup, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { activateLocale } from "../../i18n/activateLocale"
 import { MetadataPane } from "./MetadataPane"
 
 const { useBook } = vi.hoisted(() => ({ useBook: vi.fn() }))
@@ -12,12 +15,20 @@ vi.mock("./TagsRow", () => ({
   },
 }))
 
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
+
 afterEach(cleanup)
 
 const renderPaneForBookWith = (metadata: BookMetadata[]) => {
   useBook.mockReturnValue({ data: { _id: "book-1", metadata } })
 
-  render(<MetadataPane bookId="book-1" />)
+  render(
+    <I18nProvider i18n={i18n}>
+      <MetadataPane bookId="book-1" />
+    </I18nProvider>,
+  )
 }
 
 const getFileSizeRow = () =>
