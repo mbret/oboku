@@ -1,6 +1,9 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
 import { cleanup, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { activateLocale } from "../../i18n/activateLocale"
 import { BookMetadataTabPane } from "./BookMetadataTabPane"
 
 const { useBook } = vi.hoisted(function createBookMock() {
@@ -53,6 +56,10 @@ vi.mock("./BookSourceSection", function mockBookSourceSection() {
   }
 })
 
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
+
 afterEach(cleanup)
 
 function renderTabPaneForBookRefreshedAt(lastMetadataUpdatedAt: number | null) {
@@ -61,9 +68,11 @@ function renderTabPaneForBookRefreshedAt(lastMetadataUpdatedAt: number | null) {
   })
 
   render(
-    <MemoryRouter>
-      <BookMetadataTabPane bookId="book-1" />
-    </MemoryRouter>,
+    <I18nProvider i18n={i18n}>
+      <MemoryRouter>
+        <BookMetadataTabPane bookId="book-1" />
+      </MemoryRouter>
+    </I18nProvider>,
   )
 }
 
