@@ -1,5 +1,8 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../i18n/activateLocale"
 import { cleanup, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { beforeAll, afterEach, describe, expect, it, vi } from "vitest"
 import { userEvent } from "vitest/browser"
 import { RemoveShelfDialog } from "./RemoveShelfDialog"
 
@@ -41,11 +44,13 @@ const renderDialog = ({
   const onConfirm = vi.fn()
 
   render(
-    <RemoveShelfDialog
-      shelfId="comics"
-      onCancel={vi.fn()}
-      onConfirm={onConfirm}
-    />,
+    <I18nProvider i18n={i18n}>
+      <RemoveShelfDialog
+        shelfId="comics"
+        onCancel={vi.fn()}
+        onConfirm={onConfirm}
+      />
+    </I18nProvider>,
   )
 
   return { onConfirm }
@@ -54,6 +59,10 @@ const renderDialog = ({
 const NOT_SHELF_DIRECTIVE_CHECKBOX = {
   name: "Don't let library syncs add it back",
 }
+
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
 
 describe("RemoveShelfDialog", () => {
   afterEach(cleanup)

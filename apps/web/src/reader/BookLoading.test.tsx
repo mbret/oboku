@@ -1,6 +1,9 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../i18n/activateLocale"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter, Route, Routes } from "react-router"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { beforeAll, afterEach, describe, expect, it, vi } from "vitest"
 import { ROUTES } from "../navigation/routes"
 import { type BookOpening, BookLoading } from "./BookLoading"
 
@@ -15,16 +18,25 @@ const advanceBy = async (ms: number) => {
 
 const renderBookLoading = (opening: BookOpening) =>
   render(
-    <MemoryRouter initialEntries={[READER_PATH]}>
-      <Routes>
-        <Route path={READER_PATH} element={<BookLoading opening={opening} />} />
-        <Route
-          path={ROUTES.KOREADER_PROGRESS_SYNC}
-          element={<p>KOReader progress sync</p>}
-        />
-      </Routes>
-    </MemoryRouter>,
+    <I18nProvider i18n={i18n}>
+      <MemoryRouter initialEntries={[READER_PATH]}>
+        <Routes>
+          <Route
+            path={READER_PATH}
+            element={<BookLoading opening={opening} />}
+          />
+          <Route
+            path={ROUTES.KOREADER_PROGRESS_SYNC}
+            element={<p>KOReader progress sync</p>}
+          />
+        </Routes>
+      </MemoryRouter>
+    </I18nProvider>,
   )
+
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
 
 describe("BookLoading", () => {
   afterEach(() => {

@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../../i18n/activateLocale"
 import {
   createApiClient,
   type ServerConnectorDocType,
@@ -21,7 +24,7 @@ import {
 import type { ReactElement } from "react"
 import { MemoryRouter } from "react-router"
 import type { FileStat } from "webdav"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { beforeAll, afterEach, describe, expect, it, vi } from "vitest"
 import { HttpClientApiContext, type HttpApiClientWeb } from "../../../http"
 
 const mocks = vi.hoisted(function createUploadMocks() {
@@ -161,11 +164,13 @@ const renderUploadBook = (
   } as unknown as HttpApiClientWeb
 
   render(
-    <QueryClientProvider client={queryClient}>
-      <HttpClientApiContext.Provider value={httpClientApi}>
-        <MemoryRouter>{uploadBook}</MemoryRouter>
-      </HttpClientApiContext.Provider>
-    </QueryClientProvider>,
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider client={queryClient}>
+        <HttpClientApiContext.Provider value={httpClientApi}>
+          <MemoryRouter>{uploadBook}</MemoryRouter>
+        </HttpClientApiContext.Provider>
+      </QueryClientProvider>
+    </I18nProvider>,
   )
 
   return { onMutationError }
@@ -196,6 +201,10 @@ const addTheBookFile = async () => {
   fireEvent.click(within(bookItem).getByRole("checkbox", { hidden: true }))
   fireEvent.click(screen.getByRole("button", { name: "Add 1 book" }))
 }
+
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
 
 describe("WebDAV upload", function testWebdavUpload() {
   afterEach(function cleanUpUploadBook() {

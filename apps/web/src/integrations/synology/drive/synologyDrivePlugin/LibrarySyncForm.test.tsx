@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../../../i18n/activateLocale"
 import {
   ObokuErrorCode,
   type StoredDirectives,
@@ -20,7 +23,7 @@ import {
   within,
 } from "@testing-library/react"
 import type { FormEventHandler, ReactNode } from "react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { beforeAll, afterEach, describe, expect, it, vi } from "vitest"
 import { HttpClientApiContext } from "../../../../http"
 
 import { createTestHttpClientApi } from "../../common/testing/testHttpClientApi"
@@ -354,31 +357,33 @@ const renderForm = (
   const onSubmit = vi.fn()
 
   render(
-    <QueryClientProvider client={new QueryClient()}>
-      <HttpClientApiContext.Provider value={httpClientApi}>
-        <LibrarySyncForm
-          librarySync={{
-            _id: "library-sync",
-            _rev: "1-library-sync",
-            rxdbMeta: { lwt: 0 },
-            rx_model: "datasource",
-            type: "synology-drive",
-            createdAt: "2026-01-01T00:00:00.000Z",
-            modifiedAt: null,
-            lastSyncedAt: null,
-            syncStatus: null,
-            data_v2: {
-              connectorId: synologyDriveConnector.id,
-              everything,
-              items,
-            },
-            directives,
-          }}
-          onSubmit={onSubmit}
-          submitLabel="Save"
-        />
-      </HttpClientApiContext.Provider>
-    </QueryClientProvider>,
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider client={new QueryClient()}>
+        <HttpClientApiContext.Provider value={httpClientApi}>
+          <LibrarySyncForm
+            librarySync={{
+              _id: "library-sync",
+              _rev: "1-library-sync",
+              rxdbMeta: { lwt: 0 },
+              rx_model: "datasource",
+              type: "synology-drive",
+              createdAt: "2026-01-01T00:00:00.000Z",
+              modifiedAt: null,
+              lastSyncedAt: null,
+              syncStatus: null,
+              data_v2: {
+                connectorId: synologyDriveConnector.id,
+                everything,
+                items,
+              },
+              directives,
+            }}
+            onSubmit={onSubmit}
+            submitLabel="Save"
+          />
+        </HttpClientApiContext.Provider>
+      </QueryClientProvider>
+    </I18nProvider>,
   )
   const toSavedDirectives = () => onSubmit.mock.lastCall?.[0]?.directives
 
@@ -445,6 +450,10 @@ const save = async (onSubmit: ReturnType<typeof vi.fn>) => {
     expect(onSubmit).toHaveBeenCalledTimes(1)
   })
 }
+
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
 
 describe("LibrarySyncForm (Synology Drive)", () => {
   afterEach(() => {
