@@ -14,6 +14,9 @@ import { isDeadlineReason, RemoteRequestError } from "./remoteRequestError.js"
  * axios fails a request that `signal` aborts with a `CanceledError`, which
  * drops the reason of `signal`, so the deadline is read from `signal`.
  *
+ * The error of a fetch answer's stream, such as node-fetch's "Premature
+ * close", maps the same way, to a `no-answer`.
+ *
  * @returns the `NonPublicAddressError` for an address that oboku refuses to
  * request, a `timed-out` once the deadline of `signal` passed, and a
  * `no-answer` otherwise.

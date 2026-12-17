@@ -21,10 +21,10 @@ export const toHeaderText = (value: unknown) =>
   typeof value === "string" ? value : undefined
 
 /**
- * The axios answer stream `answer` of a request made with `signal`, failing
- * with the `toAxiosRequestFailure` of its errors. axios reports a failure
+ * The answer stream `answer` of a request made with `signal`, failing with
+ * the `toAxiosRequestFailure` of its errors. axios and fetch report a failure
  * that comes after the headers, such as a reset or an abort, on the answer
- * stream, with an error that can hold the request's headers.
+ * stream, and the error of axios can hold the request's headers.
  */
 export function withRequestFailures(
   failure: string,
