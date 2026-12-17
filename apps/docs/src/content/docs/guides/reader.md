@@ -34,7 +34,6 @@ Your bookmarks, highlights and notes sync between the devices of your account. T
 
 ## Read aloud
 
-The reader's menu has a **Read aloud** control. It reads the book with a voice of your browser or your device.
+The reader's menu has a **Read aloud** button. It reads the book with a voice of your browser or your device.
 
-- The browser picks the voice, from the language of the book. The voices and their quality depend on your browser and your device. To get more voices, add them in the settings of your device.
-- The page does not turn while the book is read. Turn it yourself to follow the text.
+The browser picks the voice, from the language of the book. The voices and their quality depend on your browser and your device. To get more voices, add them in the settings of your device.
