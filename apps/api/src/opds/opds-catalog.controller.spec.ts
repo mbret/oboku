@@ -1747,7 +1747,7 @@ describe("OpdsCatalogController", () => {
       expect(connectionRows.has(toRowKey(nasConnector.id))).toBe(false)
     })
 
-    it("streams a book from the connector's server with the kept password, reserving the size the server states", async () => {
+    it("streams a book from the connector's server in one request with the kept password, reserving the length its download states", async () => {
       const { requests } = await connectNasServer()
 
       const response = await getBookFile("book-hyperion")
@@ -1766,11 +1766,6 @@ describe("OpdsCatalogController", () => {
           authorization: headers.authorization,
         })),
       ).toEqual([
-        {
-          method: "PROPFIND",
-          url: "/dav/books/Hyperion.epub",
-          authorization: NAS_AUTHORIZATION,
-        },
         {
           method: "GET",
           url: "/dav/books/Hyperion.epub",
@@ -1825,7 +1820,7 @@ describe("OpdsCatalogController", () => {
 
       expect(response.status).toBe(200)
       expect(readSettings).toHaveBeenCalledTimes(2)
-      expect(requests).toHaveLength(2)
+      expect(requests).toHaveLength(1)
       expect(otherServer.requests).toEqual([])
     })
 
@@ -1951,13 +1946,16 @@ describe("OpdsCatalogController", () => {
       expect(connectionRows.has(toRowKey(nasConnector.id))).toBe(true)
     })
 
-    it("answers 502 for a file whose size the server does not state, without downloading it", async () => {
-      const { requests } = await connectNasServer({ isSizeStated: false })
+    it("answers 502 for a file whose size neither the server's download nor its metadata states", async () => {
+      const { requests } = await connectNasServer({
+        isSizeStated: false,
+        isLengthStated: false,
+      })
 
       const response = await getBookFile("book-hyperion")
 
       expect(response.status).toBe(502)
-      expect(requests.map(({ method }) => method)).toEqual(["PROPFIND"])
+      expect(requests.map(({ method }) => method)).toEqual(["GET", "PROPFIND"])
     })
 
     it("serves the cover of a connected connector's book without asking its server, and none of a connector not connected", async () => {

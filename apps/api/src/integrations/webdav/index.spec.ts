@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto"
-import { once } from "node:events"
+import { EventEmitter, once } from "node:events"
 import {
   createServer,
   type IncomingMessage,
@@ -187,6 +187,61 @@ async function startEndlessBookServer() {
   return { host, bookRequested: once(server, "request") }
 }
 
+const BOOK_BYTES = "epub bytes"
+
+const describeBook = (href: string, size: number) =>
+  buildMultiStatusXml([
+    {
+      href,
+      displayName: "book.epub",
+      isDirectory: false,
+      size,
+      lastModified,
+      mimeType: "application/epub+zip",
+      etag: null,
+    },
+  ])
+
+/**
+ * A server that sends `BOOK_BYTES` for a GET, with their length unless
+ * `isLengthStated` is false, and describes the book for any other request,
+ * with its size unless `isSizeStated` is false. `receiveRequest` gets the
+ * method of each request.
+ */
+async function startBookServer({
+  isLengthStated = true,
+  isSizeStated = true,
+}: {
+  isLengthStated?: boolean
+  isSizeStated?: boolean
+} = {}) {
+  const receiveRequest = vi.fn()
+  const { host } = await startServer(
+    function answerBookRequest(request, response) {
+      receiveRequest(request.method)
+
+      if (request.method === "GET") {
+        response.writeHead(200, {
+          "content-type": "application/epub+zip",
+          ...(isLengthStated && { "content-length": BOOK_BYTES.length }),
+        })
+        response.end(BOOK_BYTES)
+
+        return
+      }
+
+      response.writeHead(207, {
+        "content-type": "application/xml; charset=utf-8",
+      })
+      response.end(
+        describeBook(request.url ?? "/", isSizeStated ? BOOK_BYTES.length : 0),
+      )
+    },
+  )
+
+  return { host, receiveRequest }
+}
+
 function redirectToItself(request: IncomingMessage, response: ServerResponse) {
   response.writeHead(302, { location: request.url })
   response.end()
@@ -239,6 +294,18 @@ const downloadBookFrom = async (
   if (!(stream instanceof Readable)) throw new Error("Not a Node stream")
 
   return stream
+}
+
+const streamProxiedBookFrom = (host: string) => {
+  const { streamProxiedFile } = webdavSourcePlugin
+
+  if (!streamProxiedFile) throw new Error("WebDAV streams no proxied file")
+
+  return streamProxiedFile({
+    link: bookLink,
+    providerCredentials: { password },
+    db: createUserDbWithConnector(`http://${host}`),
+  })
 }
 
 const syncBooksFrom = (host: string, providerCredentials = { password }) =>
@@ -365,6 +432,59 @@ describe("WebDAV source plugin", () => {
     bookResponse.socket.destroy()
 
     await expect(streamFinished).rejects.toThrow()
+  })
+
+  it("streams a proxied book in one request when the server's download states its length, whatever size its metadata states", async () => {
+    const { host, receiveRequest } = await startBookServer({
+      isSizeStated: false,
+    })
+    setPrivateNetworkAllowedHosts([host])
+
+    const { stream, expectedSize } = await streamProxiedBookFrom(host)
+
+    expect((await buffer(stream)).toString()).toBe(BOOK_BYTES)
+    expect(expectedSize).toBe(BOOK_BYTES.length)
+    expect(receiveRequest).toHaveBeenCalledExactlyOnceWith("GET")
+  })
+
+  it("reads the metadata of a proxied book and expects the size it states when the server's download states no length", async () => {
+    const { host, receiveRequest } = await startBookServer({
+      isLengthStated: false,
+    })
+    setPrivateNetworkAllowedHosts([host])
+
+    const { stream, expectedSize } = await streamProxiedBookFrom(host)
+
+    expect((await buffer(stream)).toString()).toBe(BOOK_BYTES)
+    expect(expectedSize).toBe(BOOK_BYTES.length)
+    expect(receiveRequest.mock.calls).toEqual([["GET"], ["PROPFIND"]])
+  })
+
+  it("fails a proxied book as server unreachable, and stops the metadata read, when the server drops a download that states no length while the metadata is read", async () => {
+    const metadataReads = new EventEmitter()
+    const metadataRequested = once(metadataReads, "read")
+    const { host } = await startServer(
+      function dropDownloadOnMetadataRead(request, response) {
+        if (request.method !== "GET") {
+          metadataReads.emit("read", response)
+
+          return
+        }
+
+        response.writeHead(200, { "content-type": "application/epub+zip" })
+        response.write("epub")
+        void once(metadataReads, "read").then(function dropDownload() {
+          response.destroy()
+        })
+      },
+    )
+    setPrivateNetworkAllowedHosts([host])
+
+    await expect(
+      readSourceErrorCode("webdav", streamProxiedBookFrom(host)),
+    ).resolves.toBe(ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE)
+    const [metadataResponse] = await metadataRequested
+    await once(metadataResponse, "close")
   })
 
   it.each([basicAuth, digestAuth])(

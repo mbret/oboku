@@ -9,6 +9,7 @@ import {
   isDeadlineReason,
   RemoteRequestError,
 } from "../../http/remoteRequestError.js"
+import { withRequestFailures } from "../../http/userAddressRequest.js"
 
 const UNANSWERED_REQUEST_ERROR_NAMES = ["FetchError", "AbortError"]
 
@@ -164,10 +165,13 @@ export async function walkDirectoryContents(
 export async function getFileMetadataFromWebdav(
   client: WebDAVClient,
   filePath: string,
+  signal?: AbortSignal,
 ) {
   const response = await client
-    .stat(filePath, { details: true })
-    .catch(throwWebdavFailure)
+    .stat(filePath, { details: true, signal })
+    .catch(function throwStatFailure(error: unknown) {
+      return throwWebdavFailure(error, signal)
+    })
 
   if ("data" in response) {
     return {
@@ -229,7 +233,7 @@ export async function downloadFromWebdav(
   }
 
   return {
-    stream: body,
+    stream: withRequestFailures("WebDAV download failed", body, undefined),
     size: toDecodedContentLength(response.headers),
     headers: response.headers,
   }
