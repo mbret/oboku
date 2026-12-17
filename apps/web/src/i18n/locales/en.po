@@ -23,6 +23,10 @@ msgstr "{cachedCoverCount, plural, one {# cover is cached} other {# covers are c
 msgid "{count, plural, one {# book} other {# books}}"
 msgstr "{count, plural, one {# book} other {# books}}"
 
+#: src/books/details/MetadataProviderPane.tsx
+msgid "{count, plural, one {# property} other {# properties}}"
+msgstr "{count, plural, one {# property} other {# properties}}"
+
 #: src/pages/profile/ProfileScreen.tsx
 msgid "{localOnlyBookCount, plural, one {# book you added directly from this device has no cloud copy and will be permanently lost.} other {# books you added directly from this device have no cloud copy and will be permanently lost.}}"
 msgstr "{localOnlyBookCount, plural, one {# book you added directly from this device has no cloud copy and will be permanently lost.} other {# books you added directly from this device have no cloud copy and will be permanently lost.}}"
@@ -92,6 +96,10 @@ msgstr "Alice in wonderland, myTag, ..."
 msgid "All users"
 msgstr "All users"
 
+#: src/books/metadata/BookMetadataPolicyPane.tsx
+msgid "Allowed — the file may be downloaded to extract a cover and embedded metadata."
+msgstr "Allowed — the file may be downloaded to extract a cover and embedded metadata."
+
 #: src/books/lists/SortByDialog.tsx
 msgid "Alphabetical - A > Z"
 msgstr "Alphabetical - A > Z"
@@ -126,6 +134,7 @@ msgid "Apply a blur filter on book covers. Useful for sensitive content"
 msgstr "Apply a blur filter on book covers. Useful for sensitive content"
 
 #: src/books/details/MetadataPane.tsx
+#: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Authors"
 msgstr "Authors"
 
@@ -183,10 +192,23 @@ msgstr "Both quotas start over on {resetDate}."
 msgid "By {authorNames}"
 msgstr "By {authorNames}"
 
+#: src/books/metadata/BookMetadataPolicyPane.tsx
+msgid "Bypass any eventual cache"
+msgstr "Bypass any eventual cache"
+
 #: src/common/forms/CancelButton.tsx
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Cancel"
 msgstr "Cancel"
+
+#: src/books/details/metadataProvider/CatalogProviderContent.tsx
+msgid "Catalog"
+msgstr "Catalog"
+
+#: src/books/metadata/providers.tsx
+msgctxt "metadata provider"
+msgid "Catalog"
+msgstr "Catalog"
 
 #: src/pages/profile/SecurityScreen.tsx
 msgid "Change Master Password"
@@ -217,6 +239,10 @@ msgstr "Close"
 msgid "Color mode"
 msgstr "Color mode"
 
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Content type"
+msgstr "Content type"
+
 #: src/reader/BookLoading.tsx
 msgid "Continue anyway"
 msgstr "Continue anyway"
@@ -232,6 +258,14 @@ msgstr "Continue your shelves"
 #: src/reader/BookLoading.tsx
 msgid "Couldn't check your KOReader position."
 msgstr "Couldn't check your KOReader position."
+
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Cover address"
+msgstr "Cover address"
+
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Cover origin"
+msgstr "Cover origin"
 
 #: src/pages/library/LibraryShelvesScreen.tsx
 #: src/shelves/AddShelfDialog.tsx
@@ -252,6 +286,10 @@ msgstr "Danger zone"
 #: src/theme/themeOptions.ts
 msgid "Dark"
 msgstr "Dark"
+
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Date"
+msgstr "Date"
 
 #: src/books/lists/SortByDialog.tsx
 #: src/common/lists/ListActionsToolbar.tsx
@@ -291,6 +329,10 @@ msgstr "Delete my account"
 msgid "Delete the downloaded file from this device"
 msgstr "Delete the downloaded file from this device"
 
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Description"
+msgstr "Description"
+
 #: src/books/details/BookDetailsScreen.tsx
 #: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
 msgid "Details"
@@ -308,9 +350,17 @@ msgstr "Device"
 msgid "Device settings"
 msgstr "Device settings"
 
+#: src/books/details/MetadataProviderPane.tsx
+msgid "Directives"
+msgstr "Directives"
+
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Disable debug mode"
 msgstr "Disable debug mode"
+
+#: src/books/metadata/BookMetadataPolicyPane.tsx
+msgid "Disabled — the file is never downloaded during a metadata refresh."
+msgstr "Disabled — the file is never downloaded during a metadata refresh."
 
 #: src/books/drawer/BookActionsDrawer.tsx
 #: src/shelves/ShelfActionsDrawer/ShelfActionsDrawer.tsx
@@ -394,6 +444,21 @@ msgstr "EPUB, PDF and text files"
 msgid "Explore my library"
 msgstr "Explore my library"
 
+#: src/books/details/metadataProvider/CatalogProviderContent.tsx
+#: src/books/details/metadataProvider/FileProviderContent.tsx
+#: src/books/details/metadataProvider/LinkProviderContent.tsx
+msgid "Fields"
+msgstr "Fields"
+
+#: src/books/metadata/providers.tsx
+msgctxt "metadata provider"
+msgid "File"
+msgstr "File"
+
+#: src/books/metadata/BookMetadataPolicyPane.tsx
+msgid "File download"
+msgstr "File download"
+
 #: src/books/details/MetadataPane.tsx
 msgid "File size"
 msgstr "File size"
@@ -406,6 +471,10 @@ msgstr "Finished"
 #: src/books/details/BookMetadataTabPane.tsx
 msgid "Fix metadata in file"
 msgstr "Fix metadata in file"
+
+#: src/books/metadata/BookMetadataPolicyPane.tsx
+msgid "Force metadata refresh"
+msgstr "Force metadata refresh"
 
 #: src/pages/SettingsScreen.tsx
 msgid "General"
@@ -420,10 +489,18 @@ msgstr "Go back"
 msgid "Go to details"
 msgstr "Go to details"
 
+#: src/books/details/metadataProvider/LinkProviderContent.tsx
+msgid "Google volume ID"
+msgstr "Google volume ID"
+
 #: src/navigation/navConstants.tsx
 #: src/pages/HomeScreen.tsx
 msgid "Home"
 msgstr "Home"
+
+#: src/books/details/metadataProvider/MetadataIdentifierRows.tsx
+msgid "Identifiers"
+msgstr "Identifiers"
 
 #: src/books/details/BookDetailsTabPane.tsx
 msgid "Improve and tune the downloaded book file content."
@@ -433,9 +510,29 @@ msgstr "Improve and tune the downloaded book file content."
 msgid "Inbox"
 msgstr "Inbox"
 
+#: src/books/details/metadataProvider/LinkProviderContent.tsx
+msgid "Inferred from directives"
+msgstr "Inferred from directives"
+
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Information"
 msgstr "Information"
+
+#: src/pages/books/$id/metadata/$provider/BookMetadataProviderScreen.tsx
+msgid "Information an online catalog holds about the book."
+msgstr "Information an online catalog holds about the book."
+
+#: src/pages/books/$id/metadata/$provider/BookMetadataProviderScreen.tsx
+msgid "Information embedded inside the file itself."
+msgstr "Information embedded inside the file itself."
+
+#: src/pages/books/$id/metadata/$provider/BookMetadataProviderScreen.tsx
+msgid "Information from the book's file at its source."
+msgstr "Information from the book's file at its source."
+
+#: src/pages/books/$id/metadata/$provider/BookMetadataProviderScreen.tsx
+msgid "Information you entered manually."
+msgstr "Information you entered manually."
 
 #: src/pages/profile/SecurityScreen.tsx
 msgid "Initialize my Master Password"
@@ -452,6 +549,10 @@ msgstr "Integrations"
 #: src/books/drawer/BookActionsDrawer.tsx
 msgid "Interested in this book"
 msgstr "Interested in this book"
+
+#: src/books/details/metadataProvider/LinkProviderContent.tsx
+msgid "ISBN"
+msgstr "ISBN"
 
 #: src/library/books/LibraryBooksScreen.tsx
 #: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
@@ -474,6 +575,14 @@ msgstr "Keep screen on"
 #: src/pages/SettingsScreen.tsx
 msgid "Language"
 msgstr "Language"
+
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Languages"
+msgstr "Languages"
+
+#: src/books/metadata/BookMetadataPolicyPane.tsx
+msgid "Last refreshed on {lastRefreshedDate}"
+msgstr "Last refreshed on {lastRefreshedDate}"
 
 #: src/pages/profile/SecurityScreen.tsx
 msgid "Last resort if you really lost your password"
@@ -573,6 +682,22 @@ msgstr "Mark as unread"
 msgid "Metadata"
 msgstr "Metadata"
 
+#: src/books/metadata/BookMetadataPolicyPane.tsx
+msgid "Metadata fetching"
+msgstr "Metadata fetching"
+
+#: src/pages/books/$id/metadata/$provider/BookMetadataProviderScreen.tsx
+msgid "Metadata provider"
+msgstr "Metadata provider"
+
+#: src/books/details/MetadataProviderPane.tsx
+msgid "Metadata providers"
+msgstr "Metadata providers"
+
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Modified at"
+msgstr "Modified at"
+
 #: src/reader/navigation/MoreDialog.tsx
 msgid "More"
 msgstr "More"
@@ -582,6 +707,14 @@ msgstr "More"
 #: src/shelves/lists/ShelfListItem.tsx
 msgid "More actions"
 msgstr "More actions"
+
+#: src/books/details/MetadataProviderPane.tsx
+msgid "Move {providerLabel} down"
+msgstr "Move {providerLabel} down"
+
+#: src/books/details/MetadataProviderPane.tsx
+msgid "Move {providerLabel} up"
+msgstr "Move {providerLabel} up"
 
 #: src/shelves/AddShelfDialog.tsx
 #: src/shelves/ShelfActionsDrawer/RenameShelfDialog.tsx
@@ -594,6 +727,22 @@ msgstr "Name"
 msgid "Never"
 msgstr "Never"
 
+#: src/books/details/MetadataProviderPane.tsx
+msgid "No data yet"
+msgstr "No data yet"
+
+#: src/books/details/metadataProvider/LinkProviderContent.tsx
+msgid "No directives detected. Add directives like [oboku~isbn~123] to the filename to override or enrich metadata."
+msgstr "No directives detected. Add directives like [oboku~isbn~123] to the filename to override or enrich metadata."
+
+#: src/books/details/MetadataProviderPane.tsx
+msgid "No directives in filename"
+msgstr "No directives in filename"
+
+#: src/books/details/MetadataProviderPane.tsx
+msgid "No information entered yet"
+msgstr "No information entered yet"
+
 #: src/pages/SearchScreen.tsx
 msgid "No results"
 msgstr "No results"
@@ -601,6 +750,10 @@ msgstr "No results"
 #: src/books/details/DescriptionRow.tsx
 msgid "No synopsis! Try to refresh metadata."
 msgstr "No synopsis! Try to refresh metadata."
+
+#: src/books/details/metadataProvider/MetadataFieldRow.tsx
+msgid "No value"
+msgstr "No value"
 
 #: src/search/list/FiltersDrawer.tsx
 msgctxt "not interested contents"
@@ -678,6 +831,10 @@ msgstr "Only show not interested books"
 msgid "Only when unlocked (safe)"
 msgstr "Only when unlocked (safe)"
 
+#: src/books/details/metadataProvider/CatalogProviderContent.tsx
+msgid "Open image"
+msgstr "Open image"
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Open the actions of a book, then tap \"Send to Kindle\"."
 msgstr "Open the actions of a book, then tap \"Send to Kindle\"."
@@ -685,6 +842,10 @@ msgstr "Open the actions of a book, then tap \"Send to Kindle\"."
 #: src/books/details/BookDetailsTabPane.tsx
 msgid "Optimize your book"
 msgstr "Optimize your book"
+
+#: src/books/details/MetadataProviderPane.tsx
+msgid "Ordered by display priority. Use the arrows to swap File and Catalog."
+msgstr "Ordered by display priority. Use the arrows to swap File and Catalog."
 
 #: src/reader/BookError.tsx
 msgid "Oups!"
@@ -695,6 +856,7 @@ msgid "Oups! it looks like the book <0>{bookTitle}</0> is not supported yet. If 
 msgstr "Oups! it looks like the book <0>{bookTitle}</0> is not supported yet. If you would like to be able to open it please visit the <1>documentation</1> and try to reach out."
 
 #: src/books/details/MetadataPane.tsx
+#: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Page count"
 msgstr "Page count"
 
@@ -744,6 +906,7 @@ msgid "Published date"
 msgstr "Published date"
 
 #: src/books/details/MetadataPane.tsx
+#: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Publisher"
 msgstr "Publisher"
 
@@ -755,6 +918,10 @@ msgstr "Publisher:"
 #: src/quotas/QuotasScreen.tsx
 msgid "Quotas"
 msgstr "Quotas"
+
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Rating"
+msgstr "Rating"
 
 #: src/books/details/BookDetailsScreen.tsx
 msgctxt "open the book"
@@ -863,6 +1030,10 @@ msgstr "Reset account"
 #: src/books/details/BookDetailsTabPane.tsx
 msgid "Retrieving metadata information..."
 msgstr "Retrieving metadata information..."
+
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Rights"
+msgstr "Rights"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 #: src/shelves/ShelfActionsDrawer/RenameShelfDialog.tsx
@@ -990,6 +1161,10 @@ msgstr "Sign out?"
 msgid "Signing out erases everything downloaded on this device."
 msgstr "Signing out erases everything downloaded on this device."
 
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Size"
+msgstr "Size"
+
 #: src/quotas/QuotasScreen.tsx
 msgid "Something went wrong while loading the download quotas. Please try again later."
 msgstr "Something went wrong while loading the download quotas. Please try again later."
@@ -1006,6 +1181,11 @@ msgstr "Sorry it looks like we are unable to load the book. If the problem persi
 msgid "Sort by"
 msgstr "Sort by"
 
+#: src/books/metadata/providers.tsx
+msgctxt "metadata provider"
+msgid "Source"
+msgstr "Source"
+
 #: src/pages/profile/ProfileScreen.tsx
 #: src/pages/StatisticsScreen.tsx
 msgid "Statistics"
@@ -1020,6 +1200,7 @@ msgid "Storage is protected"
 msgstr "Storage is protected"
 
 #: src/books/details/MetadataPane.tsx
+#: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Subjects"
 msgstr "Subjects"
 
@@ -1108,6 +1289,14 @@ msgstr "This tag is protected"
 msgid "This will lock and hide books behind it. Use unlock features to display them"
 msgstr "This will lock and hide books behind it. Use unlock features to display them"
 
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgid "Title"
+msgstr "Title"
+
+#: src/books/details/metadataProvider/LinkProviderContent.tsx
+msgid "Title (raw)"
+msgstr "Title (raw)"
+
 #: src/pages/StatisticsScreen.tsx
 msgid "Total of books"
 msgstr "Total of books"
@@ -1165,6 +1354,15 @@ msgstr "Unlocked"
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Up to {maxFileSize} for a book"
 msgstr "Up to {maxFileSize} for a book"
+
+#: src/books/metadata/providers.tsx
+msgctxt "metadata provider"
+msgid "User"
+msgstr "User"
+
+#: src/books/details/metadataProvider/LinkProviderContent.tsx
+msgid "Values parsed from directives embedded in the filename. Edit the file's name at its source to change them."
+msgstr "Values parsed from directives embedded in the filename. Edit the file's name at its source to change them."
 
 #: src/pages/SettingsScreen.tsx
 msgid "Will display a shelf named \"My shelf [oboku~foo]\" as \"My shelf\""

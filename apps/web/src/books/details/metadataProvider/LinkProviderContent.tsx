@@ -1,6 +1,9 @@
 import { ListItem, ListItemText } from "@mui/material"
 import { type LinkMetadata, directives, formatBytes } from "@oboku/shared"
 import { useMemo } from "react"
+import type { MessageDescriptor } from "@lingui/core"
+import { msg } from "@lingui/core/macro"
+import { useLingui } from "@lingui/react/macro"
 import type { DeepReadonlyObject } from "rxdb"
 import { PageSection } from "../../../common/PageSection"
 import { MetadataFieldRow } from "./MetadataFieldRow"
@@ -25,7 +28,7 @@ type MetadataDirectiveKey = Extract<
 
 type DirectiveRow = {
   key: MetadataDirectiveKey
-  label: string
+  label: MessageDescriptor
   value: string
 }
 
@@ -35,11 +38,12 @@ const buildDirectiveRows = (
   if (!parsed) return []
 
   const rows: DirectiveRow[] = []
-  if (parsed.isbn) rows.push({ key: "isbn", label: "ISBN", value: parsed.isbn })
+  if (parsed.isbn)
+    rows.push({ key: "isbn", label: msg`ISBN`, value: parsed.isbn })
   if (parsed.googleVolumeId)
     rows.push({
       key: "googleVolumeId",
-      label: "Google volume ID",
+      label: msg`Google volume ID`,
       value: parsed.googleVolumeId,
     })
 
@@ -51,6 +55,7 @@ const DirectivesSection = ({
 }: {
   title: string | number | undefined
 }) => {
+  const { t, i18n } = useLingui()
   const parsed = useMemo(
     () =>
       title
@@ -61,19 +66,19 @@ const DirectivesSection = ({
   const rows = useMemo(() => buildDirectiveRows(parsed), [parsed])
 
   return (
-    <PageSection title="Inferred from directives" dense>
+    <PageSection title={t`Inferred from directives`} dense>
       <ListItem>
         <ListItemText
           secondary={
             rows.length
-              ? "Values parsed from directives embedded in the filename. Edit the file's name at its source to change them."
-              : "No directives detected. Add directives like [oboku~isbn~123] to the filename to override or enrich metadata."
+              ? t`Values parsed from directives embedded in the filename. Edit the file's name at its source to change them.`
+              : t`No directives detected. Add directives like [oboku~isbn~123] to the filename to override or enrich metadata.`
           }
         />
       </ListItem>
       {rows.map((row) => (
         <ListItem key={row.key}>
-          <ListItemText primary={row.label} secondary={row.value} />
+          <ListItemText primary={i18n._(row.label)} secondary={row.value} />
         </ListItem>
       ))}
     </PageSection>
@@ -87,6 +92,7 @@ const DirectivesSection = ({
  * Directive-derived metadata fields are exposed in their own section.
  */
 export const LinkProviderContent = ({ metadata }: Props) => {
+  const { t, i18n } = useLingui()
   const rawTitle = metadata?.title
   const cleanTitle = rawTitle
     ? directives.removeDirectiveFromString(rawTitle)
@@ -94,22 +100,22 @@ export const LinkProviderContent = ({ metadata }: Props) => {
 
   return (
     <>
-      <PageSection title="Fields" dense>
-        <MetadataFieldRow label="Title (raw)" value={rawTitle} />
+      <PageSection title={t`Fields`} dense>
+        <MetadataFieldRow label={t`Title (raw)`} value={rawTitle} />
         <MetadataFieldRow
-          label={BOOK_METADATA_FIELD_LABELS.title}
+          label={i18n._(BOOK_METADATA_FIELD_LABELS.title)}
           value={cleanTitle}
         />
         <MetadataFieldRow
-          label={BOOK_METADATA_FIELD_LABELS.contentType}
+          label={i18n._(BOOK_METADATA_FIELD_LABELS.contentType)}
           value={metadata?.contentType}
         />
         <MetadataFieldRow
-          label={BOOK_METADATA_FIELD_LABELS.size}
+          label={i18n._(BOOK_METADATA_FIELD_LABELS.size)}
           value={formatBytes(metadata?.size) ?? metadata?.size}
         />
         <MetadataFieldRow
-          label={BOOK_METADATA_FIELD_LABELS.modifiedAt}
+          label={i18n._(BOOK_METADATA_FIELD_LABELS.modifiedAt)}
           value={
             metadata?.modifiedAt
               ? new Date(metadata?.modifiedAt).toLocaleString()

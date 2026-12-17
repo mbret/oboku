@@ -4,6 +4,7 @@ import type {
   LegacyGoogleBookApiMetadata,
 } from "@oboku/shared"
 import type { DeepReadonlyObject } from "rxdb"
+import { Trans, useLingui } from "@lingui/react/macro"
 import { PageSection } from "../../../common/PageSection"
 import {
   getBookMetadataEntryFields,
@@ -23,15 +24,16 @@ type Props = {
 
 /** Read-only content of the catalog record matched to the book. */
 export const CatalogProviderContent = ({ entry }: Props) => {
+  const { t, i18n } = useLingui()
   const fields = entry ? getBookMetadataEntryFields(entry) : undefined
   const identifiers = entry ? getBookMetadataEntryIdentifiers(entry) : []
   const catalogName = entry ? getCatalogProviderName(entry) : undefined
   const recordUrl = entry?.type === "catalog" ? entry.url : undefined
 
   return (
-    <PageSection title="Fields" dense>
+    <PageSection title={t`Fields`} dense>
       <MetadataFieldRow
-        label="Catalog"
+        label={t`Catalog`}
         value={
           recordUrl ? (
             <Link
@@ -47,15 +49,24 @@ export const CatalogProviderContent = ({ entry }: Props) => {
           )
         }
       />
-      <MetadataFieldRow label={L.title} value={fields?.title?.toString()} />
-      <MetadataFieldRow label={L.authors} value={formatList(fields?.authors)} />
-      <MetadataFieldRow label={L.description} value={fields?.description} />
       <MetadataFieldRow
-        label={L.rating}
+        label={i18n._(L.title)}
+        value={fields?.title?.toString()}
+      />
+      <MetadataFieldRow
+        label={i18n._(L.authors)}
+        value={formatList(fields?.authors)}
+      />
+      <MetadataFieldRow
+        label={i18n._(L.description)}
+        value={fields?.description}
+      />
+      <MetadataFieldRow
+        label={i18n._(L.rating)}
         value={fields?.rating !== undefined ? `${fields.rating}` : undefined}
       />
       <MetadataFieldRow
-        label={L.coverLink}
+        label={i18n._(L.coverLink)}
         value={
           fields?.coverLink ? (
             <Link
@@ -64,28 +75,28 @@ export const CatalogProviderContent = ({ entry }: Props) => {
               rel="noopener noreferrer"
               title={fields.coverLink}
             >
-              Open image
+              <Trans>Open image</Trans>
             </Link>
           ) : undefined
         }
       />
       <MetadataFieldRow
-        label={L.pageCount}
+        label={i18n._(L.pageCount)}
         value={
           fields?.pageCount !== undefined ? `${fields.pageCount}` : undefined
         }
       />
       <MetadataFieldRow
-        label={L.date}
+        label={i18n._(L.date)}
         value={formatBookMetadataDate(fields?.date)}
       />
-      <MetadataFieldRow label={L.publisher} value={fields?.publisher} />
+      <MetadataFieldRow label={i18n._(L.publisher)} value={fields?.publisher} />
       <MetadataFieldRow
-        label={L.languages}
+        label={i18n._(L.languages)}
         value={formatList(fields?.languages)}
       />
       <MetadataFieldRow
-        label={L.subjects}
+        label={i18n._(L.subjects)}
         value={formatList(fields?.subjects)}
       />
       <MetadataIdentifierRows identifiers={identifiers} />

@@ -1,3 +1,5 @@
+import type { MessageDescriptor } from "@lingui/core"
+import { msg } from "@lingui/core/macro"
 import {
   InsertLinkOutlined,
   PersonOutlineOutlined,
@@ -23,19 +25,14 @@ export {
   isBookMetadataProvider,
 } from "@oboku/shared"
 
-export const getBookMetadataProviderLabel = (
-  provider: BookMetadataProvider,
-): string => {
-  switch (provider) {
-    case "file":
-      return "File"
-    case "catalog":
-      return "Catalog"
-    case "user":
-      return "User"
-    case "link":
-      return "Source"
-  }
+export const bookMetadataProviderLabels: Record<
+  BookMetadataProvider,
+  MessageDescriptor
+> = {
+  file: msg({ message: "File", context: "metadata provider" }),
+  catalog: msg({ message: "Catalog", context: "metadata provider" }),
+  user: msg({ message: "User", context: "metadata provider" }),
+  link: msg({ message: "Source", context: "metadata provider" }),
 }
 
 export const getBookMetadataProviderIcon = (
