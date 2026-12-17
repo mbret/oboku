@@ -11,4 +11,6 @@ export const listWebdavDirectory = ({
 }) =>
   createWebdavClient(connection)
     .getDirectoryContents(path, { signal })
-    .catch(throwWebdavFailure)
+    .catch(function throwListingFailure(error: unknown) {
+      return throwWebdavFailure(error, signal)
+    })

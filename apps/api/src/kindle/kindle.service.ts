@@ -26,7 +26,10 @@ import { findOne } from "../couch/findOne.js"
 import { EmailService } from "../email/EmailService.js"
 import { toByteCount } from "../http/contentLength.js"
 import { isRecord } from "../http/isRecord.js"
-import { RemoteRequestError } from "../http/remoteRequestError.js"
+import {
+  isDeadlineReason,
+  RemoteRequestError,
+} from "../http/remoteRequestError.js"
 import { toServedFile } from "../opds/opds-books.js"
 import { failOnceSourceStalls } from "../integrations/plugins/failOnceSourceStalls.js"
 import { PluginsService } from "../integrations/plugins/plugins.service.js"
@@ -73,9 +76,9 @@ const toReadable = (stream: NodeJS.ReadableStream) =>
 
 /**
  * Settles as the request to a source `pending` does, unless `signal` aborts
- * first: it then rejects with a `no-answer`. It stops listening to the signal
- * once `pending` settles, so the signal does not keep what `pending` resolved
- * with.
+ * first: it then rejects with a `timed-out` once its deadline passed, and a
+ * `no-answer` otherwise. It stops listening to the signal once `pending`
+ * settles, so the signal does not keep what `pending` resolved with.
  */
 const settleUnlessAborted = <TValue>(
   pending: Promise<TValue>,
@@ -85,7 +88,7 @@ const settleUnlessAborted = <TValue>(
     const rejectWithAbortReason = () =>
       reject(
         new RemoteRequestError(
-          "no-answer",
+          isDeadlineReason(signal.reason) ? "timed-out" : "no-answer",
           "The source did not answer before the deadline",
           { cause: signal.reason },
         ),
@@ -100,14 +103,19 @@ const settleUnlessAborted = <TValue>(
 /**
  * The failure of a file that streams from its source: a deadline, a stall or
  * an error of its stream. The file comes from the source, so its failure is
- * the source's.
+ * the source's. `pipeline` ends the file that `deadline` aborts with an
+ * `AbortError`.
  */
-const toFileFailure = (error: Error) =>
-  new RemoteRequestError(
-    "no-answer",
+const toFileFailure = (error: Error, deadline: AbortSignal) => {
+  const isPastDeadline =
+    error.name === "AbortError" && isDeadlineReason(deadline.reason)
+
+  return new RemoteRequestError(
+    isPastDeadline ? "timed-out" : "no-answer",
     `The source's file failed: ${error.message}`,
     { cause: error },
   )
+}
 
 /** nodemailer's message repeats the SMTP server's reply, which can hold the recipient. */
 const toSmtpFailureSummary = (error: unknown) =>
@@ -314,7 +322,7 @@ export class KindleService implements OnModuleInit {
       }
 
       if (fileError) {
-        return throwSourceError(link.type)(toFileFailure(fileError))
+        return throwSourceError(link.type)(toFileFailure(fileError, deadline))
       }
 
       throw new ObokuSharedError(

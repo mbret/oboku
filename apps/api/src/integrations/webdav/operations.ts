@@ -6,23 +6,29 @@ import { isRecord } from "../../http/isRecord.js"
 import { findNonPublicAddressError } from "../../http/publicAddress.js"
 import {
   createStatusFailure,
+  isDeadlineReason,
   RemoteRequestError,
 } from "../../http/remoteRequestError.js"
 
 const UNANSWERED_REQUEST_ERROR_NAMES = ["FetchError", "AbortError"]
 
 /**
- * Throws the failure of a request of the webdav client, for `.catch`.
+ * Throws the failure of a request of the webdav client made with `signal`,
+ * for `.catch`.
  *
  * - webdav puts the `status` of an error answer on its error (webdav 5.11
  *   `createErrorFromResponse` and `parseStat`).
  * - node-fetch, under webdav, names a request that got no answer
- *   `FetchError`, and one whose signal aborted `AbortError`.
+ *   `FetchError`, and one whose signal aborted `AbortError`. That error drops
+ *   the reason of `signal`, so the deadline is read from `signal`.
  * - webdav throws a plain `Error` for an answer it cannot read, such as a
  *   page that is not WebDAV, so any other error of the request is such an
  *   answer.
  */
-export function throwWebdavFailure(error: unknown): never {
+export function throwWebdavFailure(
+  error: unknown,
+  signal?: AbortSignal,
+): never {
   const refusal = findNonPublicAddressError(error)
 
   if (refusal) throw refusal
@@ -36,6 +42,13 @@ export function throwWebdavFailure(error: unknown): never {
   const gotNoAnswer =
     error instanceof Error &&
     UNANSWERED_REQUEST_ERROR_NAMES.includes(error.name)
+  const isAbortedBySignal =
+    error instanceof Error && error.name === "AbortError"
+  const isPastDeadline = isAbortedBySignal && isDeadlineReason(signal?.reason)
+
+  if (isPastDeadline) {
+    throw new RemoteRequestError("timed-out", message, { cause: error })
+  }
 
   throw new RemoteRequestError(
     gotNoAnswer ? "no-answer" : "unreadable-answer",

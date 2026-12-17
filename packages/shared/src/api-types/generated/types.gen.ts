@@ -58,7 +58,7 @@ export type PublicServerSourceDto = {
 };
 
 export type ObokuErrorDto = {
-    code: '0' | '2000' | '3000' | '3001' | '3002' | '3003' | '3004' | '3005' | '3006' | '4000' | '4001' | '4002' | '4003' | '4004' | '4005' | '5000' | '6000' | '6001' | '7000' | '8000' | '8001' | '9000' | '10000' | '11000' | '11001' | '11002' | '11003' | '11004' | '11005' | '11006' | '11007' | '11008' | '12000' | '12001' | '13000' | '13001' | '13002' | '13003' | '13004' | '13005';
+    code: '0' | '2000' | '3000' | '3001' | '3002' | '3003' | '3004' | '3005' | '3006' | '4000' | '4001' | '4002' | '4003' | '4004' | '4005' | '4006' | '5000' | '6000' | '6001' | '7000' | '8000' | '8001' | '9000' | '10000' | '11000' | '11001' | '11002' | '11003' | '11004' | '11005' | '11006' | '11007' | '11008' | '12000' | '12001' | '13000' | '13001' | '13002' | '13003' | '13004' | '13005';
 };
 
 export type ObokuErrorResponseDto = {
@@ -456,7 +456,7 @@ export type SyncReportDto = {
     /**
      * Why the sync failed. `null` when it succeeded, and for reports saved before the code was stored.
      */
-    error_code: '0' | '2000' | '3000' | '3001' | '3002' | '3003' | '3004' | '3005' | '3006' | '4000' | '4001' | '4002' | '4003' | '4004' | '4005' | '5000' | '6000' | '6001' | '7000' | '8000' | '8001' | '9000' | '10000' | '11000' | '11001' | '11002' | '11003' | '11004' | '11005' | '11006' | '11007' | '11008' | '12000' | '12001' | '13000' | '13001' | '13002' | '13003' | '13004' | '13005' | null;
+    error_code: '0' | '2000' | '3000' | '3001' | '3002' | '3003' | '3004' | '3005' | '3006' | '4000' | '4001' | '4002' | '4003' | '4004' | '4005' | '4006' | '5000' | '6000' | '6001' | '7000' | '8000' | '8001' | '9000' | '10000' | '11000' | '11001' | '11002' | '11003' | '11004' | '11005' | '11006' | '11007' | '11008' | '12000' | '12001' | '13000' | '13001' | '13002' | '13003' | '13004' | '13005' | null;
     report: Array<SyncReportEntryDto>;
     datasource_id: string;
     user_name: string;
@@ -1996,6 +1996,7 @@ export type LinksDownloadErrors = {
     404: ObokuErrorResponseDto;
     429: ObokuErrorResponseDto;
     502: ObokuErrorResponseDto;
+    504: ObokuErrorResponseDto;
     /**
      * The request failed
      */
@@ -2111,6 +2112,7 @@ export type WebdavListDirectoryErrors = {
     400: ObokuErrorResponseDto | HttpErrorResponseDto;
     404: ObokuErrorResponseDto;
     502: ObokuErrorResponseDto;
+    504: ObokuErrorResponseDto;
     /**
      * The request failed
      */
@@ -2160,6 +2162,7 @@ export type SynologyDriveListFilesErrors = {
     400: ObokuErrorResponseDto | HttpErrorResponseDto;
     404: ObokuErrorResponseDto;
     502: ObokuErrorResponseDto;
+    504: ObokuErrorResponseDto;
     /**
      * The request failed
      */
@@ -2185,6 +2188,7 @@ export type SynologyDriveGetFileErrors = {
     400: ObokuErrorResponseDto | HttpErrorResponseDto;
     404: ObokuErrorResponseDto;
     502: ObokuErrorResponseDto;
+    504: ObokuErrorResponseDto;
     /**
      * The request failed
      */
@@ -2211,6 +2215,7 @@ export type SynologyDriveDownloadFileErrors = {
     404: ObokuErrorResponseDto;
     429: ObokuErrorResponseDto;
     502: ObokuErrorResponseDto;
+    504: ObokuErrorResponseDto;
     /**
      * The request failed
      */
@@ -2260,6 +2265,7 @@ export type SynologyFileStationListFilesErrors = {
     400: ObokuErrorResponseDto | HttpErrorResponseDto;
     404: ObokuErrorResponseDto;
     502: ObokuErrorResponseDto;
+    504: ObokuErrorResponseDto;
     /**
      * The request failed
      */
@@ -2285,6 +2291,7 @@ export type SynologyFileStationGetFileErrors = {
     400: ObokuErrorResponseDto | HttpErrorResponseDto;
     404: ObokuErrorResponseDto;
     502: ObokuErrorResponseDto;
+    504: ObokuErrorResponseDto;
     /**
      * The request failed
      */
@@ -2311,6 +2318,7 @@ export type SynologyFileStationDownloadFileErrors = {
     404: ObokuErrorResponseDto;
     429: ObokuErrorResponseDto;
     502: ObokuErrorResponseDto;
+    504: ObokuErrorResponseDto;
     /**
      * The request failed
      */
@@ -2734,6 +2742,7 @@ export type KindleSendErrors = {
     429: ObokuErrorResponseDto;
     502: ObokuErrorResponseDto;
     503: ObokuErrorResponseDto;
+    504: ObokuErrorResponseDto;
     /**
      * The request failed
      */

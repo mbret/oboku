@@ -1,8 +1,10 @@
 /**
  * Why a request to a remote server failed:
  * - `no-answer`: no answer, or one that stopped: a refused connection, DNS,
- *   TLS, a reset or a deadline. Also an address that the client cannot
- *   request, such as one that is not http(s).
+ *   TLS or a reset. Also an address that the client cannot request, such as
+ *   one that is not http(s).
+ * - `timed-out`: the deadline of the request's signal passed before the
+ *   answer ended.
  * - `refused`: a 401 or 403, or a sign-in error in the body of the answer.
  * - `not-found`: a 404, or a path the server does not find.
  * - `rate-limited`: a 429, or a rate limit the server states in its answer.
@@ -13,6 +15,7 @@
  */
 export type RemoteRequestKind =
   | "no-answer"
+  | "timed-out"
   | "refused"
   | "not-found"
   | "rate-limited"
@@ -52,6 +55,10 @@ const toStatusKind = (status: number): RemoteRequestKind => {
       return "error-status"
   }
 }
+
+/** Whether `reason` is a `TimeoutError`, the reason that `AbortSignal.timeout` aborts with. */
+export const isDeadlineReason = (reason: unknown): reason is DOMException =>
+  reason instanceof DOMException && reason.name === "TimeoutError"
 
 /** The failure of a request that a server answered with the error `status`. */
 export const createStatusFailure = (
