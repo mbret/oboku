@@ -58,7 +58,7 @@ type FolderLoader = (nodeId: string) => Promise<TreeNode[]>
 export type ChildrenLoader = {
   /** Loads the children of a folder. It rejects when the load fails. */
   load: FolderLoader
-  /** Reports the error of a load that the user started by opening a folder. */
+  /** Reports the error of the first load of a folder, which the user starts by opening it. */
   onError: (error: unknown) => void
 }
 
@@ -136,13 +136,14 @@ const toRefreshedFolderQueries = ({
  * that stays in `items` when they change keeps its children and stays open.
  * - `defaultExpandedItems` show open until the user closes them. Give only
  *   folders that come with their children.
- * - Opening a folder loads its children, and shows the last ones while they
- *   load. `childrenLoader.onError` reports a load that fails. Opening a
- *   folder while its children load joins that load.
- * - The children of each open folder that the user sees also load again when
- *   its parent opens again, when the tab shows again and when the network
- *   comes back. If such a load fails, the folder keeps its last children and
- *   nothing reports the error.
+ * - Opening a folder loads its children the first time.
+ *   `childrenLoader.onError` reports that load if it fails, and opening the
+ *   folder again loads it again. Opening a folder while its children load
+ *   joins that load.
+ * - Each loaded folder that shows open loads its children again when it or its
+ *   parent opens, when the tab shows again and when the network comes back. It
+ *   shows its last children while they load. If such a load fails, the folder
+ *   keeps its last children and nothing reports the error.
  * - Without `childrenLoader`, each folder holds all its children, so a folder
  *   without children shows no expand arrow.
  * - A loaded child that is also in `items` shows only at the top.
@@ -238,13 +239,9 @@ export function useLazyTree({
 
   const isFolderToLoad = (folderId: string) => {
     const folder = findNode(shownItems, folderId)
-    const query = queryByFolderId.get(folderId)
-    const loadsItsChildren =
-      folder !== undefined &&
-      (isWaitingForChildren(folder) || query !== undefined)
-    const isLoadingIt = query?.isFetching ?? false
+    const isLoadingIt = queryByFolderId.get(folderId)?.isFetching ?? false
 
-    return loadsItsChildren && !isLoadingIt
+    return folder !== undefined && isWaitingForChildren(folder) && !isLoadingIt
   }
 
   return {

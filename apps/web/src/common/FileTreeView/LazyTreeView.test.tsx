@@ -215,10 +215,9 @@ describe("LazyTreeView", () => {
     expect(childrenLoader.onError).toHaveBeenCalledTimes(1)
   })
 
-  it("reports a loaded folder that fails to load when the user opens it again, and keeps its last children", async () => {
-    const offlineError = new Error("The source is offline.")
+  it("keeps the last children of a loaded folder that fails to load when the user opens it again, and reports nothing", async () => {
     const childrenLoader = createChildrenLoader()
-    renderTree(
+    const { queryClient } = renderTree(
       <LazyTreeOf
         items={[toFolder("books", "Books")]}
         childrenLoader={childrenLoader}
@@ -228,16 +227,18 @@ describe("LazyTreeView", () => {
     await findTreeItem(/^Dune/)
     await clickFolder("Books")
     await expectFolderExpanded("Books", false)
-    childrenLoader.load.mockRejectedValueOnce(offlineError)
+    childrenLoader.load.mockRejectedValueOnce(
+      new Error("The source is offline."),
+    )
 
     await clickFolder("Books")
 
-    await waitFor(function expectReloadReported() {
-      expect(childrenLoader.onError).toHaveBeenCalledExactlyOnceWith(
-        offlineError,
-      )
+    await waitFor(function expectReloadFailed() {
+      expect(childrenLoader.load).toHaveBeenCalledTimes(2)
+      expect(queryClient.isFetching()).toBe(0)
     })
     expect(await findTreeItem(/^Dune/)).toBeTruthy()
+    expect(childrenLoader.onError).not.toHaveBeenCalled()
   })
 
   it("loads the children of an open folder again when the tab shows again", async () => {
