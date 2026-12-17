@@ -71,8 +71,15 @@ const DROPBOX_LIBRARY_SYNC = {
   type: "dropbox",
 }
 
+const WEBDAV_LIBRARY_SYNC = {
+  _id: "webdav-sync",
+  _rev: "1-a",
+  rx_model: "datasource",
+  type: "webdav",
+}
+
 const findLibrarySyncsOfTheirType = (
-  librarySyncs: ReadonlyArray<{ type: string }>,
+  librarySyncs: ReadonlyArray<{ type: string; [field: string]: unknown }>,
 ) =>
   async function findLibrarySyncsOfType({
     selector,
@@ -598,6 +605,155 @@ describe("MigrationService", () => {
                 data_v2: { items: ["id:books"] },
                 directives: [
                   { target: { fileId: "id:books" }, directives: ["not-shelf"] },
+                ],
+              },
+            ],
+          },
+        ],
+      ])
+  })
+
+  it("moves the directory of a WebDAV library sync to its picks by its path, with the not-shelf directive in place of the entry stored for it", async () => {
+    const comicsDirectives = {
+      target: { connectorId: "nas", filePath: "/Comics" },
+      directives: ["ignore"],
+    }
+    findUserDocs.mockResolvedValue({
+      docs: [
+        {
+          ...WEBDAV_LIBRARY_SYNC,
+          data_v2: { connectorId: "nas", directory: "Books/Sci-Fi" },
+          directives: [
+            {
+              target: { connectorId: "nas", filePath: "/Books/Sci-Fi" },
+              directives: ["shelf"],
+            },
+            comicsDirectives,
+          ],
+        },
+      ],
+    })
+    bulkUserDocs.mockResolvedValue([{ id: "webdav-sync", rev: "2-b" }])
+
+    const result = await service.migrateWebdavLibrarySyncs()
+
+    expect(result).toEqual({ usersMigrated: 1, librarySyncsUpdated: 1 })
+    expect(bulkUserDocs.mock.calls).toEqual([
+      [
+        {
+          docs: [
+            {
+              ...WEBDAV_LIBRARY_SYNC,
+              data_v2: { connectorId: "nas", items: ["/Books/Sci-Fi"] },
+              directives: [
+                comicsDirectives,
+                {
+                  target: { connectorId: "nas", filePath: "/Books/Sci-Fi" },
+                  directives: ["not-shelf"],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    ])
+  })
+
+  it.each(["/Books", "Books//", "./Books"])(
+    "picks the directory %j of a WebDAV library sync with no connector by the path that the WebDAV client gives it, with no directive",
+    async (directory) => {
+      findUserDocs.mockResolvedValue({
+        docs: [{ ...WEBDAV_LIBRARY_SYNC, data_v2: { directory } }],
+      })
+      bulkUserDocs.mockResolvedValue([{ id: "webdav-sync", rev: "2-b" }])
+
+      await service.migrateWebdavLibrarySyncs()
+
+      expect(bulkUserDocs.mock.calls).toEqual([
+        [
+          {
+            docs: [{ ...WEBDAV_LIBRARY_SYNC, data_v2: { items: ["/Books"] } }],
+          },
+        ],
+      ])
+    },
+  )
+
+  it.each(["", "/", "//", null])(
+    "moves the directory %j of a WebDAV library sync, the connector's URL, to Everything",
+    async (directory) => {
+      findUserDocs.mockResolvedValue({
+        docs: [
+          {
+            ...WEBDAV_LIBRARY_SYNC,
+            data_v2: { connectorId: "nas", directory },
+          },
+        ],
+      })
+      bulkUserDocs.mockResolvedValue([{ id: "webdav-sync", rev: "2-b" }])
+
+      await service.migrateWebdavLibrarySyncs()
+
+      expect(bulkUserDocs.mock.calls).toEqual([
+        [
+          {
+            docs: [
+              {
+                ...WEBDAV_LIBRARY_SYNC,
+                data_v2: { connectorId: "nas", everything: true, items: [] },
+              },
+            ],
+          },
+        ],
+      ])
+    },
+  )
+
+  it("counts only the WebDAV library syncs that CouchDB accepted", async () => {
+    const withDirectory = (_id: string) => ({
+      ...WEBDAV_LIBRARY_SYNC,
+      _id,
+      data_v2: { connectorId: "nas", directory: "Books" },
+    })
+    findUserDocs.mockResolvedValue({
+      docs: [withDirectory("first"), withDirectory("second")],
+    })
+    bulkUserDocs.mockResolvedValue([
+      { id: "first", rev: "2-b" },
+      { id: "second", error: "forbidden", reason: "Invalid document." },
+    ])
+
+    const result = await service.migrateWebdavLibrarySyncs()
+
+    expect(result).toEqual({ usersMigrated: 1, librarySyncsUpdated: 1 })
+  })
+
+  it("moves the WebDAV directories at startup", async () => {
+    findUserDocs.mockImplementation(
+      findLibrarySyncsOfTheirType([
+        {
+          ...WEBDAV_LIBRARY_SYNC,
+          data_v2: { connectorId: "nas", directory: "/Books" },
+        },
+      ]),
+    )
+
+    service.onApplicationBootstrap()
+
+    await expect
+      .poll(() => bulkUserDocs.mock.calls)
+      .toEqual([
+        [
+          {
+            docs: [
+              {
+                ...WEBDAV_LIBRARY_SYNC,
+                data_v2: { connectorId: "nas", items: ["/Books"] },
+                directives: [
+                  {
+                    target: { connectorId: "nas", filePath: "/Books" },
+                    directives: ["not-shelf"],
+                  },
                 ],
               },
             ],

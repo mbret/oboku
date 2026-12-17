@@ -1,23 +1,15 @@
-import { Logger } from "@nestjs/common"
 import {
   type StoredDirectives,
-  sum,
   toItemIdentity,
   upsertDirectivesByTarget,
 } from "@oboku/shared"
 import type createNano from "nano"
-import { findAll, retryFn } from "../couch/dbHelpers.js"
-import { mapUserDatabases } from "../couch/mapUserDatabases.js"
 import { isRecord } from "../http/isRecord.js"
+import {
+  type LibrarySyncDoc,
+  migrateLibrarySyncs,
+} from "./librarySyncMigration.js"
 import type { KoofrDirectivesMigrationResponseDto } from "./migration.dto.js"
-
-const logger = new Logger("MigrationService")
-
-type KoofrLibrarySyncDoc = {
-  data_v2?: Readonly<Record<string, unknown>>
-  directives?: ReadonlyArray<StoredDirectives>
-  [field: string]: unknown
-}
 
 const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === "string")
@@ -59,8 +51,8 @@ const toStoredDirectives = (
  * identity, and it cannot sync.
  */
 const toLibrarySyncWithMovedKoofrDirectives = (
-  librarySync: KoofrLibrarySyncDoc,
-): KoofrLibrarySyncDoc | undefined => {
+  librarySync: LibrarySyncDoc,
+): LibrarySyncDoc | undefined => {
   const { directives: legacyDirectives, ...data } = librarySync.data_v2 ?? {}
   const { connectorId } = data
 
@@ -85,74 +77,15 @@ const toLibrarySyncWithMovedKoofrDirectives = (
 }
 
 /**
- * Moves the directives that the Koofr library syncs of one user database
- * store in `data_v2.directives` to `directives`, where the sync reads them.
- * Returns how many library syncs CouchDB updated. A library sync that CouchDB
- * refuses keeps `data_v2.directives` until the next run.
+ * Moves the directives that the Koofr library syncs store in
+ * `data_v2.directives` to `directives`, where the sync reads them.
  */
-const moveKoofrDirectives = async (
-  userDb: Pick<createNano.DocumentScope<unknown>, "find" | "bulk">,
-) => {
-  const librarySyncs = await findAll(userDb, {
-    selector: {
-      rx_model: "datasource",
-      type: "koofr",
-      "data_v2.directives": { $exists: true },
-    },
-  })
-  const docs = librarySyncs.flatMap(function toMigratedDoc(librarySync) {
-    const migrated = toLibrarySyncWithMovedKoofrDirectives(librarySync)
-
-    return migrated ? [migrated] : []
-  })
-
-  if (docs.length === 0) return 0
-
-  const results = await userDb.bulk({ docs })
-
-  for (const { id, error } of results) {
-    if (error !== undefined) {
-      logger.warn(
-        `CouchDB refused library sync ${id} (${error}), the next run moves its directives`,
-      )
-    }
-  }
-
-  return results.filter((result) => result.error === undefined).length
-}
-
-/** Runs {@link moveKoofrDirectives} on every user database. */
-export const migrateKoofrDirectives = async (
+export const migrateKoofrDirectives = (
   db: createNano.ServerScope,
-): Promise<KoofrDirectivesMigrationResponseDto> => {
-  logger.log("Moving the directives of Koofr library syncs to directives")
-
-  const librarySyncsUpdatedPerUser = await mapUserDatabases(
-    db,
-    async function moveUserKoofrDirectives({ dbName, email }, progress) {
-      const userLibrarySyncsUpdated = await retryFn(
-        function moveKoofrDirectivesOfUserDb() {
-          return moveKoofrDirectives(db.use(dbName))
-        },
-      )
-
-      if (userLibrarySyncsUpdated > 0) {
-        logger.log(
-          `${progress} ${email}: moved the directives of ${userLibrarySyncsUpdated} Koofr library sync(s)`,
-        )
-      }
-
-      return userLibrarySyncsUpdated
-    },
-  )
-  const usersMigrated = librarySyncsUpdatedPerUser.filter(
-    (count) => count > 0,
-  ).length
-  const librarySyncsUpdated = sum(librarySyncsUpdatedPerUser)
-
-  logger.log(
-    `Moved the Koofr directives: ${usersMigrated} users, ${librarySyncsUpdated} library syncs updated`,
-  )
-
-  return { usersMigrated, librarySyncsUpdated }
-}
+): Promise<KoofrDirectivesMigrationResponseDto> =>
+  migrateLibrarySyncs(db, {
+    name: "Koofr directives to directives",
+    type: "koofr",
+    legacyField: "directives",
+    toMigrated: toLibrarySyncWithMovedKoofrDirectives,
+  })

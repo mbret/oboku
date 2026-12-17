@@ -1,26 +1,10 @@
-import { Logger } from "@nestjs/common"
-import {
-  type StoredDirectives,
-  sum,
-  upsertDirectivesByTarget,
-} from "@oboku/shared"
+import { upsertDirectivesByTarget } from "@oboku/shared"
 import type createNano from "nano"
-import { findAll, retryFn } from "../couch/dbHelpers.js"
-import { mapUserDatabases } from "../couch/mapUserDatabases.js"
-
-const logger = new Logger("MigrationService")
-
-/**
- * The directive that kept the picked folder from being a shelf, as the
- * directives of a library sync stored it when this migration was written.
- */
-const NOT_SHELF_DIRECTIVE = "not-shelf"
-
-type DropboxLibrarySyncDoc = {
-  data_v2?: Readonly<Record<string, unknown>>
-  directives?: ReadonlyArray<StoredDirectives>
-  [field: string]: unknown
-}
+import {
+  type LibrarySyncDoc,
+  migrateLibrarySyncs,
+  NOT_SHELF_DIRECTIVE,
+} from "./librarySyncMigration.js"
 
 const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === "string")
@@ -35,8 +19,8 @@ const isStringArray = (value: unknown): value is string[] =>
  * place of the entry that `directives` holds for it.
  */
 const toLibrarySyncWithPickedFolder = (
-  librarySync: DropboxLibrarySyncDoc,
-): DropboxLibrarySyncDoc => {
+  librarySync: LibrarySyncDoc,
+): LibrarySyncDoc => {
   const {
     folderId,
     folderName: _folderName,
@@ -66,71 +50,13 @@ const toLibrarySyncWithPickedFolder = (
 }
 
 /**
- * Moves the folder that the Dropbox library syncs of one user database store
- * in `data_v2.folderId` to their picks. Returns how many library syncs
- * CouchDB updated. A library sync that CouchDB refuses keeps `folderId` until
- * the next run.
+ * Moves the folder that the Dropbox library syncs store in `data_v2.folderId`
+ * to their picks.
  */
-const pickDropboxFolders = async (
-  userDb: Pick<createNano.DocumentScope<unknown>, "find" | "bulk">,
-) => {
-  const librarySyncs = await findAll(userDb, {
-    selector: {
-      rx_model: "datasource",
-      type: "dropbox",
-      "data_v2.folderId": { $exists: true },
-    },
+export const migrateDropboxLibrarySyncs = (db: createNano.ServerScope) =>
+  migrateLibrarySyncs(db, {
+    name: "Dropbox folders to picks",
+    type: "dropbox",
+    legacyField: "folderId",
+    toMigrated: toLibrarySyncWithPickedFolder,
   })
-
-  if (librarySyncs.length === 0) return 0
-
-  const results = await userDb.bulk({
-    docs: librarySyncs.map(toLibrarySyncWithPickedFolder),
-  })
-
-  for (const { id, error } of results) {
-    if (error !== undefined) {
-      logger.warn(
-        `CouchDB refused library sync ${id} (${error}), the next run picks its Dropbox folder`,
-      )
-    }
-  }
-
-  return results.filter((result) => result.error === undefined).length
-}
-
-/** Runs {@link pickDropboxFolders} on every user database. */
-export const migrateDropboxLibrarySyncs = async (
-  db: createNano.ServerScope,
-) => {
-  logger.log("Moving the folder of Dropbox library syncs to their picks")
-
-  const librarySyncsUpdatedPerUser = await mapUserDatabases(
-    db,
-    async function pickUserDropboxFolders({ dbName, email }, progress) {
-      const userLibrarySyncsUpdated = await retryFn(
-        function pickDropboxFoldersOfUserDb() {
-          return pickDropboxFolders(db.use(dbName))
-        },
-      )
-
-      if (userLibrarySyncsUpdated > 0) {
-        logger.log(
-          `${progress} ${email}: moved the folder of ${userLibrarySyncsUpdated} Dropbox library sync(s) to their picks`,
-        )
-      }
-
-      return userLibrarySyncsUpdated
-    },
-  )
-  const usersMigrated = librarySyncsUpdatedPerUser.filter(
-    (count) => count > 0,
-  ).length
-  const librarySyncsUpdated = sum(librarySyncsUpdatedPerUser)
-
-  logger.log(
-    `Moved the Dropbox folders: ${usersMigrated} users, ${librarySyncsUpdated} library syncs updated`,
-  )
-
-  return { usersMigrated, librarySyncsUpdated }
-}

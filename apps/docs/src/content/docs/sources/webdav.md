@@ -41,6 +41,8 @@ A WebDAV library sync covers either **Everything**, which is each folder and fil
 - A picked folder becomes a shelf, and the books of the folders inside it join it. With Everything, each folder at the address of the connector becomes a shelf. To make the folders inside a picked folder the shelves instead, give the picked folder the [`not-shelf` directive](/guides/directives#not-shelf).
 - You can set the [directives](/guides/directives#set-directives-without-renaming) of each folder and file in the form, without renaming them. If you move or rename a folder or a file, set its directives again.
 
+A WebDAV library sync that you created before picks now picks the directory that you typed, with the `not-shelf` directive, so its shelves stay the folders inside it. One with no directory covers Everything.
+
 ## Book identity
 
 If you move or rename a file on the server, the next library sync of its connector keeps its book, with its reading progress, tags and shelves. The book joins the shelves of its new folders, and stays in those of its old ones.
