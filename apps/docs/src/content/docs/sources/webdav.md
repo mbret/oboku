@@ -35,24 +35,13 @@ Your [OPDS servers](/guides/opds-servers) can serve the books of a WebDAV connec
 
 ## Sync behavior
 
-A WebDAV library sync covers either **Everything** or the folders and files that you pick.
+A WebDAV library sync covers either **Everything**, which is each folder and file at the address of the connector, or the folders and files that you pick. Each sync lists them again, so it also takes what you add later.
 
-- **Everything** covers each folder and file at the address of the connector. Each sync lists them again, so it also takes what you add later.
-- A folder that you pick comes with everything inside it. If you pick a folder and also an item inside it, the sync ignores the second pick: the item comes with the folder.
-- To remove picks, tick them in the tree below the picker, then select the delete button. A pick that the server no longer finds, such as a folder that you moved, stays in the tree as **Not found**, so you can remove it and pick the folder again.
-- While **Everything** is checked, the sync ignores your picks but keeps them. Uncheck it to sync only your picks again.
+- A folder that you pick comes with everything inside it.
+- A picked folder becomes a shelf, and the books of the folders inside it join it. With Everything, each folder at the address of the connector becomes a shelf. To make the folders inside a picked folder the shelves instead, give the picked folder the [`not-shelf` directive](/guides/directives#not-shelf).
+- You can set the [directives](/guides/directives#set-directives-without-renaming) of each folder and file in the form, without renaming them. If you move or rename a folder or a file, set its directives again.
 
-Below the picker, the form shows a tree of what the sync covers, as your library will hold it:
-
-- Each pick is at the top of the tree. A pick inside another pick shows only inside it. A folder at the top of the tree becomes a shelf, and the books of the folders inside it join it.
-- With Everything, each folder at the address of the connector becomes a shelf.
-- To make the folders inside a picked folder the shelves, mark the picked folder as **Not a shelf**. Select the directives button next to its name, then set **Shelf** to **Not a shelf**. See the [`not-shelf` directive](/guides/directives#not-shelf).
-- The directives button next to each folder and file also sets its other [directives](/guides/directives#set-directives-without-renaming), such as **Ignore**. You do not need to rename a folder or a file for oboku.
-- The [directives](/guides/directives) in the names of your folders and files apply too. The tree view cannot change them.
-
-A WebDAV library sync that you created before picks has the directory that you typed as its pick, marked **Not a shelf**. Its shelves stay the folders inside that directory. A library sync with no directory covers Everything.
-
-If you move or rename a folder or a file, set the directives that you set on it in the tree again.
+A WebDAV library sync that you created before picks now picks the directory that you typed, with the `not-shelf` directive, so its shelves stay the folders inside it. One with no directory covers Everything.
 
 ## Book identity
 
