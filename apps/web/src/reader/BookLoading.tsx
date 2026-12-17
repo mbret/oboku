@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import {
   Button,
   Fade,
@@ -59,28 +60,36 @@ const KoreaderPositionCheckStep = memo(function KoreaderPositionCheckStep({
     case "checking":
       return (
         <StepStack>
-          <Typography>Checking your KOReader position...</Typography>
+          <Typography>
+            <Trans>Checking your KOReader position...</Trans>
+          </Typography>
           <LoadingProgress />
           <Fade in={isCheckSlow} unmountOnExit>
-            <Button onClick={check.continueAnyway}>Continue anyway</Button>
+            <Button onClick={check.continueAnyway}>
+              <Trans>Continue anyway</Trans>
+            </Button>
           </Fade>
         </StepStack>
       )
     case "failed":
       return (
         <StepStack>
-          <Typography>Couldn't check your KOReader position.</Typography>
+          <Typography>
+            <Trans>Couldn't check your KOReader position.</Trans>
+          </Typography>
           <Button variant="contained" onClick={check.tryAgain}>
-            Try again
+            <Trans>Try again</Trans>
           </Button>
-          <Button onClick={check.continueAnyway}>Continue anyway</Button>
+          <Button onClick={check.continueAnyway}>
+            <Trans>Continue anyway</Trans>
+          </Button>
         </StepStack>
       )
     case "refused":
       return (
         <StepStack>
           <Typography>
-            Your KOReader sync server refused your password.
+            <Trans>Your KOReader sync server refused your password.</Trans>
           </Typography>
           <Button
             variant="contained"
@@ -88,9 +97,11 @@ const KoreaderPositionCheckStep = memo(function KoreaderPositionCheckStep({
               navigate(ROUTES.KOREADER_PROGRESS_SYNC)
             }}
           >
-            Sign in again
+            <Trans>Sign in again</Trans>
           </Button>
-          <Button onClick={check.continueAnyway}>Continue anyway</Button>
+          <Button onClick={check.continueAnyway}>
+            <Trans>Continue anyway</Trans>
+          </Button>
         </StepStack>
       )
   }
@@ -113,7 +124,9 @@ export const BookLoading = memo(function BookLoading({
         <KoreaderPositionCheckStep check={opening} />
       ) : (
         <StepStack>
-          <Typography>Your book is loading...</Typography>
+          <Typography>
+            <Trans>Your book is loading...</Trans>
+          </Typography>
           <LoadingProgress />
         </StepStack>
       )}
@@ -123,7 +136,7 @@ export const BookLoading = memo(function BookLoading({
           goBackOrReplaceWith()
         }}
       >
-        Go back
+        <Trans>Go back</Trans>
       </Button>
     </LoadingStack>
   )

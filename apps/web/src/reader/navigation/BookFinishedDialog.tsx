@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import {
   Button,
   Checkbox as MuiCheckbox,
@@ -31,9 +32,13 @@ function BookFinishedDialogContent({
   deleteDownloadFile,
   onDeleteDownloadFileChange,
 }: BookFinishedDialogContentProps) {
+  const { t } = useLingui()
+
   return (
     <BookFinishedStack>
-      <DialogContentText>You reached the end of this book.</DialogContentText>
+      <DialogContentText>
+        <Trans>You reached the end of this book.</Trans>
+      </DialogContentText>
       <FormControlLabel
         control={
           <MuiCheckbox
@@ -41,7 +46,7 @@ function BookFinishedDialogContent({
             onChange={onDeleteDownloadFileChange}
           />
         }
-        label="Delete the downloaded file from this device"
+        label={t`Delete the downloaded file from this device`}
       />
     </BookFinishedStack>
   )
@@ -72,7 +77,9 @@ export function BookFinishedDialog({
 
   return (
     <Dialog open transitionDuration={0} onClose={handleClose}>
-      <DialogTitle>Book finished</DialogTitle>
+      <DialogTitle>
+        <Trans>Book finished</Trans>
+      </DialogTitle>
       <DialogContent>
         <BookFinishedDialogContent
           deleteDownloadFile={deleteDownloadFile}
@@ -87,7 +94,7 @@ export function BookFinishedDialog({
           }}
           autoFocus
         >
-          Close
+          <Trans>Close</Trans>
         </Button>
       </DialogActions>
     </Dialog>

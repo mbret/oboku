@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { memo, useState } from "react"
 import { Box, useTheme, Stack, Chip } from "@mui/material"
 import { StyleRounded } from "@mui/icons-material"
@@ -37,6 +38,7 @@ export const ShelfListItemCover = memo(function ShelfListItemCover({
   id: string
   showSeriesChip?: boolean
 }) {
+  const { t } = useLingui()
   const { data: config } = useConfig()
   const { data: item } = useShelf({
     id,
@@ -90,7 +92,7 @@ export const ShelfListItemCover = memo(function ShelfListItemCover({
             <>
               {showSeriesChip && (
                 <Chip
-                  label="Series"
+                  label={t`Series`}
                   color="primary"
                   size="small"
                   icon={<StyleRounded />}

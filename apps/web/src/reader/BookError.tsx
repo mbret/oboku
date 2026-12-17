@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import { Box, Typography, Button, Link } from "@mui/material"
 import { links } from "@oboku/shared"
 import { getMetadataFromBook } from "../books/metadata"
@@ -16,6 +17,7 @@ export const BookError = ({
     id: bookId,
   })
   const metadata = getMetadataFromBook(book)
+  const bookTitle = metadata?.title
   const navigate = useNavigate()
 
   if (manifestError instanceof StreamerFileNotSupportedError) {
@@ -39,13 +41,14 @@ export const BookError = ({
           }}
         >
           <Typography>
-            Oups! it looks like the book <b>{metadata?.title}</b> is not
-            supported yet. If you would like to be able to open it please visit
-            the{" "}
-            <Link href={links.documentation} target="_blank">
-              documentation
-            </Link>{" "}
-            and try to reach out.
+            <Trans>
+              Oups! it looks like the book <b>{bookTitle}</b> is not supported
+              yet. If you would like to be able to open it please visit the{" "}
+              <Link href={links.documentation} target="_blank">
+                documentation
+              </Link>{" "}
+              and try to reach out.
+            </Trans>
           </Typography>
         </Box>
         <Button
@@ -53,7 +56,7 @@ export const BookError = ({
           variant="contained"
           color="primary"
         >
-          Go back
+          <Trans>Go back</Trans>
         </Button>
       </Box>
     )
@@ -79,18 +82,20 @@ export const BookError = ({
         }}
       >
         <Typography variant="h6" align="center">
-          Oups!
+          <Trans>Oups!</Trans>
         </Typography>
         <Typography align="center">
-          Sorry it looks like we are unable to load the book. If the problem
-          persist try to restart the app. If it still does not work,{" "}
-          <Link href={links.documentationSupport} target="_blank">
-            contact us
-          </Link>
+          <Trans>
+            Sorry it looks like we are unable to load the book. If the problem
+            persist try to restart the app. If it still does not work,{" "}
+            <Link href={links.documentationSupport} target="_blank">
+              contact us
+            </Link>
+          </Trans>
         </Typography>
       </Box>
       <Button onClick={() => navigate(-1)} variant="contained" color="primary">
-        Go back
+        <Trans>Go back</Trans>
       </Button>
     </Box>
   )

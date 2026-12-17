@@ -11,13 +11,29 @@ msgstr ""
 msgid "? books"
 msgstr "? books"
 
+#: src/pages/profile/manage-storage/ManageStorageScreen.tsx
+msgid "{cachedCoverCount, plural, one {# cover is cached} other {# covers are cached}} for a total of {coversWeight}"
+msgstr "{cachedCoverCount, plural, one {# cover is cached} other {# covers are cached}} for a total of {coversWeight}"
+
 #: src/books/BookCount.tsx
 msgid "{count, plural, one {# book} other {# books}}"
 msgstr "{count, plural, one {# book} other {# books}}"
 
+#: src/pages/profile/ProfileScreen.tsx
+msgid "{localOnlyBookCount, plural, one {# book you added directly from this device has no cloud copy and will be permanently lost.} other {# books you added directly from this device have no cloud copy and will be permanently lost.}}"
+msgstr "{localOnlyBookCount, plural, one {# book you added directly from this device has no cloud copy and will be permanently lost.} other {# books you added directly from this device have no cloud copy and will be permanently lost.}}"
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "{maxSendsPerDay} books a day"
 msgstr "{maxSendsPerDay} books a day"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "{unreadCount, plural, one {# unread} other {# unread}}"
+msgstr "{unreadCount, plural, one {# unread} other {# unread}}"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "{usedStorage} ({usedStoragePercent}%) used of {storageQuota}"
+msgstr "{usedStorage} ({usedStoragePercent}%) used of {storageQuota}"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "1. Approve oboku in your Amazon account"
@@ -35,6 +51,27 @@ msgstr "3. Send a book"
 msgid "A book added from this device cannot be sent"
 msgstr "A book added from this device cannot be sent"
 
+#: src/shelves/RemoveShelfDialog.tsx
+msgid "A library sync made this shelf from a folder or a feed, so its next run adds it back."
+msgstr "A library sync made this shelf from a folder or a feed, so its next run adds it back."
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Account"
+msgstr "Account"
+
+#: src/shelves/AddShelfDialog.tsx
+#: src/tags/AddTagDialog.tsx
+msgid "Add"
+msgstr "Add"
+
+#: src/library/books/LibraryBooksScreen.tsx
+msgid "Add a new book"
+msgstr "Add a new book"
+
+#: src/pages/profile/SecretsScreen.tsx
+msgid "Add a secret"
+msgstr "Add a secret"
+
 #: src/pages/profile/InstallAppListItem.tsx
 msgid "Add oboku to your home screen or desktop"
 msgstr "Add oboku to your home screen or desktop"
@@ -43,6 +80,18 @@ msgstr "Add oboku to your home screen or desktop"
 msgid "Address to approve"
 msgstr "Address to approve"
 
+#: src/pages/SearchScreen.tsx
+msgid "Alice in wonderland, myTag, ..."
+msgstr "Alice in wonderland, myTag, ..."
+
+#: src/quotas/QuotasScreen.tsx
+msgid "All users"
+msgstr "All users"
+
+#: src/books/lists/SortByDialog.tsx
+msgid "Alphabetical - A > Z"
+msgstr "Alphabetical - A > Z"
+
 #: src/settings/ReadingSettings.tsx
 msgid "Always"
 msgstr "Always"
@@ -50,6 +99,19 @@ msgstr "Always"
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Amazon accepts no comic archive by email, and oboku converts nothing."
 msgstr "Amazon accepts no comic archive by email, and oboku converts nothing."
+
+#: src/library/LibraryFiltersDrawer.tsx
+#: src/library/shelves/filters/ReadingStateFilterDialog.tsx
+msgid "Any"
+msgstr "Any"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "App Version"
+msgstr "App Version"
+
+#: src/tags/TagActionsDrawer.tsx
+msgid "Apply a blur filter on book covers. Useful for sensitive content"
+msgstr "Apply a blur filter on book covers. Useful for sensitive content"
 
 #: src/settings/ReadingSettings.tsx
 msgid "Automatic (based on device)"
@@ -63,17 +125,163 @@ msgstr "Automatically hide directives from shelf names"
 msgid "Automatically switch to fullscreen upon opening"
 msgstr "Automatically switch to fullscreen upon opening"
 
+#: src/pages/profile/manage-storage/ManageStorageScreen.tsx
+msgid "Available storage"
+msgstr "Available storage"
+
+#: src/navigation/TopBarNavigation.tsx
+msgid "Back"
+msgstr "Back"
+
+#: src/tags/TagActionsDrawer.tsx
+msgid "Blur covers"
+msgstr "Blur covers"
+
+#: src/reader/navigation/BookFinishedDialog.tsx
+msgid "Book finished"
+msgstr "Book finished"
+
+#: src/search/SearchScreenExpanded.tsx
+msgid "Book results for \"{truncatedSearch}\""
+msgstr "Book results for \"{truncatedSearch}\""
+
+#: src/library/LibraryTopTabNavigator.tsx
+#: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
+#: src/pages/StatisticsScreen.tsx
+msgid "Books"
+msgstr "Books"
+
+#: src/pages/SearchScreen.tsx
+msgid "Books ({bookCount})"
+msgstr "Books ({bookCount})"
+
+#: src/quotas/QuotasScreen.tsx
+msgid "Books your reading apps download from your <0>OPDS servers</0> pass through oboku's server, and so do books from connectors and web addresses that use it as a proxy. They count towards your monthly quota and towards the quota of all users."
+msgstr "Books your reading apps download from your <0>OPDS servers</0> pass through oboku's server, and so do books from connectors and web addresses that use it as a proxy. They count towards your monthly quota and towards the quota of all users."
+
+#: src/quotas/QuotasScreen.tsx
+msgid "Both quotas start over on {resetDate}."
+msgstr "Both quotas start over on {resetDate}."
+
+#: src/common/forms/CancelButton.tsx
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Cancel"
+msgstr "Cancel"
+
+#: src/pages/profile/SecurityScreen.tsx
+msgid "Change Master Password"
+msgstr "Change Master Password"
+
+#: src/reader/BookLoading.tsx
+msgid "Checking your KOReader position..."
+msgstr "Checking your KOReader position..."
+
+#: src/library/books/Toolbar.tsx
+msgid "Clear filters"
+msgstr "Clear filters"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Click to lock"
+msgstr "Click to lock"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Click to unlock"
+msgstr "Click to unlock"
+
+#: src/navigation/DialogTopBar.tsx
+#: src/reader/navigation/BookFinishedDialog.tsx
+msgid "Close"
+msgstr "Close"
+
 #: src/pages/SettingsScreen.tsx
 msgid "Color mode"
 msgstr "Color mode"
 
+#: src/reader/BookLoading.tsx
+msgid "Continue anyway"
+msgstr "Continue anyway"
+
+#: src/home/ContinueReadingSection.tsx
+msgid "Continue reading"
+msgstr "Continue reading"
+
+#: src/home/ContinueShelvesSection.tsx
+msgid "Continue your shelves"
+msgstr "Continue your shelves"
+
+#: src/reader/BookLoading.tsx
+msgid "Couldn't check your KOReader position."
+msgstr "Couldn't check your KOReader position."
+
+#: src/pages/library/LibraryShelvesScreen.tsx
+#: src/shelves/AddShelfDialog.tsx
+msgid "Create a new shelf"
+msgstr "Create a new shelf"
+
+#: src/pages/library/LibraryTagsScreen.tsx
+#: src/tags/AddTagDialog.tsx
+msgid "Create a new tag"
+msgstr "Create a new tag"
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
+#: src/pages/profile/ProfileScreen.tsx
+#: src/pages/profile/SecurityScreen.tsx
 msgid "Danger zone"
 msgstr "Danger zone"
 
 #: src/theme/themeOptions.ts
 msgid "Dark"
 msgstr "Dark"
+
+#: src/books/lists/SortByDialog.tsx
+#: src/common/lists/ListActionsToolbar.tsx
+#: src/library/books/Toolbar.tsx
+msgid "Date added"
+msgstr "Date added"
+
+#: src/pages/profile/SecretsScreen.tsx
+msgid "Decrypting..."
+msgstr "Decrypting..."
+
+#: src/pages/profile/manage-storage/ManageStorageScreen.tsx
+msgid "Delete all covers cached"
+msgstr "Delete all covers cached"
+
+#: src/pages/profile/manage-storage/ManageStorageScreen.tsx
+msgid "Delete all downloads"
+msgstr "Delete all downloads"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Delete my account"
+msgstr "Delete my account"
+
+#: src/reader/navigation/BookFinishedDialog.tsx
+msgid "Delete the downloaded file from this device"
+msgstr "Delete the downloaded file from this device"
+
+#: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
+msgid "Details"
+msgstr "Details"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Developer options"
+msgstr "Developer options"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Device"
+msgstr "Device"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Device settings"
+msgstr "Device settings"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Disable debug mode"
+msgstr "Disable debug mode"
+
+#: src/shelves/ShelfActionsDrawer/ShelfActionsDrawer.tsx
+msgid "Disabled by metadata fetching policy"
+msgstr "Disabled by metadata fetching policy"
 
 #: src/settings/ReadingSettings.tsx
 msgid "Display the current book progress on overlay of the book (not in comics)"
@@ -83,6 +291,26 @@ msgstr "Display the current book progress on overlay of the book (not in comics)
 msgid "Display the current time on overlay of the book (not in comics)"
 msgstr "Display the current time on overlay of the book (not in comics)"
 
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Documentation"
+msgstr "Documentation"
+
+#: src/library/shelves/filters/FiltersDrawer.tsx
+msgid "Does not hide shelves which contain only not interested books"
+msgstr "Does not hide shelves which contain only not interested books"
+
+#: src/shelves/RemoveShelfDialog.tsx
+msgid "Don't let library syncs add it back"
+msgstr "Don't let library syncs add it back"
+
+#: src/quotas/QuotasScreen.tsx
+msgid "Download quotas"
+msgstr "Download quotas"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Downloads: {usedDownloads} used of {downloadQuota} this month"
+msgstr "Downloads: {usedDownloads} used of {downloadQuota} this month"
+
 #: src/theme/themeOptions.ts
 msgid "E-ink"
 msgstr "E-ink"
@@ -90,6 +318,15 @@ msgstr "E-ink"
 #: src/integrations/kindle/SendToKindleListItem.tsx
 msgid "Email a book of your library to your Kindle"
 msgstr "Email a book of your library to your Kindle"
+
+#: src/library/books/LibraryBooksScreen.tsx
+#: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
+msgid "Empty library"
+msgstr "Empty library"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Enable debug mode"
+msgstr "Enable debug mode"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Enter an address that ends with @kindle.com"
@@ -99,13 +336,61 @@ msgstr "Enter an address that ends with @kindle.com"
 msgid "EPUB, PDF and text files"
 msgstr "EPUB, PDF and text files"
 
+#: src/pages/HomeScreen.tsx
+msgid "Explore my library"
+msgstr "Explore my library"
+
+#: src/library/helpers.ts
+#: src/library/shelves/filters/ReadingStateFilterDialog.tsx
+msgid "Finished"
+msgstr "Finished"
+
 #: src/pages/SettingsScreen.tsx
 msgid "General"
 msgstr "General"
 
+#: src/reader/BookError.tsx
+#: src/reader/BookLoading.tsx
+msgid "Go back"
+msgstr "Go back"
+
+#: src/navigation/navConstants.tsx
+#: src/pages/HomeScreen.tsx
+msgid "Home"
+msgstr "Home"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Inbox"
+msgstr "Inbox"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Information"
+msgstr "Information"
+
+#: src/pages/profile/SecurityScreen.tsx
+msgid "Initialize my Master Password"
+msgstr "Initialize my Master Password"
+
 #: src/pages/profile/InstallAppListItem.tsx
 msgid "Install the app"
 msgstr "Install the app"
+
+#: src/navigation/navConstants.tsx
+msgid "Integrations"
+msgstr "Integrations"
+
+#: src/library/books/LibraryBooksScreen.tsx
+#: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
+msgid "It looks like your library is empty for the moment. Maybe it's time to add a new book"
+msgstr "It looks like your library is empty for the moment. Maybe it's time to add a new book"
+
+#: src/pages/profile/manage-storage/ManageStorageScreen.tsx
+msgid "It seems that you have some extra downloaded files not linked to your current library."
+msgstr "It seems that you have some extra downloaded files not linked to your current library."
+
+#: src/shelves/RemoveShelfDialog.tsx
+msgid "Its books stay in your library."
+msgstr "Its books stay in your library."
 
 #: src/settings/ReadingSettings.tsx
 msgid "Keep screen on"
@@ -115,6 +400,19 @@ msgstr "Keep screen on"
 msgid "Language"
 msgstr "Language"
 
+#: src/pages/profile/SecurityScreen.tsx
+msgid "Last resort if you really lost your password"
+msgstr "Last resort if you really lost your password"
+
+#: src/pages/profile/SecretsScreen.tsx
+msgid "Learn more about secrets <0>here</0>"
+msgstr "Learn more about secrets <0>here</0>"
+
+#: src/library/LibraryTopTabNavigator.tsx
+#: src/navigation/navConstants.tsx
+msgid "Library"
+msgstr "Library"
+
 #: src/theme/themeOptions.ts
 msgid "Light"
 msgstr "Light"
@@ -123,13 +421,104 @@ msgstr "Light"
 msgid "Limits"
 msgstr "Limits"
 
+#: src/quotas/QuotasScreen.tsx
+msgid "Loading download quotas…"
+msgstr "Loading download quotas…"
+
+#: src/notifications/inbox/NotificationsScreen.tsx
+msgid "Loading notifications…"
+msgstr "Loading notifications…"
+
+#: src/pages/profile/manage-storage/ManageStorageScreen.tsx
+msgid "Local books will not be deleted"
+msgstr "Local books will not be deleted"
+
+#: src/navigation/TopBarNavigation.tsx
+msgid "Lock library"
+msgstr "Lock library"
+
+#: src/pages/HomeScreen.tsx
+msgid "Looks like you are not reading anything right now. How about starting today ?"
+msgstr "Looks like you are not reading anything right now. How about starting today ?"
+
+#: src/pages/shelves/$id/books/ShelfBooksScreen.tsx
+msgid "Manage {shelfTitle} books"
+msgstr "Manage {shelfTitle} books"
+
+#: src/pages/library/tags/$id/books/TagBooksScreen.tsx
+msgid "Manage {tagName} books"
+msgstr "Manage {tagName} books"
+
+#: src/shelves/ShelfActionsDrawer/ShelfActionsDrawer.tsx
+#: src/tags/TagActionsDrawer.tsx
+msgid "Manage books"
+msgstr "Manage books"
+
+#: src/pages/profile/manage-storage/ManageStorageScreen.tsx
+msgid "Manage storage"
+msgstr "Manage storage"
+
+#: src/shelves/ShelfActionsDrawer/ShelfActionsDrawer.tsx
+msgid "Mark all books as finished"
+msgstr "Mark all books as finished"
+
+#: src/shelves/ShelfActionsDrawer/ShelfActionsDrawer.tsx
+msgid "Mark all books as interested"
+msgstr "Mark all books as interested"
+
+#: src/shelves/ShelfActionsDrawer/ShelfActionsDrawer.tsx
+msgid "Mark all books as not interested"
+msgstr "Mark all books as not interested"
+
+#: src/notifications/inbox/NotificationsScreen.tsx
+msgid "Mark all read"
+msgstr "Mark all read"
+
+#: src/tags/TagActionsDrawer.tsx
+msgid "Mark as protected"
+msgstr "Mark as protected"
+
+#: src/reader/navigation/MoreDialog.tsx
+msgid "More"
+msgstr "More"
+
+#: src/navigation/TopBarNavigation.tsx
+#: src/shelves/lists/ShelfListItem.tsx
+msgid "More actions"
+msgstr "More actions"
+
+#: src/shelves/AddShelfDialog.tsx
+#: src/shelves/ShelfActionsDrawer/RenameShelfDialog.tsx
+#: src/tags/AddTagDialog.tsx
+#: src/tags/TagActionsDrawer.tsx
+msgid "Name"
+msgstr "Name"
+
 #: src/settings/ReadingSettings.tsx
 msgid "Never"
 msgstr "Never"
 
+#: src/pages/SearchScreen.tsx
+msgid "No results"
+msgstr "No results"
+
+#: src/search/list/FiltersDrawer.tsx
+msgctxt "not interested contents"
+msgid "None"
+msgstr "None"
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Not for a book added from a device"
 msgstr "Not for a book added from a device"
+
+#: src/library/helpers.ts
+msgid "Not started"
+msgstr "Not started"
+
+#: src/notifications/inbox/NotificationsScreen.tsx
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Notifications"
+msgstr "Notifications"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "oboku can email a book of your library to your Kindle. oboku's server reads the book from its source, then sends it with Amazon's Send to Kindle."
@@ -151,9 +540,30 @@ msgstr "oboku tells you when the email left. Amazon then delivers the book, most
 msgid "oboku's server cannot reach a file that is only on your device."
 msgstr "oboku's server cannot reach a file that is only on your device."
 
+#: src/library/LibraryFiltersDrawer.tsx
+msgid "Ok"
+msgstr "Ok"
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "On Amazon's website, open \"Manage Your Content and Devices\", then \"Preferences\", then \"Personal Document Settings\". Add this address to the \"Approved Personal Document E-mail List\". Amazon ignores the emails of any other sender."
 msgstr "On Amazon's website, open \"Manage Your Content and Devices\", then \"Preferences\", then \"Personal Document Settings\". Add this address to the \"Approved Personal Document E-mail List\". Amazon ignores the emails of any other sender."
+
+#: src/library/shelves/filters/ReadingStateFilterDialog.tsx
+msgid "Ongoing"
+msgstr "Ongoing"
+
+#: src/search/list/FiltersDrawer.tsx
+msgctxt "not interested contents"
+msgid "Only"
+msgstr "Only"
+
+#: src/library/LibraryFiltersDrawer.tsx
+msgid "Only show downloaded"
+msgstr "Only show downloaded"
+
+#: src/library/LibraryFiltersDrawer.tsx
+msgid "Only show not interested books"
+msgstr "Only show not interested books"
 
 #: src/pages/SettingsScreen.tsx
 msgid "Only when unlocked (safe)"
@@ -163,6 +573,14 @@ msgstr "Only when unlocked (safe)"
 msgid "Open the actions of a book, then tap \"Send to Kindle\"."
 msgstr "Open the actions of a book, then tap \"Send to Kindle\"."
 
+#: src/reader/BookError.tsx
+msgid "Oups!"
+msgstr "Oups!"
+
+#: src/reader/BookError.tsx
+msgid "Oups! it looks like the book <0>{bookTitle}</0> is not supported yet. If you would like to be able to open it please visit the <1>documentation</1> and try to reach out."
+msgstr "Oups! it looks like the book <0>{bookTitle}</0> is not supported yet. If you would like to be able to open it please visit the <1>documentation</1> and try to reach out."
+
 #: src/settings/ReadingSettings.tsx
 msgid "Prevent the device screen from turning off while reading"
 msgstr "Prevent the device screen from turning off while reading"
@@ -171,18 +589,112 @@ msgstr "Prevent the device screen from turning off while reading"
 msgid "Privacy & sensitive content"
 msgstr "Privacy & sensitive content"
 
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Privacy Policy"
+msgstr "Privacy Policy"
+
+#: src/navigation/navConstants.tsx
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Profile"
+msgstr "Profile"
+
+#: src/pages/profile/manage-storage/StoragePersistenceListItem.tsx
+msgid "Protect storage from deletion"
+msgstr "Protect storage from deletion"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Protected contents are hidden"
+msgstr "Protected contents are hidden"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Protected contents are visible"
+msgstr "Protected contents are visible"
+
+#: src/pages/profile/manage-storage/StoragePersistenceListItem.tsx
+msgid "Protected from automatic deletion by the browser."
+msgstr "Protected from automatic deletion by the browser."
+
+#: src/pages/shelves/ShelfDetailsScreen/Header.tsx
+msgid "Publisher:"
+msgstr "Publisher:"
+
+#: src/pages/profile/ProfileScreen.tsx
+#: src/quotas/QuotasScreen.tsx
+msgid "Quotas"
+msgstr "Quotas"
+
+#: src/pages/profile/manage-storage/StoragePersistenceListItem.tsx
+msgid "Read more"
+msgstr "Read more"
+
 #: src/pages/SettingsScreen.tsx
 #: src/reader/settings/SettingsList.tsx
 msgid "Reading"
 msgstr "Reading"
+
+#: src/library/helpers.ts
+msgctxt "reading state"
+msgid "Reading"
+msgstr "Reading"
+
+#: src/library/LibraryFiltersDrawer.tsx
+#: src/library/shelves/filters/FiltersDrawer.tsx
+#: src/library/shelves/filters/ReadingStateFilterDialog.tsx
+msgid "Reading state"
+msgstr "Reading state"
+
+#: src/books/lists/SortByDialog.tsx
+#: src/common/lists/ListActionsToolbar.tsx
+#: src/library/books/Toolbar.tsx
+msgid "Recent activity"
+msgstr "Recent activity"
+
+#: src/home/RecentlyAddedSection.tsx
+msgid "Recently added"
+msgstr "Recently added"
+
+#: src/shelves/ShelfActionsDrawer/ShelfActionsDrawer.tsx
+msgid "Refresh metadata"
+msgstr "Refresh metadata"
+
+#: src/shelves/ShelfActionsDrawer/ShelfActionsDrawer.tsx
+msgid "Refreshing metadata..."
+msgstr "Refreshing metadata..."
+
+#: src/pages/profile/manage-storage/StoragePersistenceListItem.tsx
+msgid "Refused by the browser. Installing oboku as an app usually helps."
+msgstr "Refused by the browser. Installing oboku as an app usually helps."
 
 #: src/reader/settings/SettingsList.tsx
 msgid "Reload book"
 msgstr "Reload book"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
+#: src/shelves/RemoveShelfDialog.tsx
+#: src/shelves/ShelfActionsDrawer/ShelfActionsDrawer.tsx
+#: src/tags/TagActionsDrawer.tsx
 msgid "Remove"
 msgstr "Remove"
+
+#: src/shelves/RemoveShelfDialog.tsx
+msgid "Remove \"{displayTitle}\"?"
+msgstr "Remove \"{displayTitle}\"?"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Remove all contents from your account"
+msgstr "Remove all contents from your account"
+
+#: src/pages/profile/SecurityScreen.tsx
+msgid "Remove Master Password"
+msgstr "Remove Master Password"
+
+#: src/shelves/RemoveShelfDialog.tsx
+msgid "Remove shelf?"
+msgstr "Remove shelf?"
+
+#: src/pages/profile/manage-storage/ManageStorageScreen.tsx
+msgid "Remove to free up space"
+msgstr "Remove to free up space"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Remove your Kindle address"
@@ -192,9 +704,39 @@ msgstr "Remove your Kindle address"
 msgid "Remove your Kindle address?"
 msgstr "Remove your Kindle address?"
 
+#: src/shelves/ShelfActionsDrawer/ShelfActionsDrawer.tsx
+#: src/tags/TagActionsDrawer.tsx
+msgid "Rename"
+msgstr "Rename"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Reset account"
+msgstr "Reset account"
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
+#: src/shelves/ShelfActionsDrawer/RenameShelfDialog.tsx
+#: src/tags/TagActionsDrawer.tsx
 msgid "Save"
 msgstr "Save"
+
+#: src/navigation/TopBarNavigation.tsx
+#: src/pages/SearchScreen.tsx
+msgid "Search"
+msgstr "Search"
+
+#: src/pages/profile/ProfileScreen.tsx
+#: src/pages/profile/SecretsScreen.tsx
+msgid "Secrets"
+msgstr "Secrets"
+
+#: src/pages/profile/ProfileScreen.tsx
+#: src/pages/profile/SecurityScreen.tsx
+msgid "Security"
+msgstr "Security"
+
+#: src/pages/SearchScreen.tsx
+msgid "See more ({resultCount, plural, one {# result} other {# results}})"
+msgstr "See more ({resultCount, plural, one {# result} other {# results}})"
 
 #: src/common/MultipleChoiceDrawer.tsx
 msgid "selected"
@@ -219,9 +761,38 @@ msgstr "Sending the book to your Kindle…"
 msgid "Sending to {kindleEmail}"
 msgstr "Sending to {kindleEmail}"
 
+#: src/shelves/lists/ShelfListItemCover.tsx
+msgid "Series"
+msgstr "Series"
+
 #: src/pages/SettingsScreen.tsx
 msgid "Settings"
 msgstr "Settings"
+
+#: src/search/SearchScreenExpanded.tsx
+msgid "Shelf results for \"{truncatedSearch}\""
+msgstr "Shelf results for \"{truncatedSearch}\""
+
+#: src/library/LibraryTopTabNavigator.tsx
+#: src/pages/StatisticsScreen.tsx
+msgid "Shelves"
+msgstr "Shelves"
+
+#: src/pages/SearchScreen.tsx
+msgid "Shelves ({shelfCount})"
+msgstr "Shelves ({shelfCount})"
+
+#: src/common/lists/ListActionsToolbar.tsx
+msgid "Show as compact list"
+msgstr "Show as compact list"
+
+#: src/common/lists/ListActionsToolbar.tsx
+msgid "Show as grid"
+msgstr "Show as grid"
+
+#: src/common/lists/ListActionsToolbar.tsx
+msgid "Show as list"
+msgstr "Show as list"
 
 #: src/settings/ReadingSettings.tsx
 msgid "Show current progress"
@@ -231,17 +802,111 @@ msgstr "Show current progress"
 msgid "Show current time"
 msgstr "Show current time"
 
+#: src/common/lists/ListActionsToolbar.tsx
+msgid "Show filters"
+msgstr "Show filters"
+
+#: src/common/lists/ListActionsToolbar.tsx
+msgid "Show filters, {numberOfFiltersApplied, plural, one {# applied} other {# applied}}"
+msgstr "Show filters, {numberOfFiltersApplied, plural, one {# applied} other {# applied}}"
+
+#: src/search/list/FiltersDrawer.tsx
+msgid "Show not interested contents"
+msgstr "Show not interested contents"
+
+#: src/library/shelves/filters/FiltersDrawer.tsx
+msgid "Show not interested shelves"
+msgstr "Show not interested shelves"
+
 #: src/pages/SettingsScreen.tsx
 msgid "Show shelves containing protected content"
 msgstr "Show shelves containing protected content"
+
+#: src/reader/BookLoading.tsx
+msgid "Sign in again"
+msgstr "Sign in again"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Sign out"
+msgstr "Sign out"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Sign out?"
+msgstr "Sign out?"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Signing out erases everything downloaded on this device."
+msgstr "Signing out erases everything downloaded on this device."
+
+#: src/quotas/QuotasScreen.tsx
+msgid "Something went wrong while loading the download quotas. Please try again later."
+msgstr "Something went wrong while loading the download quotas. Please try again later."
+
+#: src/notifications/inbox/NotificationsScreen.tsx
+msgid "Something went wrong while loading your notifications. Please try again later."
+msgstr "Something went wrong while loading your notifications. Please try again later."
+
+#: src/reader/BookError.tsx
+msgid "Sorry it looks like we are unable to load the book. If the problem persist try to restart the app. If it still does not work, <0>contact us</0>"
+msgstr "Sorry it looks like we are unable to load the book. If the problem persist try to restart the app. If it still does not work, <0>contact us</0>"
+
+#: src/books/lists/SortByDialog.tsx
+msgid "Sort by"
+msgstr "Sort by"
+
+#: src/pages/profile/ProfileScreen.tsx
+#: src/pages/StatisticsScreen.tsx
+msgid "Statistics"
+msgstr "Statistics"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Storage"
+msgstr "Storage"
+
+#: src/pages/profile/manage-storage/StoragePersistenceListItem.tsx
+msgid "Storage is protected"
+msgstr "Storage is protected"
+
+#: src/pages/profile/ProfileScreen.tsx
+msgid "Support"
+msgstr "Support"
+
+#: src/navigation/navConstants.tsx
+msgid "Sync"
+msgstr "Sync"
+
+#: src/library/LibraryTopTabNavigator.tsx
+msgid "Sync library"
+msgstr "Sync library"
 
 #: src/theme/themeOptions.ts
 msgid "System"
 msgstr "System"
 
+#: src/tags/TagActionsDrawer.tsx
+msgid "Tag: {tagName}"
+msgstr "Tag: {tagName}"
+
+#: src/library/LibraryFiltersDrawer.tsx
+#: src/library/LibraryTopTabNavigator.tsx
+msgid "Tags"
+msgstr "Tags"
+
+#: src/tags/TagsSelectionDialog.tsx
+msgid "Tags selection"
+msgstr "Tags selection"
+
 #: src/integrations/kindle/useSendBookToKindle.ts
 msgid "The book is on its way. Amazon delivers it to your Kindle in a few minutes."
 msgstr "The book is on its way. Amazon delivers it to your Kindle in a few minutes."
+
+#: src/pages/profile/manage-storage/StoragePersistenceListItem.tsx
+msgid "The browser may delete your library and uploaded books to reclaim space. Tap to protect."
+msgstr "The browser may delete your library and uploaded books to reclaim space. Tap to protect."
+
+#: src/quotas/QuotasScreen.tsx
+msgid "The download quotas can't be loaded right now."
+msgstr "The download quotas can't be loaded right now."
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "The file goes through oboku's server, so it counts on your download quota."
@@ -255,13 +920,77 @@ msgstr "The same Amazon page shows the address of each Kindle, under \"Send-to-K
 msgid "Theming"
 msgstr "Theming"
 
+#: src/library/ProtectedContentGuard.tsx
+msgid "This content is protected"
+msgstr "This content is protected"
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "This oboku server is not set up to send emails, so it cannot send a book to a Kindle."
 msgstr "This oboku server is not set up to send emails, so it cannot send a book to a Kindle."
 
+#: src/pages/profile/SecurityScreen.tsx
+msgid "This password is used to authorize sensitive actions, register secrets, etc."
+msgstr "This password is used to authorize sensitive actions, register secrets, etc."
+
+#: src/shelves/lists/ShelfListItem.tsx
+msgid "This shelf cannot be edited"
+msgstr "This shelf cannot be edited"
+
+#: src/pages/shelves/$id/books/ShelfBooksScreen.tsx
+msgid "This shelf contains protected books"
+msgstr "This shelf contains protected books"
+
+#: src/pages/library/tags/$id/books/TagBooksScreen.tsx
+msgid "This tag is protected"
+msgstr "This tag is protected"
+
+#: src/tags/TagActionsDrawer.tsx
+msgid "This will lock and hide books behind it. Use unlock features to display them"
+msgstr "This will lock and hide books behind it. Use unlock features to display them"
+
+#: src/pages/StatisticsScreen.tsx
+msgid "Total of books"
+msgstr "Total of books"
+
+#: src/pages/StatisticsScreen.tsx
+msgid "Total of shelves"
+msgstr "Total of shelves"
+
+#: src/reader/BookLoading.tsx
+msgid "Try again"
+msgstr "Try again"
+
+#: src/pages/profile/SecretsScreen.tsx
+msgid "Unable to decrypt"
+msgstr "Unable to decrypt"
+
 #: src/pages/SettingsScreen.tsx
 msgid "Unblur cover when protected content is visible"
 msgstr "Unblur cover when protected content is visible"
+
+#: src/pages/profile/SecretsScreen.tsx
+msgid "Unlock"
+msgstr "Unlock"
+
+#: src/library/ProtectedContentGuard.tsx
+msgid "Unlock library"
+msgstr "Unlock library"
+
+#: src/pages/library/tags/$id/books/TagBooksScreen.tsx
+msgid "Unlock protected contents to view and manage every book in this tag."
+msgstr "Unlock protected contents to view and manage every book in this tag."
+
+#: src/pages/shelves/$id/books/ShelfBooksScreen.tsx
+msgid "Unlock protected contents to view and manage every book on this shelf."
+msgstr "Unlock protected contents to view and manage every book on this shelf."
+
+#: src/library/ProtectedContentGuard.tsx
+msgid "Unlock protected contents to view and manage it."
+msgstr "Unlock protected contents to view and manage it."
+
+#: src/pages/profile/SecretsScreen.tsx
+msgid "Unlocked"
+msgstr "Unlocked"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Up to {maxFileSize} for a book"
@@ -271,14 +1000,55 @@ msgstr "Up to {maxFileSize} for a book"
 msgid "Will display a shelf named \"My shelf [oboku~foo]\" as \"My shelf\""
 msgstr "Will display a shelf named \"My shelf [oboku~foo]\" as \"My shelf\""
 
+#: src/search/list/FiltersDrawer.tsx
+msgctxt "not interested contents"
+msgid "Yes"
+msgstr "Yes"
+
 #: src/pages/SettingsScreen.tsx
 msgid "Yes (unsafe)"
 msgstr "Yes (unsafe)"
+
+#: src/quotas/QuotasScreen.tsx
+msgid "You"
+msgstr "You"
+
+#: src/quotas/QuotasScreen.tsx
+msgid "You can download up to this amount while the quota of all users lasts."
+msgstr "You can download up to this amount while the quota of all users lasts."
+
+#: src/notifications/inbox/NotificationsScreen.tsx
+msgid "You do not have any notifications right now."
+msgstr "You do not have any notifications right now."
+
+#: src/library/LibraryFiltersDrawer.tsx
+msgid "You have selected tags"
+msgstr "You have selected tags"
 
 #: src/reader/settings/SettingsList.tsx
 msgid "You may try to reload the book if you encounter weird behavior or crash"
 msgstr "You may try to reload the book if you encounter weird behavior or crash"
 
+#: src/pages/profile/SecretsScreen.tsx
+msgid "You need to initialize your Master Password to use secrets"
+msgstr "You need to initialize your Master Password to use secrets"
+
+#: src/reader/navigation/BookFinishedDialog.tsx
+msgid "You reached the end of this book."
+msgstr "You reached the end of this book."
+
+#: src/reader/BookLoading.tsx
+msgid "Your book is loading..."
+msgstr "Your book is loading..."
+
 #: src/integrations/kindle/useSendBookToKindle.ts
 msgid "Your Kindle address has not reached oboku's server yet. Check your connection, then send again."
 msgstr "Your Kindle address has not reached oboku's server yet. Check your connection, then send again."
+
+#: src/reader/BookLoading.tsx
+msgid "Your KOReader sync server refused your password."
+msgstr "Your KOReader sync server refused your password."
+
+#: src/notifications/inbox/NotificationsScreen.tsx
+msgid "Your notifications can't be loaded right now."
+msgstr "Your notifications can't be loaded right now."

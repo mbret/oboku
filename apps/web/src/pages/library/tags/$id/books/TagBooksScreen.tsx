@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { memo } from "react"
 import { type PathParam, useParams } from "react-router"
 import { useMutation } from "@tanstack/react-query"
@@ -22,6 +23,7 @@ import type { ROUTES } from "../../../../../navigation/routes"
 const withoutGlobalErrorToast = { meta: { suppressGlobalErrorToast: true } }
 
 export const TagBooksScreen = memo(function TagBooksScreen() {
+  const { t } = useLingui()
   const { id: tagId } = useParams<PathParam<typeof ROUTES.TAG_BOOKS>>()
   const { data: tag } = useTag(tagId)
   const isLibraryUnlocked = useSignalValue(
@@ -63,14 +65,15 @@ export const TagBooksScreen = memo(function TagBooksScreen() {
    * so the user manages the full set or nothing.
    */
   const isLocked = !!tag?.isProtected && !isLibraryUnlocked
+  const tagName = tag?.name ?? ""
 
   return (
     <Page sx={{ overflow: "hidden" }} bottomGutter={false}>
-      <TopBarNavigation title={`Manage ${tag?.name ?? ""} books`} showBack />
+      <TopBarNavigation title={t`Manage ${tagName} books`} showBack />
       {isLocked ? (
         <ProtectedContentGuard
-          title="This tag is protected"
-          description="Unlock protected contents to view and manage every book in this tag."
+          title={t`This tag is protected`}
+          description={t`Unlock protected contents to view and manage every book in this tag.`}
         />
       ) : (
         <BookSelectionView

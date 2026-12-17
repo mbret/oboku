@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import {
   memo,
   useCallback,
@@ -40,6 +41,7 @@ export const LibraryBooksScreen = memo(function LibraryBooksScreen() {
   const isUploadBookDrawerOpened = useSignalValue(
     isUploadBookDrawerOpenedStateSignal,
   )
+  const { t } = useLingui()
   const [isSortingDialogOpened, setIsSortingDialogOpened] = useState(false)
   const library = useSignalValue(libraryStateSignal)
   const resetFilters = useResetFilters()
@@ -71,7 +73,7 @@ export const LibraryBooksScreen = memo(function LibraryBooksScreen() {
           isUploadBookDrawerOpenedStateSignal.update(true)
         }}
       >
-        Add a new book
+        <Trans>Add a new book</Trans>
       </Button>
     ),
     [],
@@ -133,8 +135,8 @@ export const LibraryBooksScreen = memo(function LibraryBooksScreen() {
           >
             {listHeader}
             <EmptyList
-              image={{ src: EmptyLibraryAsset, alt: "Empty library" }}
-              description="It looks like your library is empty for the moment. Maybe it's time to add a new book"
+              image={{ src: EmptyLibraryAsset, alt: t`Empty library` }}
+              description={t`It looks like your library is empty for the moment. Maybe it's time to add a new book`}
             />
           </Stack>
         )}

@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { type PathParam, useParams } from "react-router"
 import { BookList } from "../books/lists"
 import { ShelfList } from "../shelves/lists/ShelfList"
@@ -8,28 +9,23 @@ import { useBooksForSearch } from "./useBooksForSearch"
 import { ListActionsToolbar } from "./list/ListActionsToolbar"
 import { truncate } from "@oboku/shared"
 
-const getTitle = (type?: string) => {
-  switch (type) {
-    case "shelf":
-      return "Shelf"
-    default:
-      return "Book"
-  }
-}
-
 export const SearchScreenExpanded = () => {
+  const { t } = useLingui()
   const { type, search } = useParams<PathParam<typeof ROUTES.SEARCH_RESULTS>>()
   const { data: shelves = [] } = useShelvesForSearch(search ?? "")
   const { data: books = [] } = useBooksForSearch(search ?? "")
+  const truncatedSearch = truncate(search, { length: 6 })
 
   return (
     <>
       <TopBarNavigation
         showBack
         goBackFallback=".."
-        title={`${getTitle(type)} results for "${truncate(search, {
-          length: 6,
-        })}"`}
+        title={
+          type === "shelf"
+            ? t`Shelf results for "${truncatedSearch}"`
+            : t`Book results for "${truncatedSearch}"`
+        }
       />
       <ListActionsToolbar />
       {type === "book" && (

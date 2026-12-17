@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../../i18n/activateLocale"
 import {
   GOOGLE_DRIVE_FILE_SCOPE,
   type StoredDirectives,
@@ -14,7 +17,15 @@ import {
 } from "@testing-library/react"
 import type { FormEventHandler, ReactNode } from "react"
 import { NEVER, finalize, of } from "rxjs"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  beforeAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest"
 import { type HttpApiClientWeb, HttpClientApiContext } from "../../../http"
 import { type AppToast, toastsSubject } from "../../../notifications/toasts"
 import { clearGoogleAccessToken, googleAccessTokenSignal } from "../auth"
@@ -185,31 +196,33 @@ const renderForm = (
   const onSubmit = vi.fn()
 
   const { unmount } = render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })
-      }
-    >
-      <HttpClientApiContext.Provider value={httpClientApi}>
-        <LibrarySyncForm
-          librarySync={{
-            _id: "library-sync",
-            _rev: "1-library-sync",
-            rxdbMeta: { lwt: 0 },
-            rx_model: "datasource",
-            type: "DRIVE",
-            createdAt: "2026-01-01T00:00:00.000Z",
-            modifiedAt: null,
-            lastSyncedAt: null,
-            syncStatus: null,
-            data_v2: { items },
-            directives,
-          }}
-          onSubmit={onSubmit}
-          submitLabel="Save"
-        />
-      </HttpClientApiContext.Provider>
-    </QueryClientProvider>,
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })
+        }
+      >
+        <HttpClientApiContext.Provider value={httpClientApi}>
+          <LibrarySyncForm
+            librarySync={{
+              _id: "library-sync",
+              _rev: "1-library-sync",
+              rxdbMeta: { lwt: 0 },
+              rx_model: "datasource",
+              type: "DRIVE",
+              createdAt: "2026-01-01T00:00:00.000Z",
+              modifiedAt: null,
+              lastSyncedAt: null,
+              syncStatus: null,
+              data_v2: { items },
+              directives,
+            }}
+            onSubmit={onSubmit}
+            submitLabel="Save"
+          />
+        </HttpClientApiContext.Provider>
+      </QueryClientProvider>
+    </I18nProvider>,
   )
   const toSaved = () => onSubmit.mock.lastCall?.[0]
 
@@ -264,6 +277,10 @@ const storedFor = (
 
   return { target, directives }
 }
+
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
 
 describe("LibrarySyncForm (Google Drive)", () => {
   beforeEach(() => {

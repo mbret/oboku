@@ -1,8 +1,19 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
 import { cleanup, renderHook, screen } from "@testing-library/react"
 import type { ReactNode } from "react"
-import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
+import {
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest"
 import { userEvent } from "vitest/browser"
 import { DialogProvider } from "../common/dialogs/DialogProvider"
+import { activateLocale } from "../i18n/activateLocale"
 import { CancelError } from "../errors/errors.shared"
 import { dialogSignal } from "../common/dialogs/state"
 import { openAppTestDatabase } from "../rxdb/appDatabase.fixture"
@@ -49,7 +60,9 @@ const openDatabaseWithCoveredShelf = async () => {
       }) {
         return (
           <DatabaseWrapper>
-            <DialogProvider>{children}</DialogProvider>
+            <I18nProvider i18n={i18n}>
+              <DialogProvider>{children}</DialogProvider>
+            </I18nProvider>
           </DatabaseWrapper>
         )
       },
@@ -65,6 +78,10 @@ const openDatabaseWithCoveredShelf = async () => {
     removeShelf: result.current.mutateAsync,
   }
 }
+
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
 
 describe("useRemoveShelfHandler", () => {
   afterEach(function closeDialogs() {

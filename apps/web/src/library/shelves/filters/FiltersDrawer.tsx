@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { memo, useState } from "react"
 import {
   Drawer,
@@ -8,7 +9,10 @@ import {
 } from "@mui/material"
 import { ArrowForwardIosRounded } from "@mui/icons-material"
 import { useSignalValue } from "reactjrx"
-import { ReadingStateFilterDialog, getLabel } from "./ReadingStateFilterDialog"
+import {
+  ReadingStateFilterDialog,
+  shelfReadingStateFilterLabels,
+} from "./ReadingStateFilterDialog"
 import { libraryShelvesFiltersSignal } from "./states"
 import { Checkbox } from "../../../common/Checkbox"
 
@@ -19,6 +23,7 @@ export const FiltersDrawer = memo(function FiltersDrawer({
   open: boolean
   onClose: () => void
 }) {
+  const { t, i18n } = useLingui()
   const [isReadingStateDialogOpened, setIsReadingStateDialogOpened] =
     useState(false)
   const { readingState: shelfReadingState, showNotInterestedCollections } =
@@ -41,8 +46,10 @@ export const FiltersDrawer = memo(function FiltersDrawer({
               }}
             >
               <ListItemText
-                primary="Reading state"
-                secondary={getLabel(shelfReadingState)}
+                primary={t`Reading state`}
+                secondary={i18n._(
+                  shelfReadingStateFilterLabels[shelfReadingState],
+                )}
               />
               <ListItemIcon>
                 <ArrowForwardIosRounded />
@@ -58,8 +65,8 @@ export const FiltersDrawer = memo(function FiltersDrawer({
               }
             >
               <ListItemText
-                primary="Show not interested shelves"
-                secondary="Does not hide shelves which contain only not interested books"
+                primary={t`Show not interested shelves`}
+                secondary={t`Does not hide shelves which contain only not interested books`}
               />
               <ListItemIcon>
                 <Checkbox selected={!!showNotInterestedCollections} />

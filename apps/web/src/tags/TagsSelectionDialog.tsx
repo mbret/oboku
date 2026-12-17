@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { type ComponentProps, useMemo } from "react"
 import { Dialog, DialogContent } from "@mui/material"
 import { DialogTopBar } from "../navigation/DialogTopBar"
@@ -9,7 +10,7 @@ export const TagsSelectionDialog = ({
   data,
   onClose,
   open,
-  title = `Tags selection`,
+  title,
   selected,
   hasBackNavigation,
 }: {
@@ -23,6 +24,7 @@ export const TagsSelectionDialog = ({
   // TODO: re-check on a newer React Compiler; drop this opt-out once it compiles.
   "use no memo"
 
+  const { t } = useLingui()
   const selectedData = useMemo(
     () =>
       data?.reduce(
@@ -41,7 +43,7 @@ export const TagsSelectionDialog = ({
   return (
     <Dialog open={open} onClose={onClose} fullScreen>
       <DialogTopBar
-        title={title}
+        title={title ?? t`Tags selection`}
         onClose={onClose}
         hasBackNavigation={hasBackNavigation}
       />

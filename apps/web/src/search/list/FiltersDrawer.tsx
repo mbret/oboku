@@ -1,7 +1,19 @@
+import type { MessageDescriptor } from "@lingui/core"
+import { msg } from "@lingui/core/macro"
+import { useLingui } from "@lingui/react/macro"
 import { memo } from "react"
 import { Drawer, List, ListItemText, ListItemButton } from "@mui/material"
 import { type SignalValue, useSignalValue } from "reactjrx"
 import { searchListActionsToolbarSignal } from "./states"
+
+const notInterestedContentsLabels: Record<
+  SignalValue<typeof searchListActionsToolbarSignal>["notInterestedContents"],
+  MessageDescriptor
+> = {
+  none: msg({ message: "None", context: "not interested contents" }),
+  with: msg({ message: "Yes", context: "not interested contents" }),
+  only: msg({ message: "Only", context: "not interested contents" }),
+}
 
 export const FiltersDrawer = memo(function FiltersDrawer({
   open,
@@ -10,26 +22,10 @@ export const FiltersDrawer = memo(function FiltersDrawer({
   open: boolean
   onClose: () => void
 }) {
+  const { t, i18n } = useLingui()
   const { notInterestedContents } = useSignalValue(
     searchListActionsToolbarSignal,
   )
-
-  const getNotInterestedLabelFromValue = (
-    value: SignalValue<
-      typeof searchListActionsToolbarSignal
-    >["notInterestedContents"],
-  ) => {
-    switch (value) {
-      case "only":
-        return "Only"
-      case "with":
-        return "Yes"
-      default:
-        ;("None")
-    }
-
-    return "None"
-  }
 
   return (
     <Drawer anchor="bottom" open={open} onClose={onClose}>
@@ -49,8 +45,10 @@ export const FiltersDrawer = memo(function FiltersDrawer({
             }
           >
             <ListItemText
-              primary="Show not interested contents"
-              secondary={getNotInterestedLabelFromValue(notInterestedContents)}
+              primary={t`Show not interested contents`}
+              secondary={i18n._(
+                notInterestedContentsLabels[notInterestedContents],
+              )}
             />
           </ListItemButton>
         </List>

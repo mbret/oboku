@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { type ReactNode, memo } from "react"
 import {
   Badge,
@@ -16,6 +17,7 @@ export const BottomTabBar = memo(function BottomTabBar({
 }: {
   children: ReactNode
 }) {
+  const { i18n } = useLingui()
   const { pathname } = useLocation()
   const { unreadCount } = useUnreadNotificationsCount()
 
@@ -40,7 +42,7 @@ export const BottomTabBar = memo(function BottomTabBar({
         {navItems.map(({ icon: Icon, label, route }) => (
           <BottomNavigationAction
             key={route}
-            aria-label={label}
+            aria-label={i18n._(label)}
             icon={
               route === ROUTES.PROFILE ? (
                 <Badge badgeContent={unreadCount} color="error">

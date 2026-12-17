@@ -1,6 +1,9 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../i18n/activateLocale"
 import { cleanup, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { beforeAll, afterEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(function createIntegrationsScreenMocks() {
   return { useConfig: vi.fn() }
@@ -47,9 +50,11 @@ function renderIntegrationsScreen(config: Record<string, boolean>) {
   mocks.useConfig.mockReturnValue({ data: config })
 
   render(
-    <MemoryRouter>
-      <IntegrationsScreen />
-    </MemoryRouter>,
+    <I18nProvider i18n={i18n}>
+      <MemoryRouter>
+        <IntegrationsScreen />
+      </MemoryRouter>
+    </I18nProvider>,
   )
 }
 
@@ -60,6 +65,10 @@ function getIntegrationLink(name: string) {
 function queryIntegrationLink(name: string) {
   return screen.queryByRole("link", { name: new RegExp(`^${name}`) })
 }
+
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
 
 describe("IntegrationsScreen", () => {
   afterEach(() => {

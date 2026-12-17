@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { memo, useState } from "react"
 import { TopBarNavigation } from "../../navigation/TopBarNavigation"
 import { ListItemButton, ListItemText } from "@mui/material"
@@ -9,6 +10,7 @@ import { PageSection } from "../../common/PageSection"
 import { Page } from "../../common/Page"
 
 export const SecurityScreen = memo(function SecurityScreen() {
+  const { t } = useLingui()
   const { data: accountSettings } = useSettings()
   const [
     isEditContentPasswordDialogOpened,
@@ -19,7 +21,7 @@ export const SecurityScreen = memo(function SecurityScreen() {
   return (
     <>
       <Page bottomGutter={false}>
-        <TopBarNavigation title={"Security"} />
+        <TopBarNavigation title={t`Security`} />
         <PageContainer disableGutters>
           <PageSection>
             <ListItemButton
@@ -30,16 +32,14 @@ export const SecurityScreen = memo(function SecurityScreen() {
               <ListItemText
                 primary={
                   accountSettings?.masterEncryptionKey
-                    ? "Change Master Password"
-                    : "Initialize my Master Password"
+                    ? t`Change Master Password`
+                    : t`Initialize my Master Password`
                 }
-                secondary={
-                  "This password is used to authorize sensitive actions, register secrets, etc."
-                }
+                secondary={t`This password is used to authorize sensitive actions, register secrets, etc.`}
               />
             </ListItemButton>
           </PageSection>
-          <PageSection title="Danger zone" tone="danger">
+          <PageSection title={t`Danger zone`} tone="danger">
             {!!accountSettings?.masterEncryptionKey && (
               <ListItemButton
                 onClick={() => {
@@ -47,8 +47,8 @@ export const SecurityScreen = memo(function SecurityScreen() {
                 }}
               >
                 <ListItemText
-                  primary="Remove Master Password"
-                  secondary="Last resort if you really lost your password"
+                  primary={t`Remove Master Password`}
+                  secondary={t`Last resort if you really lost your password`}
                 />
               </ListItemButton>
             )}

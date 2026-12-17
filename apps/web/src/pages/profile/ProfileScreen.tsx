@@ -1,3 +1,5 @@
+import { plural } from "@lingui/core/macro"
+import { useLingui } from "@lingui/react/macro"
 import { useCallback, useState } from "react"
 import { ListItemExternalLink } from "../../common/lists"
 import {
@@ -48,6 +50,7 @@ import { useProxiedDownloadQuota } from "../../quotas/useProxiedDownloadQuota"
 import { InstallAppListItem } from "./InstallAppListItem"
 
 export const ProfileScreen = () => {
+  const { t } = useLingui()
   const navigate = useNavigate()
   const [isDeleteAccountDialogOpen, setIsDeleteAccountDialogOpen] =
     useState(false)
@@ -69,36 +72,43 @@ export const ProfileScreen = () => {
         ? await countLocalOnlyDownloadedBooks(db)
         : 0
 
-      const lostBooks =
-        localOnlyBookCount === 1
-          ? "1 book you added directly from this device has"
-          : `${localOnlyBookCount} books you added directly from this device have`
-      const lostBooksWarning =
-        localOnlyBookCount > 0
-          ? ` ${lostBooks} no cloud copy and will be permanently lost.`
-          : ""
+      const signOutWarning = t`Signing out erases everything downloaded on this device.`
+      const lostBooksWarning = t`${plural(localOnlyBookCount, {
+        one: "# book you added directly from this device has no cloud copy and will be permanently lost.",
+        other:
+          "# books you added directly from this device have no cloud copy and will be permanently lost.",
+      })}`
+      const hasLocalOnlyBooks = localOnlyBookCount > 0
 
       const confirmed = await showConfirmDialog({
-        title: "Sign out?",
-        message: `Signing out erases everything downloaded on this device.${lostBooksWarning}`,
-        cancelTitle: "Cancel",
-        actions: [{ title: "Sign out", variant: "contained" }],
+        title: t`Sign out?`,
+        message: hasLocalOnlyBooks
+          ? `${signOutWarning} ${lostBooksWarning}`
+          : signOutWarning,
+        cancelTitle: t`Cancel`,
+        actions: [{ title: t`Sign out`, variant: "contained" }],
       })
 
       if (!confirmed) return
 
       signOut()
     },
-    [db, signOut],
+    [db, signOut, t],
   )
+
+  const usedStorage = formatBytes(usage)
+  const usedStoragePercent = (quotaUsed * 100).toFixed(2)
+  const storageQuota = formatBytes(quota)
+  const usedDownloads = formatBytes(proxiedDownloadQuota?.userUsedBytes)
+  const downloadQuota = formatBytes(proxiedDownloadQuota?.userQuotaBytes)
 
   return (
     <Page bottomGutter={false}>
-      <TopBarNavigation title={"Profile"} showBack={false} />
+      <TopBarNavigation title={t`Profile`} showBack={false} />
       <PageContainer disableGutters>
-        <PageSection title="Account">
+        <PageSection title={t`Account`}>
           <ListItemButton onClick={confirmThenSignOut}>
-            <ListItemText primary="Sign out" secondary={auth?.email} />
+            <ListItemText primary={t`Sign out`} secondary={auth?.email} />
           </ListItemButton>
           <ListItemButton
             onClick={() => {
@@ -112,11 +122,11 @@ export const ProfileScreen = () => {
             <ListItemText
               primary={
                 isLibraryUnlocked
-                  ? "Protected contents are visible"
-                  : "Protected contents are hidden"
+                  ? t`Protected contents are visible`
+                  : t`Protected contents are hidden`
               }
               secondary={
-                isLibraryUnlocked ? "Click to lock" : "Click to unlock"
+                isLibraryUnlocked ? t`Click to lock` : t`Click to unlock`
               }
             />
             {isLibraryUnlocked && <LockOpenRounded color="action" />}
@@ -133,8 +143,12 @@ export const ProfileScreen = () => {
               </Badge>
             </ListItemIcon>
             <ListItemText
-              primary="Notifications"
-              secondary={unreadCount > 0 ? `${unreadCount} unread` : "Inbox"}
+              primary={t`Notifications`}
+              secondary={
+                unreadCount > 0
+                  ? t`${plural(unreadCount, { one: "# unread", other: "# unread" })}`
+                  : t`Inbox`
+              }
             />
           </ListItemButton>
           <ListItemButton
@@ -145,7 +159,7 @@ export const ProfileScreen = () => {
             <ListItemIcon>
               <SecurityRounded />
             </ListItemIcon>
-            <ListItemText primary="Security" />
+            <ListItemText primary={t`Security`} />
           </ListItemButton>
           <ListItemButton
             onClick={() => {
@@ -155,7 +169,7 @@ export const ProfileScreen = () => {
             <ListItemIcon>
               <KeyRounded />
             </ListItemIcon>
-            <ListItemText primary="Secrets" />
+            <ListItemText primary={t`Secrets`} />
           </ListItemButton>
           <ListItemButton
             onClick={() => {
@@ -165,7 +179,7 @@ export const ProfileScreen = () => {
             <ListItemIcon>
               <BarChartRounded />
             </ListItemIcon>
-            <ListItemText primary="Statistics" />
+            <ListItemText primary={t`Statistics`} />
           </ListItemButton>
           <ListItemButton
             onClick={function openQuotas() {
@@ -176,15 +190,15 @@ export const ProfileScreen = () => {
               <DataUsageRounded />
             </ListItemIcon>
             <ListItemText
-              primary="Quotas"
+              primary={t`Quotas`}
               secondary={
                 proxiedDownloadQuota &&
-                `Downloads: ${formatBytes(proxiedDownloadQuota.userUsedBytes)} used of ${formatBytes(proxiedDownloadQuota.userQuotaBytes)} this month`
+                t`Downloads: ${usedDownloads} used of ${downloadQuota} this month`
               }
             />
           </ListItemButton>
         </PageSection>
-        <PageSection title="Device">
+        <PageSection title={t`Device`}>
           <ListItemButton
             onClick={() => {
               navigate(ROUTES.SETTINGS)
@@ -193,7 +207,7 @@ export const ProfileScreen = () => {
             <ListItemIcon>
               <SettingsRounded />
             </ListItemIcon>
-            <ListItemText primary="Device settings" />
+            <ListItemText primary={t`Device settings`} />
           </ListItemButton>
           <ListItemButton
             onClick={() => {
@@ -204,57 +218,57 @@ export const ProfileScreen = () => {
               <StorageRounded />
             </ListItemIcon>
             <ListItemText
-              primary="Storage"
-              secondary={`${formatBytes(usage)} (${(quotaUsed * 100).toFixed(2)}%) used of ${formatBytes(quota)}`}
+              primary={t`Storage`}
+              secondary={t`${usedStorage} (${usedStoragePercent}%) used of ${storageQuota}`}
             />
           </ListItemButton>
           <InstallAppListItem />
         </PageSection>
-        <PageSection title="Information">
+        <PageSection title={t`Information`}>
           <ListItemExternalLink
             href={links.documentationSupport}
             icon={<LaunchRounded />}
-            primary="Support"
+            primary={t`Support`}
           />
           <ListItemExternalLink
             href={links.documentation}
             icon={<LaunchRounded />}
-            primary="Documentation"
+            primary={t`Documentation`}
           />
           <ListItemExternalLink
             href={links.privacyPolicy}
             icon={<GavelRounded />}
-            primary="Privacy Policy"
+            primary={t`Privacy Policy`}
           />
           <ListItemExternalLink
             href={links.changelog}
             icon={<NewReleasesRounded />}
-            primary="App Version"
+            primary={t`App Version`}
             secondary={__APP_VERSION__}
           />
         </PageSection>
-        <PageSection title="Developer options">
+        <PageSection title={t`Developer options`}>
           <ListItemButton onClick={toggleDebug}>
             <ListItemText
               primary={
-                isDebugEnabled() ? "Disable debug mode" : "Enable debug mode"
+                isDebugEnabled() ? t`Disable debug mode` : t`Enable debug mode`
               }
             />
           </ListItemButton>
         </PageSection>
-        <PageSection title="Danger zone" tone="danger">
+        <PageSection title={t`Danger zone`} tone="danger">
           <ListItemButton
             onClick={() => {
               removeAllContents()
             }}
           >
             <ListItemText
-              primary="Reset account"
-              secondary="Remove all contents from your account"
+              primary={t`Reset account`}
+              secondary={t`Remove all contents from your account`}
             />
           </ListItemButton>
           <ListItemButton onClick={() => setIsDeleteAccountDialogOpen(true)}>
-            <ListItemText primary="Delete my account" />
+            <ListItemText primary={t`Delete my account`} />
           </ListItemButton>
         </PageSection>
       </PageContainer>

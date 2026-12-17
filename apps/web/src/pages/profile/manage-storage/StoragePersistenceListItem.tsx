@@ -1,3 +1,5 @@
+import { msg } from "@lingui/core/macro"
+import { Trans, useLingui } from "@lingui/react/macro"
 import { GppGoodRounded, GppMaybeRounded } from "@mui/icons-material"
 import {
   Link,
@@ -10,12 +12,9 @@ import { links } from "@oboku/shared"
 import { useIsStoragePersisted } from "../../../storage/useIsStoragePersisted"
 import { useRequestStoragePersistence } from "../../../storage/useRequestStoragePersistence"
 
-const PROTECTED_DESCRIPTION =
-  "Protected from automatic deletion by the browser."
-const UNPROTECTED_DESCRIPTION =
-  "The browser may delete your library and uploaded books to reclaim space. Tap to protect."
-const REFUSED_DESCRIPTION =
-  "Refused by the browser. Installing oboku as an app usually helps."
+const PROTECTED_DESCRIPTION = msg`Protected from automatic deletion by the browser.`
+const UNPROTECTED_DESCRIPTION = msg`The browser may delete your library and uploaded books to reclaim space. Tap to protect.`
+const REFUSED_DESCRIPTION = msg`Refused by the browser. Installing oboku as an app usually helps.`
 
 const withReadMore = (description: string) => (
   <>
@@ -28,12 +27,13 @@ const withReadMore = (description: string) => (
         event.stopPropagation()
       }}
     >
-      Read more
+      <Trans>Read more</Trans>
     </Link>
   </>
 )
 
 export const StoragePersistenceListItem = () => {
+  const { t, i18n } = useLingui()
   const { data: isPersisted } = useIsStoragePersisted()
   const {
     mutate: requestStoragePersistence,
@@ -50,8 +50,8 @@ export const StoragePersistenceListItem = () => {
           <GppGoodRounded color="success" />
         </ListItemIcon>
         <ListItemText
-          primary="Storage is protected"
-          secondary={withReadMore(PROTECTED_DESCRIPTION)}
+          primary={t`Storage is protected`}
+          secondary={withReadMore(i18n._(PROTECTED_DESCRIPTION))}
         />
       </ListItem>
     )
@@ -68,11 +68,13 @@ export const StoragePersistenceListItem = () => {
         <GppMaybeRounded color="error" />
       </ListItemIcon>
       <ListItemText
-        primary="Protect storage from deletion"
+        primary={t`Protect storage from deletion`}
         secondary={withReadMore(
-          wasRequestGranted === false
-            ? REFUSED_DESCRIPTION
-            : UNPROTECTED_DESCRIPTION,
+          i18n._(
+            wasRequestGranted === false
+              ? REFUSED_DESCRIPTION
+              : UNPROTECTED_DESCRIPTION,
+          ),
         )}
       />
     </ListItemButton>

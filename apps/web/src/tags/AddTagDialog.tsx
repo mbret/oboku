@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { useEffect } from "react"
 import Dialog from "@mui/material/Dialog"
 import {
@@ -36,6 +37,7 @@ export function AddTagDialog() {
   // TODO: drop this opt-out once React Compiler handles react-hook-form, and verify the form still tracks state correctly.
   "use no memo"
 
+  const { t } = useLingui()
   const { open } = useSignalValue(addTagDialogSignal)
   const { mutate: addTag } = useCreateTag()
   const { control, handleSubmit, setFocus, reset } = useForm<Inputs>({
@@ -67,14 +69,16 @@ export function AddTagDialog() {
 
   return (
     <Dialog onClose={closeAddTagDialog} open={open}>
-      <DialogTitle>Create a new tag</DialogTitle>
+      <DialogTitle>
+        <Trans>Create a new tag</Trans>
+      </DialogTitle>
       <DialogContent>
         <form id={FORM_ID} onSubmit={handleSubmit(onSubmit)}>
           <ControlledTextField
             name="name"
             control={control}
             rules={{ required: true }}
-            label="Name"
+            label={t`Name`}
             type="text"
             fullWidth
             margin="normal"
@@ -84,7 +88,7 @@ export function AddTagDialog() {
       <DialogActions>
         <CancelButton onClick={closeAddTagDialog} />
         <Button type="submit" form={FORM_ID}>
-          Add
+          <Trans>Add</Trans>
         </Button>
       </DialogActions>
     </Dialog>

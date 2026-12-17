@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../i18n/activateLocale"
 import { createBookDefaults } from "@oboku/shared"
 import type { Manifest } from "@prose-reader/shared"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
@@ -12,7 +15,7 @@ import type { ReactNode } from "react"
 import { MemoryRouter } from "react-router"
 import { SignalContextProvider } from "reactjrx"
 import { filter, firstValueFrom } from "rxjs"
-import { describe, expect, it, onTestFinished, vi } from "vitest"
+import { beforeAll, describe, expect, it, onTestFinished, vi } from "vitest"
 import { userEvent } from "vitest/browser"
 import type { Database } from "../rxdb"
 import { getLatestDatabase, useReCreateDb } from "../rxdb/RxDbProvider"
@@ -143,17 +146,19 @@ const renderReader = ({
   usesReadingData?: boolean
 }) => {
   const { unmount } = render(
-    <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter>
-        <ThemeProvider>
-          <SignalContextProvider>
-            <div style={{ width: 600, height: 800 }}>
-              <Reader bookId={bookId} usesReadingData={usesReadingData} />
-            </div>
-          </SignalContextProvider>
-        </ThemeProvider>
-      </MemoryRouter>
-    </QueryClientProvider>,
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <ThemeProvider>
+            <SignalContextProvider>
+              <div style={{ width: 600, height: 800 }}>
+                <Reader bookId={bookId} usesReadingData={usesReadingData} />
+              </div>
+            </SignalContextProvider>
+          </ThemeProvider>
+        </MemoryRouter>
+      </QueryClientProvider>
+    </I18nProvider>,
   )
   onTestFinished(unmount)
 
@@ -367,6 +372,10 @@ const tapPage = (
     )
   }
 }
+
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
 
 describe("Reader annotations", () => {
   it("draws the stored highlights of the book when it opens, and not those of another book", async () => {
