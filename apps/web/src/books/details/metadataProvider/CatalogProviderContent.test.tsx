@@ -172,3 +172,33 @@ describe("CatalogProviderContent, the identifiers of a catalog match", () => {
     ).toBeTruthy()
   })
 })
+
+describe("CatalogProviderContent, the series of a catalog match", () => {
+  it("shows each series the match states, an identified one without a name as an unnamed series", () => {
+    renderInEnglish(
+      <CatalogProviderContent
+        entry={{
+          ...OPEN_LIBRARY_MATCH,
+          metadata: {
+            titles: [{ value: "Berserk Volume 3" }],
+            belongsTo: {
+              series: [
+                {
+                  identifiers: [
+                    { scheme: "GoogleBooks", value: "X6qZGgAAABDHsM" },
+                  ],
+                  position: 3,
+                },
+                { name: "Berserk", position: 3 },
+              ],
+            },
+          },
+        }}
+      />,
+    )
+
+    expect(
+      getRowWithText("Series").getByText("Unnamed series #3, Berserk #3"),
+    ).toBeTruthy()
+  })
+})

@@ -13,6 +13,7 @@ import {
   coverConfidenceLabels,
   formatBookMetadataDate,
   formatList,
+  formatSeriesList,
 } from "./formatters"
 
 type Props = {
@@ -69,6 +70,10 @@ export const FileProviderContent = ({ entry }: Props) => {
       <MetadataFieldRow
         label={i18n._(L.contentType)}
         value={fields?.contentType}
+      />
+      <MetadataFieldRow
+        label={i18n._(L.series)}
+        value={formatSeriesList(fields?.series, t`Unnamed series`)}
       />
       <MetadataIdentifierRows identifiers={identifiers} />
     </PageSection>

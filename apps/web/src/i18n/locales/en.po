@@ -1123,6 +1123,8 @@ msgstr "Sending the book to your Kindle…"
 msgid "Sending to {kindleEmail}"
 msgstr "Sending to {kindleEmail}"
 
+#: src/books/details/MetadataPane.tsx
+#: src/books/details/metadataProvider/fieldLabels.ts
 #: src/shelves/lists/ShelfListItemCover.tsx
 msgid "Series"
 msgstr "Series"
@@ -1391,6 +1393,12 @@ msgstr "Unlock protected contents to view and manage it."
 #: src/pages/profile/SecretsScreen.tsx
 msgid "Unlocked"
 msgstr "Unlocked"
+
+#: src/books/details/MetadataPane.tsx
+#: src/books/details/metadataProvider/CatalogProviderContent.tsx
+#: src/books/details/metadataProvider/FileProviderContent.tsx
+msgid "Unnamed series"
+msgstr "Unnamed series"
 
 #: src/common/selection/SelectionToolbar.tsx
 msgid "Unselect all"
