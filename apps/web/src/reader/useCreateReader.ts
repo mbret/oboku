@@ -1,4 +1,5 @@
 import { useMemo } from "react"
+import { browserVoices, speech } from "@prose-reader/enhancer-narration"
 import type { Manifest } from "@prose-reader/shared"
 import { createAppReader, createReadingSessionReader } from "./createAppReader"
 import { localSettingsSignal } from "../settings/useLocalSettings"
@@ -90,6 +91,9 @@ export const useCreateReader = ({
             getArchiveForItem: function holdPdfArchiveForItem() {
               return webStreamer.accessArchive(bookId)
             },
+          },
+          narration: {
+            sources: [speech({ engine: browserVoices() })],
           },
           ...(isUsingWebStreamer && {
             getResource: function fetchResourceFromWebStreamer(item) {
