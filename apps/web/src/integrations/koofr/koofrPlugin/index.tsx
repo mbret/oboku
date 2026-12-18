@@ -1,8 +1,7 @@
 import { SvgIcon } from "@mui/material"
 import { PLUGIN_KOOFR_TYPE } from "@oboku/shared"
 import KoofrIconAsset from "../../../assets/koofr.svg?react"
-import { createConnectorRefreshMetadata } from "../../plugins/common/createConnectorRefreshMetadata"
-import { createConnectorSynchronize } from "../../plugins/common/createConnectorSynchronize"
+import { connectorSourceHooks } from "../../plugins/common/connectorSourceHooks"
 import { useFilePathLinkInfo } from "../../plugins/common/linkInfo"
 import type { SourcePlugin } from "../../plugins/types"
 import { ConnectorIntegrationScreen } from "../../../connectors/ConnectorIntegrationScreen"
@@ -35,8 +34,7 @@ export const plugin: SourcePlugin<"koofr"> = {
   LibrarySyncForm,
   useLinkInfo: useFilePathLinkInfo,
   useLibrarySyncInfo,
-  useRefreshMetadata: createConnectorRefreshMetadata(PLUGIN_KOOFR_TYPE),
-  useSynchronize: createConnectorSynchronize(PLUGIN_KOOFR_TYPE),
+  ...connectorSourceHooks(PLUGIN_KOOFR_TYPE),
   useSignOut: function useKoofrSignOut() {
     return function signOutWithoutSession() {}
   },
