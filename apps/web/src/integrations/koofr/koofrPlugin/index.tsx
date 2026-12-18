@@ -3,6 +3,7 @@ import { PLUGIN_KOOFR_TYPE } from "@oboku/shared"
 import KoofrIconAsset from "../../../assets/koofr.svg?react"
 import { connectorSourceHooks } from "../../plugins/common/connectorSourceHooks"
 import { useFilePathLinkInfo } from "../../plugins/common/linkInfo"
+import { useNoSignOut } from "../../plugins/common/useNoSignOut"
 import type { SourcePlugin } from "../../plugins/types"
 import { ConnectorIntegrationScreen } from "../../../connectors/ConnectorIntegrationScreen"
 import { DownloadBook } from "./DownloadBook"
@@ -35,7 +36,5 @@ export const plugin: SourcePlugin<"koofr"> = {
   useLinkInfo: useFilePathLinkInfo,
   useLibrarySyncInfo,
   ...connectorSourceHooks(PLUGIN_KOOFR_TYPE),
-  useSignOut: function useKoofrSignOut() {
-    return function signOutWithoutSession() {}
-  },
+  useSignOut: useNoSignOut,
 }

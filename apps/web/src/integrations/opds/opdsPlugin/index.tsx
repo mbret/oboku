@@ -1,6 +1,7 @@
 import { RssFeedRounded } from "@mui/icons-material"
 import { PLUGIN_OPDS_TYPE } from "@oboku/shared"
 import { connectorSourceHooks } from "../../plugins/common/connectorSourceHooks"
+import { useNoSignOut } from "../../plugins/common/useNoSignOut"
 import type { SourcePlugin } from "../../plugins/types"
 import { ConnectorIntegrationScreen } from "../../../connectors/ConnectorIntegrationScreen"
 import { LibrarySyncForm } from "./LibrarySyncForm"
@@ -32,7 +33,5 @@ export const plugin: SourcePlugin<"opds"> = {
   useLinkInfo,
   useLibrarySyncInfo,
   ...connectorSourceHooks(PLUGIN_OPDS_TYPE),
-  useSignOut: function useOpdsSignOut() {
-    return function signOutOfOpds() {}
-  },
+  useSignOut: useNoSignOut,
 }

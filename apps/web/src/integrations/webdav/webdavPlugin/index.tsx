@@ -8,6 +8,7 @@ import { UploadBook } from "./UploadBook"
 import { ConnectorForm } from "./connectors/ConnectorForm"
 import { useFilePathLinkInfo as useLinkInfo } from "../../plugins/common/linkInfo"
 import { connectorSourceHooks } from "../../plugins/common/connectorSourceHooks"
+import { useNoSignOut } from "../../plugins/common/useNoSignOut"
 import { SvgIcon } from "@mui/material"
 import WebDAVIconAsset from "../../../assets/webdav-icon.svg?react"
 
@@ -36,7 +37,7 @@ const plugin: SourcePlugin<"webdav"> = {
   ...connectorSourceHooks(TYPE),
   useLibrarySyncInfo,
   useLinkInfo,
-  useSignOut: () => () => {},
+  useSignOut: useNoSignOut,
   DownloadBookComponent: DownloadBook,
 }
 

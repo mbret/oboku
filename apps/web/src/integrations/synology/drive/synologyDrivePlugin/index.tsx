@@ -1,6 +1,7 @@
 import { SvgIcon } from "@mui/material"
 import { PLUGIN_SYNOLOGY_DRIVE_TYPE } from "@oboku/shared"
 import { connectorSourceHooks } from "../../../plugins/common/connectorSourceHooks"
+import { useNoSignOut } from "../../../plugins/common/useNoSignOut"
 import type { SourcePlugin } from "../../../plugins/types"
 import { SynologyDriveIntegrationScreen } from "../SynologyDriveIntegrationScreen"
 import { UploadBook } from "./UploadBook"
@@ -34,7 +35,5 @@ export const plugin: SourcePlugin<"synology-drive"> = {
   useLinkInfo,
   useLibrarySyncInfo,
   ...connectorSourceHooks(PLUGIN_SYNOLOGY_DRIVE_TYPE),
-  useSignOut: function useSynologyDriveSignOut() {
-    return function leaveSessionsToResetSessionQueries() {}
-  },
+  useSignOut: useNoSignOut,
 }

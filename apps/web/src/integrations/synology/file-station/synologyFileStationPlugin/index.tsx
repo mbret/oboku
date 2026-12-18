@@ -1,6 +1,7 @@
 import { SvgIcon } from "@mui/material"
 import { PLUGIN_SYNOLOGY_FILE_STATION_TYPE } from "@oboku/shared"
 import { connectorSourceHooks } from "../../../plugins/common/connectorSourceHooks"
+import { useNoSignOut } from "../../../plugins/common/useNoSignOut"
 import type { SourcePlugin } from "../../../plugins/types"
 import { SynologyFileStationIntegrationScreen } from "../SynologyFileStationIntegrationScreen"
 import { useFilePathLinkInfo as useLinkInfo } from "../../../plugins/common/linkInfo"
@@ -36,7 +37,5 @@ export const plugin: SourcePlugin<"synology-file-station"> = {
   useLinkInfo,
   useLibrarySyncInfo,
   ...connectorSourceHooks(PLUGIN_SYNOLOGY_FILE_STATION_TYPE),
-  useSignOut: function useSynologyFileStationSignOut() {
-    return function leaveSessionsToResetSessionQueries() {}
-  },
+  useSignOut: useNoSignOut,
 }

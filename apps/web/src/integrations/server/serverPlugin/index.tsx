@@ -8,6 +8,7 @@ import { DownloadBook } from "./DownloadBook"
 import { UploadBook } from "./UploadBook"
 import { useFilePathLinkInfo as useLinkInfo } from "../../plugins/common/linkInfo"
 import { connectorSourceHooks } from "../../plugins/common/connectorSourceHooks"
+import { useNoSignOut } from "../../plugins/common/useNoSignOut"
 import { useLibrarySyncInfo } from "./useLibrarySyncInfo"
 
 export const plugin: SourcePlugin<"server"> = {
@@ -30,7 +31,7 @@ export const plugin: SourcePlugin<"server"> = {
   useLinkInfo,
   useLibrarySyncInfo,
   ...connectorSourceHooks(TYPE),
-  useSignOut: () => () => {},
+  useSignOut: useNoSignOut,
   UploadBookComponent: UploadBook,
   DownloadBookComponent: DownloadBook,
   LibrarySyncForm,
