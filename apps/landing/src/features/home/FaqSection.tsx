@@ -25,6 +25,11 @@ const questions: { question: string; answer: ReactNode }[] = [
       "EPUB ebooks, comics and manga in CBZ or CBR, PDF documents, plain text, and ZIP or RAR archives of images or audio.",
   },
   {
+    question: "Can oboku read a book aloud?",
+    answer:
+      "Yes. Select Read aloud in the reader's menu: a voice of your browser or device reads the book, and the page highlights each sentence and turns with the voice. Comics and audiobooks have no text to read.",
+  },
+  {
     question: "Where are my books stored?",
     answer:
       "Where they already are: oboku's servers sync your library and reading progress, never the book files. Books you add from your device stay on that device, so they can only be read there.",

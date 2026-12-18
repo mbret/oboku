@@ -41,6 +41,7 @@ export default function Home() {
         featureList: [
           "EPUB, CBZ, CBR, PDF and TXT support",
           "Offline reading",
+          "Read aloud (text-to-speech)",
           "Google Drive sync",
           "Dropbox sync",
           "OneDrive sync",

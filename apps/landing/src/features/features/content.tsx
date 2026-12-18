@@ -29,6 +29,7 @@ import {
   LocalOfferRounded,
   LockRounded,
   PasswordRounded,
+  RecordVoiceOverRounded,
   RssFeedRounded,
   ScheduleSendRounded,
   SearchRounded,
@@ -108,8 +109,8 @@ export const featureGroups: FeatureGroup[] = [
     title: "One reader for every kind of book",
     description: (
       <>
-        Novels reflow to your screen, manga turns right to left, webtoons scroll
-        and audiobooks play. The reader is built on{" "}
+        Novels reflow to your screen and can be read aloud, manga turns right to
+        left, webtoons scroll and audiobooks play. The reader is built on{" "}
         <Link href="https://prose-reader.com/" target="_blank" rel="noreferrer">
           Prose
         </Link>
@@ -151,6 +152,12 @@ export const featureGroups: FeatureGroup[] = [
         title: "Webtoon mode",
         description:
           "Long strips are displayed vertically with free scrolling, the way they were drawn.",
+      },
+      {
+        Icon: RecordVoiceOverRounded,
+        title: "Read aloud",
+        description:
+          "Listen to a book, read by a voice of your browser or device. The page highlights each sentence and turns with the voice.",
       },
       {
         Icon: SearchRounded,
