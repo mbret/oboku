@@ -1127,6 +1127,11 @@ msgstr "Sending to {kindleEmail}"
 msgid "Series"
 msgstr "Series"
 
+#: src/library/LibraryTopTabNavigator.tsx
+msgctxt "library tab"
+msgid "Series"
+msgstr "Series"
+
 #: src/pages/SettingsScreen.tsx
 msgid "Settings"
 msgstr "Settings"
@@ -1465,3 +1470,7 @@ msgstr "Your KOReader sync server refused your password."
 #: src/notifications/inbox/NotificationsScreen.tsx
 msgid "Your notifications can't be loaded right now."
 msgstr "Your notifications can't be loaded right now."
+
+#: src/library/series/LibrarySeriesScreen.tsx
+msgid "Your series will show here."
+msgstr "Your series will show here."
