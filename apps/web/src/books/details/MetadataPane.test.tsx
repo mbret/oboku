@@ -51,3 +51,75 @@ describe("MetadataPane, the file size row", () => {
     expect(getFileSizeRow()?.textContent).toBe("File sizeunknown")
   })
 })
+
+describe("MetadataPane, the series row", () => {
+  const getSeriesChips = () => {
+    const seriesLabel = screen.queryByText("Series")
+
+    return seriesLabel
+      ? Array.from(
+          seriesLabel.parentElement?.nextElementSibling?.children ?? [],
+        ).map((chip) => chip.textContent)
+      : undefined
+  }
+
+  it("shows each series the file states, with the book's position in it", () => {
+    renderPaneForBookWith([
+      {
+        type: "file",
+        version: 5,
+        metadata: {
+          titles: [{ value: "Berserk 3" }],
+          belongsTo: {
+            series: [
+              { name: "Berserk", position: 3 },
+              { name: "Dark fantasy classics" },
+            ],
+          },
+        },
+      },
+    ])
+
+    expect(getSeriesChips()).toEqual(["Berserk #3", "Dark fantasy classics"])
+  })
+
+  it("names a series a catalog identifies without a name as an unnamed series", () => {
+    renderPaneForBookWith([
+      {
+        type: "catalog",
+        version: 1,
+        providerId: "googleBooks",
+        score: 1,
+        accepted: true,
+        signals: [],
+        metadata: {
+          titles: [{ value: "Berserk Volume 3" }],
+          belongsTo: {
+            series: [
+              {
+                identifiers: [
+                  { scheme: "GoogleBooks", value: "X6qZGgAAABDHsM" },
+                ],
+                position: 3,
+              },
+            ],
+          },
+        },
+      },
+    ])
+
+    expect(getSeriesChips()).toEqual(["Unnamed series #3"])
+  })
+
+  it("shows no series row when the book states no series it can be grouped by", () => {
+    renderPaneForBookWith([
+      {
+        type: "file",
+        version: 5,
+        metadata: { belongsTo: { series: [{ position: 3 }] } },
+      },
+    ])
+
+    expect(getSeriesChips()).toBeUndefined()
+  })
+})

@@ -1123,6 +1123,8 @@ msgstr "Envoi du livre à votre Kindle…"
 msgid "Sending to {kindleEmail}"
 msgstr "Envoi vers {kindleEmail}"
 
+#: src/books/details/MetadataPane.tsx
+#: src/books/details/metadataProvider/fieldLabels.ts
 #: src/shelves/lists/ShelfListItemCover.tsx
 msgid "Series"
 msgstr "Série"
@@ -1391,6 +1393,12 @@ msgstr "Déverrouillez les contenus protégés pour le voir et le gérer."
 #: src/pages/profile/SecretsScreen.tsx
 msgid "Unlocked"
 msgstr "Déverrouillé"
+
+#: src/books/details/MetadataPane.tsx
+#: src/books/details/metadataProvider/CatalogProviderContent.tsx
+#: src/books/details/metadataProvider/FileProviderContent.tsx
+msgid "Unnamed series"
+msgstr "Série sans nom"
 
 #: src/common/selection/SelectionToolbar.tsx
 msgid "Unselect all"

@@ -14,7 +14,11 @@ import { getCatalogProviderName } from "../../metadata/providers"
 import { MetadataFieldRow } from "./MetadataFieldRow"
 import { MetadataIdentifierRows } from "./MetadataIdentifierRows"
 import { BOOK_METADATA_FIELD_LABELS as L } from "./fieldLabels"
-import { formatBookMetadataDate, formatList } from "./formatters"
+import {
+  formatBookMetadataDate,
+  formatList,
+  formatSeriesList,
+} from "./formatters"
 
 type Props = {
   entry:
@@ -98,6 +102,10 @@ export const CatalogProviderContent = ({ entry }: Props) => {
       <MetadataFieldRow
         label={i18n._(L.subjects)}
         value={formatList(fields?.subjects)}
+      />
+      <MetadataFieldRow
+        label={i18n._(L.series)}
+        value={formatSeriesList(fields?.series, t`Unnamed series`)}
       />
       <MetadataIdentifierRows identifiers={identifiers} />
     </PageSection>

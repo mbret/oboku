@@ -3,10 +3,13 @@ import { msg } from "@lingui/core/macro"
 import {
   type BookMetadataFields,
   type BOOK_METADATA_FIELDS_BY_PROVIDER,
+  type DeepReadonly,
   type ReadonlyBookMetadataFields,
   assertNever,
   formatBytes,
+  isIdentifiedSeries,
 } from "@oboku/shared"
+import type { ResolvedCollection } from "@prose-reader/archive-reader"
 
 export const formatList = (
   values: readonly string[] | undefined,
@@ -28,6 +31,36 @@ export const formatBookMetadataDate = (
   }
   return undefined
 }
+
+/**
+ * A series as `Berserk #3`. A series a catalog identifies without a name
+ * shows `unnamedSeriesLabel` in place of the name, when one is given.
+ */
+export const formatSeries = (
+  series: DeepReadonly<ResolvedCollection>,
+  unnamedSeriesLabel?: string,
+): string | undefined => {
+  const nameLabel =
+    series.name ?? (isIdentifiedSeries(series) ? unnamedSeriesLabel : undefined)
+  const positionLabel =
+    series.position === undefined ? undefined : `#${series.position}`
+  const label = [nameLabel, positionLabel]
+    .filter((part) => part !== undefined)
+    .join(" ")
+
+  return label || undefined
+}
+
+/** {@link formatSeries} for each series, as a list. */
+export const formatSeriesList = (
+  seriesList: ReadonlyBookMetadataFields["series"],
+  unnamedSeriesLabel?: string,
+): string | undefined =>
+  formatList(
+    seriesList
+      ?.map((series) => formatSeries(series, unnamedSeriesLabel))
+      .filter((label) => label !== undefined),
+  )
 
 /**
  * Union of every field name advertised by at least one metadata provider
@@ -77,6 +110,8 @@ export const formatBookMetadataField = (
       return formatList(fields[field])
     case "date":
       return formatBookMetadataDate(fields[field])
+    case "series":
+      return formatSeriesList(fields[field])
     case "size":
       // `LinkMetadata.size` is stored as a string; formatBytes also
       // tolerates numbers in case a future provider widens that.
