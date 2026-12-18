@@ -28,7 +28,7 @@ title: "Metadata Providers"
 - Catalog
 - Source (what the book's source reports about its file)
 
-For each detail of a book, such as its title or its authors, oboku shows the value of the highest provider that has one. It does not combine the values of several providers.
+For each detail of a book, such as its title or its authors, oboku shows the value of the highest provider that has one. It does not combine the values of several providers. The series of a book are the exception: see [Series](/guides/series#when-the-file-and-the-catalog-disagree).
 
 You can swap File and Catalog on a book's metadata providers screen.
 
