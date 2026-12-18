@@ -7,11 +7,10 @@ import {
   type DropboxApiCredentials,
   getDataFromLibrarySync,
   isEverythingOrPicked,
-  itemIdentityFields,
 } from "@oboku/shared"
 import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../plugins/types.js"
 import { ACCOUNT_SOURCE_ERROR_CODES } from "../plugins/sourceErrorCodes.js"
-import { findNoMovedLinks, toSourceIdentity } from "../plugins/helpers.js"
+import { findNoMovedLinks, sourceItemIdentity } from "../plugins/helpers.js"
 import { throwDropboxFailure } from "./dropboxFailure.js"
 import { listDropboxSyncItems } from "./sync.js"
 
@@ -23,16 +22,7 @@ const createDropbox = ({ accessToken }: DropboxApiCredentials) =>
 export const sourcePlugin: SourcePlugin<"dropbox"> = {
   type: DROPBOX_TYPE,
   errorCodes: ACCOUNT_SOURCE_ERROR_CODES,
-  toLinkIdentity: (item) =>
-    toSourceIdentity({
-      type: DROPBOX_TYPE,
-      data: itemIdentityFields.dropbox(item.linkData),
-    }),
-  toShelfIdentity: (item) =>
-    toSourceIdentity({
-      type: DROPBOX_TYPE,
-      data: itemIdentityFields.dropbox(item.linkData),
-    }),
+  ...sourceItemIdentity(DROPBOX_TYPE),
   getFolderMetadata: async ({ link, providerCredentials }) => {
     const { fileId } = link.data
 

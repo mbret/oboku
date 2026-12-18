@@ -13,7 +13,6 @@ import {
   WEBDAV_ROOT_PATH,
   type WebDAVLibrarySyncDocType,
   type WebdavConnectorDocType,
-  itemIdentityFields,
 } from "@oboku/shared"
 import { isRecord } from "../../http/isRecord.js"
 import { createWebdavClient } from "./client.js"
@@ -27,7 +26,7 @@ import {
   getFolderMetadataFromWebdav,
   downloadFromWebdav,
 } from "./operations.js"
-import { toConnectorIdentity } from "../plugins/helpers.js"
+import { connectorItemIdentity } from "../plugins/helpers.js"
 import { findMovedWebdavLinks } from "./findMovedWebdavLinks.js"
 import { listSynchronizeAbleItems } from "./listSynchronizeAbleItems.js"
 import { listWebdavDirectory } from "./listWebdavDirectory.js"
@@ -145,16 +144,7 @@ export const sourcePlugin: SourcePlugin<"webdav"> &
   type: WEBDAV_TYPE,
   errorCodes: CONNECTOR_ERROR_CODES,
   integrationModule: WebdavIntegrationModule,
-  toLinkIdentity: (item, ctx) =>
-    toConnectorIdentity(ctx, {
-      type: WEBDAV_TYPE,
-      data: itemIdentityFields.webdav(item.linkData),
-    }),
-  toShelfIdentity: (item, ctx) =>
-    toConnectorIdentity(ctx, {
-      type: WEBDAV_TYPE,
-      data: itemIdentityFields.webdav(item.linkData),
-    }),
+  ...connectorItemIdentity(WEBDAV_TYPE),
   getFileMetadata: async ({ link, providerCredentials, db }) => {
     const { client, filePath } = await resolveClientAndPath({
       link,

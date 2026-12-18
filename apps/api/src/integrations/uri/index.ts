@@ -1,14 +1,10 @@
-import {
-  getFileNameFromUrl,
-  itemIdentityFields,
-  ObokuErrorCode,
-} from "@oboku/shared"
+import { getFileNameFromUrl, ObokuErrorCode } from "@oboku/shared"
 import { type SourcePlugin, MODIFIED_AT_UNSUPPORTED } from "../plugins/types.js"
 import {
   CONNECTOR_ERROR_CODES,
   type ErrorCodesByKind,
 } from "../plugins/sourceErrorCodes.js"
-import { findNoMovedLinks, toSourceIdentity } from "../plugins/helpers.js"
+import { findNoMovedLinks, sourceItemIdentity } from "../plugins/helpers.js"
 import { getFromWebAddress } from "./client.js"
 import { streamUriFile } from "./streamUriFile.js"
 
@@ -35,16 +31,7 @@ const WEB_ADDRESS_ERROR_CODES: ErrorCodesByKind = {
 export const sourcePlugin: SourcePlugin<"URI"> = {
   type: URI_TYPE,
   errorCodes: WEB_ADDRESS_ERROR_CODES,
-  toLinkIdentity: (item) =>
-    toSourceIdentity({
-      type: URI_TYPE,
-      data: itemIdentityFields.URI(item.linkData),
-    }),
-  toShelfIdentity: (item) =>
-    toSourceIdentity({
-      type: URI_TYPE,
-      data: itemIdentityFields.URI(item.linkData),
-    }),
+  ...sourceItemIdentity(URI_TYPE),
   getFolderMetadata: async ({ link }) => {
     const url = resolveUrl(link)
 
