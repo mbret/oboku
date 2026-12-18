@@ -1,5 +1,7 @@
 import { SvgIcon } from "@mui/material"
 import { PLUGIN_SYNOLOGY_FILE_STATION_TYPE } from "@oboku/shared"
+import { connectorSourceHooks } from "../../../plugins/common/connectorSourceHooks"
+import { useNoSignOut } from "../../../plugins/common/useNoSignOut"
 import type { SourcePlugin } from "../../../plugins/types"
 import { SynologyFileStationIntegrationScreen } from "../SynologyFileStationIntegrationScreen"
 import { useFilePathLinkInfo as useLinkInfo } from "../../../plugins/common/linkInfo"
@@ -9,8 +11,6 @@ import { DownloadBook } from "./DownloadBook"
 import { LibrarySyncForm } from "./LibrarySyncForm"
 import { UploadBook } from "./UploadBook"
 import { useLibrarySyncInfo } from "./useLibrarySyncInfo"
-import { useRefreshMetadata } from "./useRefreshMetadata"
-import { useSynchronize } from "./useSynchronize"
 
 const SynologyFileStationIcon = (
   props: React.ComponentProps<typeof SvgIcon>,
@@ -36,9 +36,6 @@ export const plugin: SourcePlugin<"synology-file-station"> = {
   ConnectorForm,
   useLinkInfo,
   useLibrarySyncInfo,
-  useRefreshMetadata,
-  useSynchronize,
-  useSignOut: function useSynologyFileStationSignOut() {
-    return function leaveSessionsToResetSessionQueries() {}
-  },
+  ...connectorSourceHooks(PLUGIN_SYNOLOGY_FILE_STATION_TYPE),
+  useSignOut: useNoSignOut,
 }

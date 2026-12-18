@@ -2,13 +2,13 @@ import type { SourcePlugin } from "../../plugins/types"
 import { ConnectorIntegrationScreen } from "../../../connectors/ConnectorIntegrationScreen"
 import { TYPE } from "./constants"
 import { LibrarySyncForm } from "./LibrarySyncForm"
-import { useSynchronize } from "./useSynchronize"
 import { useLibrarySyncInfo } from "./useLibrarySyncInfo"
-import { useRefreshMetadata } from "./useRefreshMetadata"
 import { DownloadBook } from "./DownloadBook"
 import { UploadBook } from "./UploadBook"
 import { ConnectorForm } from "./connectors/ConnectorForm"
 import { useFilePathLinkInfo as useLinkInfo } from "../../plugins/common/linkInfo"
+import { connectorSourceHooks } from "../../plugins/common/connectorSourceHooks"
+import { useNoSignOut } from "../../plugins/common/useNoSignOut"
 import { SvgIcon } from "@mui/material"
 import WebDAVIconAsset from "../../../assets/webdav-icon.svg?react"
 
@@ -34,11 +34,10 @@ const plugin: SourcePlugin<"webdav"> = {
   LibrarySyncForm,
   ConnectorForm,
   UploadBookComponent: UploadBook,
-  useSynchronize,
+  ...connectorSourceHooks(TYPE),
   useLibrarySyncInfo,
   useLinkInfo,
-  useRefreshMetadata,
-  useSignOut: () => () => {},
+  useSignOut: useNoSignOut,
   DownloadBookComponent: DownloadBook,
 }
 

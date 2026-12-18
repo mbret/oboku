@@ -1,5 +1,6 @@
 import { SdStorageRounded } from "@mui/icons-material"
 import type { SourcePlugin } from "../types"
+import { useNoSignOut } from "../common/useNoSignOut"
 import { UploadBook } from "./UploadBook"
 import {
   ObokuErrorCode,
@@ -22,7 +23,7 @@ export const plugin: SourcePlugin<"file"> = {
   useLibrarySyncInfo,
   useRefreshMetadata,
   useSynchronize,
-  useSignOut: () => () => {},
+  useSignOut: useNoSignOut,
   DownloadBookComponent: memo(function DownloadBook({ onError }) {
     useEffect(() => {
       onError(
