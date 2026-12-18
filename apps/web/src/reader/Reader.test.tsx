@@ -329,8 +329,9 @@ describe("Reader", () => {
     mocks.useReaderAnnotations.mockClear()
   })
 
-  afterEach(function unmountReader() {
+  afterEach(function unmountReaderAndRestoreSpies() {
     cleanup()
+    vi.restoreAllMocks()
   })
 
   it("shows the loading screen until the reader is mounted, with the device's settings and the account's font scale", async () => {
@@ -429,6 +430,25 @@ describe("Reader", () => {
     expect(mocks.useReaderAnnotations).not.toHaveBeenCalledWith(
       expect.objectContaining({ enabled: true }),
     )
+  })
+
+  it("reads the text of the book aloud with a voice of the browser", async () => {
+    const speak = vi
+      .spyOn(window.speechSynthesis, "speak")
+      .mockImplementation(function keepSilent() {})
+    mocks.opening.bookToOpen = null
+    render(<TestReader />)
+    const reader = await waitForFirstReader()
+
+    reader.narration.play()
+
+    await waitFor(function expectChapterTextAskedOfBrowserVoice() {
+      const textsAskedOfBrowserVoice = speak.mock.calls.map(
+        ([utterance]) => utterance.text,
+      )
+
+      expect(textsAskedOfBrowserVoice).toContain("Chapter text")
+    })
   })
 
   it("exposes the reader on window while it is open, and removes it on leave", async () => {

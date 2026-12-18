@@ -14,53 +14,56 @@ catalogs:
       version: 19.3.1
   prose-reader:
     '@prose-reader/archive-reader':
-      specifier: ^49.0.0
-      version: 49.0.0
+      specifier: ^49.2.0
+      version: 49.2.0
     '@prose-reader/cbz':
-      specifier: ^49.0.0
-      version: 49.0.0
+      specifier: ^49.3.0
+      version: 49.3.0
     '@prose-reader/core':
-      specifier: ^49.0.0
-      version: 49.0.0
+      specifier: ^49.3.0
+      version: 49.3.0
     '@prose-reader/enhancer-annotations':
-      specifier: ^49.0.0
-      version: 49.0.0
+      specifier: ^49.3.0
+      version: 49.3.0
     '@prose-reader/enhancer-audio':
-      specifier: ^49.0.0
-      version: 49.0.0
+      specifier: ^49.3.0
+      version: 49.3.0
     '@prose-reader/enhancer-gallery':
-      specifier: ^49.0.0
-      version: 49.0.0
+      specifier: ^49.3.0
+      version: 49.3.0
     '@prose-reader/enhancer-gestures':
-      specifier: ^49.0.0
-      version: 49.0.0
+      specifier: ^49.3.0
+      version: 49.3.0
     '@prose-reader/enhancer-koreader':
-      specifier: ^49.0.0
-      version: 49.0.0
+      specifier: ^49.3.0
+      version: 49.3.0
+    '@prose-reader/enhancer-narration':
+      specifier: ^49.3.0
+      version: 49.3.0
     '@prose-reader/enhancer-pdf':
-      specifier: ^49.0.0
-      version: 49.0.0
+      specifier: ^49.3.0
+      version: 49.3.0
     '@prose-reader/enhancer-refit':
-      specifier: ^49.0.0
-      version: 49.0.0
+      specifier: ^49.3.0
+      version: 49.3.0
     '@prose-reader/enhancer-search':
-      specifier: ^49.0.0
-      version: 49.0.0
+      specifier: ^49.3.0
+      version: 49.3.0
     '@prose-reader/koreader':
-      specifier: ^49.0.0
-      version: 49.0.0
+      specifier: ^49.2.0
+      version: 49.2.0
     '@prose-reader/metadata-fetcher':
-      specifier: ^49.0.0
-      version: 49.0.0
+      specifier: ^49.2.0
+      version: 49.2.0
     '@prose-reader/react-reader':
-      specifier: ^49.0.0
-      version: 49.0.0
+      specifier: ^49.3.0
+      version: 49.3.0
     '@prose-reader/shared':
-      specifier: ^49.0.0
-      version: 49.0.0
+      specifier: ^49.2.0
+      version: 49.2.0
     '@prose-reader/streamer':
-      specifier: ^49.0.0
-      version: 49.0.0
+      specifier: ^49.2.0
+      version: 49.2.0
     gesturx:
       specifier: ^14.0.0
       version: 14.0.0
@@ -266,10 +269,10 @@ importers:
         version: link:../../packages/synology
       '@prose-reader/archive-reader':
         specifier: catalog:prose-reader
-        version: 49.0.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)
+        version: 49.2.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)
       '@prose-reader/metadata-fetcher':
         specifier: catalog:prose-reader
-        version: 49.0.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)
+        version: 49.2.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)
       '@sentry/nestjs':
         specifier: ^11.16.0
         version: 11.16.0(@nestjs/common@12.6.0(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/core@12.6.0)(rollup@4.68.8)(webpack@5.106.2(@swc/core@1.16.22(@swc/helpers@0.5.23))(csso@5.0.5)(esbuild@0.27.0)(lightningcss@1.33.0)(postcss@8.5.33)(uglify-js@3.19.3))
@@ -569,52 +572,55 @@ importers:
         version: link:../../packages/synology
       '@prose-reader/archive-reader':
         specifier: catalog:prose-reader
-        version: 49.0.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)
+        version: 49.2.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)
       '@prose-reader/cbz':
         specifier: catalog:prose-reader
-        version: 49.0.0(@prose-reader/archive-reader@49.0.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5))(@prose-reader/cfi@49.0.0)(@prose-reader/core@49.0.0(rxjs@7.8.2))(@prose-reader/shared@49.0.0)(@prose-reader/streamer@49.0.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(rxjs@7.8.2)(unzipper@0.12.5))
+        version: 49.3.0(@prose-reader/archive-reader@49.2.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5))(@prose-reader/cfi@49.0.0)(@prose-reader/core@49.3.0(rxjs@7.8.2))(@prose-reader/shared@49.2.0)(@prose-reader/streamer@49.2.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(rxjs@7.8.2)(unzipper@0.12.5))
       '@prose-reader/core':
         specifier: catalog:prose-reader
-        version: 49.0.0(rxjs@7.8.2)
+        version: 49.3.0(rxjs@7.8.2)
       '@prose-reader/enhancer-annotations':
         specifier: catalog:prose-reader
-        version: 49.0.0(@prose-reader/core@49.0.0(rxjs@7.8.2))(@prose-reader/shared@49.0.0)(rxjs@7.8.2)
+        version: 49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))(@prose-reader/shared@49.2.0)(rxjs@7.8.2)
       '@prose-reader/enhancer-audio':
         specifier: catalog:prose-reader
-        version: 49.0.0(@prose-reader/core@49.0.0(rxjs@7.8.2))(rxjs@7.8.2)
+        version: 49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))(rxjs@7.8.2)
       '@prose-reader/enhancer-gallery':
         specifier: catalog:prose-reader
-        version: 49.0.0(@prose-reader/core@49.0.0(rxjs@7.8.2))(rxjs@7.8.2)
+        version: 49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))(rxjs@7.8.2)
       '@prose-reader/enhancer-gestures':
         specifier: catalog:prose-reader
-        version: 49.0.0(@prose-reader/core@49.0.0(rxjs@7.8.2))(gesturx@14.0.0(rxjs@7.8.2))(rxjs@7.8.2)
+        version: 49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))(gesturx@14.0.0(rxjs@7.8.2))(rxjs@7.8.2)
       '@prose-reader/enhancer-koreader':
         specifier: catalog:prose-reader
-        version: 49.0.0(@prose-reader/core@49.0.0(rxjs@7.8.2))
+        version: 49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))
+      '@prose-reader/enhancer-narration':
+        specifier: catalog:prose-reader
+        version: 49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))(rxjs@7.8.2)
       '@prose-reader/enhancer-pdf':
         specifier: catalog:prose-reader
-        version: 49.0.0(@prose-reader/archive-reader@49.0.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5))(@prose-reader/core@49.0.0(rxjs@7.8.2))(pdfjs-dist@6.5.438)(rxjs@7.8.2)
+        version: 49.3.0(@prose-reader/archive-reader@49.2.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5))(@prose-reader/core@49.3.0(rxjs@7.8.2))(pdfjs-dist@6.5.438)(rxjs@7.8.2)
       '@prose-reader/enhancer-refit':
         specifier: catalog:prose-reader
-        version: 49.0.0(@prose-reader/core@49.0.0(rxjs@7.8.2))(rxjs@7.8.2)
+        version: 49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))(rxjs@7.8.2)
       '@prose-reader/enhancer-search':
         specifier: catalog:prose-reader
-        version: 49.0.0(@prose-reader/core@49.0.0(rxjs@7.8.2))(rxjs@7.8.2)
+        version: 49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))(rxjs@7.8.2)
       '@prose-reader/koreader':
         specifier: catalog:prose-reader
-        version: 49.0.0
+        version: 49.2.0
       '@prose-reader/metadata-fetcher':
         specifier: catalog:prose-reader
-        version: 49.0.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)
+        version: 49.2.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)
       '@prose-reader/react-reader':
         specifier: catalog:prose-reader
-        version: 49.0.0(5486201c4aec2b8d12a96dec8eda3364)
+        version: 49.3.0(e9c60d4375a831d81bfa7bac27795787)
       '@prose-reader/shared':
         specifier: catalog:prose-reader
-        version: 49.0.0
+        version: 49.2.0
       '@prose-reader/streamer':
         specifier: catalog:prose-reader
-        version: 49.0.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(rxjs@7.8.2)(unzipper@0.12.5)
+        version: 49.2.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(rxjs@7.8.2)(unzipper@0.12.5)
       '@sentry/react':
         specifier: ^11.16.0
         version: 11.16.0(react-router@8.5.2(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(patch_hash=38a2e5e69cb633fef9885c16f1ffd4884ef3e43087c990950b8d0490a850cfc6)(react@19.3.1))(react@19.3.1))(react@19.3.1)
@@ -783,10 +789,10 @@ importers:
         version: link:../shared
       '@prose-reader/archive-reader':
         specifier: catalog:prose-reader
-        version: 49.0.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)
+        version: 49.2.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)
       '@prose-reader/shared':
         specifier: catalog:prose-reader
-        version: 49.0.0
+        version: 49.2.0
       '@zip.js/zip.js':
         specifier: ^2.25.0
         version: 2.25.0
@@ -830,13 +836,13 @@ importers:
     dependencies:
       '@prose-reader/archive-reader':
         specifier: catalog:prose-reader
-        version: 49.0.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)
+        version: 49.2.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)
       '@prose-reader/metadata-fetcher':
         specifier: catalog:prose-reader
-        version: 49.0.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)
+        version: 49.2.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)
       '@prose-reader/shared':
         specifier: catalog:prose-reader
-        version: 49.0.0
+        version: 49.2.0
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -3362,8 +3368,8 @@ packages:
   '@maxim_mazurok/gapi.client.discovery-v1@0.7.20200806':
     resolution: {integrity: sha512-riyqpg72xKEGq/J0537prHI8MBKW7EnXrtoOkqWR+MJ+INP5v84GLIIt/NNZn8njtjO7UQyyisCa58YgQXJYGg==}
 
-  '@maxim_mazurok/gapi.client.drive-v3@0.5.20261208':
-    resolution: {integrity: sha512-B8iN31svA5yzSHJuYGdC5hua4hiO6Z65O0YKQyv8zUrTVmV/a8MGsEAKSw/OGGN3IbKW5bK8y4pyG2TMA3q5iA==}
+  '@maxim_mazurok/gapi.client.drive-v3@0.5.20261211':
+    resolution: {integrity: sha512-7+1kWuhSOrAiryO268605q/jaXz3/ZXaf33BZ7aBvFe1oLEGA06zwGSMeflsIj7NyFmVqxCHWf5GHIWerV3fWw==}
 
   '@mermaid-js/parser@2.0.1':
     resolution: {integrity: sha512-j37dj/h6p6pots1L7pLPPNuABEEu9WP4OYg9pW1g+nYG331j0+3canE9OagtYdytYvdSAMG+2fKU5cxep6LgjA==}
@@ -4835,8 +4841,8 @@ packages:
   '@popperjs/core@2.11.8':
     resolution: {integrity: sha512-P1st0aksCrn9sGZhp8GMYwBnQsbvAWsZAX44oXNNvLHGqAOcoVxmjZiohstwQ7SqKnbR47akdNi+uleWD8+g6A==}
 
-  '@prose-reader/archive-reader@49.0.0':
-    resolution: {integrity: sha512-boBEymdMeDWJk5O1iaWFBUrLKZcXesH7P4EdaoQrHQJdSryaag2Eeb0F7gzGuPr3otcI8P7T9qX3u7rzTl/ZQw==}
+  '@prose-reader/archive-reader@49.2.0':
+    resolution: {integrity: sha512-g5BJ0vpmNhK/LL8J0SWOm+a4chWlRCI4L6k7/oyqsoEJwvibu0caeZSMwkq2u1CbK9D6HFDPBepQZ+Hhdp8g2w==}
     engines: {node: '>=22.12'}
     peerDependencies:
       '@zip.js/zip.js': ^2.8.33
@@ -4859,115 +4865,123 @@ packages:
       unzipper:
         optional: true
 
-  '@prose-reader/cbz@49.0.0':
-    resolution: {integrity: sha512-6HsDHFGQrSjqEo0M7HeDSgmBRS8i6D8AVndJxHaBPDs+dLTTE8UVpHhibbWl1kEEVsSqLYb7xY6KKOVbSJ/OuQ==}
+  '@prose-reader/cbz@49.3.0':
+    resolution: {integrity: sha512-UIhmgQV+ns2HOyWxgHGNEpxXxstbyRCCKg5DwbC2RXL8ypQ610o97RCjtwuBvutSe54CS2CE3C4raidgsAivlA==}
     engines: {node: '>=22.12'}
     peerDependencies:
-      '@prose-reader/archive-reader': ^49.0.0
+      '@prose-reader/archive-reader': ^49.2.0
       '@prose-reader/cfi': ^49.0.0
-      '@prose-reader/core': ^49.0.0
-      '@prose-reader/shared': ^49.0.0
-      '@prose-reader/streamer': ^49.0.0
+      '@prose-reader/core': ^49.3.0
+      '@prose-reader/shared': ^49.2.0
+      '@prose-reader/streamer': ^49.2.0
 
   '@prose-reader/cfi@49.0.0':
     resolution: {integrity: sha512-B5HIEm1HXLNHt1xxAlimn2AGe3UiwqTyyDEyZrj2JO087Qxq5FWUAoF2C3xVMCcbr1B11fAVa7UsUPbtnjZ1pQ==}
     engines: {node: '>=22.12'}
 
-  '@prose-reader/core@49.0.0':
-    resolution: {integrity: sha512-PU7HiXsecU7AMGIYobvdmfzl4S+/O+n9RLakV7ruiBzjtGnlrTIUcoK2nMayAVv8NVuo2TJcX9BFezdui3UPMA==}
+  '@prose-reader/core@49.3.0':
+    resolution: {integrity: sha512-LqRIA/jX+T1bmbH++1DNdyVvoTK3CqPNTkAYYospxE8otiB3qy3ibAG5NGbN4qzKiXtRKAScZe4UQDercoZbZQ==}
     engines: {node: '>=22.12'}
     peerDependencies:
       rxjs: ^7.5.5
 
-  '@prose-reader/enhancer-annotations@49.0.0':
-    resolution: {integrity: sha512-m4aRrgoMcUVWA1ryxGVtbj3NGcp0ZrHLDPL6hPpNtZQiDx1LLbgxZo3786C1cV+/ho6iSkZZ+kpiORZ+4tgy4g==}
+  '@prose-reader/enhancer-annotations@49.3.0':
+    resolution: {integrity: sha512-hiIgyIGlJJ9rM9HEvW5bgbXbVK5R00wRfqwGMGqxSyrKWcYcM1M/qjDGFOApBwuRcWx4xpJyijfUyecw7EGopA==}
     engines: {node: '>=22.12'}
     peerDependencies:
-      '@prose-reader/core': ^49.0.0
-      '@prose-reader/shared': ^49.0.0
+      '@prose-reader/core': ^49.3.0
+      '@prose-reader/shared': ^49.2.0
       rxjs: ^7.5.5
 
-  '@prose-reader/enhancer-audio@49.0.0':
-    resolution: {integrity: sha512-4wGtqjeJI1qq4dEfAfHdiep+L4cvyO/L2TePVGEThAGkgQvIskAl6MHVArIb01IJhTT3Scssq9gIxy1Xz814hw==}
+  '@prose-reader/enhancer-audio@49.3.0':
+    resolution: {integrity: sha512-9j1Dvg9BNfblhev5N3E/SVg7tV732HxB0kaXKI1nrDPBCZ/bVKctbQoi4+v7zNI4lno4MUVCKpmvHXQTNulpqA==}
     engines: {node: '>=22.12'}
     peerDependencies:
-      '@prose-reader/core': ^49.0.0
+      '@prose-reader/core': ^49.3.0
       rxjs: ^7.5.5
 
-  '@prose-reader/enhancer-gallery@49.0.0':
-    resolution: {integrity: sha512-/ZxhKJsNRvMxUoXGKJ8Qpme3oCk1LNq6Yt5HxWCzfPsVCN12JyF3VCFr96GCnHN+U/Bd8uTv3++ySDh5vBKwEg==}
+  '@prose-reader/enhancer-gallery@49.3.0':
+    resolution: {integrity: sha512-HgPU2tPTA7elJYXn4KxCWVXqGl0Qcj1rdvQD4+VNWKPrlaB1WfbdZKCQya8fk2Do5OoRkUUkIawpntzukvZ2yg==}
     engines: {node: '>=22.12'}
     peerDependencies:
-      '@prose-reader/core': ^49.0.0
+      '@prose-reader/core': ^49.3.0
       rxjs: ^7.5.5
 
-  '@prose-reader/enhancer-gestures@49.0.0':
-    resolution: {integrity: sha512-NkyCdS2UeMwYyggzpZMpeuee/mHCT1NwTLL+V9YY62cqZjrZifgrTv9JzPSdBvUMm+eDXg1Nzrp0taL0jo5ikA==}
+  '@prose-reader/enhancer-gestures@49.3.0':
+    resolution: {integrity: sha512-P6aec3I1Leoemo4iR9DP/DDQMQvyu6k9hfxzl+s5Ii0Q4qCuD1h329qXMZW2U8jbdjqr/ZRyijZKa406UXAKmw==}
     engines: {node: '>=22.12'}
     peerDependencies:
-      '@prose-reader/core': ^49.0.0
+      '@prose-reader/core': ^49.3.0
       gesturx: ^14.0.0
       rxjs: ^7.5.5
 
-  '@prose-reader/enhancer-koreader@49.0.0':
-    resolution: {integrity: sha512-vHkiGUfIXaEdbV/V8ZMJ70RYJ9h2C2XRkW3jY4STrejnsnbG6JG1ob0YuDCVKvOlMIwmnSbDhPyMzFLxDkAxww==}
+  '@prose-reader/enhancer-koreader@49.3.0':
+    resolution: {integrity: sha512-kv0rM3zrLNpOZYQ46SEhxwdgn7+JuIBMjIpsbqZYfUIecWM9kA17ipfk3xvymMVfB4eApWyUejWvcY0X7bCrBw==}
     engines: {node: '>=22.12'}
     peerDependencies:
-      '@prose-reader/core': ^49.0.0
+      '@prose-reader/core': ^49.3.0
 
-  '@prose-reader/enhancer-pdf@49.0.0':
-    resolution: {integrity: sha512-8T4rl4Np9yUN96+7PR7cmqxJN5IErtm32ncyAOTIi2E1qmx87kZMDKHV4DzDWa8uf/hUV8VetGayFEuxMJLkhQ==}
+  '@prose-reader/enhancer-narration@49.3.0':
+    resolution: {integrity: sha512-UYUjB7Fc36TdLHXXWoV0ysR6gw8sH42mr5ktOkDYqAzCZOMg/hlbpBE5ZWJePgsNlRqHhKjrKP4ThtMbac4KjQ==}
     engines: {node: '>=22.12'}
     peerDependencies:
-      '@prose-reader/archive-reader': ^49.0.0
-      '@prose-reader/core': ^49.0.0
+      '@prose-reader/core': ^49.3.0
+      rxjs: ^7.5.5
+
+  '@prose-reader/enhancer-pdf@49.3.0':
+    resolution: {integrity: sha512-TZYLUu4KnhN8/+i2XBKNNwiAZxzQfyLSqf908pGJKOXfVCN9CPob1I94g/tt6tE1BtJkMwR2Vau6UYkW/NIDcQ==}
+    engines: {node: '>=22.12'}
+    peerDependencies:
+      '@prose-reader/archive-reader': ^49.2.0
+      '@prose-reader/core': ^49.3.0
       pdfjs-dist: '>=6.2.108 <7'
       rxjs: ^7.5.5
 
-  '@prose-reader/enhancer-refit@49.0.0':
-    resolution: {integrity: sha512-q5Q8eIZX+gwZymLVwaoRypTbbbWzP/Tx4rfbG/azz+YkhlMcMuGv2N/0cAdVjKDPzZ0QuMq3r2MOoI3YDL0DTA==}
+  '@prose-reader/enhancer-refit@49.3.0':
+    resolution: {integrity: sha512-5EjNOQshOmOUcXrXc8s6t2GmzkrAwGf/kI2I3CY/uqq0xqlr9RwVjcCW1iuUH0gXRl0IBBdH7lSGJ5cPMEPLig==}
     engines: {node: '>=22.12'}
     peerDependencies:
-      '@prose-reader/core': ^49.0.0
+      '@prose-reader/core': ^49.3.0
       rxjs: ^7.5.5
 
-  '@prose-reader/enhancer-search@49.0.0':
-    resolution: {integrity: sha512-l63YW85G8rLSAmzfAcZGMNVu2C+gcxFTpDHvQD7AP+iCMZVJA0l7CPsQqG5RjLT9CIWH16UmJJQB5bV+iupQGA==}
+  '@prose-reader/enhancer-search@49.3.0':
+    resolution: {integrity: sha512-n+4u+w4+bsKNQMQWBLrFiHqoO3WZNvbZ/oK2CmThrNznEjck9SQduUQnGCRTfCvmrUQ56E5fxZ0Llnk9KPT0Ow==}
     engines: {node: '>=22.12'}
     peerDependencies:
-      '@prose-reader/core': ^49.0.0
+      '@prose-reader/core': ^49.3.0
       rxjs: ^7.5.5
 
-  '@prose-reader/highlight@49.0.0':
-    resolution: {integrity: sha512-JDcLGJ51rL/c6aMZJtm2rYyFN7CDucC+HE488jnoHx7V7CqJMgkfFhw+eSLfAzzdcBSd7b1yJw0JHJCJc+5N1Q==}
+  '@prose-reader/highlight@49.3.0':
+    resolution: {integrity: sha512-MoaHJGYhRbtykRXbW7O3Zin7T7oC0NT/FXaG1kAicjDDM5l55mLjUb0YIgEQn2RUQJL+KwGwSjh77HvyudzFOQ==}
     engines: {node: '>=22.12'}
     peerDependencies:
-      '@prose-reader/core': ^49.0.0
+      '@prose-reader/core': ^49.3.0
       rxjs: ^7.5.5
 
-  '@prose-reader/koreader@49.0.0':
-    resolution: {integrity: sha512-GSThctCYhsJ+qMSX7DJHk8hhma/+IH3k51W0h/kZO3rzLb++tgmEJKZjm8pGb4k8GpuFYQ0I6k8HE8vAyv5Wsw==}
+  '@prose-reader/koreader@49.2.0':
+    resolution: {integrity: sha512-3hGfvJiUZ8snBSDMo1kj1hoFK0jwWqZp+qaXcBz2DJouY9mDJ/8M9LD6vYPBsOaLuueqGuta3BcD1Q75NRRc7w==}
     engines: {node: '>=22.12'}
 
-  '@prose-reader/metadata-fetcher@49.0.0':
-    resolution: {integrity: sha512-vgnMB7BQeotOe3IIrAQO4hZl32ZkIWhqUjzE1JnP2vchoxyHDNbwGxsBn/IsfhzKu2Id1h4AwUMDDGzr8uSWcg==}
+  '@prose-reader/metadata-fetcher@49.2.0':
+    resolution: {integrity: sha512-4rFyFzrVbEEeU/8zxlMjqV9zocHD9B1EVMydrIheOE23uItgsuIYzkBQaLHxLvAzStlxHkwrFRtNxZJq+kvrcw==}
     engines: {node: '>=22.12'}
 
-  '@prose-reader/react-reader@49.0.0':
-    resolution: {integrity: sha512-acKNZRQ1JQsCRkD1sVlMnHFxIbRualIYh0n+CWDimG9oJuTzud323DF/XzVyNDquLnst3IvY3aPGnWWiypaR0g==}
+  '@prose-reader/react-reader@49.3.0':
+    resolution: {integrity: sha512-JjPo5q+qqG+qRTMaWd3cD2ZsMOFV26NRIQVhV9TNOcgj1wxWG9q7TFvs69DjZ0ogHy08kPE6ceOSq0Fv3J+zdA==}
     engines: {node: '>=22.12'}
     peerDependencies:
       '@chakra-ui/react': 3.x
       '@emotion/react': 11.x
-      '@prose-reader/cbz': ^49.0.0
-      '@prose-reader/core': ^49.0.0
-      '@prose-reader/enhancer-annotations': ^49.0.0
-      '@prose-reader/enhancer-audio': ^49.0.0
-      '@prose-reader/enhancer-gallery': ^49.0.0
-      '@prose-reader/enhancer-gestures': ^49.0.0
-      '@prose-reader/enhancer-refit': ^49.0.0
-      '@prose-reader/enhancer-search': ^49.0.0
-      '@prose-reader/shared': ^49.0.0
+      '@prose-reader/cbz': ^49.3.0
+      '@prose-reader/core': ^49.3.0
+      '@prose-reader/enhancer-annotations': ^49.3.0
+      '@prose-reader/enhancer-audio': ^49.3.0
+      '@prose-reader/enhancer-gallery': ^49.3.0
+      '@prose-reader/enhancer-gestures': ^49.3.0
+      '@prose-reader/enhancer-narration': ^49.3.0
+      '@prose-reader/enhancer-refit': ^49.3.0
+      '@prose-reader/enhancer-search': ^49.3.0
+      '@prose-reader/shared': ^49.2.0
       rc-slider: 11.1.x
       react: 19.x
       react-dom: 19.x
@@ -4976,12 +4990,12 @@ packages:
       rxjs: ^7.5.5
       screenfull: ^6.0.2
 
-  '@prose-reader/shared@49.0.0':
-    resolution: {integrity: sha512-zTGPSujOD5latgWAbIC8HSQVfqCP18a5fqss5ddVWtkfm2kVdNcNCLFPAAlYXcr0ag0J5gKnXxAqZINj+JzS8A==}
+  '@prose-reader/shared@49.2.0':
+    resolution: {integrity: sha512-mRSKL+aVXLpmPnbipzrDghYiZIwN35LVUUstHUwdQk5W45cGfl0XPktqoaQ/coWqsCaOktQrMUMOqtkQVQsmsg==}
     engines: {node: '>=22.12'}
 
-  '@prose-reader/streamer@49.0.0':
-    resolution: {integrity: sha512-UgORrSdt2HodtLthStjw1fwSatiVuIl2tbert6paKFyPsAifK1EdcXNryl28Q23PxbevvjJo3i6FQAsUGKTgsA==}
+  '@prose-reader/streamer@49.2.0':
+    resolution: {integrity: sha512-Q23VYtZQeNV5NHdFZIeqpY4ZidFAbpRs9R8LcrfFnnbGK/IqYuWzvg6MYfTvAwOcgEvHyHJkWdCD98FSr4rWuQ==}
     engines: {node: '>=22.12'}
     peerDependencies:
       rxjs: ^7.5.5
@@ -17033,7 +17047,7 @@ snapshots:
       '@types/gapi.client': 1.0.8
       '@types/gapi.client.discovery-v1': 0.0.4
 
-  '@maxim_mazurok/gapi.client.drive-v3@0.5.20261208':
+  '@maxim_mazurok/gapi.client.drive-v3@0.5.20261211':
     dependencies:
       '@types/gapi.client': 1.0.8
       '@types/gapi.client.discovery-v1': 0.0.4
@@ -18254,9 +18268,9 @@ snapshots:
 
   '@popperjs/core@2.11.8': {}
 
-  '@prose-reader/archive-reader@49.0.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)':
+  '@prose-reader/archive-reader@49.2.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)':
     dependencies:
-      '@prose-reader/shared': 49.0.0
+      '@prose-reader/shared': 49.2.0
       xmldoc: 3.0.0
     optionalDependencies:
       '@zip.js/zip.js': 2.25.0
@@ -18265,84 +18279,92 @@ snapshots:
       node-unrar-js: 2.0.2
       unzipper: 0.12.5
 
-  '@prose-reader/cbz@49.0.0(@prose-reader/archive-reader@49.0.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5))(@prose-reader/cfi@49.0.0)(@prose-reader/core@49.0.0(rxjs@7.8.2))(@prose-reader/shared@49.0.0)(@prose-reader/streamer@49.0.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(rxjs@7.8.2)(unzipper@0.12.5))':
+  '@prose-reader/cbz@49.3.0(@prose-reader/archive-reader@49.2.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5))(@prose-reader/cfi@49.0.0)(@prose-reader/core@49.3.0(rxjs@7.8.2))(@prose-reader/shared@49.2.0)(@prose-reader/streamer@49.2.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(rxjs@7.8.2)(unzipper@0.12.5))':
     dependencies:
-      '@prose-reader/archive-reader': 49.0.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)
+      '@prose-reader/archive-reader': 49.2.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)
       '@prose-reader/cfi': 49.0.0
-      '@prose-reader/core': 49.0.0(rxjs@7.8.2)
-      '@prose-reader/shared': 49.0.0
-      '@prose-reader/streamer': 49.0.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(rxjs@7.8.2)(unzipper@0.12.5)
+      '@prose-reader/core': 49.3.0(rxjs@7.8.2)
+      '@prose-reader/shared': 49.2.0
+      '@prose-reader/streamer': 49.2.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(rxjs@7.8.2)(unzipper@0.12.5)
 
   '@prose-reader/cfi@49.0.0': {}
 
-  '@prose-reader/core@49.0.0(rxjs@7.8.2)':
+  '@prose-reader/core@49.3.0(rxjs@7.8.2)':
     dependencies:
       '@prose-reader/cfi': 49.0.0
-      '@prose-reader/shared': 49.0.0
+      '@prose-reader/shared': 49.2.0
       rxjs: 7.8.2
 
-  '@prose-reader/enhancer-annotations@49.0.0(@prose-reader/core@49.0.0(rxjs@7.8.2))(@prose-reader/shared@49.0.0)(rxjs@7.8.2)':
+  '@prose-reader/enhancer-annotations@49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))(@prose-reader/shared@49.2.0)(rxjs@7.8.2)':
     dependencies:
-      '@prose-reader/core': 49.0.0(rxjs@7.8.2)
-      '@prose-reader/highlight': 49.0.0(@prose-reader/core@49.0.0(rxjs@7.8.2))(rxjs@7.8.2)
-      '@prose-reader/shared': 49.0.0
+      '@prose-reader/core': 49.3.0(rxjs@7.8.2)
+      '@prose-reader/highlight': 49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))(rxjs@7.8.2)
+      '@prose-reader/shared': 49.2.0
       rxjs: 7.8.2
 
-  '@prose-reader/enhancer-audio@49.0.0(@prose-reader/core@49.0.0(rxjs@7.8.2))(rxjs@7.8.2)':
+  '@prose-reader/enhancer-audio@49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))(rxjs@7.8.2)':
     dependencies:
-      '@prose-reader/core': 49.0.0(rxjs@7.8.2)
-      '@prose-reader/shared': 49.0.0
+      '@prose-reader/core': 49.3.0(rxjs@7.8.2)
+      '@prose-reader/shared': 49.2.0
       rxjs: 7.8.2
 
-  '@prose-reader/enhancer-gallery@49.0.0(@prose-reader/core@49.0.0(rxjs@7.8.2))(rxjs@7.8.2)':
+  '@prose-reader/enhancer-gallery@49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))(rxjs@7.8.2)':
     dependencies:
-      '@prose-reader/core': 49.0.0(rxjs@7.8.2)
+      '@prose-reader/core': 49.3.0(rxjs@7.8.2)
       rxjs: 7.8.2
 
-  '@prose-reader/enhancer-gestures@49.0.0(@prose-reader/core@49.0.0(rxjs@7.8.2))(gesturx@14.0.0(rxjs@7.8.2))(rxjs@7.8.2)':
+  '@prose-reader/enhancer-gestures@49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))(gesturx@14.0.0(rxjs@7.8.2))(rxjs@7.8.2)':
     dependencies:
-      '@prose-reader/core': 49.0.0(rxjs@7.8.2)
+      '@prose-reader/core': 49.3.0(rxjs@7.8.2)
       gesturx: 14.0.0(rxjs@7.8.2)
       rxjs: 7.8.2
 
-  '@prose-reader/enhancer-koreader@49.0.0(@prose-reader/core@49.0.0(rxjs@7.8.2))':
+  '@prose-reader/enhancer-koreader@49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))':
     dependencies:
-      '@prose-reader/core': 49.0.0(rxjs@7.8.2)
-      '@prose-reader/koreader': 49.0.0
-      '@prose-reader/shared': 49.0.0
+      '@prose-reader/core': 49.3.0(rxjs@7.8.2)
+      '@prose-reader/koreader': 49.2.0
+      '@prose-reader/shared': 49.2.0
 
-  '@prose-reader/enhancer-pdf@49.0.0(@prose-reader/archive-reader@49.0.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5))(@prose-reader/core@49.0.0(rxjs@7.8.2))(pdfjs-dist@6.5.438)(rxjs@7.8.2)':
+  '@prose-reader/enhancer-narration@49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))(rxjs@7.8.2)':
     dependencies:
-      '@prose-reader/archive-reader': 49.0.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)
-      '@prose-reader/core': 49.0.0(rxjs@7.8.2)
+      '@prose-reader/cfi': 49.0.0
+      '@prose-reader/core': 49.3.0(rxjs@7.8.2)
+      '@prose-reader/highlight': 49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))(rxjs@7.8.2)
+      '@prose-reader/shared': 49.2.0
+      rxjs: 7.8.2
+
+  '@prose-reader/enhancer-pdf@49.3.0(@prose-reader/archive-reader@49.2.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5))(@prose-reader/core@49.3.0(rxjs@7.8.2))(pdfjs-dist@6.5.438)(rxjs@7.8.2)':
+    dependencies:
+      '@prose-reader/archive-reader': 49.2.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)
+      '@prose-reader/core': 49.3.0(rxjs@7.8.2)
       pdfjs-dist: 6.5.438
       rxjs: 7.8.2
 
-  '@prose-reader/enhancer-refit@49.0.0(@prose-reader/core@49.0.0(rxjs@7.8.2))(rxjs@7.8.2)':
+  '@prose-reader/enhancer-refit@49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))(rxjs@7.8.2)':
     dependencies:
-      '@prose-reader/core': 49.0.0(rxjs@7.8.2)
+      '@prose-reader/core': 49.3.0(rxjs@7.8.2)
       rxjs: 7.8.2
 
-  '@prose-reader/enhancer-search@49.0.0(@prose-reader/core@49.0.0(rxjs@7.8.2))(rxjs@7.8.2)':
+  '@prose-reader/enhancer-search@49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))(rxjs@7.8.2)':
     dependencies:
-      '@prose-reader/core': 49.0.0(rxjs@7.8.2)
-      '@prose-reader/shared': 49.0.0
+      '@prose-reader/core': 49.3.0(rxjs@7.8.2)
+      '@prose-reader/shared': 49.2.0
       rxjs: 7.8.2
 
-  '@prose-reader/highlight@49.0.0(@prose-reader/core@49.0.0(rxjs@7.8.2))(rxjs@7.8.2)':
+  '@prose-reader/highlight@49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))(rxjs@7.8.2)':
     dependencies:
-      '@prose-reader/core': 49.0.0(rxjs@7.8.2)
+      '@prose-reader/core': 49.3.0(rxjs@7.8.2)
       rxjs: 7.8.2
 
-  '@prose-reader/koreader@49.0.0':
+  '@prose-reader/koreader@49.2.0':
     dependencies:
       '@prose-reader/cfi': 49.0.0
-      '@prose-reader/shared': 49.0.0
+      '@prose-reader/shared': 49.2.0
 
-  '@prose-reader/metadata-fetcher@49.0.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)':
+  '@prose-reader/metadata-fetcher@49.2.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)':
     dependencies:
-      '@prose-reader/archive-reader': 49.0.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)
-      '@prose-reader/shared': 49.0.0
+      '@prose-reader/archive-reader': 49.2.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)
+      '@prose-reader/shared': 49.2.0
       xmldoc: 3.0.0
     transitivePeerDependencies:
       - '@zip.js/zip.js'
@@ -18352,19 +18374,20 @@ snapshots:
       - node-unrar-js
       - unzipper
 
-  '@prose-reader/react-reader@49.0.0(5486201c4aec2b8d12a96dec8eda3364)':
+  '@prose-reader/react-reader@49.3.0(e9c60d4375a831d81bfa7bac27795787)':
     dependencies:
       '@chakra-ui/react': 3.38.0(@emotion/react@11.14.0(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react-dom@19.3.1(patch_hash=38a2e5e69cb633fef9885c16f1ffd4884ef3e43087c990950b8d0490a850cfc6)(react@19.3.1))(react@19.3.1)
       '@emotion/react': 11.14.0(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2)
-      '@prose-reader/cbz': 49.0.0(@prose-reader/archive-reader@49.0.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5))(@prose-reader/cfi@49.0.0)(@prose-reader/core@49.0.0(rxjs@7.8.2))(@prose-reader/shared@49.0.0)(@prose-reader/streamer@49.0.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(rxjs@7.8.2)(unzipper@0.12.5))
-      '@prose-reader/core': 49.0.0(rxjs@7.8.2)
-      '@prose-reader/enhancer-annotations': 49.0.0(@prose-reader/core@49.0.0(rxjs@7.8.2))(@prose-reader/shared@49.0.0)(rxjs@7.8.2)
-      '@prose-reader/enhancer-audio': 49.0.0(@prose-reader/core@49.0.0(rxjs@7.8.2))(rxjs@7.8.2)
-      '@prose-reader/enhancer-gallery': 49.0.0(@prose-reader/core@49.0.0(rxjs@7.8.2))(rxjs@7.8.2)
-      '@prose-reader/enhancer-gestures': 49.0.0(@prose-reader/core@49.0.0(rxjs@7.8.2))(gesturx@14.0.0(rxjs@7.8.2))(rxjs@7.8.2)
-      '@prose-reader/enhancer-refit': 49.0.0(@prose-reader/core@49.0.0(rxjs@7.8.2))(rxjs@7.8.2)
-      '@prose-reader/enhancer-search': 49.0.0(@prose-reader/core@49.0.0(rxjs@7.8.2))(rxjs@7.8.2)
-      '@prose-reader/shared': 49.0.0
+      '@prose-reader/cbz': 49.3.0(@prose-reader/archive-reader@49.2.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5))(@prose-reader/cfi@49.0.0)(@prose-reader/core@49.3.0(rxjs@7.8.2))(@prose-reader/shared@49.2.0)(@prose-reader/streamer@49.2.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(rxjs@7.8.2)(unzipper@0.12.5))
+      '@prose-reader/core': 49.3.0(rxjs@7.8.2)
+      '@prose-reader/enhancer-annotations': 49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))(@prose-reader/shared@49.2.0)(rxjs@7.8.2)
+      '@prose-reader/enhancer-audio': 49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))(rxjs@7.8.2)
+      '@prose-reader/enhancer-gallery': 49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))(rxjs@7.8.2)
+      '@prose-reader/enhancer-gestures': 49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))(gesturx@14.0.0(rxjs@7.8.2))(rxjs@7.8.2)
+      '@prose-reader/enhancer-narration': 49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))(rxjs@7.8.2)
+      '@prose-reader/enhancer-refit': 49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))(rxjs@7.8.2)
+      '@prose-reader/enhancer-search': 49.3.0(@prose-reader/core@49.3.0(rxjs@7.8.2))(rxjs@7.8.2)
+      '@prose-reader/shared': 49.2.0
       rc-slider: 11.1.9(react-dom@19.3.1(patch_hash=38a2e5e69cb633fef9885c16f1ffd4884ef3e43087c990950b8d0490a850cfc6)(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(patch_hash=38a2e5e69cb633fef9885c16f1ffd4884ef3e43087c990950b8d0490a850cfc6)(react@19.3.1)
@@ -18373,12 +18396,12 @@ snapshots:
       rxjs: 7.8.2
       screenfull: 6.0.2
 
-  '@prose-reader/shared@49.0.0': {}
+  '@prose-reader/shared@49.2.0': {}
 
-  '@prose-reader/streamer@49.0.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(rxjs@7.8.2)(unzipper@0.12.5)':
+  '@prose-reader/streamer@49.2.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(rxjs@7.8.2)(unzipper@0.12.5)':
     dependencies:
-      '@prose-reader/archive-reader': 49.0.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)
-      '@prose-reader/shared': 49.0.0
+      '@prose-reader/archive-reader': 49.2.0(@zip.js/zip.js@2.25.0)(buffer@6.0.3)(libarchive.js@2.0.2)(node-unrar-js@2.0.2)(unzipper@0.12.5)
+      '@prose-reader/shared': 49.2.0
       rxjs: 7.8.2
       xmldoc: 3.0.0
     transitivePeerDependencies:
@@ -19662,7 +19685,7 @@ snapshots:
 
   '@types/gapi.client.drive-v3@0.0.5':
     dependencies:
-      '@maxim_mazurok/gapi.client.drive-v3': 0.5.20261208
+      '@maxim_mazurok/gapi.client.drive-v3': 0.5.20261211
 
   '@types/gapi.client@1.0.8': {}
 

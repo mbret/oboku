@@ -31,3 +31,11 @@ Your bookmarks, highlights and notes sync between the devices of your account. T
 
 - [KOReader progress sync](/guides/koreader-progress-sync) syncs the reading position only. Your bookmarks and highlights stay in oboku.
 - A bookmark or a highlight points to a place in the book's file. If the file changes, it can point to the wrong place. See [Strong reliance on file content & structure](/guides/resources-matching-and-sync#strong-reliance-on-file-content-and-structure).
+
+## Read aloud
+
+The reader's menu has a **Read aloud** button. It reads the book with a voice of your browser or your device.
+
+The browser picks the voice, from the language of the book. The voices and their quality depend on your browser and your device. To get more voices, add them in the settings of your device.
+
+On a Mac, an iPhone or an iPad, oboku reads with an Enhanced or a Premium voice when the device has one for the language of the book. In Chrome and Firefox, oboku finds that voice only when the language of the Mac is English.
