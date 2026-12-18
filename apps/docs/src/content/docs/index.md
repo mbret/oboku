@@ -20,6 +20,7 @@ If a feature you need is missing, request it. oboku is driven by its community.
 ## Key features
 
 - Read EPUB, comics, manga, PDF and plain text in one [reader](/guides/reader), offline once a book is downloaded. Bookmark pages, highlight passages and take notes, on every device of your account. See the [supported contents](/guides/supported-contents).
+- Listen to a book: the reader can [read it aloud](/guides/reader#read-aloud) with a voice of your browser or your device.
 - Sync your books from the [sources](/guides/library-syncs) you already use, without uploading them to oboku.
 - Organize your library with [shelves and series](/guides/shelves) and [tags](/guides/tags). oboku fills in the covers and the [metadata](/guides/metadata-providers).
 - Track what you read, and search, sort and filter your library.

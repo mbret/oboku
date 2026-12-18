@@ -22,6 +22,7 @@ oboku is a free and open-source ebook and comic reader that runs in your browser
 ## Features
 
 - Reads EPUB, comics and manga (CBZ, CBR), PDF, plain text, and ZIP or RAR archives, with [Prose](https://github.com/mbret/prose-reader) as its reading engine
+- Reads a book aloud with a voice of the browser or the device, and highlights each sentence
 - Synchronizes books from Google Drive, Dropbox, OneDrive, WebDAV and Synology, or from the server's own files when self-hosted
 - Offline-first progressive web app for phones, tablets, desktops and e-ink devices
 - Shelves, tags and reading progress, plus password-protected content for books you want to keep hidden
