@@ -33,6 +33,7 @@
     "@oboku/synology": "workspace:*",
     "@prose-reader/archive-reader": "catalog:prose-reader",
     "@prose-reader/metadata-fetcher": "catalog:prose-reader",
+    "@prose-reader/shared": "catalog:prose-reader",
     "@sentry/nestjs": "^11.16.0",
     "@sentry/profiling-node": "^11.16.0",
     "@zip.js/zip.js": "^2.25.0",
