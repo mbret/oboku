@@ -20,6 +20,12 @@ describe("isMaybeExtractableFile", () => {
         name: PDF_NAME,
       }),
     ).toBe(true)
+    expect(
+      isMaybeExtractableFile({
+        contentType: "binary/octet-stream",
+        name: PDF_NAME,
+      }),
+    ).toBe(true)
   })
 
   it("extracts an archive type whatever its parameters", () => {
@@ -61,7 +67,7 @@ describe("isMaybeExtractableFile", () => {
   it("may extract a file named like an archive whatever type its source gives", () => {
     expect(
       isMaybeExtractableFile({
-        contentType: "binary/octet-stream",
+        contentType: "application/pdf",
         name: "Batman #12.CBZ",
       }),
     ).toBe(true)

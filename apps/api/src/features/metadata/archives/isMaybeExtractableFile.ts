@@ -5,12 +5,11 @@ import {
   ZIP_MIME_TYPES,
   getMimeTypeEssence,
 } from "@oboku/shared"
+import { isUntypedContentType } from "@prose-reader/shared"
 
 const ARCHIVE_CONTENT_TYPES = [...ZIP_MIME_TYPES, ...CBR_MIME_TYPES]
 
 const ARCHIVE_EXTENSIONS = [...ZIP_EXTENSIONS, ...CBR_EXTENSIONS]
-
-const UNSTATED_CONTENT_TYPES = ["", "application/octet-stream"]
 
 const isArchiveContentType = (contentType: string | undefined) =>
   ARCHIVE_CONTENT_TYPES.includes(getMimeTypeEssence(contentType ?? ""))
@@ -27,9 +26,7 @@ export const isMaybeExtractableFile = ({
   contentType: string | undefined
   name: string | undefined
 }) => {
-  const isContentTypeUnstated = UNSTATED_CONTENT_TYPES.includes(
-    getMimeTypeEssence(contentType ?? ""),
-  )
+  const isContentTypeUnstated = isUntypedContentType(contentType ?? "")
   const normalizedName = name?.toLowerCase()
   const hasArchiveExtension = ARCHIVE_EXTENSIONS.some((extension) =>
     normalizedName?.endsWith(extension),
