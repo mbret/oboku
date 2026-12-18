@@ -1,3 +1,4 @@
+import type { ResolvedCollection } from "@prose-reader/archive-reader"
 import { describe, expect, it } from "vitest"
 import {
   type BookTitleFormat,
@@ -232,5 +233,87 @@ describe("getBookMetadataEntryFields, for a catalog match of a series volume", (
 
   it("keeps the title of a book outside a series", () => {
     expect(catalogTitle("Dune", undefined)).toBe("Dune")
+  })
+})
+
+describe("getMetadataFromBook, for the series several sources state", () => {
+  const googleSeries = (
+    seriesId: string,
+    position: number,
+  ): ResolvedCollection => ({
+    identifiers: [{ scheme: "GoogleBooks", value: seriesId }],
+    position,
+  })
+
+  const fileInBerserk: BookMetadata = {
+    type: "file",
+    version: 5,
+    metadata: {
+      titles: [{ value: "Berserk 3" }],
+      belongsTo: { series: [{ name: "Berserk", position: 3 }] },
+    },
+  }
+
+  const catalogMatch = (series: ResolvedCollection[]): BookMetadata => ({
+    type: "catalog",
+    version: 1,
+    providerId: "googleBooks",
+    score: 1,
+    accepted: true,
+    signals: [],
+    metadata: {
+      titles: [{ value: "Berserk Volume 3" }],
+      belongsTo: { series },
+    },
+  })
+
+  it("takes the series a catalog identifies over the file's, whatever the priority", () => {
+    const catalogInGoogleSeries = catalogMatch([
+      googleSeries("X6qZGgAAABDHsM", 3),
+    ])
+
+    expect(
+      getMetadataFromBook(
+        { metadata: [fileInBerserk, catalogInGoogleSeries] },
+        format,
+      ).series,
+    ).toEqual([googleSeries("X6qZGgAAABDHsM", 3)])
+  })
+
+  it("takes the series stated by name from the highest source when none is identified", () => {
+    const catalogInDeluxe = catalogMatch([
+      { name: "Berserk Deluxe Edition", position: 1 },
+    ])
+
+    expect(
+      getMetadataFromBook(
+        { metadata: [catalogInDeluxe, fileInBerserk] },
+        format,
+      ).series,
+    ).toEqual([{ name: "Berserk", position: 3 }])
+    expect(
+      getMetadataFromBook(
+        {
+          metadata: [catalogInDeluxe, fileInBerserk],
+          metadataSourcePriority: ["catalog", "file"],
+        },
+        format,
+      ).series,
+    ).toEqual([{ name: "Berserk Deluxe Edition", position: 1 }])
+  })
+
+  it("keeps the file's series over a catalog that states a position only", () => {
+    expect(
+      getMetadataFromBook(
+        { metadata: [catalogMatch([{ position: 3 }]), fileInBerserk] },
+        format,
+      ).series,
+    ).toEqual([{ name: "Berserk", position: 3 }])
+  })
+
+  it("states no series when no source does", () => {
+    expect(
+      getMetadataFromBook({ metadata: [link, catalog, file] }, format).series,
+    ).toBeUndefined()
   })
 })

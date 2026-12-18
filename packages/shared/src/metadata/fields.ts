@@ -65,6 +65,7 @@ const getResolvedMetadataFields = (
   subjects: nonEmpty(metadata.subjects),
   isbn: identifierValue(metadata.identifiers, "ISBN"),
   googleVolumeId: identifierValue(metadata.identifiers, "GoogleBooks"),
+  series: nonEmpty(metadata.belongsTo?.series),
 })
 
 const withoutType = <TEntry extends { type: string }>({
