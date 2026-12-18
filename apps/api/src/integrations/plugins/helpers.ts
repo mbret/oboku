@@ -53,7 +53,7 @@ type ItemIdentityMembers<T extends SourceType> = Pick<
   "toLinkIdentity" | "toShelfIdentity"
 >
 
-const itemIdentityFieldsBySource: {
+const linkIdentityDataBySource: {
   [T in SourceType]: (
     linkData: LinkDataForSource<T>,
   ) => Partial<LinkDataForSource<T>>
@@ -71,15 +71,15 @@ export const sourceItemIdentity = <
   const toItemIdentity: ToSyncItemIdentity<T> = (item) =>
     toSourceIdentity({
       type,
-      data: itemIdentityFieldsBySource[type](item.linkData),
+      data: linkIdentityDataBySource[type](item.linkData),
     })
 
   return { toLinkIdentity: toItemIdentity, toShelfIdentity: toItemIdentity }
 }
 
 /**
- * `toLinkIdentity` and `toShelfIdentity` of a connector source whose files and
- * folders have the same identity fields.
+ * `toLinkIdentity` and `toShelfIdentity` of a source whose links go through a
+ * connector, and whose files and folders have the same identity fields.
  */
 export const connectorItemIdentity = <T extends SettingsConnectorType>(
   type: T,
@@ -87,7 +87,7 @@ export const connectorItemIdentity = <T extends SettingsConnectorType>(
   const toItemIdentity: ToSyncItemIdentity<T> = (item, ctx) =>
     toConnectorIdentity(ctx, {
       type,
-      data: itemIdentityFieldsBySource[type](item.linkData),
+      data: linkIdentityDataBySource[type](item.linkData),
     })
 
   return { toLinkIdentity: toItemIdentity, toShelfIdentity: toItemIdentity }

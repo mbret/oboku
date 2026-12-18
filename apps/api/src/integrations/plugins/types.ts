@@ -44,9 +44,8 @@ export type SyncContext<T extends SourceType = SourceType> = {
  * holds the identity fields only. A shelf holds them as `linkType` and
  * `linkData`.
  *
- * Distributive over `T`, so each source's identity is checked against its
- * own link data. A mapped type rather than a conditional one, so code generic
- * in `T` can build one.
+ * One member for each source in `T`, so each source's identity is checked
+ * against its own link data.
  */
 export type LinkIdentity<T extends SourceType = SourceType> = {
   [K in T]: { type: K; data: Partial<LinkDataForSource<K>> }
