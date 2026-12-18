@@ -2,7 +2,6 @@ import {
   getDataFromLibrarySync,
   ObokuErrorCode,
   PLUGIN_SERVER_TYPE,
-  itemIdentityFields,
 } from "@oboku/shared"
 import type { SourcePlugin, PluginMetadataParams } from "../plugins/types.js"
 import { type ErrorCodesByKind } from "../plugins/sourceErrorCodes.js"
@@ -14,7 +13,7 @@ import {
   downloadFromWebdav,
   walkDirectoryContents,
 } from "../webdav/operations.js"
-import { findNoMovedLinks, toConnectorIdentity } from "../plugins/helpers.js"
+import { findNoMovedLinks, connectorItemIdentity } from "../plugins/helpers.js"
 
 async function createServerWebdavClient(
   db: Parameters<typeof findConnector>[0]["db"],
@@ -74,16 +73,7 @@ const SERVER_SOURCE_ERROR_CODES: ErrorCodesByKind = {
 export const sourcePlugin: SourcePlugin<"server"> = {
   type: PLUGIN_SERVER_TYPE,
   errorCodes: SERVER_SOURCE_ERROR_CODES,
-  toLinkIdentity: (item, ctx) =>
-    toConnectorIdentity(ctx, {
-      type: PLUGIN_SERVER_TYPE,
-      data: itemIdentityFields.server(item.linkData),
-    }),
-  toShelfIdentity: (item, ctx) =>
-    toConnectorIdentity(ctx, {
-      type: PLUGIN_SERVER_TYPE,
-      data: itemIdentityFields.server(item.linkData),
-    }),
+  ...connectorItemIdentity(PLUGIN_SERVER_TYPE),
   getFolderMetadata: async (params) => {
     const { client, filePath } = await resolveClientAndPath(params)
 

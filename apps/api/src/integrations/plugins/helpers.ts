@@ -1,11 +1,22 @@
-import type { SettingsConnectorType, SourceType } from "@oboku/shared"
-import type { LinkIdentity, SyncContext, SyncItemIdentity } from "./types.js"
+import {
+  itemIdentityFields,
+  type LinkDataForSource,
+  type SettingsConnectorType,
+  type SourceType,
+} from "@oboku/shared"
+import type {
+  LinkIdentity,
+  SourcePlugin,
+  SyncContext,
+  SyncItemIdentity,
+  ToSyncItemIdentity,
+} from "./types.js"
 
 /**
  * The identity of an item of a source without connectors. A library sync that
  * reaches a resource has credentials for it.
  */
-export const toSourceIdentity = <T extends SourceType>(
+const toSourceIdentity = <T extends SourceType>(
   identity: LinkIdentity<T>,
 ): SyncItemIdentity<T> => ({ ...identity, isUsingSameSourceCredentials: true })
 
@@ -35,6 +46,51 @@ export const toConnectorIdentity = <T extends SettingsConnectorType>(
     connectorId === ctx.librarySync.data_v2?.connectorId
 
   return { ...identity, isUsingSameSourceCredentials }
+}
+
+type ItemIdentityMembers<T extends SourceType> = Pick<
+  SourcePlugin<T>,
+  "toLinkIdentity" | "toShelfIdentity"
+>
+
+const itemIdentityFieldsBySource: {
+  [T in SourceType]: (
+    linkData: LinkDataForSource<T>,
+  ) => Partial<LinkDataForSource<T>>
+} = itemIdentityFields
+
+/**
+ * `toLinkIdentity` and `toShelfIdentity` of a source without connectors whose
+ * files and folders have the same identity fields.
+ */
+export const sourceItemIdentity = <
+  T extends Exclude<SourceType, SettingsConnectorType>,
+>(
+  type: T,
+): ItemIdentityMembers<T> => {
+  const toItemIdentity: ToSyncItemIdentity<T> = (item) =>
+    toSourceIdentity({
+      type,
+      data: itemIdentityFieldsBySource[type](item.linkData),
+    })
+
+  return { toLinkIdentity: toItemIdentity, toShelfIdentity: toItemIdentity }
+}
+
+/**
+ * `toLinkIdentity` and `toShelfIdentity` of a connector source whose files and
+ * folders have the same identity fields.
+ */
+export const connectorItemIdentity = <T extends SettingsConnectorType>(
+  type: T,
+): ItemIdentityMembers<T> => {
+  const toItemIdentity: ToSyncItemIdentity<T> = (item, ctx) =>
+    toConnectorIdentity(ctx, {
+      type,
+      data: itemIdentityFieldsBySource[type](item.linkData),
+    })
+
+  return { toLinkIdentity: toItemIdentity, toShelfIdentity: toItemIdentity }
 }
 
 /** `findMovedLinks` for a source that finds no moved book file. */
