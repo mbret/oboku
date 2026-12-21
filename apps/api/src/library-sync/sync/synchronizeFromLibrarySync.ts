@@ -218,14 +218,15 @@ const nameItemTagsInReport = async ({
 }
 
 /**
- * The folders above a book that are shelves now. A folder that became a
- * shelf in an earlier sync keeps its books, but gets no new ones once it
- * is no longer a shelf.
+ * The folder whose shelf a book joins, as a list of one or none: the nearest
+ * folder above it that is a shelf now. A shelf that a book joined in an
+ * earlier sync keeps it, even once another shelf is nearer to the book or the
+ * folder is no longer a shelf.
  */
 const toShelfParents = (
   parents: ReadonlyArray<SynchronizeAbleItem>,
   roles: ReadonlyMap<SynchronizeAbleItem, LibrarySyncItemRole>,
-) => parents.filter((parent) => roles.get(parent) === "shelf")
+) => parents.filter((parent) => roles.get(parent) === "shelf").slice(-1)
 
 /** A file to sync as a book, with the folders above it. */
 type BookToSync = {

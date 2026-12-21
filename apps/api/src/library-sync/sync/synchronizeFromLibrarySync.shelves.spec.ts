@@ -148,6 +148,27 @@ describe("synchronizeFromLibrarySync shelves", () => {
     expect(shelfParentNamesOf("top.epub")).toEqual([])
   })
 
+  it("joins a book only to the nearest folder above it that is a shelf", async () => {
+    await syncTree(
+      [
+        folder("Comics", [
+          file("Watchmen.cbz"),
+          folder("Batman", [folder("1989", [file("Batman 01.cbz")])]),
+        ]),
+      ],
+      [],
+      {
+        storedDirectives: [
+          { target: { fileId: "Batman" }, directives: ["shelf"] },
+        ],
+      },
+    ).syncing
+
+    expect(shelfNames()).toEqual(["Batman", "Comics"])
+    expect(shelfParentNamesOf("Batman 01.cbz")).toEqual(["Batman"])
+    expect(shelfParentNamesOf("Watchmen.cbz")).toEqual(["Comics"])
+  })
+
   it("syncs nothing that is ignored or under an ignored folder", async () => {
     await syncTree([
       folder("Drafts [oboku~ignore]", [file("draft.epub")]),

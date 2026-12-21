@@ -144,7 +144,7 @@ my shelf/
   my folder [oboku~shelf]/
 ```
 
-**Only usable on folders**. A folder inside a shelf is not a shelf by default. Use this directive to make it one. Its books then join it and the shelves above it.
+**Only usable on folders**. A folder inside a shelf is not a shelf by default. Use this directive to make it one. Its books then join it, and not the shelves above it. The shelves above it keep the books they got in earlier syncs.
 
 When a folder has both `shelf` and `not-shelf`, `not-shelf` applies.
 
@@ -156,9 +156,9 @@ my folder [oboku~not-shelf]/
 
 **Only usable on folders**. Use this directive if you want to prevent the folder to be treated as a shelf. This is useful if you use a library sync that contains a lot of sub folders and you don't necessarily want to have a shelf for each folder (default behavior).
 
-When using `not-shelf` on a folder, oboku will then use the default behavior for all children which means every folder directly under this folder will be a shelf by default, unless a folder above it is a shelf. Use this directive again if you need to ignore deeper folder. The books directly inside the folder join only the shelves above it, if any.
+When using `not-shelf` on a folder, oboku will then use the default behavior for all children which means every folder directly under this folder will be a shelf by default, unless a folder above it is a shelf. Use this directive again if you need to ignore deeper folder. The books directly inside the folder join the nearest shelf above it, if any.
 
-A book joins only the folders above it that are shelves. A folder that became a shelf in an earlier sync keeps its books once you mark it `not-shelf`, but gets no new ones. The shelf [becomes your own](/guides/shelves#shelves-that-leave-a-library-sync).
+A book joins only the nearest folder above it that is a shelf. A folder that became a shelf in an earlier sync keeps its books once you mark it `not-shelf`, but gets no new ones. The shelf [becomes your own](/guides/shelves#shelves-that-leave-a-library-sync).
 
 When you [remove a shelf](/guides/shelves#remove-a-shelf), you can store this directive for its folder in the same step, for every source.
 
