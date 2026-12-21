@@ -1330,6 +1330,10 @@ msgstr "Move {providerLabel} down"
 msgid "Move {providerLabel} up"
 msgstr "Move {providerLabel} up"
 
+#: src/integrations/synology/drive/synologyDrivePlugin/browsing/locations.ts
+msgid "My Drive"
+msgstr "My Drive"
+
 #: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
 #: src/shelves/AddShelfDialog.tsx
 #: src/shelves/ShelfActionsDrawer/RenameShelfDialog.tsx
@@ -2183,6 +2187,10 @@ msgstr "Sync"
 msgid "Sync did not succeed. {lastSyncErrorMessage}"
 msgstr "Sync did not succeed. {lastSyncErrorMessage}"
 
+#: src/notifications/inbox/cards/SyncFinishedNotificationCard.tsx
+msgid "Sync finished"
+msgstr "Sync finished"
+
 #: src/library/LibraryTopTabNavigator.tsx
 msgid "Sync library"
 msgstr "Sync library"
@@ -2233,6 +2241,10 @@ msgstr "Tags"
 #: src/tags/TagsSelectionDialog.tsx
 msgid "Tags selection"
 msgstr "Tags selection"
+
+#: src/integrations/synology/drive/synologyDrivePlugin/browsing/locations.ts
+msgid "Team Folders"
+msgstr "Team Folders"
 
 #: src/connectors/TestConnection.tsx
 msgid "Test connection"

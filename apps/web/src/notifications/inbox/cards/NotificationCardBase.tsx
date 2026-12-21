@@ -15,9 +15,12 @@ import { useArchiveNotification } from "../useArchiveNotification"
 
 export const NotificationCardBase = memo(function NotificationCardBase({
   notification,
+  title,
   cta,
 }: {
   notification: NotificationsListResponse[number]
+  /** The title to show in place of the one the API stored. */
+  title?: string
   cta?: ReactNode
 }) {
   const markAsSeen = useMarkNotificationAsSeen()
@@ -42,7 +45,7 @@ export const NotificationCardBase = memo(function NotificationCardBase({
         </IconButton>
       }
     >
-      <AlertTitle>{notification.title}</AlertTitle>
+      <AlertTitle>{title ?? notification.title}</AlertTitle>
       <Stack
         sx={{
           gap: 1,
