@@ -16,6 +16,8 @@ export enum DownloadState {
   Downloading = "downloading",
 }
 
+export type DownloadStateFilter = "downloaded" | "notDownloaded"
+
 type BookDownloadState = {
   downloadState: DownloadState
   downloadProgress: number
