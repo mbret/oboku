@@ -9,8 +9,7 @@ import {
 import { useEffect, memo, useState } from "react"
 import { PreventAutocompleteFields } from "../common/forms/PreventAutocompleteFields"
 import { useForm } from "react-hook-form"
-import { i18n } from "@lingui/core"
-import { ErrorAlert, errorToMessage } from "../errors/ErrorMessage"
+import { ErrorAlert } from "../errors/ErrorMessage"
 import { ControlledTextField } from "../common/forms/ControlledTextField"
 import { notify } from "../notifications/toasts"
 import { signal, SIGNAL_RESET, useMutation$, useSignalValue } from "reactjrx"
@@ -65,8 +64,7 @@ export const SetupSecretDialog = memo(function SetupSecretDialog() {
     handleSubmit,
     setFocus,
     reset,
-    setError,
-    formState: { errors, disabled },
+    formState: { disabled },
   } = useForm<FormValues>({
     defaultValues: {
       name: "",
@@ -80,7 +78,11 @@ export const SetupSecretDialog = memo(function SetupSecretDialog() {
   })
   const { mutateAsync: insertSecret } = useInsertSecret()
   const { mutateAsync: updateSecret } = useUpdateSecret()
-  const { mutateAsync: submit } = useMutation$({
+  const {
+    mutateAsync: submit,
+    error: submitError,
+    reset: resetSubmit,
+  } = useMutation$({
     mutationFn: (data: FormValues) => {
       if (typeof openWith === "string") {
         const maybeEncryptedSecret$: Observable<{
@@ -124,11 +126,6 @@ export const SetupSecretDialog = memo(function SetupSecretDialog() {
       onInnerClose()
       notify("actionSuccess")
     },
-    onError: (error) => {
-      setError("root", {
-        message: errorToMessage(error, { i18n }),
-      })
-    },
   })
 
   const onInnerClose = () => {
@@ -140,7 +137,8 @@ export const SetupSecretDialog = memo(function SetupSecretDialog() {
 
     setClosed(false)
     reset()
-  }, [openWith, reset])
+    resetSubmit()
+  }, [openWith, reset, resetSubmit])
 
   return (
     <Dialog
@@ -196,7 +194,7 @@ export const SetupSecretDialog = memo(function SetupSecretDialog() {
                 : "Will be changed only if you provide a new value"
             }
           />
-          {!!errors.root && <ErrorAlert error={errors.root.message} />}
+          {submitError && <ErrorAlert error={submitError} />}
         </Stack>
       </DialogContent>
       <DialogActions>
