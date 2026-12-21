@@ -1,23 +1,18 @@
 import { sortBooksBy } from "../../books/helpers"
 import { useBooks } from "../../books/states"
-import { DownloadState } from "../../download/states"
-import {
-  selectStoredBookIds,
-  useStoredDownloads,
-} from "../../download/useStoredDownloads"
+import { useMatchesDownloadState } from "../../download/useMatchesDownloadState"
 import { useSignalValue } from "reactjrx"
 import { libraryStateSignal } from "./states"
 
 /**
  * The ids of the books the library shows, filtered and sorted by the library
  * state, or `undefined` while the books load, and while the downloaded books
- * load if the library shows only those. The array keeps its reference while
- * the ids stay the same, through react-query's structural sharing of the
- * `select` result.
+ * load if the library filters by download state. The array keeps its
+ * reference while the ids stay the same, through react-query's structural
+ * sharing of the `select` result.
  */
 export const useLibraryBooks = () => {
   const library = useSignalValue(libraryStateSignal)
-  const { data: downloadedBookIds } = useStoredDownloads(selectStoredBookIds)
   const {
     downloadState,
     isNotInterested,
@@ -25,22 +20,14 @@ export const useLibraryBooks = () => {
     sorting,
     tags: filteredTags,
   } = library
-  const isDownloadedFilterOn = downloadState === DownloadState.Downloaded
-  const isDownloadedFilterLoading =
-    isDownloadedFilterOn && downloadedBookIds === undefined
-  const downloadedBookIdsFilter = isDownloadedFilterOn
-    ? (downloadedBookIds ?? [])
-    : undefined
+  const matchesDownloadState = useMatchesDownloadState(downloadState)
 
   const { data: bookIds } = useBooks({
     select: function selectVisibleBookIds(books) {
-      const downloadedBookIdSet =
-        downloadedBookIdsFilter && new Set(downloadedBookIdsFilter)
+      if (!matchesDownloadState) return undefined
 
       const filteredBooks = books.filter(function matchesLibraryFilters(book) {
-        if (downloadedBookIdSet && !downloadedBookIdSet.has(book._id)) {
-          return false
-        }
+        if (!matchesDownloadState(book._id)) return false
 
         if (
           filteredTags?.length &&
@@ -67,5 +54,5 @@ export const useLibraryBooks = () => {
     },
   })
 
-  return isDownloadedFilterLoading ? undefined : bookIds
+  return bookIds
 }

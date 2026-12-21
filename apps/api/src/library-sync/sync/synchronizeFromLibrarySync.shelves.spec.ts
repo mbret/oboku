@@ -1,5 +1,6 @@
 import type {
   ShelfDocType,
+  ShelfFolders,
   LinkDocTypeForSource,
   StoredDirectives,
 } from "@oboku/shared"
@@ -63,12 +64,14 @@ const syncTree = (
     beforeWrite,
     maxConcurrentItems = 10,
     storedDirectives = [],
+    shelfFolders,
   }: {
     isPartial?: boolean
     findMovedLinks?: SourcePlugin["findMovedLinks"]
     beforeWrite?: (doc: ShelfDocType) => Promise<void>
     maxConcurrentItems?: number
     storedDirectives?: StoredDirectives[]
+    shelfFolders?: ShelfFolders
   } = {},
 ) => {
   const { db, docsById } = createShelvesDb(storedShelves, {
@@ -85,7 +88,7 @@ const syncTree = (
       plugin: { findMovedLinks },
       syncReport: new SyncReport("library-sync", "reader@example.com"),
       sourceType: "DRIVE",
-      librarySync: { directives: storedDirectives },
+      librarySync: { directives: storedDirectives, shelfFolders },
     } as unknown as Context,
     {} as unknown as CoversService,
     { maxConcurrentItems },
@@ -146,6 +149,44 @@ describe("synchronizeFromLibrarySync shelves", () => {
     expect(shelfNames()).toEqual(["A"])
     expect(shelfParentNamesOf("x.epub")).toEqual(["A"])
     expect(shelfParentNamesOf("top.epub")).toEqual([])
+  })
+
+  it("joins a book only to the nearest folder above it that is a shelf", async () => {
+    await syncTree(
+      [
+        folder("Comics", [
+          file("Watchmen.cbz"),
+          folder("Batman", [folder("1989", [file("Batman 01.cbz")])]),
+        ]),
+      ],
+      [],
+      {
+        storedDirectives: [
+          { target: { fileId: "Batman" }, directives: ["shelf"] },
+        ],
+      },
+    ).syncing
+
+    expect(shelfNames()).toEqual(["Batman", "Comics"])
+    expect(shelfParentNamesOf("Batman 01.cbz")).toEqual(["Batman"])
+    expect(shelfParentNamesOf("Watchmen.cbz")).toEqual(["Comics"])
+  })
+
+  it("makes a shelf of every folder, with its own books only, when the library sync asks for every folder", async () => {
+    await syncTree(
+      [
+        folder("Sci-Fi", [
+          file("Dune.epub"),
+          folder("Asimov", [file("Foundation.epub")]),
+        ]),
+      ],
+      [],
+      { shelfFolders: "every-folder" },
+    ).syncing
+
+    expect(shelfNames()).toEqual(["Asimov", "Sci-Fi"])
+    expect(shelfParentNamesOf("Dune.epub")).toEqual(["Sci-Fi"])
+    expect(shelfParentNamesOf("Foundation.epub")).toEqual(["Asimov"])
   })
 
   it("syncs nothing that is ignored or under an ignored folder", async () => {

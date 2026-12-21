@@ -116,6 +116,7 @@ msgstr "Always"
 msgid "Amazon accepts no comic archive by email, and oboku converts nothing."
 msgstr "Amazon accepts no comic archive by email, and oboku converts nothing."
 
+#: src/download/DownloadStateFilter.tsx
 #: src/library/LibraryFiltersDrawer.tsx
 #: src/library/shelves/filters/ReadingStateFilterDialog.tsx
 msgid "Any"
@@ -124,6 +125,10 @@ msgstr "Any"
 #: src/pages/profile/ProfileScreen.tsx
 msgid "App Version"
 msgstr "App Version"
+
+#: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
+msgid "Applied to every book this sync adds"
+msgstr "Applied to every book this sync adds"
 
 #: src/tags/TagActionsDrawer.tsx
 msgid "Apply a blur filter on book covers. Useful for sensitive content"
@@ -219,6 +224,7 @@ msgid "Checking your KOReader position..."
 msgstr "Checking your KOReader position..."
 
 #: src/library/books/Toolbar.tsx
+#: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
 msgid "Clear filters"
 msgstr "Clear filters"
 
@@ -405,6 +411,15 @@ msgstr "Download"
 msgid "Download quotas"
 msgstr "Download quotas"
 
+#: src/download/DownloadStateFilter.tsx
+msgid "Download state"
+msgstr "Download state"
+
+#: src/download/DownloadStateFilter.tsx
+msgctxt "download state of books"
+msgid "Downloaded"
+msgstr "Downloaded"
+
 #: src/books/details/BookDetailsScreen.tsx
 msgid "Downloading..."
 msgstr "Downloading..."
@@ -449,6 +464,10 @@ msgstr "Enter an address that ends with @kindle.com"
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "EPUB, PDF and text files"
 msgstr "EPUB, PDF and text files"
+
+#: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
+msgid "Every folder"
+msgstr "Every folder"
 
 #: src/pages/HomeScreen.tsx
 msgid "Explore my library"
@@ -734,6 +753,7 @@ msgstr "Move {providerLabel} down"
 msgid "Move {providerLabel} up"
 msgstr "Move {providerLabel} up"
 
+#: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
 #: src/shelves/AddShelfDialog.tsx
 #: src/shelves/ShelfActionsDrawer/RenameShelfDialog.tsx
 #: src/tags/AddTagDialog.tsx
@@ -744,6 +764,10 @@ msgstr "Name"
 #: src/settings/ReadingSettings.tsx
 msgid "Never"
 msgstr "Never"
+
+#: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
+msgid "No book on this shelf matches the filters"
+msgstr "No book on this shelf matches the filters"
 
 #: src/books/details/MetadataProviderPane.tsx
 msgid "No data yet"
@@ -782,6 +806,11 @@ msgstr "None"
 msgctxt "shelves of a book"
 msgid "None yet"
 msgstr "None yet"
+
+#: src/download/DownloadStateFilter.tsx
+msgctxt "download state of books"
+msgid "Not downloaded"
+msgstr "Not downloaded"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Not for a book added from a device"
@@ -836,10 +865,6 @@ msgstr "Ongoing"
 msgctxt "not interested contents"
 msgid "Only"
 msgstr "Only"
-
-#: src/library/LibraryFiltersDrawer.tsx
-msgid "Only show downloaded"
-msgstr "Only show downloaded"
 
 #: src/library/LibraryFiltersDrawer.tsx
 msgid "Only show not interested books"
@@ -1127,6 +1152,11 @@ msgstr "Sending to {kindleEmail}"
 msgid "Series"
 msgstr "Series"
 
+#: src/library/LibraryTopTabNavigator.tsx
+msgctxt "library tab"
+msgid "Series"
+msgstr "Series"
+
 #: src/pages/SettingsScreen.tsx
 msgid "Settings"
 msgstr "Settings"
@@ -1136,6 +1166,7 @@ msgid "Shelf results for \"{truncatedSearch}\""
 msgstr "Shelf results for \"{truncatedSearch}\""
 
 #: src/books/details/ShelvesPane.tsx
+#: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
 #: src/library/LibraryTopTabNavigator.tsx
 #: src/pages/StatisticsScreen.tsx
 msgid "Shelves"
@@ -1269,6 +1300,7 @@ msgstr "System"
 msgid "Tag: {tagName}"
 msgstr "Tag: {tagName}"
 
+#: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
 #: src/library/LibraryFiltersDrawer.tsx
 #: src/library/LibraryTopTabNavigator.tsx
 msgid "Tags"
@@ -1293,6 +1325,10 @@ msgstr "The download quotas can't be loaded right now."
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "The file goes through oboku's server, so it counts on your download quota."
 msgstr "The file goes through oboku's server, so it counts on your download quota."
+
+#: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
+msgid "The folders that become shelves"
+msgstr "The folders that become shelves"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "The same Amazon page shows the address of each Kindle, under \"Send-to-Kindle E-Mail Settings\"."
@@ -1337,6 +1373,10 @@ msgstr "Title"
 #: src/books/details/metadataProvider/LinkProviderContent.tsx
 msgid "Title (raw)"
 msgstr "Title (raw)"
+
+#: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
+msgid "Top folders only"
+msgstr "Top folders only"
 
 #: src/pages/StatisticsScreen.tsx
 msgid "Total of books"
@@ -1465,3 +1505,7 @@ msgstr "Your KOReader sync server refused your password."
 #: src/notifications/inbox/NotificationsScreen.tsx
 msgid "Your notifications can't be loaded right now."
 msgstr "Your notifications can't be loaded right now."
+
+#: src/library/series/LibrarySeriesScreen.tsx
+msgid "Your series will show here."
+msgstr "Your series will show here."

@@ -31,6 +31,7 @@ export const ROUTES = {
   LIBRARY_SYNC_DETAILS: "/sync/library-syncs/:id",
   LIBRARY_ROOT: "/library",
   LIBRARY_BOOKS: "/library/books",
+  LIBRARY_SERIES: "/library/series",
   LIBRARY_SHELVES: "/library/shelves",
   LIBRARY_TAGS: "/library/tags",
   TAG_BOOKS: "/library/tags/:id/books",

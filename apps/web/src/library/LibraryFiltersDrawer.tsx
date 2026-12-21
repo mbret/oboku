@@ -15,7 +15,10 @@ import { ArrowForwardIosRounded } from "@mui/icons-material"
 import { readingStateLabels, useToggleTag } from "./helpers"
 import { useTagIds } from "../tags/helpers"
 import { ReadingStateState } from "@oboku/shared"
-import { DownloadState } from "../download/states"
+import {
+  DownloadStateFilterDialog,
+  DownloadStateFilterListItem,
+} from "../download/DownloadStateFilter"
 import { TagsSelectionDialog } from "../tags/TagsSelectionDialog"
 import { useSignalValue } from "reactjrx"
 import { libraryStateSignal } from "./books/states"
@@ -76,24 +79,9 @@ export const LibraryFiltersDrawer = ({
                 <ArrowForwardIosRounded />
               </ListItemIcon>
             </ListItemButton>
-            <ListItemButton
-              onClick={() =>
-                libraryStateSignal.update((state) => ({
-                  ...state,
-                  downloadState:
-                    library.downloadState === DownloadState.Downloaded
-                      ? undefined
-                      : DownloadState.Downloaded,
-                }))
-              }
-            >
-              <ListItemText primary={t`Only show downloaded`} />
-              <ListItemIcon>
-                <Checkbox
-                  selected={library.downloadState === DownloadState.Downloaded}
-                />
-              </ListItemIcon>
-            </ListItemButton>
+            <DownloadStateFilterListItem
+              downloadState={library.downloadState}
+            />
             <ListItemButton
               onClick={() =>
                 libraryStateSignal.update((state) => ({
@@ -126,6 +114,12 @@ export const LibraryFiltersDrawer = ({
       <ReadingStateDialog
         open={isReadingStateDialogOpened}
         onClose={() => setIsReadingStateDialogOpened(false)}
+      />
+      <DownloadStateFilterDialog
+        downloadState={library.downloadState}
+        onChange={function filterLibraryByDownloadState(downloadState) {
+          libraryStateSignal.update((state) => ({ ...state, downloadState }))
+        }}
       />
     </>
   )

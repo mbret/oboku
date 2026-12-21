@@ -70,11 +70,16 @@ export const LibraryTopTabNavigator = () => {
               : location.pathname
           }
           indicatorColor="primary"
+          variant="scrollable"
           onChange={function showLibraryTab(_event, value: string) {
             navigate(value, { replace: true })
           }}
         >
           <Tab label={t`Books`} value={ROUTES.LIBRARY_BOOKS} />
+          <Tab
+            label={t({ message: "Series", context: "library tab" })}
+            value={ROUTES.LIBRARY_SERIES}
+          />
           <Tab label={t`Shelves`} value={ROUTES.LIBRARY_SHELVES} />
           <Tab label={t`Tags`} value={ROUTES.LIBRARY_TAGS} />
         </Tabs>

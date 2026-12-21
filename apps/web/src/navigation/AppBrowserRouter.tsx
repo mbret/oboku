@@ -16,6 +16,7 @@ import { SearchScreen } from "../pages/SearchScreen"
 import { SettingsScreen } from "../pages/SettingsScreen"
 import { StatisticsScreen } from "../pages/StatisticsScreen"
 import { LibraryBooksScreen } from "../library/books/LibraryBooksScreen"
+import { LibrarySeriesScreen } from "../library/series/LibrarySeriesScreen"
 import { LibraryShelvesScreen } from "../pages/library/LibraryShelvesScreen"
 import { LibraryTagsScreen } from "../pages/library/LibraryTagsScreen"
 import { TagBooksScreen } from "../pages/library/tags/$id/books/TagBooksScreen"
@@ -213,6 +214,7 @@ export const AppBrowserRouter = ({ children }: { children: ReactNode }) => {
                 <Route path="library" element={<LibraryTopTabNavigator />}>
                   <Route index element={<Navigate to="books" replace />} />
                   <Route path="books" element={<LibraryBooksScreen />} />
+                  <Route path="series" element={<LibrarySeriesScreen />} />
                   <Route path="shelves" element={<LibraryShelvesScreen />} />
                   <Route path="tags" element={<LibraryTagsScreen />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
