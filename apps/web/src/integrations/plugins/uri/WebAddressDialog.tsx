@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { useState } from "react"
 import {
   Button,
@@ -44,6 +45,7 @@ export function WebAddressDialog({
   onConfirm: (linkData: UriLinkData) => void
   onCancel: () => void
 }) {
+  const { t } = useLingui()
   const [bookUrl, setBookUrl] = useState(initialLinkData?.url ?? "")
   const [allowSelfSigned, setAllowSelfSigned] = useState(
     initialLinkData?.allowSelfSigned ?? false,
@@ -61,17 +63,21 @@ export function WebAddressDialog({
       <DialogContent>
         <IntroDialogContentText component="div">
           <Typography gutterBottom component="p">
-            Your browser downloads the book from this address, so its server has
-            to allow <b>cross origin requests</b> (eg: Google Drive public
-            link), unless oboku's server downloads it for you. This solution is
-            usually best suited when you have your own NAS or server.
+            <Trans>
+              Your browser downloads the book from this address, so its server
+              has to allow <b>cross origin requests</b> (eg: Google Drive public
+              link), unless oboku's server downloads it for you. This solution
+              is usually best suited when you have your own NAS or server.
+            </Trans>
           </Typography>
           <RecommendationTypography>
-            We recommend you add books with a library sync, or from a source
-            such as Google Drive or Dropbox
+            <Trans>
+              We recommend you add books with a library sync, or from a source
+              such as Google Drive or Dropbox
+            </Trans>
           </RecommendationTypography>
           <Typography component="p">
-            Here are some examples of valid URIs:
+            <Trans>Here are some examples of valid URIs:</Trans>
             <Stack component="span">
               <Typography noWrap component="span">
                 - https://my_nas_url.com/file/45646578
@@ -84,7 +90,7 @@ export function WebAddressDialog({
         </IntroDialogContentText>
         <TextField
           autoFocus
-          label="Your file url"
+          label={t`Your file url`}
           type="text"
           fullWidth
           value={bookUrl}
@@ -96,13 +102,13 @@ export function WebAddressDialog({
         <CheckboxField
           checked={allowSelfSigned}
           onChange={setAllowSelfSigned}
-          label="Allow self-signed certificate for API requests"
+          label={t`Allow self-signed certificate for API requests`}
         />
         <CheckboxField
           checked={proxyThroughServer}
           onChange={setProxyThroughServer}
-          label="Use oboku's server as a proxy"
-          caption="For a server that refuses requests from the browser (CORS). oboku's server downloads the book, then passes it on to you. The downloads count towards your monthly download quota."
+          label={t`Use oboku's server as a proxy`}
+          caption={t`For a server that refuses requests from the browser (CORS). oboku's server downloads the book, then passes it on to you. The downloads count towards your monthly download quota.`}
         />
       </DialogContent>
       <DialogActions>
@@ -118,7 +124,7 @@ export function WebAddressDialog({
           color="primary"
           disabled={!isValid}
         >
-          Confirm
+          <Trans>Confirm</Trans>
         </Button>
       </DialogActions>
     </Dialog>

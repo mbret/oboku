@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import type { ShelfFolders, StoredDirectives } from "@oboku/shared"
 import {
   keepPreviousData,
@@ -127,6 +128,7 @@ export function LibrarySyncLocations<Session, Location, Item>({
   error?: string
 }) {
   const { browsing } = plugin
+  const { i18n } = useLingui()
   const queryClient = useQueryClient()
   const formId = useId()
   const [isTreePickerOpen, setIsTreePickerOpen] = useState(false)
@@ -260,7 +262,7 @@ export function LibrarySyncLocations<Session, Location, Item>({
           },
           childrenLoader: undefined,
           isPending: pickInSourceMutation.isPending,
-          helperText: SOURCE_PICKER_HELPER_TEXT,
+          helperText: i18n._(SOURCE_PICKER_HELPER_TEXT),
         }
   const grantAccess =
     browsing.type === "source-picker" && session && notFoundLocations.length > 0

@@ -1,14 +1,17 @@
+import { useLingui } from "@lingui/react/macro"
 import type { SourcePlugin } from "../types"
 import { WebAddressDialog } from "./WebAddressDialog"
 
 export const SelectItem: NonNullable<
   SourcePlugin<"URI">["SelectItemComponent"]
 > = ({ open, currentLinkData, onClose }) => {
+  const { t } = useLingui()
+
   if (!open) return null
 
   return (
     <WebAddressDialog
-      title="Web address"
+      title={t`Web address`}
       initialLinkData={currentLinkData}
       onCancel={function keepBookFile() {
         onClose()

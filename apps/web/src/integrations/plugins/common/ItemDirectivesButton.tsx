@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { TuneRounded } from "@mui/icons-material"
 import { IconButton, styled, Tooltip } from "@mui/material"
 import { useState } from "react"
@@ -21,14 +22,15 @@ export function ItemDirectivesButton({
   storedDirectives: ReadonlyArray<string>
   onChange: (directives: string[]) => void
 }) {
+  const { t } = useLingui()
   const [isDialogOpen, setIsDialogOpen] = useState(false)
 
   return (
     <>
-      <Tooltip title="Directives">
+      <Tooltip title={t`Directives`}>
         <DirectivesIconButton
           size="small"
-          aria-label={`Directives of ${itemName}`}
+          aria-label={t`Directives of ${itemName}`}
           onClick={function openDialog(event) {
             event.stopPropagation()
             setIsDialogOpen(true)
