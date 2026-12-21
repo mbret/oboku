@@ -12,11 +12,7 @@ import { getMetadataFromBook } from "./metadata"
 import { useRefreshBookMetadata } from "./useRefreshBookMetadata"
 import { type UseMutationOptions, useMutation } from "@tanstack/react-query"
 import { useMutation$ } from "reactjrx"
-import { combineLatest, from } from "rxjs"
-import { useShelfIncrementalUpdate } from "../shelves/useShelfIncrementalUpdate"
-import { useIncrementalBookUpdate } from "./useIncrementalBookUpdate"
-
-const withoutGlobalErrorToast = { meta: { suppressGlobalErrorToast: true } }
+import { incrementalBookMutation } from "./incrementalBookMutation"
 
 export const useRemoveTagFromBook = (
   options?: Pick<UseMutationOptions, "meta">,
@@ -40,81 +36,29 @@ export const useAddTagToBook = (options?: Pick<UseMutationOptions, "meta">) => {
     mutationFn: async ({ _id, tagId }: { _id: string; tagId: string }) =>
       ensureDatabase(db)
         .book.findOne({ selector: { _id } })
-        .update({ $push: { tags: tagId } }),
+        .update({ $addToSet: { tags: tagId } }),
   })
 }
 
-export const useAddShelfToBook = (
-  options?: Pick<UseMutationOptions, "meta">,
-) => {
-  const { mutateAsync: updateBook } = useIncrementalBookUpdate(
-    withoutGlobalErrorToast,
-  )
-  const { mutateAsync: updateShelf } = useShelfIncrementalUpdate(
-    withoutGlobalErrorToast,
-  )
-
-  return useMutation$({
+export const useAddShelfToBook = (options?: Pick<UseMutationOptions, "meta">) =>
+  useMutation$({
     ...options,
-    mutationFn: ({ _id, shelfId }: { _id: string; shelfId: string }) => {
-      const updateBook$ = from(
-        updateBook({
-          doc: _id,
-          updateObj: {
-            $addToSet: { collections: shelfId },
-          },
-        }),
-      )
-
-      const updateShelf$ = from(
-        updateShelf({
-          doc: shelfId,
-          updateObj: {
-            $addToSet: { books: _id },
-          },
-        }),
-      )
-
-      return combineLatest([updateBook$, updateShelf$])
-    },
+    mutationFn: ({ _id, shelfId }: { _id: string; shelfId: string }) =>
+      incrementalBookMutation(_id, function addShelf(book) {
+        return book.incrementalUpdate({ $addToSet: { collections: shelfId } })
+      }),
   })
-}
 
 export const useRemoveShelfFromBook = (
   options?: Pick<UseMutationOptions, "meta">,
-) => {
-  const { mutateAsync: updateBook } = useIncrementalBookUpdate(
-    withoutGlobalErrorToast,
-  )
-  const { mutateAsync: updateShelf } = useShelfIncrementalUpdate(
-    withoutGlobalErrorToast,
-  )
-
-  return useMutation$({
+) =>
+  useMutation$({
     ...options,
-    mutationFn: ({ _id, shelfId }: { _id: string; shelfId: string }) => {
-      const updateBook$ = from(
-        updateBook({
-          doc: _id,
-          updateObj: {
-            $pullAll: { collections: [shelfId] },
-          },
-        }),
-      )
-
-      const updateShelf$ = from(
-        updateShelf({
-          doc: shelfId,
-          updateObj: {
-            $pullAll: { books: [_id] },
-          },
-        }),
-      )
-
-      return combineLatest([updateBook$, updateShelf$])
-    },
+    mutationFn: ({ _id, shelfId }: { _id: string; shelfId: string }) =>
+      incrementalBookMutation(_id, function removeShelf(book) {
+        return book.incrementalUpdate({ $pullAll: { collections: [shelfId] } })
+      }),
   })
-}
 
 export const useAddBook = () => {
   // React Compiler cannot lower this function yet, so it bails out here.

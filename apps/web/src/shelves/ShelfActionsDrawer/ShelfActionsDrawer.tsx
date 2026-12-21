@@ -34,6 +34,7 @@ import { useIsShelfMetadataRefreshing } from "../useIsShelfMetadataRefreshing"
 import { useRemoveShelfHandler } from "../useRemoveShelfHandler"
 import { useUpdateShelfBooks } from "../useUpdateShelfBooks"
 import { useShelf } from "../useShelf"
+import { useShelfBookIds } from "../useShelfBookIds"
 import { useConfig } from "../../config/useConfig"
 import { useShelfReadingProgress } from "../useShelfReadingProgress"
 import { useMarkBooksAsFinished } from "../../books/useMarkBookAs"
@@ -69,6 +70,7 @@ export const ShelfActionsDrawer = memo(function ShelfActionsDrawer() {
   const { mutate: markBooksAsFinished } = useMarkBooksAsFinished()
   const { data: config } = useConfig()
   const { data: shelf } = useShelf({ id: shelfId })
+  const { data: shelfBookIds } = useShelfBookIds(shelfId)
   const shelfReadingProgress = useShelfReadingProgress({
     id: shelfId,
   })
@@ -151,7 +153,7 @@ export const ShelfActionsDrawer = memo(function ShelfActionsDrawer() {
               onClick={function markShelfBooksAsFinished() {
                 closeDrawer()
                 markBooksAsFinished({
-                  bookIds: shelf?.books ?? [],
+                  bookIds: shelfBookIds ?? [],
                 })
               }}
             >

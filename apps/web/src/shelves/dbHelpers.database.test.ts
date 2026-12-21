@@ -3,11 +3,11 @@ import { firstValueFrom } from "rxjs"
 import { describe, expect, it, onTestFinished, vi } from "vitest"
 import { openTestDatabase } from "../rxdb/databases.fixture"
 import {
-  observeEmptyShelf,
+  observeIdsOfBooksWithoutShelf,
   observeIsShelfCoveredByLibrarySync,
 } from "./dbHelpers"
 
-describe("observeEmptyShelf", () => {
+describe("observeIdsOfBooksWithoutShelf", () => {
   it("lists a book in no shelf and a book whose shelves the device does not hold, and leaves out a book in a held shelf", async () => {
     const database = await openTestDatabase()
     const heldShelf = await database.obokucollection.post({
@@ -25,15 +25,11 @@ describe("observeEmptyShelf", () => {
       collections: [heldShelf._id, "missing-shelf"],
     })
 
-    const emptyShelf = await firstValueFrom(
-      observeEmptyShelf({
-        db: database,
-        id: "books-without-shelf",
-        includeProtected: true,
-      }),
+    const bookIds = await firstValueFrom(
+      observeIdsOfBooksWithoutShelf({ db: database, includeProtected: true }),
     )
 
-    expect(emptyShelf.books.toSorted()).toEqual(
+    expect(bookIds.toSorted()).toEqual(
       [bookInNoShelf._id, bookOfMissingShelf._id].toSorted(),
     )
   })
@@ -44,19 +40,16 @@ describe("observeEmptyShelf", () => {
       ...createBookDefaults(),
       collections: ["shelf-not-received-yet"],
     })
-    const onEmptyShelf = vi.fn()
-    const subscription = observeEmptyShelf({
+    const onBookIds = vi.fn()
+    const subscription = observeIdsOfBooksWithoutShelf({
       db: database,
-      id: "books-without-shelf",
       includeProtected: true,
-    }).subscribe(onEmptyShelf)
-    onTestFinished(function stopObservingEmptyShelf() {
+    }).subscribe(onBookIds)
+    onTestFinished(function stopObservingBooksWithoutShelf() {
       subscription.unsubscribe()
     })
     await vi.waitFor(function expectBookWithoutShelf() {
-      expect(onEmptyShelf).toHaveBeenLastCalledWith(
-        expect.objectContaining({ books: [book._id] }),
-      )
+      expect(onBookIds).toHaveBeenLastCalledWith([book._id])
     })
 
     await database.obokucollection.insert({
@@ -64,15 +57,13 @@ describe("observeEmptyShelf", () => {
       _rev: "",
       rxdbMeta: { lwt: 0 },
       rx_model: "obokucollection",
-      books: [book._id],
+      books: [],
       createdAt: new Date().toISOString(),
       modifiedAt: null,
     })
 
     await vi.waitFor(function expectNoBookWithoutShelf() {
-      expect(onEmptyShelf).toHaveBeenLastCalledWith(
-        expect.objectContaining({ books: [] }),
-      )
+      expect(onBookIds).toHaveBeenLastCalledWith([])
     })
   })
 })

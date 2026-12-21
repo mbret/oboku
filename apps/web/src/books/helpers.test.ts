@@ -1,6 +1,5 @@
 import { type BookDocType, createBookDefaults } from "@oboku/shared"
 import {
-  type Mutation,
   MutationCache,
   QueryClient,
   QueryClientProvider,
@@ -16,7 +15,6 @@ const mocks = vi.hoisted(function createDatabaseWriteMocks() {
   return {
     updateBook: vi.fn(),
     incrementalUpdateBook: vi.fn(),
-    incrementalUpdateShelf: vi.fn(),
   }
 })
 
@@ -30,15 +28,6 @@ vi.mock(
             update: mocks.updateBook,
             exec: async function execFindFakeBook() {
               return { incrementalUpdate: mocks.incrementalUpdateBook }
-            },
-          }
-        },
-      },
-      obokucollection: {
-        findOne: function findFakeShelf() {
-          return {
-            exec: async function execFindFakeShelf() {
-              return { incrementalUpdate: mocks.incrementalUpdateShelf }
             },
           }
         },
@@ -196,15 +185,6 @@ async function waitForEveryMutationToSettle(queryClient: QueryClient) {
   })
 }
 
-function isBookWrite({ state: { variables } }: Mutation) {
-  return (
-    typeof variables === "object" &&
-    variables !== null &&
-    "doc" in variables &&
-    variables.doc === "book-1"
-  )
-}
-
 describe("a selection save", () => {
   afterEach(function unmountAndResetWrites() {
     cleanup()
@@ -225,48 +205,15 @@ describe("a selection save", () => {
     expect(errorToast).toHaveBeenCalledExactlyOnceWith(error)
   })
 
-  it("shows one error toast when the book and shelf writes fail", async () => {
-    const error = new Error("write failed")
+  it("shows one error toast when the shelf writes fail", async () => {
+    const error = new Error("shelf write failed")
     mocks.incrementalUpdateBook.mockRejectedValue(error)
-    mocks.incrementalUpdateShelf.mockRejectedValue(error)
     const { save, queryClient, errorToast } = renderSelectionSave(
       useSaveShelfSelection,
     )
 
     await act(async function saveShelves() {
       await expect(save.current.mutateAsync()).rejects.toBe(error)
-    })
-    await waitForEveryMutationToSettle(queryClient)
-
-    expect(errorToast).toHaveBeenCalledExactlyOnceWith(error)
-  })
-
-  it("waits for the shelf write and shows one error toast when it fails after the book write", async () => {
-    const error = new Error("shelf write failed")
-    const { promise: shelfWrite, reject: failShelfWrite } =
-      Promise.withResolvers<never>()
-    mocks.incrementalUpdateBook.mockResolvedValue(null)
-    mocks.incrementalUpdateShelf.mockReturnValue(shelfWrite)
-    const onSaveSettled = vi.fn()
-    const { save, queryClient, errorToast } = renderSelectionSave(
-      useSaveShelfSelection,
-    )
-
-    const saving = save.current.mutateAsync()
-    saving.then(onSaveSettled, onSaveSettled)
-    await waitFor(function expectBookWritesSucceeded() {
-      expect(
-        queryClient
-          .getMutationCache()
-          .findAll({ status: "success", predicate: isBookWrite }),
-      ).toHaveLength(2)
-    })
-
-    expect(onSaveSettled).not.toHaveBeenCalled()
-
-    await act(async function failTheShelfWrites() {
-      failShelfWrite(error)
-      await expect(saving).rejects.toBe(error)
     })
     await waitForEveryMutationToSettle(queryClient)
 
