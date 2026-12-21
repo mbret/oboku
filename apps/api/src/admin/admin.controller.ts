@@ -26,6 +26,7 @@ import { formatAllowedHost, parseAllowedHost } from "../http/allowedHosts.js"
 import { SecretsService } from "../config/SecretsService.js"
 import { MigrationService } from "../migrations/migration.service.js"
 import {
+  BookListsMigrationResponseDto,
   ShelfCoverKeysMigrationResponseDto,
   ConnectorUrlSchemesMigrationResponseDto,
   KoofrDirectivesMigrationResponseDto,
@@ -187,6 +188,11 @@ export class AdminController {
   @Post("migrate-koofr-directives")
   async migrateKoofrDirectives(): Promise<KoofrDirectivesMigrationResponseDto> {
     return this.migrationService.migrateKoofrDirectives()
+  }
+
+  @Post("migrate-book-lists")
+  async migrateBookLists(): Promise<BookListsMigrationResponseDto> {
+    return this.migrationService.migrateBookLists()
   }
 
   @Post("migrate-webdav-resource-ids")

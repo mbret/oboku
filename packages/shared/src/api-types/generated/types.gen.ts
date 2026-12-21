@@ -157,6 +157,16 @@ export type KoofrDirectivesMigrationResponseDto = {
     librarySyncsUpdated: number;
 };
 
+export type BookListsMigrationResponseDto = {
+    usersMigrated: number;
+    booksUpdated: number;
+    listsUpdated: number;
+    /**
+     * The documents that CouchDB refused, left for the next run.
+     */
+    refusedWrites: number;
+};
+
 export type ResourceIdMigrationResponseDto = {
     usersMigrated: number;
     linksUpdated: number;
@@ -1248,6 +1258,28 @@ export type AdminMigrateKoofrDirectivesResponses = {
 };
 
 export type AdminMigrateKoofrDirectivesResponse = AdminMigrateKoofrDirectivesResponses[keyof AdminMigrateKoofrDirectivesResponses];
+
+export type AdminMigrateBookListsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/migrate-book-lists';
+};
+
+export type AdminMigrateBookListsErrors = {
+    /**
+     * The request failed
+     */
+    default: HttpErrorResponseDto;
+};
+
+export type AdminMigrateBookListsError = AdminMigrateBookListsErrors[keyof AdminMigrateBookListsErrors];
+
+export type AdminMigrateBookListsResponses = {
+    201: BookListsMigrationResponseDto;
+};
+
+export type AdminMigrateBookListsResponse = AdminMigrateBookListsResponses[keyof AdminMigrateBookListsResponses];
 
 export type AdminMigrateWebdavResourceIdsData = {
     body?: never;
