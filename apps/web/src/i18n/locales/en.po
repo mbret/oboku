@@ -140,6 +140,10 @@ msgstr "{locationsCount, plural, one {You picked # location} other {You picked #
 msgid "{maxSendsPerDay} books a day"
 msgstr "{maxSendsPerDay} books a day"
 
+#: src/common/SelectionDialogBottom.tsx
+msgid "{numberOfItemsSelected, plural, one {# item selected} other {# items selected}}"
+msgstr "{numberOfItemsSelected, plural, one {# item selected} other {# items selected}}"
+
 #: src/metadata/useResolvedMetadataFetchEnabled.ts
 msgid "{policy} — {currentFetching}"
 msgstr "{policy} — {currentFetching}"
@@ -204,6 +208,14 @@ msgstr "A book added from this device cannot be sent"
 msgid "A library sync made this shelf from a folder or a feed, so its next run adds it back."
 msgstr "A library sync made this shelf from a folder or a feed, so its next run adds it back."
 
+#: src/workers/UpdateAvailableDialog.tsx
+msgid "A new version is here"
+msgstr "A new version is here"
+
+#: src/workers/UpdateAvailableDialog.tsx
+msgid "A new version of the app is available. (<0>This action is mandatory right now until release</0>). See the full <1>changelog here.</1>"
+msgstr "A new version of the app is available. (<0>This action is mandatory right now until release</0>). See the full <1>changelog here.</1>"
+
 #: src/integrations/plugins/common/ItemDirectivesDialog.tsx
 msgid "A shelf, even when a folder above it is a shelf"
 msgstr "A shelf, even when a folder above it is a shelf"
@@ -229,6 +241,10 @@ msgstr "Action successful"
 #: src/tags/AddTagDialog.tsx
 msgid "Add"
 msgstr "Add"
+
+#: src/integrations/opds/servers/OpdsServersScreen.tsx
+msgid "Add a catalog to KOReader or another reading app"
+msgstr "Add a catalog to KOReader or another reading app"
 
 #: src/connectors/ConnectorInfoSection.tsx
 msgid "Add a connector"
@@ -307,6 +323,10 @@ msgstr "Amazon accepts no comic archive by email, and oboku converts nothing."
 #: src/errors/ErrorMessage.tsx
 msgid "An account already exists for this email. Please sign in instead."
 msgstr "An account already exists for this email. Please sign in instead."
+
+#: src/integrations/opds/servers/OpdsServersScreen.tsx
+msgid "An OPDS server turns your library into a catalog that KOReader and other reading apps can browse, in OPDS 1.2 or OPDS 2.0. Each server has its own address and password."
+msgstr "An OPDS server turns your library into a catalog that KOReader and other reading apps can browse, in OPDS 1.2 or OPDS 2.0. Each server has its own address and password."
 
 #: src/books/optimize/apply/confirmApplyLocalUpdate.tsx
 msgctxt "between the last two items of a list"
@@ -509,6 +529,10 @@ msgstr "Catalog"
 msgctxt "metadata provider"
 msgid "Catalog"
 msgstr "Catalog"
+
+#: src/integrations/opds/servers/CatalogSourcesSection.tsx
+msgid "Catalogs list the books of these sources. They leave out books under a protected tag or marked not interested."
+msgstr "Catalogs list the books of these sources. They leave out books under a protected tag or marked not interested."
 
 #: src/secrets/SetupMasterPasswordDialog.tsx
 msgctxt "master password"
@@ -750,6 +774,10 @@ msgstr "Create a new shelf"
 msgid "Create a new tag"
 msgstr "Create a new tag"
 
+#: src/integrations/opds/servers/OpdsServersScreen.tsx
+msgid "Create a server"
+msgstr "Create a server"
+
 #: src/secrets/SetupMasterPasswordDialog.tsx
 msgid "Current Password"
 msgstr "Current Password"
@@ -851,8 +879,13 @@ msgstr "Default ({browserLanguageName})"
 #: src/books/lists/BookSelectionAppBar.tsx
 #: src/books/RemoveBooksDialog.tsx
 #: src/connectors/EditConnectorScreen.tsx
+#: src/integrations/opds/servers/OpdsServersScreen.tsx
 msgid "Delete"
 msgstr "Delete"
+
+#: src/integrations/opds/servers/OpdsServersScreen.tsx
+msgid "Delete {serverName}?"
+msgstr "Delete {serverName}?"
 
 #: src/books/RemoveBooksDialog.tsx
 msgid "Delete a book"
@@ -1034,6 +1067,10 @@ msgstr "Downloading..."
 msgid "Downloading… {downloadProgress}%"
 msgstr "Downloading… {downloadProgress}%"
 
+#: src/integrations/opds/servers/OpdsServersScreen.tsx
+msgid "Downloads from your OPDS servers count towards the monthly <0>download quota</0>."
+msgstr "Downloads from your OPDS servers count towards the monthly <0>download quota</0>."
+
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Downloads: {usedDownloads} used of {downloadQuota} this month"
 msgstr "Downloads: {usedDownloads} used of {downloadQuota} this month"
@@ -1200,6 +1237,18 @@ msgstr "Fullscreen request"
 #: src/pages/SettingsScreen.tsx
 msgid "General"
 msgstr "General"
+
+#: src/integrations/opds/servers/OpdsServersScreen.tsx
+msgid "Generate"
+msgstr "Generate"
+
+#: src/integrations/opds/servers/OpdsServersScreen.tsx
+msgid "Generate a new password"
+msgstr "Generate a new password"
+
+#: src/integrations/opds/servers/OpdsServersScreen.tsx
+msgid "Generate a new password?"
+msgstr "Generate a new password?"
 
 #: src/reader/BookError.tsx
 #: src/reader/BookLoading.tsx
@@ -1401,6 +1450,10 @@ msgstr "It seems that you have some extra downloaded files not linked to your cu
 msgid "Its books stay in your library."
 msgstr "Its books stay in your library."
 
+#: src/integrations/opds/servers/OpdsServersScreen.tsx
+msgid "Its password cannot be shown again, generate a new one if you lost it."
+msgstr "Its password cannot be shown again, generate a new one if you lost it."
+
 #: src/books/optimize/apply/confirmApplyLocalUpdate.tsx
 msgid "Keep each resized image in its original format."
 msgstr "Keep each resized image in its original format."
@@ -1484,9 +1537,17 @@ msgstr "Loading download quotas…"
 msgid "Loading notifications…"
 msgstr "Loading notifications…"
 
+#: src/integrations/opds/servers/OpdsServersScreen.tsx
+msgid "Loading OPDS servers…"
+msgstr "Loading OPDS servers…"
+
 #: src/librarySyncs/reports/SkeletonLoader.tsx
 msgid "Loading reports"
 msgstr "Loading reports"
+
+#: src/integrations/opds/servers/CatalogSourcesSection.tsx
+msgid "Loading the sources set up…"
+msgstr "Loading the sources set up…"
 
 #: src/pages/profile/manage-storage/ManageStorageScreen.tsx
 msgid "Local books will not be deleted"
@@ -1650,6 +1711,7 @@ msgstr "Move {providerLabel} down"
 msgid "Move {providerLabel} up"
 msgstr "Move {providerLabel} up"
 
+#: src/integrations/opds/servers/RenameOpdsServerDialog.tsx
 #: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
 #: src/secrets/SetupSecretDialog.tsx
 #: src/shelves/AddShelfDialog.tsx
@@ -1806,6 +1868,10 @@ msgstr "Not started"
 msgid "Not synced yet"
 msgstr "Not synced yet"
 
+#: src/integrations/opds/servers/CatalogSourcesSection.tsx
+msgid "Nothing set up yet. Add a source below."
+msgstr "Nothing set up yet. Add a source below."
+
 #: src/notifications/inbox/NotificationsScreen.tsx
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Notifications"
@@ -1893,6 +1959,7 @@ msgstr "Offline is great but..."
 
 #: src/common/dialogs/createDialog.ts
 #: src/common/dialogs/presets.ts
+#: src/common/SelectionDialogBottom.tsx
 #: src/library/LibraryFiltersDrawer.tsx
 msgid "Ok"
 msgstr "Ok"
@@ -1918,6 +1985,14 @@ msgstr "Only show not interested books"
 msgid "Only when unlocked (safe)"
 msgstr "Only when unlocked (safe)"
 
+#: src/integrations/opds/servers/OpdsServersScreen.tsx
+msgid "OPDS 1.2 catalog URL"
+msgstr "OPDS 1.2 catalog URL"
+
+#: src/integrations/opds/servers/OpdsServersScreen.tsx
+msgid "OPDS 2.0 catalog URL"
+msgstr "OPDS 2.0 catalog URL"
+
 #: src/integrations/opds/opdsPlugin/index.tsx
 msgid "OPDS catalogs"
 msgstr "OPDS catalogs"
@@ -1925,6 +2000,10 @@ msgstr "OPDS catalogs"
 #: src/integrations/opds/opdsPlugin/connectors/ConnectorForm.tsx
 msgid "OPDS connectors store the address of your catalog server, your username, and a reference to a secret containing your password. Books download from your browser, so your catalog has to allow it, unless the connector uses oboku's server as a proxy. Make sure to <0>read this</0> before proceeding."
 msgstr "OPDS connectors store the address of your catalog server, your username, and a reference to a secret containing your password. Books download from your browser, so your catalog has to allow it, unless the connector uses oboku's server as a proxy. Make sure to <0>read this</0> before proceeding."
+
+#: src/integrations/opds/servers/OpdsServersScreen.tsx
+msgid "OPDS servers"
+msgstr "OPDS servers"
 
 #: src/books/details/metadataProvider/CatalogProviderContent.tsx
 msgid "Open image"
@@ -2103,6 +2182,10 @@ msgstr "Read"
 msgid "Read more"
 msgstr "Read more"
 
+#: src/integrations/opds/servers/OpdsServersScreen.tsx
+msgid "Read the guide"
+msgstr "Read the guide"
+
 #: src/pages/SettingsScreen.tsx
 #: src/reader/settings/SettingsList.tsx
 msgid "Reading"
@@ -2112,6 +2195,14 @@ msgstr "Reading"
 msgctxt "reading state"
 msgid "Reading"
 msgstr "Reading"
+
+#: src/integrations/opds/servers/OpdsServersScreen.tsx
+msgid "Reading apps signed in to {serverName} with the current password cannot open its catalog until you sign them in again with the new one."
+msgstr "Reading apps signed in to {serverName} with the current password cannot open its catalog until you sign them in again with the new one."
+
+#: src/integrations/opds/servers/OpdsServersScreen.tsx
+msgid "Reading apps signed in to it can no longer open its catalog."
+msgstr "Reading apps signed in to it can no longer open its catalog."
 
 #: src/library/LibraryFiltersDrawer.tsx
 #: src/library/shelves/filters/FiltersDrawer.tsx
@@ -2151,6 +2242,7 @@ msgid "Refused by the browser. Installing oboku as an app usually helps."
 msgstr "Refused by the browser. Installing oboku as an app usually helps."
 
 #: src/errors/AppError.tsx
+#: src/workers/UpdateAvailableDialog.tsx
 msgid "Reload"
 msgstr "Reload"
 
@@ -2227,10 +2319,15 @@ msgstr "Remove your Kindle address"
 msgid "Remove your Kindle address?"
 msgstr "Remove your Kindle address?"
 
+#: src/integrations/opds/servers/OpdsServersScreen.tsx
 #: src/shelves/ShelfActionsDrawer/ShelfActionsDrawer.tsx
 #: src/tags/TagActionsDrawer.tsx
 msgid "Rename"
 msgstr "Rename"
+
+#: src/integrations/opds/servers/RenameOpdsServerDialog.tsx
+msgid "Rename the server"
+msgstr "Rename the server"
 
 #: src/books/optimize/apply/confirmApplyLocalUpdate.tsx
 msgid "Replace the downloaded file on this device with the result."
@@ -2296,6 +2393,7 @@ msgstr "Rights"
 #: src/books/details/metadataProvider/UserProviderContent.tsx
 #: src/common/selection/EntitySelectionView.tsx
 #: src/integrations/kindle/SendToKindleScreen.tsx
+#: src/integrations/opds/servers/RenameOpdsServerDialog.tsx
 #: src/pages/sync/LibrarySyncDetailsScreen.tsx
 #: src/shelves/ShelfActionsDrawer/RenameShelfDialog.tsx
 #: src/tags/TagActionsDrawer.tsx
@@ -2429,6 +2527,10 @@ msgstr "Set a maximum width or height when keeping the original format."
 #: src/integrations/plugins/common/ItemDirectivesDialog.tsx
 msgid "Set in the name"
 msgstr "Set in the name"
+
+#: src/integrations/opds/servers/OpdsServersScreen.tsx
+msgid "Set up a reading app"
+msgstr "Set up a reading app"
 
 #: src/pages/SettingsScreen.tsx
 msgid "Settings"
@@ -2590,6 +2692,10 @@ msgstr "Something went wrong while loading the download quotas. Please try again
 msgid "Something went wrong while loading your notifications. Please try again later."
 msgstr "Something went wrong while loading your notifications. Please try again later."
 
+#: src/integrations/opds/servers/OpdsServersScreen.tsx
+msgid "Something went wrong while loading your OPDS servers. Please try again later."
+msgstr "Something went wrong while loading your OPDS servers. Please try again later."
+
 #: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
 msgid "Something went wrong while loading your reports. Please try again later."
 msgstr "Something went wrong while loading your reports. Please try again later."
@@ -2623,6 +2729,18 @@ msgstr "Source"
 msgctxt "where the book file comes from"
 msgid "Source"
 msgstr "Source"
+
+#: src/integrations/opds/servers/CatalogSourcesSection.tsx
+msgid "Sources available"
+msgstr "Sources available"
+
+#: src/integrations/opds/servers/CatalogSourcesSection.tsx
+msgid "Sources not available yet"
+msgstr "Sources not available yet"
+
+#: src/integrations/opds/servers/CatalogSourcesSection.tsx
+msgid "Sources set up"
+msgstr "Sources set up"
 
 #: src/pages/profile/ProfileScreen.tsx
 #: src/pages/StatisticsScreen.tsx
@@ -2718,6 +2836,10 @@ msgstr "Tags"
 msgid "Tags selection"
 msgstr "Tags selection"
 
+#: src/reading/useCreateBackToBookDialog.ts
+msgid "Take me back to my book"
+msgstr "Take me back to my book"
+
 #: src/books/optimize/actions/TestBookButton.tsx
 msgctxt "try the book in the reader"
 msgid "Test"
@@ -2802,6 +2924,10 @@ msgstr "The source did not answer oboku's server, or answered with an error. Try
 #: src/errors/ErrorMessage.tsx
 msgid "The source took too long to answer oboku's server."
 msgstr "The source took too long to answer oboku's server."
+
+#: src/integrations/opds/servers/CatalogSourcesSection.tsx
+msgid "The sources set up can't be loaded right now."
+msgstr "The sources set up can't be loaded right now."
 
 #: src/errors/ErrorMessage.tsx
 msgid "The sync server could not be reached, or did not answer like a KOReader sync server. Check the address."
@@ -2994,6 +3120,11 @@ msgstr "Unblur cover when protected content is visible"
 msgid "unknown"
 msgstr "unknown"
 
+#: src/reading/useCreateBackToBookDialog.ts
+msgctxt "book title"
+msgid "unknown"
+msgstr "unknown"
+
 #: src/books/details/BookDetailsScreen.tsx
 #: src/books/details/MetadataItemList.tsx
 #: src/books/lists/BookListItemHorizontal.tsx
@@ -3109,6 +3240,7 @@ msgid "User"
 msgstr "User"
 
 #: src/connectors/ConnectorForm.tsx
+#: src/integrations/opds/servers/OpdsServersScreen.tsx
 msgid "Username"
 msgstr "Username"
 
@@ -3206,6 +3338,10 @@ msgstr "You changed this connector or its password after you connected it. oboku
 msgid "You do not have any notifications right now."
 msgstr "You do not have any notifications right now."
 
+#: src/integrations/opds/servers/OpdsServersScreen.tsx
+msgid "You do not have any OPDS servers right now."
+msgstr "You do not have any OPDS servers right now."
+
 #: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
 msgid "You don't have any reports yet. They will appear after you start a sync."
 msgstr "You don't have any reports yet. They will appear after you start a sync."
@@ -3238,6 +3374,10 @@ msgstr "You reached the end of this book."
 #: src/errors/ErrorMessage.tsx
 msgid "You sent as many books as this oboku server allows in one day. Send again tomorrow."
 msgstr "You sent as many books as this oboku server allows in one day. Send again tomorrow."
+
+#: src/reading/useCreateBackToBookDialog.ts
+msgid "You were reading \"{bookTitle}\" the last time you used this device. Do you want to go back to reading?"
+msgstr "You were reading \"{bookTitle}\" the last time you used this device. Do you want to go back to reading?"
 
 #: src/errors/ErrorMessage.tsx
 msgid "Your book has no file to download. Add one before you continue."
@@ -3274,6 +3414,10 @@ msgstr "Your local account needs email verification before password sign-in. Use
 #: src/notifications/inbox/NotificationsScreen.tsx
 msgid "Your notifications can't be loaded right now."
 msgstr "Your notifications can't be loaded right now."
+
+#: src/integrations/opds/servers/OpdsServersScreen.tsx
+msgid "Your OPDS servers can't be loaded right now."
+msgstr "Your OPDS servers can't be loaded right now."
 
 #: src/integrations/opds/opdsPlugin/connectors/ConnectorForm.tsx
 msgid "Your password goes to this address only, never to another server the catalog links to. Enter the address your catalog uses itself, such as https:// if it redirects there."

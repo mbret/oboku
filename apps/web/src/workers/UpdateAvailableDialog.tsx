@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import {
   Button,
   Dialog,
@@ -23,14 +24,19 @@ export const UpdateAvailableDialog = ({
 
   return (
     <Dialog open={hasUpdate}>
-      <DialogTitle>A new version is here</DialogTitle>
+      <DialogTitle>
+        <Trans>A new version is here</Trans>
+      </DialogTitle>
       <DialogContent>
         <DialogContentText>
-          A new version of the app is available. (
-          <b>This action is mandatory right now until release</b>). See the full{" "}
-          <Link href={links.changelog} target="_blank">
-            changelog here.
-          </Link>
+          <Trans>
+            A new version of the app is available. (
+            <b>This action is mandatory right now until release</b>). See the
+            full{" "}
+            <Link href={links.changelog} target="_blank">
+              changelog here.
+            </Link>
+          </Trans>
         </DialogContentText>
       </DialogContent>
       <DialogActions>
@@ -45,7 +51,7 @@ export const UpdateAvailableDialog = ({
           color="primary"
           autoFocus
         >
-          Reload
+          <Trans>Reload</Trans>
         </Button>
       </DialogActions>
     </Dialog>

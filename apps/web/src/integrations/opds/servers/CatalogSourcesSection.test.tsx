@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../../i18n/activateLocale"
 import type {
   ConnectorConnectionDto,
   GoogleConnectionDto,
@@ -11,7 +14,15 @@ import {
 } from "@tanstack/react-query"
 import { cleanup, render, screen, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest"
 import {
   ARCHIVE,
   KOOFR_ACCOUNT,
@@ -120,13 +131,15 @@ const renderSection = ({
 
   setActiveProfileId("profile")
   render(
-    <QueryClientProvider client={queryClient}>
-      <HttpClientApiContext.Provider value={client}>
-        <MemoryRouter>
-          <CatalogSourcesSection />
-        </MemoryRouter>
-      </HttpClientApiContext.Provider>
-    </QueryClientProvider>,
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider client={queryClient}>
+        <HttpClientApiContext.Provider value={client}>
+          <MemoryRouter>
+            <CatalogSourcesSection />
+          </MemoryRouter>
+        </HttpClientApiContext.Provider>
+      </QueryClientProvider>
+    </I18nProvider>,
   )
 
   return { get }
@@ -143,6 +156,10 @@ const linksIn = (sectionTitle: string) => {
 }
 
 describe("CatalogSourcesSection", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   beforeEach(() => {
     mocks.config.FEATURE_GOOGLE_CONNECTION_ENABLED = true
     mocks.config.FEATURE_GOOGLE_DRIVE_ENABLED = true

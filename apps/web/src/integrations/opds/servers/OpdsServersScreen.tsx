@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { useState } from "react"
 import { ListItemExternalLink } from "../../../common/lists"
 import { LaunchRounded } from "@mui/icons-material"
@@ -50,7 +51,9 @@ function OpdsServerSection({
   server: OpdsServerDto
   createdPassword: string | undefined
 }) {
+  const { t } = useLingui()
   const { data: config } = useConfig()
+  const serverName = server.name
   const opds1CatalogUrl = config ? `${config.API_OPDS_URL}/${server.slug}` : ""
   const opds2CatalogUrl = config
     ? `${config.API_OPDS_URL}/${server.slug}/v2`
@@ -71,9 +74,9 @@ function OpdsServerSection({
 
   const confirmThenRegeneratePassword = async () => {
     const confirmed = await showConfirmDialog({
-      title: "Generate a new password?",
-      message: `Reading apps signed in to ${server.name} with the current password cannot open its catalog until you sign them in again with the new one.`,
-      actions: [{ title: "Generate" }],
+      title: t`Generate a new password?`,
+      message: t`Reading apps signed in to ${serverName} with the current password cannot open its catalog until you sign them in again with the new one.`,
+      actions: [{ title: t`Generate` }],
     })
 
     if (!confirmed) return
@@ -83,9 +86,9 @@ function OpdsServerSection({
 
   const confirmThenDelete = async () => {
     const confirmed = await showConfirmDialog({
-      title: `Delete ${server.name}?`,
-      message: "Reading apps signed in to it can no longer open its catalog.",
-      actions: [{ title: "Delete" }],
+      title: t`Delete ${serverName}?`,
+      message: t`Reading apps signed in to it can no longer open its catalog.`,
+      actions: [{ title: t`Delete` }],
     })
 
     if (!confirmed) return
@@ -97,21 +100,21 @@ function OpdsServerSection({
     <FormControl component="fieldset" fullWidth aria-label={server.name}>
       <PageSection title={server.name} variant="stack">
         <TextField
-          label="OPDS 1.2 catalog URL"
+          label={t`OPDS 1.2 catalog URL`}
           value={opds1CatalogUrl}
           copyable
           fullWidth
           slotProps={{ input: { readOnly: true } }}
         />
         <TextField
-          label="OPDS 2.0 catalog URL"
+          label={t`OPDS 2.0 catalog URL`}
           value={opds2CatalogUrl}
           copyable
           fullWidth
           slotProps={{ input: { readOnly: true } }}
         />
         <TextField
-          label="Username"
+          label={t`Username`}
           value={server.username}
           copyable
           fullWidth
@@ -121,8 +124,10 @@ function OpdsServerSection({
           <GeneratedPasswordField password={newPassword} />
         ) : (
           <Typography variant="body2" color="textSecondary">
-            Its password cannot be shown again, generate a new one if you lost
-            it.
+            <Trans>
+              Its password cannot be shown again, generate a new one if you lost
+              it.
+            </Trans>
           </Typography>
         )}
         <ServerActionsStack>
@@ -131,20 +136,20 @@ function OpdsServerSection({
               setIsRenameDialogOpen(true)
             }}
           >
-            Rename
+            <Trans>Rename</Trans>
           </Button>
           <Button
             loading={isRegeneratingPassword}
             onClick={confirmThenRegeneratePassword}
           >
-            Generate a new password
+            <Trans>Generate a new password</Trans>
           </Button>
           <Button
             color="error"
             loading={isDeletingServer}
             onClick={confirmThenDelete}
           >
-            Delete
+            <Trans>Delete</Trans>
           </Button>
         </ServerActionsStack>
       </PageSection>
@@ -161,6 +166,7 @@ function OpdsServerSection({
 }
 
 export function OpdsServersScreen() {
+  const { t } = useLingui()
   const serversQuery = useOpdsServers()
   const { data: servers, isLoading, isError } = serversQuery
   const [createdPasswords, setCreatedPasswords] = useState<
@@ -180,20 +186,24 @@ export function OpdsServersScreen() {
 
   return (
     <Page>
-      <TopBarNavigation title="OPDS servers" showBack />
+      <TopBarNavigation title={t`OPDS servers`} showBack />
       <PageContainer>
         <Stack spacing={2} sx={{ pt: 2 }}>
           <Typography>
-            An OPDS server turns your library into a catalog that KOReader and
-            other reading apps can browse, in OPDS 1.2 or OPDS 2.0. Each server
-            has its own address and password.
+            <Trans>
+              An OPDS server turns your library into a catalog that KOReader and
+              other reading apps can browse, in OPDS 1.2 or OPDS 2.0. Each
+              server has its own address and password.
+            </Trans>
           </Typography>
           <Alert severity="info">
-            Downloads from your OPDS servers count towards the monthly{" "}
-            <Link component={RouterLink} to={ROUTES.QUOTAS}>
-              download quota
-            </Link>
-            .
+            <Trans>
+              Downloads from your OPDS servers count towards the monthly{" "}
+              <Link component={RouterLink} to={ROUTES.QUOTAS}>
+                download quota
+              </Link>
+              .
+            </Trans>
           </Alert>
           <Button
             variant="contained"
@@ -203,12 +213,31 @@ export function OpdsServersScreen() {
               createServer()
             }}
           >
-            Create a server
+            <Trans>Create a server</Trans>
           </Button>
-          {isLoading && <LoadingAlert subject="OPDS servers" />}
-          {isError && <FetchErrorAlert subject="OPDS servers" />}
-          {isUnavailable && <UnavailableAlert subject="OPDS servers" />}
-          {hasNoServer && <EmptyAlert subject="OPDS servers" />}
+          {isLoading && (
+            <LoadingAlert>
+              <Trans>Loading OPDS servers…</Trans>
+            </LoadingAlert>
+          )}
+          {isError && (
+            <FetchErrorAlert>
+              <Trans>
+                Something went wrong while loading your OPDS servers. Please try
+                again later.
+              </Trans>
+            </FetchErrorAlert>
+          )}
+          {isUnavailable && (
+            <UnavailableAlert>
+              <Trans>Your OPDS servers can't be loaded right now.</Trans>
+            </UnavailableAlert>
+          )}
+          {hasNoServer && (
+            <EmptyAlert>
+              <Trans>You do not have any OPDS servers right now.</Trans>
+            </EmptyAlert>
+          )}
         </Stack>
       </PageContainer>
       <PageContainer disableGutters>
@@ -220,12 +249,12 @@ export function OpdsServersScreen() {
           />
         ))}
         <CatalogSourcesSection />
-        <PageSection title="Set up a reading app">
+        <PageSection title={t`Set up a reading app`}>
           <ListItemExternalLink
             href={links.documentationOpdsServersReadingApp}
             icon={<LaunchRounded />}
-            primary="Read the guide"
-            secondary="Add a catalog to KOReader or another reading app"
+            primary={t`Read the guide`}
+            secondary={t`Add a catalog to KOReader or another reading app`}
           />
         </PageSection>
       </PageContainer>

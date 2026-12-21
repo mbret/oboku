@@ -1,3 +1,4 @@
+import { Plural, Trans } from "@lingui/react/macro"
 import { Box, Button, Typography } from "@mui/material"
 
 export const SelectionDialogBottom = ({
@@ -18,7 +19,11 @@ export const SelectionDialogBottom = ({
       }}
     >
       <Typography gutterBottom align="center" variant="body2">
-        {numberOfItemsSelected} item(s) selected
+        <Plural
+          value={numberOfItemsSelected}
+          one="# item selected"
+          other="# items selected"
+        />
       </Typography>
       <Button
         style={{
@@ -28,7 +33,7 @@ export const SelectionDialogBottom = ({
         color="primary"
         onClick={onClose}
       >
-        Ok
+        <Trans>Ok</Trans>
       </Button>
     </Box>
   )

@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { BlockRounded } from "@mui/icons-material"
 import { ListItem, ListItemIcon, ListItemText } from "@mui/material"
 import { OPDS_SERVED_CONNECTOR_TYPES, type SourceType } from "@oboku/shared"
@@ -57,6 +58,7 @@ function SetUpSourcesSection({
 }: {
   isGoogleDriveServed: boolean
 }) {
+  const { t } = useLingui()
   const googleConnectionQuery = useGoogleConnection({
     enabled: isGoogleDriveServed,
   })
@@ -110,16 +112,18 @@ function SetUpSourcesSection({
   const isNothingSetUp = queriesState === "loaded" && setUpSources.length === 0
 
   return (
-    <PageSection title="Sources set up">
-      <NoteItem text="Catalogs list the books of these sources. They leave out books under a protected tag or marked not interested." />
+    <PageSection title={t`Sources set up`}>
+      <NoteItem
+        text={t`Catalogs list the books of these sources. They leave out books under a protected tag or marked not interested.`}
+      />
       {queriesState === "loading" && (
-        <NoteItem text="Loading the sources set up…" />
+        <NoteItem text={t`Loading the sources set up…`} />
       )}
       {queriesState === "unavailable" && (
-        <NoteItem text="The sources set up can't be loaded right now." />
+        <NoteItem text={t`The sources set up can't be loaded right now.`} />
       )}
       {isNothingSetUp && (
-        <NoteItem text="Nothing set up yet. Add a source below." />
+        <NoteItem text={t`Nothing set up yet. Add a source below.`} />
       )}
       {queriesState === "loaded" &&
         setUpSources.map(function toSetUpSourceItem({
@@ -147,8 +151,10 @@ function AvailableSourcesSection({
 }: {
   isGoogleDriveServed: boolean
 }) {
+  const { t } = useLingui()
+
   return (
-    <PageSection title="Sources available">
+    <PageSection title={t`Sources available`}>
       {isGoogleDriveServed && (
         <ListItemLink
           to={getSourceIntegrationPath(googleDrivePlugin.type)}
@@ -179,6 +185,8 @@ function UnservedSourcesSection({
 }: {
   unservedPlugins: Plugin[]
 }) {
+  const { t } = useLingui()
+
   if (unservedPlugins.length === 0) return null
 
   const names = unservedPlugins
@@ -187,7 +195,7 @@ function UnservedSourcesSection({
     .join(", ")
 
   return (
-    <PageSection title="Sources not available yet">
+    <PageSection title={t`Sources not available yet`}>
       <ListItem>
         <ListItemIcon>
           <BlockRounded />
