@@ -1,3 +1,6 @@
+import type { MessageDescriptor } from "@lingui/core"
+import { msg } from "@lingui/core/macro"
+import { Trans, useLingui } from "@lingui/react/macro"
 import {
   Button,
   Dialog,
@@ -32,19 +35,19 @@ type ShelfChoice = "default" | "shelf" | "not-shelf"
 
 const SHELF_CHOICES: Record<
   ShelfChoice,
-  { label: string; helperText: string }
+  { label: MessageDescriptor; helperText: MessageDescriptor }
 > = {
   default: {
-    label: "Default",
-    helperText: "A shelf, unless a folder above it is a shelf",
+    label: msg({ message: "Default", context: "role of a folder" }),
+    helperText: msg`A shelf, unless a folder above it is a shelf`,
   },
   shelf: {
-    label: "Shelf",
-    helperText: "A shelf, even when a folder above it is a shelf",
+    label: msg({ message: "Shelf", context: "role of a folder" }),
+    helperText: msg`A shelf, even when a folder above it is a shelf`,
   },
   "not-shelf": {
-    label: "Not a shelf",
-    helperText: "The folders under it are shelves by default",
+    label: msg({ message: "Not a shelf", context: "role of a folder" }),
+    helperText: msg`The folders under it are shelves by default`,
   },
 }
 
@@ -60,7 +63,7 @@ const toShelfChoice = ({
   return isShelf ? "shelf" : "default"
 }
 
-const SET_IN_NAME = "Set in the name"
+const SET_IN_NAME = msg`Set in the name`
 
 function stopAtDialog(event: SyntheticEvent) {
   event.stopPropagation()
@@ -79,6 +82,8 @@ function SwitchField({
   isSetInName: boolean
   onChange: (isChecked: boolean) => void
 }) {
+  const { i18n } = useLingui()
+
   return (
     <Stack>
       <FormControlLabel
@@ -94,7 +99,7 @@ function SwitchField({
         }
       />
       <SwitchHelperText>
-        {isSetInName ? SET_IN_NAME : helperText}
+        {isSetInName ? i18n._(SET_IN_NAME) : helperText}
       </SwitchHelperText>
     </Stack>
   )
@@ -117,6 +122,7 @@ export function ItemDirectivesDialog({
   onClose: () => void
   onApply: (directives: string[]) => void
 }) {
+  const { t, i18n } = useLingui()
   const [values, setValues] = useState(() =>
     directiveParser.extractDirectives(storedDirectives),
   )
@@ -142,20 +148,22 @@ export function ItemDirectivesDialog({
       onClick={stopAtDialog}
       onKeyDown={stopAtDialog}
     >
-      <DialogTitle>Directives of {itemName}</DialogTitle>
+      <DialogTitle>
+        <Trans>Directives of {itemName}</Trans>
+      </DialogTitle>
       <DialogContent>
         <FieldsStack>
           {isFolder ? (
             <TextField
               select
-              label="Shelf"
+              label={t({ message: "Shelf", context: "role of a folder" })}
               size="small"
               disabled={isShelfChoiceSetInName}
               value={shelfChoice}
               helperText={
                 isShelfChoiceSetInName
-                  ? SET_IN_NAME
-                  : SHELF_CHOICES[shelfChoice].helperText
+                  ? i18n._(SET_IN_NAME)
+                  : i18n._(SHELF_CHOICES[shelfChoice].helperText)
               }
               onChange={function setShelfChoice(event) {
                 const choice = event.target.value
@@ -170,17 +178,20 @@ export function ItemDirectivesDialog({
             >
               {Object.entries(SHELF_CHOICES).map(([choice, { label }]) => (
                 <MenuItem key={choice} value={choice}>
-                  {label}
+                  {i18n._(label)}
                 </MenuItem>
               ))}
             </TextField>
           ) : null}
           <SwitchField
-            label="Ignore"
+            label={t({
+              message: "Ignore",
+              context: "directive of a folder or file",
+            })}
             helperText={
               isFolder
-                ? "The sync skips the folder and everything under it"
-                : "The sync skips the file"
+                ? t`The sync skips the folder and everything under it`
+                : t`The sync skips the file`
             }
             isChecked={values.isIgnored}
             isSetInName={nameValues.isIgnored}
@@ -197,7 +208,7 @@ export function ItemDirectivesDialog({
             onApply(directiveParser.toDirectives(values))
           }}
         >
-          Apply
+          <Trans>Apply</Trans>
         </Button>
       </DialogActions>
     </Dialog>

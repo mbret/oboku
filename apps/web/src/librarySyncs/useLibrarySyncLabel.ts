@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import type { LibrarySyncDocType } from "@oboku/shared"
 import type { DeepReadonly } from "rxdb"
 import { usePluginLibrarySyncLabel } from "../integrations/plugins/usePluginLibrarySyncLabel"
@@ -10,6 +11,7 @@ import { useLibrarySync } from "./useLibrarySync"
 export const useLibrarySyncLabel = (
   librarySync?: DeepReadonly<LibrarySyncDocType> | null,
 ) => {
+  const { t } = useLingui()
   const { data } = useLibrarySync(librarySync?._id)
   const pluginLabel = usePluginLibrarySyncLabel(librarySync)
   const librarySyncName = typeof data?.name === "string" ? data.name.trim() : ""
@@ -18,5 +20,5 @@ export const useLibrarySyncLabel = (
     return librarySyncName
   }
 
-  return pluginLabel ?? "Sync"
+  return pluginLabel ?? t`Sync`
 }

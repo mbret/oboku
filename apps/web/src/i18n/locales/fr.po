@@ -112,6 +112,7 @@ msgid "{localOnlyBookCount, plural, one {# book you added directly from this dev
 msgstr "{localOnlyBookCount, plural, one {# livre ajouté directement depuis cet appareil n'a aucune copie dans le cloud et sera définitivement perdu.} other {# livres ajoutés directement depuis cet appareil n'ont aucune copie dans le cloud et seront définitivement perdus.}}"
 
 #: src/integrations/plugins/common/LibrarySyncLocationsSection.tsx
+#: src/integrations/plugins/common/PickLocationsSection.tsx
 msgid "{locationsCount, plural, one {You picked # location} other {You picked # locations}}"
 msgstr "{locationsCount, plural, one {Vous avez choisi # emplacement} other {Vous avez choisi # emplacements}}"
 
@@ -155,6 +156,14 @@ msgstr "Un livre ajouté depuis cet appareil ne peut pas être envoyé"
 msgid "A library sync made this shelf from a folder or a feed, so its next run adds it back."
 msgstr "Une synchronisation de bibliothèque a créé cette étagère à partir d'un dossier ou d'un flux : elle la rajoutera à sa prochaine exécution."
 
+#: src/integrations/plugins/common/ItemDirectivesDialog.tsx
+msgid "A shelf, even when a folder above it is a shelf"
+msgstr "Une étagère, même si un dossier au-dessus est une étagère"
+
+#: src/integrations/plugins/common/ItemDirectivesDialog.tsx
+msgid "A shelf, unless a folder above it is a shelf"
+msgstr "Une étagère, sauf si un dossier au-dessus est une étagère"
+
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Account"
 msgstr "Compte"
@@ -176,6 +185,10 @@ msgstr "Ajouter un secret"
 msgid "Add a sync"
 msgstr "Ajouter une synchronisation"
 
+#: src/integrations/plugins/common/PickLocationsSection.tsx
+msgid "Add folders/files"
+msgstr "Ajouter des dossiers/fichiers"
+
 #: src/pages/profile/InstallAppListItem.tsx
 msgid "Add oboku to your home screen or desktop"
 msgstr "Ajouter oboku à votre écran d'accueil ou à votre bureau"
@@ -191,6 +204,10 @@ msgstr "Alice au pays des merveilles, monÉtiquette, ..."
 #: src/quotas/QuotasScreen.tsx
 msgid "All users"
 msgstr "Tous les utilisateurs"
+
+#: src/integrations/plugins/uri/WebAddressDialog.tsx
+msgid "Allow self-signed certificate for API requests"
+msgstr "Autoriser les certificats auto-signés pour les requêtes API"
 
 #: src/books/metadata/BookMetadataPolicyPane.tsx
 msgid "Allowed — the file may be downloaded to extract a cover and embedded metadata."
@@ -222,9 +239,17 @@ msgstr "Version de l'application"
 msgid "Applied to every book this sync adds"
 msgstr "Appliquées à chaque livre que cette synchronisation ajoute"
 
+#: src/integrations/plugins/common/ItemDirectivesDialog.tsx
+msgid "Apply"
+msgstr "Appliquer"
+
 #: src/tags/TagActionsDrawer.tsx
 msgid "Apply a blur filter on book covers. Useful for sensitive content"
 msgstr "Applique un flou sur les couvertures des livres. Utile pour le contenu sensible"
+
+#: src/common/useConfirmation.ts
+msgid "Are you sure?"
+msgstr "Voulez-vous vraiment continuer ?"
 
 #: src/books/details/MetadataPane.tsx
 #: src/books/details/metadataProvider/fieldLabels.ts
@@ -365,6 +390,7 @@ msgstr "Fermer"
 msgid "Color mode"
 msgstr "Mode de couleur"
 
+#: src/integrations/plugins/uri/WebAddressDialog.tsx
 #: src/pages/sync/NewLibrarySyncScreen.tsx
 msgid "Confirm"
 msgstr "Confirmer"
@@ -446,6 +472,11 @@ msgstr "Déclarée par le fichier"
 msgid "Decrypting..."
 msgstr "Déchiffrement..."
 
+#: src/integrations/plugins/common/ItemDirectivesDialog.tsx
+msgctxt "role of a folder"
+msgid "Default"
+msgstr "Par défaut"
+
 #: src/librarySyncs/metadata/LibrarySyncMetadataPolicyPane.tsx
 msgid "Default — Allow"
 msgstr "Par défaut : autorisé"
@@ -505,8 +536,14 @@ msgid "Device settings"
 msgstr "Paramètres de l'appareil"
 
 #: src/books/details/MetadataProviderPane.tsx
+#: src/integrations/plugins/common/ItemDirectivesButton.tsx
 msgid "Directives"
 msgstr "Directives"
+
+#: src/integrations/plugins/common/ItemDirectivesButton.tsx
+#: src/integrations/plugins/common/ItemDirectivesDialog.tsx
+msgid "Directives of {itemName}"
+msgstr "Directives de {itemName}"
 
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Disable debug mode"
@@ -667,6 +704,10 @@ msgstr "Première page"
 msgid "Fix metadata in file"
 msgstr "Corriger les métadonnées du fichier"
 
+#: src/integrations/plugins/uri/WebAddressDialog.tsx
+msgid "For a server that refuses requests from the browser (CORS). oboku's server downloads the book, then passes it on to you. The downloads count towards your monthly download quota."
+msgstr "Pour un serveur qui refuse les requêtes du navigateur (CORS). Le serveur d'oboku télécharge le livre, puis vous le transmet. Ces téléchargements comptent dans votre quota mensuel de téléchargement."
+
 #: src/books/metadata/BookMetadataPolicyPane.tsx
 msgid "Force metadata refresh"
 msgstr "Forcer l'actualisation des métadonnées"
@@ -689,6 +730,14 @@ msgstr "Voir les détails"
 msgid "Google volume ID"
 msgstr "ID de volume Google"
 
+#: src/integrations/plugins/common/ResolveLocationsAccessAlert.tsx
+msgid "Grant"
+msgstr "Autoriser"
+
+#: src/integrations/plugins/uri/WebAddressDialog.tsx
+msgid "Here are some examples of valid URIs:"
+msgstr "Voici quelques exemples d'URI valides :"
+
 #: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
 msgid "Hide details"
 msgstr "Masquer les détails"
@@ -701,6 +750,11 @@ msgstr "Accueil"
 #: src/books/details/metadataProvider/MetadataIdentifierRows.tsx
 msgid "Identifiers"
 msgstr "Identifiants"
+
+#: src/integrations/plugins/common/ItemDirectivesDialog.tsx
+msgctxt "directive of a folder or file"
+msgid "Ignore"
+msgstr "Ignorer"
 
 #: src/integrations/plugins/common/LocationsTreeView.tsx
 msgctxt "role of a folder or file"
@@ -1028,6 +1082,7 @@ msgctxt "shelves of a book"
 msgid "None yet"
 msgstr "Aucune pour le moment"
 
+#: src/integrations/plugins/common/ItemDirectivesDialog.tsx
 #: src/integrations/plugins/common/LocationsTreeView.tsx
 msgctxt "role of a folder"
 msgid "Not a shelf"
@@ -1063,6 +1118,10 @@ msgstr "Notifications"
 msgid "oboku can email a book of your library to your Kindle. oboku's server reads the book from its source, then sends it with Amazon's Send to Kindle."
 msgstr "oboku peut envoyer un livre de votre bibliothèque à votre Kindle par e-mail. Le serveur d'oboku lit le livre depuis sa source, puis l'envoie avec le service Envoyer vers Kindle d'Amazon."
 
+#: src/integrations/plugins/common/ResolveLocationsAccessAlert.tsx
+msgid "oboku cannot open some saved locations. Grant access to try again."
+msgstr "oboku ne peut pas ouvrir certains emplacements enregistrés. Autorisez l'accès pour réessayer."
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "oboku stops sending books to this Kindle"
 msgstr "oboku n'envoie plus de livres à ce Kindle"
@@ -1070,6 +1129,10 @@ msgstr "oboku n'envoie plus de livres à ce Kindle"
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "oboku stops sending books to this Kindle. The address stays approved in your Amazon account."
 msgstr "oboku n'envoie plus de livres à ce Kindle. L'adresse reste approuvée dans votre compte Amazon."
+
+#: src/integrations/plugins/common/sourcePickerHelperText.ts
+msgid "oboku syncs only the folders and files you pick. A folder you pick does not add the files inside it, so pick those files too. On a computer, the picker selects many items at once."
+msgstr "oboku synchronise uniquement les dossiers et les fichiers que vous choisissez. Un dossier choisi n'ajoute pas les fichiers qu'il contient : choisissez aussi ces fichiers. Sur un ordinateur, le sélecteur permet d'en choisir plusieurs à la fois."
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "oboku tells you when the email left. Amazon then delivers the book, most often in a few minutes. If a book does not arrive, check that the address above is approved."
@@ -1427,10 +1490,15 @@ msgctxt "library tab"
 msgid "Series"
 msgstr "Séries"
 
+#: src/integrations/plugins/common/ItemDirectivesDialog.tsx
+msgid "Set in the name"
+msgstr "Défini dans le nom"
+
 #: src/pages/SettingsScreen.tsx
 msgid "Settings"
 msgstr "Paramètres"
 
+#: src/integrations/plugins/common/ItemDirectivesDialog.tsx
 #: src/integrations/plugins/common/LocationsTreeView.tsx
 msgctxt "role of a folder"
 msgid "Shelf"
@@ -1594,6 +1662,7 @@ msgid "sync"
 msgstr "synchronisation"
 
 #: src/librarySyncs/LibrarySyncsTabNavigator.tsx
+#: src/librarySyncs/useLibrarySyncLabel.ts
 #: src/navigation/navConstants.tsx
 msgid "Sync"
 msgstr "Synchronisation"
@@ -1669,9 +1738,21 @@ msgstr "Le fichier passe par le serveur d'oboku, il compte donc dans votre quota
 msgid "The folders that become shelves"
 msgstr "Les dossiers qui deviennent des étagères"
 
+#: src/integrations/plugins/common/ItemDirectivesDialog.tsx
+msgid "The folders under it are shelves by default"
+msgstr "Les dossiers qu'il contient sont des étagères par défaut"
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "The same Amazon page shows the address of each Kindle, under \"Send-to-Kindle E-Mail Settings\"."
 msgstr "La même page d'Amazon affiche l'adresse de chaque Kindle, sous « Paramètres d'envoi vers Kindle par e-mail »."
+
+#: src/integrations/plugins/common/ItemDirectivesDialog.tsx
+msgid "The sync skips the file"
+msgstr "La synchronisation ignore le fichier"
+
+#: src/integrations/plugins/common/ItemDirectivesDialog.tsx
+msgid "The sync skips the folder and everything under it"
+msgstr "La synchronisation ignore le dossier et tout son contenu"
 
 #: src/pages/SettingsScreen.tsx
 msgid "Theming"
@@ -1791,6 +1872,10 @@ msgstr "Désélectionner ce livre"
 msgid "Up to {maxFileSize} for a book"
 msgstr "Jusqu'à {maxFileSize} par livre"
 
+#: src/integrations/plugins/uri/WebAddressDialog.tsx
+msgid "Use oboku's server as a proxy"
+msgstr "Utiliser le serveur d'oboku comme proxy"
+
 #: src/books/metadata/providers.tsx
 msgctxt "metadata provider"
 msgid "User"
@@ -1799,6 +1884,14 @@ msgstr "Utilisateur"
 #: src/books/details/metadataProvider/LinkProviderContent.tsx
 msgid "Values parsed from directives embedded in the filename. Edit the file's name at its source to change them."
 msgstr "Valeurs lues dans les directives du nom du fichier. Modifiez le nom du fichier à sa source pour les changer."
+
+#: src/integrations/plugins/uri/WebAddressDialog.tsx
+msgid "We recommend you add books with a library sync, or from a source such as Google Drive or Dropbox"
+msgstr "Nous vous recommandons d'ajouter vos livres avec une synchronisation de bibliothèque, ou depuis une source comme Google Drive ou Dropbox"
+
+#: src/integrations/plugins/uri/SelectItem.tsx
+msgid "Web address"
+msgstr "Adresse web"
 
 #: src/pages/SettingsScreen.tsx
 msgid "Will display a shelf named \"My shelf [oboku~foo]\" as \"My shelf\""
@@ -1848,6 +1941,14 @@ msgstr "Vous avez terminé ce livre."
 #: src/reader/BookLoading.tsx
 msgid "Your book is loading..."
 msgstr "Votre livre est en cours de chargement..."
+
+#: src/integrations/plugins/uri/WebAddressDialog.tsx
+msgid "Your browser downloads the book from this address, so its server has to allow <0>cross origin requests</0> (eg: Google Drive public link), unless oboku's server downloads it for you. This solution is usually best suited when you have your own NAS or server."
+msgstr "Votre navigateur télécharge le livre depuis cette adresse : son serveur doit donc autoriser les <0>requêtes cross-origin</0> (par ex. un lien public Google Drive), sauf si le serveur d'oboku le télécharge pour vous. Cette solution convient surtout si vous avez votre propre NAS ou serveur."
+
+#: src/integrations/plugins/uri/WebAddressDialog.tsx
+msgid "Your file url"
+msgstr "URL de votre fichier"
 
 #: src/integrations/kindle/useSendBookToKindle.ts
 msgid "Your Kindle address has not reached oboku's server yet. Check your connection, then send again."
