@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { DeleteRounded } from "@mui/icons-material"
 import { IconButton, ListItem, ListItemText } from "@mui/material"
 import { useSignalValue } from "reactjrx"
@@ -10,12 +11,12 @@ import { PageContainer } from "../../common/PageContainer"
 import { PageSection } from "../../common/PageSection"
 import { TopBarNavigation } from "../../navigation/TopBarNavigation"
 
-function getAccountLabel(account: { username?: string; name?: string }) {
-  return account.username || account.name || "Connected OneDrive account"
-}
-
 export function OneDriveIntegrationScreen() {
+  const { t } = useLingui()
   const account = useSignalValue(msalAccountSignal)
+  const accountLabel = account
+    ? account.username || account.name || t`Connected OneDrive account`
+    : t`No active OneDrive session`
 
   return (
     <Page bottomGutter={false}>
@@ -27,7 +28,7 @@ export function OneDriveIntegrationScreen() {
               account ? (
                 <IconButton
                   edge="end"
-                  aria-label="Clear OneDrive session"
+                  aria-label={t`Clear OneDrive session`}
                   onClick={function clearSession() {
                     void clearOneDriveSession()
                   }}
@@ -38,12 +39,8 @@ export function OneDriveIntegrationScreen() {
             }
           >
             <ListItemText
-              primary="Current session"
-              secondary={
-                account
-                  ? getAccountLabel(account)
-                  : "No active OneDrive session"
-              }
+              primary={t`Current session`}
+              secondary={accountLabel}
             />
           </ListItem>
         </PageSection>

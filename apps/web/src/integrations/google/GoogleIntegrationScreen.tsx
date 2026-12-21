@@ -1,6 +1,8 @@
+import type { MessageDescriptor } from "@lingui/core"
+import { msg } from "@lingui/core/macro"
+import { Trans, useLingui } from "@lingui/react/macro"
 import {
   Button,
-  capitalize,
   IconButton,
   ListItem,
   ListItemText,
@@ -21,7 +23,13 @@ import { PageSection } from "../../common/PageSection"
 import { TopBarNavigation } from "../../navigation/TopBarNavigation"
 import { GoogleConnectionSection } from "./connection/GoogleConnectionSection"
 
+const SCRIPT_STATE_LABELS = {
+  loading: msg({ message: "Loading", context: "Google script state" }),
+  loaded: msg({ message: "Loaded", context: "Google script state" }),
+} satisfies Record<"loading" | "loaded", MessageDescriptor>
+
 export function GoogleIntegrationScreen() {
+  const { t, i18n } = useLingui()
   const gapi = useSignalValue(gapiSignal)
   const gsi = useSignalValue(gsiSignal)
   const accessToken = useSignalValue(googleAccessTokenSignal)
@@ -30,23 +38,34 @@ export function GoogleIntegrationScreen() {
   const createdAtDate = accessToken
     ? new Date(accessToken.created_at)
     : undefined
+  const createdAt = createdAtDate?.toLocaleString()
+  const expiresAt = accessToken
+    ? getTokenExpirationDate(accessToken).toLocaleString()
+    : undefined
+  const gapiState = i18n._(SCRIPT_STATE_LABELS[gapi.state])
+  const gapiError = gapi.error
+  const gsiState = i18n._(SCRIPT_STATE_LABELS[gsi.state])
 
   return (
     <Page bottomGutter={false}>
       <TopBarNavigation title="Google" showBack />
       <PageContainer disableGutters>
         <Stack>
-          <PageSection title="Google scripts">
+          <PageSection title={t`Google scripts`}>
             <ListItem>
               <ListItemText
                 primary="Google API"
-                secondary={`${capitalize(gapi.state)}. ${gapi.error ? `Error: ${gapi.error}` : ``}`}
+                secondary={
+                  gapiError
+                    ? t`${gapiState}. Error: ${gapiError}`
+                    : `${gapiState}.`
+                }
               />
             </ListItem>
             <ListItem>
               <ListItemText
                 primary="Google GSI API"
-                secondary={`${capitalize(gsi.state)}.`}
+                secondary={`${gsiState}.`}
               />
             </ListItem>
             <ListItem
@@ -54,7 +73,7 @@ export function GoogleIntegrationScreen() {
                 !accessToken ? undefined : (
                   <IconButton
                     edge="end"
-                    aria-label="delete"
+                    aria-label={t`Delete`}
                     onClick={clearGoogleAccessToken}
                   >
                     <DeleteRounded />
@@ -63,11 +82,11 @@ export function GoogleIntegrationScreen() {
               }
             >
               <ListItemText
-                primary="Auth token"
+                primary={t`Auth token`}
                 secondary={
-                  createdAtDate && accessToken
-                    ? `Created at ${createdAtDate.toLocaleString()} and expires at ${getTokenExpirationDate(accessToken).toLocaleString()}`
-                    : "No access token active"
+                  createdAt && expiresAt
+                    ? t`Created at ${createdAt} and expires at ${expiresAt}`
+                    : t`No access token active`
                 }
               />
             </ListItem>
@@ -84,7 +103,7 @@ export function GoogleIntegrationScreen() {
               }}
               disabled={!!gapi.gapi}
             >
-              Force reload Google API script
+              <Trans>Force reload Google API script</Trans>
             </Button>
           </Stack>
           <GoogleConnectionSection />

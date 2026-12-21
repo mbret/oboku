@@ -1,7 +1,6 @@
+import type { I18n } from "@lingui/core"
+import { msg, plural } from "@lingui/core/macro"
 import type { LocationsLibrarySyncData } from "@oboku/shared"
-
-const getLocationCountLabel = (locationsCount: number) =>
-  locationsCount === 1 ? "1 location" : `${locationsCount} locations`
 
 /**
  * `label` with the count of locations that a library sync picks. A library
@@ -10,11 +9,18 @@ const getLocationCountLabel = (locationsCount: number) =>
 export const getLabelWithLocations = (
   label: string,
   { everything = false, items = [] }: LocationsLibrarySyncData<unknown>,
+  i18n: I18n,
 ) => {
-  const isCountingPicks = !everything && items.length > 0
+  const locationCount = items.length
+  const isCountingPicks = !everything && locationCount > 0
 
   return isCountingPicks
-    ? `${label} (${getLocationCountLabel(items.length)})`
+    ? i18n._(
+        msg`${label} (${plural(locationCount, {
+          one: "# location",
+          other: "# locations",
+        })})`,
+      )
     : label
 }
 

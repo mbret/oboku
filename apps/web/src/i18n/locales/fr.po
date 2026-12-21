@@ -115,6 +115,14 @@ msgstr "{count, plural, one {# livre} other {# livres}}"
 msgid "{count, plural, one {# property} other {# properties}}"
 msgstr "{count, plural, one {# propriété} other {# propriétés}}"
 
+#: src/integrations/google/GoogleIntegrationScreen.tsx
+msgid "{gapiState}. Error: {gapiError}"
+msgstr "{gapiState}. Erreur : {gapiError}"
+
+#: src/integrations/plugins/common/librarySyncLabel.ts
+msgid "{label} ({locationCount, plural, one {# location} other {# locations}})"
+msgstr "{label} ({locationCount, plural, one {# emplacement} other {# emplacements}})"
+
 #: src/common/forms/TextField.tsx
 msgid "{label} copied to the clipboard"
 msgstr "Copié dans le presse-papiers : {label}"
@@ -415,6 +423,11 @@ msgstr "Interrogé pour les détails des livres lors de l'actualisation des mét
 msgid "Aspect ratio is preserved; leave either field empty to constrain only the other dimension."
 msgstr "Les proportions sont conservées. Laissez un champ vide pour ne limiter que l'autre dimension."
 
+#: src/integrations/dropbox/DropboxIntegrationScreen.tsx
+#: src/integrations/google/GoogleIntegrationScreen.tsx
+msgid "Auth token"
+msgstr "Jeton d'authentification"
+
 #: src/auth/AuthorizeActionDialog.tsx
 msgid "Authorization required"
 msgstr "Autorisation requise"
@@ -619,6 +632,10 @@ msgstr "Choisissez comment les images concernées sont écrites et si elles doiv
 msgid "Clear filters"
 msgstr "Effacer les filtres"
 
+#: src/integrations/one-drive/OneDriveIntegrationScreen.tsx
+msgid "Clear OneDrive session"
+msgstr "Effacer la session OneDrive"
+
 #: src/common/selection/SelectionListFilter.tsx
 msgid "Clear search"
 msgstr "Effacer la recherche"
@@ -713,6 +730,10 @@ msgstr "Connecté en tant que"
 #: src/integrations/koofr/koofrPlugin/UploadBook.tsx
 msgid "Connected as {username}"
 msgstr "Connecté en tant que {username}"
+
+#: src/integrations/one-drive/OneDriveIntegrationScreen.tsx
+msgid "Connected OneDrive account"
+msgstr "Compte OneDrive connecté"
 
 #: src/integrations/server/serverPlugin/UploadBook.tsx
 msgid "Connected to oboku server"
@@ -830,9 +851,17 @@ msgstr "Créer une étiquette"
 msgid "Create a server"
 msgstr "Créer un serveur"
 
+#: src/integrations/google/GoogleIntegrationScreen.tsx
+msgid "Created at {createdAt} and expires at {expiresAt}"
+msgstr "Créé le {createdAt}, expire le {expiresAt}"
+
 #: src/secrets/SetupMasterPasswordDialog.tsx
 msgid "Current Password"
 msgstr "Mot de passe actuel"
+
+#: src/integrations/one-drive/OneDriveIntegrationScreen.tsx
+msgid "Current session"
+msgstr "Session actuelle"
 
 #: src/metadata/useResolvedMetadataFetchEnabled.ts
 msgid "Currently fetching because this item is not protected."
@@ -933,6 +962,8 @@ msgstr "Par défaut ({browserLanguageName})"
 #: src/books/lists/BookSelectionAppBar.tsx
 #: src/books/RemoveBooksDialog.tsx
 #: src/connectors/EditConnectorScreen.tsx
+#: src/integrations/dropbox/DropboxIntegrationScreen.tsx
+#: src/integrations/google/GoogleIntegrationScreen.tsx
 #: src/integrations/opds/servers/OpdsServersScreen.tsx
 msgid "Delete"
 msgstr "Supprimer"
@@ -1149,6 +1180,10 @@ msgstr "Abandonner <0/> <1/> : aucun conteneur de ce livre ne peut l'accueillir.
 msgid "Dropbox"
 msgstr "Dropbox"
 
+#: src/integrations/dropbox/DropboxIntegrationScreen.tsx
+msgid "Due to Dropbox API limitations, the picker authentication will not be reset when switching accounts."
+msgstr "En raison des limites de l'API Dropbox, l'authentification du sélecteur n'est pas réinitialisée quand vous changez de compte."
+
 #: src/theme/themeOptions.ts
 msgid "E-ink"
 msgstr "E-ink"
@@ -1234,6 +1269,10 @@ msgctxt "locations of a library sync"
 msgid "Everything"
 msgstr "Tout"
 
+#: src/integrations/dropbox/DropboxIntegrationScreen.tsx
+msgid "Expires at {expiresAt}"
+msgstr "Expire le {expiresAt}"
+
 #: src/pages/HomeScreen.tsx
 msgid "Explore my library"
 msgstr "Explorer ma bibliothèque"
@@ -1303,6 +1342,10 @@ msgstr "Pour un serveur qui refuse les requêtes du navigateur (CORS). Le serveu
 #: src/books/metadata/BookMetadataPolicyPane.tsx
 msgid "Force metadata refresh"
 msgstr "Forcer l'actualisation des métadonnées"
+
+#: src/integrations/google/GoogleIntegrationScreen.tsx
+msgid "Force reload Google API script"
+msgstr "Forcer le rechargement du script de l'API Google"
 
 #: src/books/optimize/metadata/MetadataReport.tsx
 msgid "Found"
@@ -1377,6 +1420,10 @@ msgstr "Identifiant Google Books"
 #: src/integrations/google/googleDrivePlugin/index.tsx
 msgid "Google Drive"
 msgstr "Google Drive"
+
+#: src/integrations/google/GoogleIntegrationScreen.tsx
+msgid "Google scripts"
+msgstr "Scripts Google"
 
 #: src/books/details/metadataProvider/LinkProviderContent.tsx
 msgid "Google volume ID"
@@ -1667,6 +1714,16 @@ msgstr "Clair"
 msgid "Limits"
 msgstr "Limites"
 
+#: src/integrations/google/GoogleIntegrationScreen.tsx
+msgctxt "Google script state"
+msgid "Loaded"
+msgstr "Chargé"
+
+#: src/integrations/google/GoogleIntegrationScreen.tsx
+msgctxt "Google script state"
+msgid "Loading"
+msgstr "Chargement"
+
 #: src/pages/books/$id/optimize/BookOptimizeScreen.tsx
 msgid "Loading book…"
 msgstr "Chargement du livre…"
@@ -1910,9 +1967,18 @@ msgstr "Nouveau connecteur"
 msgid "No {label} connector is available yet. Create one before continuing."
 msgstr "Aucun connecteur {label} n'est encore disponible. Créez-en un avant de continuer."
 
+#: src/integrations/dropbox/DropboxIntegrationScreen.tsx
+#: src/integrations/google/GoogleIntegrationScreen.tsx
+msgid "No access token active"
+msgstr "Aucun jeton d'accès actif"
+
 #: src/errors/ErrorMessage.tsx
 msgid "No account is connected."
 msgstr "Aucun compte n'est connecté."
+
+#: src/integrations/one-drive/OneDriveIntegrationScreen.tsx
+msgid "No active OneDrive session"
+msgstr "Aucune session OneDrive active"
 
 #: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
 msgid "No book on this shelf matches the filters"
@@ -2175,6 +2241,14 @@ msgstr "Activé"
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "On Amazon's website, open \"Manage Your Content and Devices\", then \"Preferences\", then \"Personal Document Settings\". Add this address to the \"Approved Personal Document E-mail List\". Amazon ignores the emails of any other sender."
 msgstr "Sur le site d'Amazon, ouvrez « Gérer votre contenu et vos appareils », puis « Préférences », puis « Paramètres des documents personnels ». Ajoutez cette adresse à la « Liste d'adresses e-mail approuvées pour les documents personnels ». Amazon ignore les e-mails de tout autre expéditeur."
+
+#: src/integrations/plugins/local/useLibrarySyncInfo.tsx
+msgid "On device"
+msgstr "Sur l'appareil"
+
+#: src/integrations/plugins/local/useLinkInfo.ts
+msgid "On this device"
+msgstr "Sur cet appareil"
 
 #: src/integrations/google/googleDrivePlugin/lib/scripts.ts
 msgid "One or several required Google scripts has not been loaded yet. If the problem persist visit the Google Drive integration page to try reloading them."
@@ -3575,8 +3649,13 @@ msgid "Uploading… {uploadPercent}%"
 msgstr "Envoi… {uploadPercent} %"
 
 #: src/books/optimize/metadata/identifiers/schemes.ts
+#: src/integrations/plugins/uri/useLibrarySyncInfo.tsx
 msgid "URL"
 msgstr "URL"
+
+#: src/integrations/plugins/uri/useLibrarySyncInfo.tsx
+msgid "URL (self-signed allowed)"
+msgstr "URL (auto-signé autorisé)"
 
 #: src/books/optimize/metadata/identifiers/schemes.ts
 msgid "URN"
