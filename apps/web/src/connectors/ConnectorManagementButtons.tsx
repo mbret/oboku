@@ -1,4 +1,5 @@
 import type { SettingsConnectorType } from "@oboku/shared"
+import { Trans } from "@lingui/react/macro"
 import { SettingsRounded } from "@mui/icons-material"
 import { Button, Stack, type ButtonProps } from "@mui/material"
 import { memo } from "react"
@@ -46,11 +47,11 @@ export const ConnectorManagementButtons = memo(
           startIcon={<SettingsRounded />}
           variant={variant}
         >
-          Manage connectors
+          <Trans>Manage connectors</Trans>
         </Button>
         {showNewButton && (
           <Button onClick={handleNew} variant={variant}>
-            New connector
+            <Trans>New connector</Trans>
           </Button>
         )}
       </Stack>

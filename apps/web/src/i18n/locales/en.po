@@ -107,6 +107,14 @@ msgstr "{count, plural, one {# book} other {# books}}"
 msgid "{count, plural, one {# property} other {# properties}}"
 msgstr "{count, plural, one {# property} other {# properties}}"
 
+#: src/connectors/EditConnectorScreen.tsx
+msgid "{label}: Edit connector"
+msgstr "{label}: Edit connector"
+
+#: src/connectors/AddConnectorScreen.tsx
+msgid "{label}: New connector"
+msgstr "{label}: New connector"
+
 #: src/pages/profile/ProfileScreen.tsx
 msgid "{localOnlyBookCount, plural, one {# book you added directly from this device has no cloud copy and will be permanently lost.} other {# books you added directly from this device have no cloud copy and will be permanently lost.}}"
 msgstr "{localOnlyBookCount, plural, one {# book you added directly from this device has no cloud copy and will be permanently lost.} other {# books you added directly from this device have no cloud copy and will be permanently lost.}}"
@@ -189,6 +197,10 @@ msgstr "Action successful"
 msgid "Add"
 msgstr "Add"
 
+#: src/connectors/ConnectorInfoSection.tsx
+msgid "Add a connector"
+msgstr "Add a connector"
+
 #: src/library/books/LibraryBooksScreen.tsx
 msgid "Add a new book"
 msgstr "Add a new book"
@@ -220,6 +232,10 @@ msgstr "Alice in wonderland, myTag, ..."
 #: src/quotas/QuotasScreen.tsx
 msgid "All users"
 msgstr "All users"
+
+#: src/connectors/ConnectorForm.tsx
+msgid "Allow self-signed certificate"
+msgstr "Allow self-signed certificate"
 
 #: src/integrations/plugins/uri/WebAddressDialog.tsx
 msgid "Allow self-signed certificate for API requests"
@@ -384,6 +400,11 @@ msgstr "Catalog"
 msgid "Change Master Password"
 msgstr "Change Master Password"
 
+#: src/connectors/connection/ConnectorConnectionChip.tsx
+msgctxt "status of a connector"
+msgid "Changed"
+msgstr "Changed"
+
 #: src/reader/BookLoading.tsx
 msgid "Checking your KOReader position..."
 msgstr "Checking your KOReader position..."
@@ -414,6 +435,7 @@ msgstr "Close"
 msgid "Color mode"
 msgstr "Color mode"
 
+#: src/connectors/ConnectorForm.tsx
 #: src/integrations/plugins/uri/WebAddressDialog.tsx
 #: src/pages/sync/NewLibrarySyncScreen.tsx
 msgid "Confirm"
@@ -423,9 +445,61 @@ msgstr "Confirm"
 msgid "Connect"
 msgstr "Connect"
 
+#: src/connections/ConnectionSections.tsx
+#: src/connectors/connection/ConnectorConnectionSection.tsx
+msgctxt "give oboku's server access"
+msgid "Connect"
+msgstr "Connect"
+
+#: src/connectors/connection/ConnectorConnectionSection.tsx
+msgid "Connect again"
+msgstr "Connect again"
+
+#: src/connectors/connection/ConnectorConnectionSection.tsx
+msgid "Connect this connector to let oboku's server keep its password, so that your OPDS servers can serve its books without this browser."
+msgstr "Connect this connector to let oboku's server keep its password, so that your OPDS servers can serve its books without this browser."
+
+#: src/connectors/connection/ConnectorConnectionSection.tsx
+msgid "Connect this connector?"
+msgstr "Connect this connector?"
+
 #: src/integrations/plugins/common/LibrarySyncLocationsSection.tsx
 msgid "Connect to see the tree of what this sync covers, and to pick folders and files."
 msgstr "Connect to see the tree of what this sync covers, and to pick folders and files."
+
+#: src/integrations/google/connection/GoogleConnectionSection.tsx
+msgid "Connect your Google account to let oboku's server keep access to the Google Drive books you added, so that it can reach them without this browser. It reaches only the files you picked or opened with oboku, never the rest of your Drive."
+msgstr "Connect your Google account to let oboku's server keep access to the Google Drive books you added, so that it can reach them without this browser. It reaches only the files you picked or opened with oboku, never the rest of your Drive."
+
+#: src/connectors/connection/ConnectorConnectionChip.tsx
+msgctxt "status of a connector"
+msgid "Connected"
+msgstr "Connected"
+
+#: src/connections/ConnectionSections.tsx
+msgctxt "when oboku's server got access"
+msgid "Connected"
+msgstr "Connected"
+
+#: src/connections/ConnectionSections.tsx
+msgid "Connected as"
+msgstr "Connected as"
+
+#: src/connectors/connection/ConnectorConnectionSection.tsx
+msgid "Connection"
+msgstr "Connection"
+
+#: src/connectors/TestConnection.tsx
+msgid "Connection successful"
+msgstr "Connection successful"
+
+#: src/connectors/ConnectorSelector.tsx
+msgid "Connector"
+msgstr "Connector"
+
+#: src/connectors/ConnectorInfoSection.tsx
+msgid "Connectors"
+msgstr "Connectors"
 
 #: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Content type"
@@ -467,6 +541,8 @@ msgstr "Create a new shelf"
 msgid "Create a new tag"
 msgstr "Create a new tag"
 
+#: src/connectors/EditConnectorScreen.tsx
+#: src/integrations/google/connection/GoogleConnectionSection.tsx
 #: src/integrations/kindle/SendToKindleScreen.tsx
 #: src/pages/profile/ProfileScreen.tsx
 #: src/pages/profile/SecurityScreen.tsx
@@ -507,6 +583,7 @@ msgstr "Default — Allow"
 
 #: src/books/lists/BookSelectionAppBar.tsx
 #: src/books/RemoveBooksDialog.tsx
+#: src/connectors/EditConnectorScreen.tsx
 msgid "Delete"
 msgstr "Delete"
 
@@ -533,6 +610,14 @@ msgstr "Delete my account"
 #: src/reader/navigation/BookFinishedDialog.tsx
 msgid "Delete the downloaded file from this device"
 msgstr "Delete the downloaded file from this device"
+
+#: src/connectors/EditConnectorScreen.tsx
+msgid "Delete this connector"
+msgstr "Delete this connector"
+
+#: src/connectors/EditConnectorScreen.tsx
+msgid "Delete this connector?"
+msgstr "Delete this connector?"
 
 #: src/pages/sync/LibrarySyncDetailsScreen.tsx
 msgid "Delete this sync"
@@ -586,6 +671,26 @@ msgstr "Disabled — the file is never downloaded during a metadata refresh."
 #: src/shelves/ShelfActionsDrawer/ShelfActionsDrawer.tsx
 msgid "Disabled by metadata fetching policy"
 msgstr "Disabled by metadata fetching policy"
+
+#: src/connections/ConnectionSections.tsx
+msgid "Disconnect"
+msgstr "Disconnect"
+
+#: src/connectors/connection/ConnectorConnectionSection.tsx
+msgid "Disconnect this connector"
+msgstr "Disconnect this connector"
+
+#: src/connectors/connection/ConnectorConnectionSection.tsx
+msgid "Disconnect this connector?"
+msgstr "Disconnect this connector?"
+
+#: src/integrations/google/connection/GoogleConnectionSection.tsx
+msgid "Disconnect your Google account"
+msgstr "Disconnect your Google account"
+
+#: src/integrations/google/connection/GoogleConnectionSection.tsx
+msgid "Disconnect your Google account?"
+msgstr "Disconnect your Google account?"
 
 #: src/settings/ReadingSettings.tsx
 msgid "Display the current book progress on overlay of the book (not in comics)"
@@ -668,6 +773,10 @@ msgstr "Enable debug mode"
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Enter an address that ends with @kindle.com"
 msgstr "Enter an address that ends with @kindle.com"
+
+#: src/connectors/ConnectorForm.tsx
+msgid "Enter the full address, starting with http:// or https://"
+msgstr "Enter the full address, starting with http:// or https://"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "EPUB, PDF and text files"
@@ -754,6 +863,10 @@ msgstr "Go back"
 msgid "Go to details"
 msgstr "Go to details"
 
+#: src/integrations/google/connection/GoogleConnectionSection.tsx
+msgid "Google account"
+msgstr "Google account"
+
 #: src/integrations/google/connection/mintGoogleAccessToken.ts
 msgid "Google account disconnected"
 msgstr "Google account disconnected"
@@ -782,6 +895,10 @@ msgstr "Home"
 #: src/books/details/metadataProvider/MetadataIdentifierRows.tsx
 msgid "Identifiers"
 msgstr "Identifiers"
+
+#: src/connectors/EditConnectorScreen.tsx
+msgid "If oboku's server keeps this connector's password, it forgets it once oboku reaches the server. To be sure, disconnect the connector first."
+msgstr "If oboku's server keeps this connector's password, it forgets it once oboku reaches the server. To be sure, disconnect the connector first."
 
 #: src/integrations/plugins/common/ItemDirectivesDialog.tsx
 msgctxt "directive of a folder or file"
@@ -845,6 +962,10 @@ msgstr "Interested in this book"
 msgid "Invalid credentials"
 msgstr "Invalid credentials"
 
+#: src/connectors/ConnectorForm.tsx
+msgid "Invalid URL"
+msgstr "Invalid URL"
+
 #: src/books/details/metadataProvider/LinkProviderContent.tsx
 #: src/books/details/metadataProvider/UserProviderContent.tsx
 msgid "ISBN"
@@ -896,6 +1017,10 @@ msgstr "Last sync did not succeed. {lastSyncErrorMessage}"
 #: src/pages/sync/LibrarySyncsListScreen.tsx
 msgid "Last synced on {lastSyncedDate}"
 msgstr "Last synced on {lastSyncedDate}"
+
+#: src/connectors/ConnectorInfoSection.tsx
+msgid "Learn more about connectors <0>here</0>"
+msgstr "Learn more about connectors <0>here</0>"
 
 #: src/pages/profile/SecretsScreen.tsx
 msgid "Learn more about secrets <0>here</0>"
@@ -958,6 +1083,10 @@ msgstr "Manage {tagName} books"
 #: src/tags/TagActionsDrawer.tsx
 msgid "Manage books"
 msgstr "Manage books"
+
+#: src/connectors/ConnectorManagementButtons.tsx
+msgid "Manage connectors"
+msgstr "Manage connectors"
 
 #: src/books/drawer/BookActionsDrawer.tsx
 #: src/pages/books/$id/shelves/BookShelvesScreen.tsx
@@ -1075,6 +1204,14 @@ msgstr "Never"
 #: src/pages/sync/NewLibrarySyncScreen.tsx
 msgid "New {sourceName} library sync"
 msgstr "New {sourceName} library sync"
+
+#: src/connectors/ConnectorManagementButtons.tsx
+msgid "New connector"
+msgstr "New connector"
+
+#: src/connectors/ConnectorSelector.tsx
+msgid "No {label} connector is available yet. Create one before continuing."
+msgstr "No {label} connector is available yet. Create one before continuing."
 
 #: src/errors/ErrorMessage.tsx
 msgid "No account is connected."
@@ -1206,9 +1343,33 @@ msgstr "oboku's server could not finish the sync. The source did not cause the p
 msgid "oboku's server could not reach the server, or the server answered with an error. Check the address. On oboku's cloud version, the server must be reachable from the internet."
 msgstr "oboku's server could not reach the server, or the server answered with an error. Check the address. On oboku's cloud version, the server must be reachable from the internet."
 
+#: src/integrations/google/connection/GoogleConnectionSection.tsx
+msgid "oboku's server forgets its access to your Drive"
+msgstr "oboku's server forgets its access to your Drive"
+
+#: src/integrations/google/connection/GoogleConnectionSection.tsx
+msgid "oboku's server forgets its access to your Drive, and your books stay in your library. To connect again later, first remove oboku from the third-party apps of your Google Account."
+msgstr "oboku's server forgets its access to your Drive, and your books stay in your library. To connect again later, first remove oboku from the third-party apps of your Google Account."
+
+#: src/connectors/connection/ConnectorConnectionSection.tsx
+msgid "oboku's server forgets its password"
+msgstr "oboku's server forgets its password"
+
+#: src/connectors/connection/ConnectorConnectionSection.tsx
+msgid "oboku's server forgets this connector's password, and your OPDS servers stop serving its books. The connector stays in your settings."
+msgstr "oboku's server forgets this connector's password, and your OPDS servers stop serving its books. The connector stays in your settings."
+
 #: src/errors/ErrorMessage.tsx
 msgid "oboku's server lost its access to your account: you removed oboku from your account, or the access expired. Connect your account again."
 msgstr "oboku's server lost its access to your account: you removed oboku from your account, or the access expired. Connect your account again."
+
+#: src/connectors/ConnectorForm.tsx
+msgid "oboku's server sends some requests for you, such as the connection test or book downloads, for a server that refuses requests from the browser (CORS). The books it downloads count towards your monthly download quota."
+msgstr "oboku's server sends some requests for you, such as the connection test or book downloads, for a server that refuses requests from the browser (CORS). The books it downloads count towards your monthly download quota."
+
+#: src/connectors/connection/ConnectorConnectionSection.tsx
+msgid "oboku's server will keep this connector's password, so that your OPDS servers can serve its books. The server stores it encrypted, but unlike your other secrets, the server can read it."
+msgstr "oboku's server will keep this connector's password, so that your OPDS servers can serve its books. The server stores it encrypted, but unlike your other secrets, the server can read it."
 
 #: src/library/LibraryFiltersDrawer.tsx
 msgid "Ok"
@@ -1264,6 +1425,10 @@ msgstr "Oups! it looks like the book <0>{bookTitle}</0> is not supported yet. If
 #: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Page count"
 msgstr "Page count"
+
+#: src/connectors/ConnectorForm.tsx
+msgid "Password secret"
+msgstr "Password secret"
 
 #: src/integrations/plugins/common/PickLocationsDialog.tsx
 msgctxt "confirm the picked locations"
@@ -1815,6 +1980,14 @@ msgstr "Tags"
 msgid "Tags selection"
 msgstr "Tags selection"
 
+#: src/connectors/TestConnection.tsx
+msgid "Test connection"
+msgstr "Test connection"
+
+#: src/connectors/TestConnection.tsx
+msgid "Testing connection..."
+msgstr "Testing connection..."
+
 #: src/integrations/kindle/useSendBookToKindle.ts
 msgid "The book is on its way. Amazon delivers it to your Kindle in a few minutes."
 msgstr "The book is on its way. Amazon delivers it to your Kindle in a few minutes."
@@ -1866,6 +2039,10 @@ msgstr "The same Amazon page shows the address of each Kindle, under \"Send-to-K
 #: src/errors/ErrorMessage.tsx
 msgid "The server does not state the size of this file, so oboku's server cannot download it for you."
 msgstr "The server does not state the size of this file, so oboku's server cannot download it for you."
+
+#: src/connectors/connection/ConnectorConnectionSection.tsx
+msgid "The server sends the password only to this connector's server. If you edit the connector or its password, the server stops using it until you connect again."
+msgstr "The server sends the password only to this connector's server. If you edit the connector or its password, the server stops using it until you connect again."
 
 #: src/errors/ErrorMessage.tsx
 msgid "The sign-in was refused or has expired. Connect again."
@@ -1973,6 +2150,10 @@ msgstr "Title"
 msgid "Title (raw)"
 msgstr "Title (raw)"
 
+#: src/connectors/connection/ConnectorConnectionSection.tsx
+msgid "To make the server forget the password, disconnect the connector."
+msgstr "To make the server forget the password, disconnect the connector."
+
 #: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
 msgid "Top folders only"
 msgstr "Top folders only"
@@ -1988,6 +2169,10 @@ msgstr "Total of shelves"
 #: src/reader/BookLoading.tsx
 msgid "Try again"
 msgstr "Try again"
+
+#: src/connectors/TestConnection.tsx
+msgid "Unable to connect"
+msgstr "Unable to connect"
 
 #: src/pages/profile/SecretsScreen.tsx
 msgid "Unable to decrypt"
@@ -2009,6 +2194,7 @@ msgstr "unknown"
 msgid "Unknown"
 msgstr "Unknown"
 
+#: src/connectors/TestConnection.tsx
 #: src/pages/profile/SecretsScreen.tsx
 msgid "Unlock"
 msgstr "Unlock"
@@ -2046,18 +2232,31 @@ msgstr "Unselect this book"
 msgid "Up to {maxFileSize} for a book"
 msgstr "Up to {maxFileSize} for a book"
 
+#: src/connectors/ConnectorForm.tsx
 #: src/integrations/plugins/uri/WebAddressDialog.tsx
 msgid "Use oboku's server as a proxy"
 msgstr "Use oboku's server as a proxy"
+
+#: src/connectors/ConnectorForm.tsx
+msgid "Used by API sync, metadata, and download requests. Browser connection tests may still require trusting the certificate in your browser."
+msgstr "Used by API sync, metadata, and download requests. Browser connection tests may still require trusting the certificate in your browser."
 
 #: src/books/metadata/providers.tsx
 msgctxt "metadata provider"
 msgid "User"
 msgstr "User"
 
+#: src/connectors/ConnectorForm.tsx
+msgid "Username"
+msgstr "Username"
+
 #: src/books/details/metadataProvider/LinkProviderContent.tsx
 msgid "Values parsed from directives embedded in the filename. Edit the file's name at its source to change them."
 msgstr "Values parsed from directives embedded in the filename. Edit the file's name at its source to change them."
+
+#: src/connectors/TestConnection.tsx
+msgid "Waiting for a valid address and credentials..."
+msgstr "Waiting for a valid address and credentials..."
 
 #: src/errors/ErrorMessage.tsx
 msgid "We could not connect to {sourceName}. If the problem persists, try to reload the app."
@@ -2074,6 +2273,10 @@ msgstr "We recommend you add books with a library sync, or from a source such as
 #: src/integrations/plugins/uri/SelectItem.tsx
 msgid "Web address"
 msgstr "Web address"
+
+#: src/integrations/google/connection/GoogleConnectionSection.tsx
+msgid "While connected, oboku stops opening Google's sign-in window whenever it needs your Drive."
+msgstr "While connected, oboku stops opening Google's sign-in window whenever it needs your Drive."
 
 #: src/pages/SettingsScreen.tsx
 msgid "Will display a shelf named \"My shelf [oboku~foo]\" as \"My shelf\""
@@ -2103,6 +2306,10 @@ msgstr "You can download up to this amount while the quota of all users lasts."
 #: src/errors/ErrorMessage.tsx
 msgid "You cannot download this book since it has been added on a different device. Please use your other device to read or synchronize your book from a cloud source."
 msgstr "You cannot download this book since it has been added on a different device. Please use your other device to read or synchronize your book from a cloud source."
+
+#: src/connectors/connection/ConnectorConnectionSection.tsx
+msgid "You changed this connector or its password after you connected it. oboku's server stopped using the password it keeps. Connect again to use the new settings."
+msgstr "You changed this connector or its password after you connected it. oboku's server stopped using the password it keeps. Connect again to use the new settings."
 
 #: src/notifications/inbox/NotificationsScreen.tsx
 msgid "You do not have any notifications right now."
