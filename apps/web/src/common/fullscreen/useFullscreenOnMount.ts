@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import { useCallback, useEffect } from "react"
 import screenfull from "screenfull"
 import { Logger } from "../../debug/logger.shared"
@@ -40,10 +41,9 @@ export const useFullscreenOnMount = ({ enabled }: { enabled: boolean }) => {
                   screenfull.isFullscreen
                     ? throwError(() => error)
                     : fromCreateDialog({
-                        title: "Fullscreen request",
-                        message:
-                          "Your browser does not allow automatic fullscreen without an interaction",
-                        actions: [{ title: "Fullscreen" }],
+                        title: t`Fullscreen request`,
+                        message: t`Your browser does not allow automatic fullscreen without an interaction`,
+                        actions: [{ title: t`Fullscreen` }],
                         cancellable: true,
                       }),
                 ),

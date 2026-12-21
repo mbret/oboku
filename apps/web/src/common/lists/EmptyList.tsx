@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { Box, Stack, type StackProps, styled, Typography } from "@mui/material"
 import type { ReactNode } from "react"
 
@@ -41,8 +42,9 @@ export function EmptyList({
   children,
   ...props
 }: EmptyListProps) {
+  const { t } = useLingui()
   const hasCustomContent = description !== undefined || children !== undefined
-  const message = hasCustomContent ? description : "No items to display"
+  const message = hasCustomContent ? description : t`No items to display`
 
   return (
     <StyledRoot hasImage={!!image} {...props}>

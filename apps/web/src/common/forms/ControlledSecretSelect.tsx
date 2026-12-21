@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { KeyRounded } from "@mui/icons-material"
 import {
   InputAdornment,
@@ -18,7 +19,7 @@ export const ControlledSecretSelect = <
   control,
   name,
   rules,
-  helperText = "Select a secret to use",
+  helperText,
   slotProps = {
     input: {
       startAdornment: (
@@ -38,6 +39,7 @@ export const ControlledSecretSelect = <
   // TODO: re-check on a newer React Compiler; drop this opt-out once it compiles.
   "use no memo"
 
+  const { i18n, t } = useLingui()
   const { data: secrets = [] } = useSecrets()
 
   const options = secrets.map((secret) => ({
@@ -62,8 +64,8 @@ export const ControlledSecretSelect = <
             error={fieldState.invalid}
             helperText={
               fieldState.invalid
-                ? errorToHelperText(fieldState.error)
-                : helperText
+                ? errorToHelperText(fieldState.error, { i18n })
+                : (helperText ?? t`Select a secret to use`)
             }
           >
             {options.map((option) => (

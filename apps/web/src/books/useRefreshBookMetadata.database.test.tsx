@@ -1,8 +1,17 @@
+import { activateLocale } from "../i18n/activateLocale"
 import { createBookDefaults } from "@oboku/shared"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { renderHook } from "@testing-library/react"
 import type { ReactNode } from "react"
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest"
+import {
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest"
 
 const mocks = vi.hoisted(function createUseRefreshBookMetadataMocks() {
   return {
@@ -90,6 +99,10 @@ const readBook = async (database: AppDatabase, bookId: string) =>
   (await database.book.findOne(bookId).exec())?.toJSON()
 
 describe("useRefreshBookMetadata", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.useRequestBookSourceCredentials.mockReturnValue(

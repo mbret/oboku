@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { ContentCopyRounded } from "@mui/icons-material"
 import {
   IconButton,
@@ -52,12 +53,13 @@ function CopyValueInputAdornment({
   label: string
   value: string
 }) {
+  const { t } = useLingui()
   const copyValueToClipboard = async () => {
     await navigator.clipboard.writeText(value)
 
     notify({
-      title: "Copied",
-      description: `${label} copied to the clipboard`,
+      title: t`Copied`,
+      description: t`${label} copied to the clipboard`,
       severity: "success",
     })
   }
@@ -67,7 +69,7 @@ function CopyValueInputAdornment({
       <IconButton
         edge="end"
         onClick={copyValueToClipboard}
-        aria-label={`Copy ${label}`}
+        aria-label={t`Copy ${label}`}
       >
         <ContentCopyRounded fontSize="small" />
       </IconButton>
