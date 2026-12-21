@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { memo, useState } from "react"
 import type { TreeNode } from "../../../common/FileTreeView"
 import { notifyError } from "../../../notifications/toasts"
@@ -23,6 +24,8 @@ function FileBrowseStep({
   onBack: () => void
   onClose: (booksToAdd: ReadonlyArray<UploadBookToAddPayload<"koofr">>) => void
 }) {
+  const { t } = useLingui()
+  const { username } = credentials
   const addSelectedBooks = (selectedFiles: TreeNode[]) => {
     onClose(
       selectedFiles.map(function toBookToAdd(file) {
@@ -50,7 +53,7 @@ function FileBrowseStep({
           notifyError(toKoofrUserError(error))
         },
       }}
-      headerSubtitle={`Connected as ${credentials.username}`}
+      headerSubtitle={t`Connected as ${username}`}
       onCancel={onCancel}
       onBack={onBack}
       onAddBooks={addSelectedBooks}

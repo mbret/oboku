@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { DnsRounded } from "@mui/icons-material"
 import type { SourcePlugin } from "../../plugins/types"
 import { ConnectorIntegrationScreen } from "../../../connectors/ConnectorIntegrationScreen"
@@ -19,9 +20,11 @@ export const plugin: SourcePlugin<"server"> = {
   integration: {
     description: "Manage contents from your oboku server",
     Screen: function ServerIntegrationScreen() {
+      const { t } = useLingui()
+
       return (
         <ConnectorIntegrationScreen
-          title="Server files"
+          title={t`Server files`}
           connectorType="server"
           maxConnectors={1}
         />

@@ -271,6 +271,10 @@ msgstr "Un compte existe déjà pour cette adresse e-mail. Connectez-vous plutô
 msgid "Any"
 msgstr "Indifférent"
 
+#: src/integrations/koofr/koofrPlugin/connectors/ConnectorForm.tsx
+msgid "App password secret"
+msgstr "Secret du mot de passe d'application"
+
 #: src/pages/profile/ProfileScreen.tsx
 msgid "App Version"
 msgstr "Version de l'application"
@@ -484,6 +488,22 @@ msgstr "Date de connexion"
 #: src/connections/ConnectionSections.tsx
 msgid "Connected as"
 msgstr "Connecté en tant que"
+
+#: src/integrations/koofr/koofrPlugin/UploadBook.tsx
+msgid "Connected as {username}"
+msgstr "Connecté en tant que {username}"
+
+#: src/integrations/server/serverPlugin/UploadBook.tsx
+msgid "Connected to oboku server"
+msgstr "Connecté au serveur oboku"
+
+#: src/integrations/webdav/webdavPlugin/upload/FileBrowseStep.tsx
+msgid "Connected with connector {url}"
+msgstr "Connecté avec le connecteur {url}"
+
+#: src/integrations/webdav/webdavPlugin/WebdavRequirementsAlert.tsx
+msgid "Connecting to WebDAV server involves several requirements, make sure to <0>read this</0> before proceeding."
+msgstr "La connexion à un serveur WebDAV a plusieurs exigences. <0>Lisez ceci</0> avant de continuer."
 
 #: src/connectors/connection/ConnectorConnectionSection.tsx
 msgid "Connection"
@@ -756,6 +776,10 @@ msgstr "Modifiez les métadonnées intégrées au fichier du livre téléchargé
 #: src/books/details/TagsRow.tsx
 msgid "Edit tags"
 msgstr "Modifier les étiquettes"
+
+#: src/integrations/koofr/koofrPlugin/connectors/ConnectorForm.tsx
+msgid "Email"
+msgstr "E-mail"
 
 #: src/integrations/kindle/SendToKindleListItem.tsx
 msgid "Email a book of your library to your Kindle"
@@ -1396,6 +1420,14 @@ msgstr "Afficher seulement les livres non intéressants"
 msgid "Only when unlocked (safe)"
 msgstr "Seulement une fois déverrouillé (sûr)"
 
+#: src/integrations/opds/opdsPlugin/index.tsx
+msgid "OPDS catalogs"
+msgstr "Catalogues OPDS"
+
+#: src/integrations/opds/opdsPlugin/connectors/ConnectorForm.tsx
+msgid "OPDS connectors store the address of your catalog server, your username, and a reference to a secret containing your password. Books download from your browser, so your catalog has to allow it, unless the connector uses oboku's server as a proxy. Make sure to <0>read this</0> before proceeding."
+msgstr "Les connecteurs OPDS stockent l'adresse de votre serveur de catalogue, votre nom d'utilisateur et une référence à un secret qui contient votre mot de passe. Les livres se téléchargent depuis votre navigateur, votre catalogue doit donc l'autoriser, sauf si le connecteur utilise le serveur d'oboku comme proxy. <0>Lisez ceci</0> avant de continuer."
+
 #: src/books/details/metadataProvider/CatalogProviderContent.tsx
 msgid "Open image"
 msgstr "Ouvrir l'image"
@@ -1740,6 +1772,10 @@ msgctxt "library tab"
 msgid "Series"
 msgstr "Séries"
 
+#: src/integrations/server/serverPlugin/index.tsx
+msgid "Server files"
+msgstr "Fichiers du serveur"
+
 #: src/integrations/plugins/common/ItemDirectivesDialog.tsx
 msgid "Set in the name"
 msgstr "Défini dans le nom"
@@ -1829,6 +1865,10 @@ msgstr "Afficher les étagères qui contiennent du contenu protégé"
 msgid "Sign in again"
 msgstr "Se reconnecter"
 
+#: src/integrations/koofr/koofrPlugin/connectors/ConnectorForm.tsx
+msgid "Sign in with the email of your Koofr account and an app password. To create one in Koofr, open Preferences, then Password, then App passwords. Save the app password as a secret in oboku."
+msgstr "Connectez-vous avec l'e-mail de votre compte Koofr et un mot de passe d'application. Pour en créer un dans Koofr, ouvrez Preferences, puis Password, puis App passwords. Enregistrez le mot de passe d'application comme secret dans oboku."
+
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Sign out"
 msgstr "Se déconnecter"
@@ -1836,6 +1876,11 @@ msgstr "Se déconnecter"
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Sign out?"
 msgstr "Se déconnecter ?"
+
+#: src/integrations/synology/common/SynologySessionChip.tsx
+msgctxt "status of a connector"
+msgid "Signed in"
+msgstr "Session ouverte"
 
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Signing out erases everything downloaded on this device."
@@ -1953,6 +1998,10 @@ msgstr "Synchronisation... Attendez la fin de la synchronisation avant d'ajouter
 #: src/librarySyncs/LibrarySyncsTabNavigator.tsx
 msgid "Syncs"
 msgstr "Synchronisations"
+
+#: src/integrations/synology/common/SynologyConnectorForm.tsx
+msgid "Synology connectors store your NAS URL, username, and a reference to a secret containing the password. Use an account that can open {appName}."
+msgstr "Les connecteurs Synology stockent l'URL de votre NAS, votre nom d'utilisateur et une référence à un secret qui contient le mot de passe. Utilisez un compte qui peut ouvrir {appName}."
 
 #: src/theme/themeOptions.ts
 msgid "System"
@@ -2215,9 +2264,18 @@ msgstr "Déverrouillez les contenus protégés pour voir et gérer tous les livr
 msgid "Unlock protected contents to view and manage it."
 msgstr "Déverrouillez les contenus protégés pour le voir et le gérer."
 
+#: src/integrations/webdav/webdavPlugin/connectors/ConnectorForm.tsx
+msgid "Unlock secrets"
+msgstr "Déverrouiller les secrets"
+
 #: src/pages/profile/SecretsScreen.tsx
 msgid "Unlocked"
 msgstr "Déverrouillé"
+
+#: src/integrations/webdav/webdavPlugin/connectors/ConnectorForm.tsx
+msgctxt "state of the secrets"
+msgid "Unlocked"
+msgstr "Déverrouillés"
 
 #: src/common/selection/SelectionToolbar.tsx
 msgid "Unselect all"
@@ -2236,6 +2294,10 @@ msgstr "Jusqu'à {maxFileSize} par livre"
 #: src/integrations/plugins/uri/WebAddressDialog.tsx
 msgid "Use oboku's server as a proxy"
 msgstr "Utiliser le serveur d'oboku comme proxy"
+
+#: src/integrations/server/serverPlugin/connectors/ConnectorForm.tsx
+msgid "Use the credentials provided on the admin panel."
+msgstr "Utilisez les identifiants fournis dans le panneau d'administration."
 
 #: src/connectors/ConnectorForm.tsx
 msgid "Used by API sync, metadata, and download requests. Browser connection tests may still require trusting the certificate in your browser."
@@ -2378,6 +2440,10 @@ msgstr "Votre compte local doit être vérifié par e-mail avant la connexion pa
 #: src/notifications/inbox/NotificationsScreen.tsx
 msgid "Your notifications can't be loaded right now."
 msgstr "Vos notifications ne peuvent pas être chargées pour le moment."
+
+#: src/integrations/opds/opdsPlugin/connectors/ConnectorForm.tsx
+msgid "Your password goes to this address only, never to another server the catalog links to. Enter the address your catalog uses itself, such as https:// if it redirects there."
+msgstr "Votre mot de passe n'est envoyé qu'à cette adresse, jamais à un autre serveur vers lequel le catalogue renvoie. Saisissez l'adresse que votre catalogue utilise lui-même, par exemple https:// s'il y redirige."
 
 #: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
 msgid "Your reports can't be loaded right now."
