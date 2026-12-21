@@ -1,4 +1,4 @@
-import type { StoredDirectives } from "@oboku/shared"
+import type { ShelfFolders, StoredDirectives } from "@oboku/shared"
 import {
   keepPreviousData,
   queryOptions,
@@ -111,6 +111,7 @@ export function LibrarySyncLocations<Session, Location, Item>({
   onLocationsChange,
   everything,
   directives,
+  shelfFolders,
   error,
 }: {
   plugin: LocationsTreePlugin<Session, Location, Item>
@@ -122,6 +123,7 @@ export function LibrarySyncLocations<Session, Location, Item>({
     stored: ReadonlyArray<StoredDirectives>
     onChange: (directives: StoredDirectives[]) => void
   }
+  shelfFolders: ShelfFolders
   error?: string
 }) {
   const { browsing } = plugin
@@ -315,6 +317,7 @@ export function LibrarySyncLocations<Session, Location, Item>({
                 roots,
                 childrenLoader,
                 locationIds: nodeIds,
+                shelfFolders,
                 directives: directives &&
                   directivesMapping && {
                     entries: directives.stored.flatMap(function toEntry({

@@ -134,6 +134,12 @@ export type StoredDirectives = {
   directives: ReadonlyArray<string>
 }
 
+/**
+ * The folders of a library sync that become shelves by default: every folder,
+ * or only the folders with no shelf above them.
+ */
+export type ShelfFolders = "every-folder" | "top-folders"
+
 export type BaseLibrarySyncDocType = CommonBase & {
   lastSyncedAt: number | null
   syncStatus: null | "fetching"
@@ -166,6 +172,8 @@ export type BaseLibrarySyncDocType = CommonBase & {
    * never overrides the per-book value. Existing books are never modified.
    */
   metadataFileDownloadEnabled?: boolean | null
+  /** Without it, only the top folders become shelves. */
+  shelfFolders?: ShelfFolders | null
 }
 
 export type LibrarySyncDocType =

@@ -3,6 +3,7 @@ import { I18nProvider } from "@lingui/react"
 import { activateLocale } from "../../../i18n/activateLocale"
 import type {
   KoofrConnectorDocType,
+  KoofrLibrarySyncDocType,
   KoofrLibrarySyncLocation,
   StoredDirectives,
 } from "@oboku/shared"
@@ -157,26 +158,28 @@ const storedAt = (
 const renderForm = (
   items: ReadonlyArray<KoofrLibrarySyncLocation> = [],
   directives: ReadonlyArray<StoredDirectives> = [],
+  { isNewLibrarySync = false }: { isNewLibrarySync?: boolean } = {},
 ) => {
   const onSubmit = vi.fn()
+  const storedLibrarySync: KoofrLibrarySyncDocType = {
+    _id: "library-sync",
+    _rev: "1-library-sync",
+    rxdbMeta: { lwt: 0 },
+    rx_model: "datasource",
+    type: "koofr",
+    createdAt: "2026-01-01T00:00:00.000Z",
+    modifiedAt: null,
+    lastSyncedAt: null,
+    syncStatus: null,
+    data_v2: { connectorId: koofrConnector.id, items },
+    directives,
+  }
 
   render(
     <I18nProvider i18n={i18n}>
       <QueryClientProvider client={new QueryClient()}>
         <LibrarySyncForm
-          librarySync={{
-            _id: "library-sync",
-            _rev: "1-library-sync",
-            rxdbMeta: { lwt: 0 },
-            rx_model: "datasource",
-            type: "koofr",
-            createdAt: "2026-01-01T00:00:00.000Z",
-            modifiedAt: null,
-            lastSyncedAt: null,
-            syncStatus: null,
-            data_v2: { connectorId: koofrConnector.id, items },
-            directives,
-          }}
+          librarySync={isNewLibrarySync ? undefined : storedLibrarySync}
           onSubmit={onSubmit}
           submitLabel="Save"
         />
@@ -612,6 +615,45 @@ describe("LibrarySyncForm (Koofr)", () => {
       expect(onSubmit).toHaveBeenCalledTimes(1)
     })
     expect(toSavedDirectives()).toEqual([storedAt("/", ["not-shelf"])])
+  })
+
+  it("makes a shelf of every folder in a new library sync, and saves it", async () => {
+    const { onSubmit } = renderForm([], [], { isNewLibrarySync: true })
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Select another connector" }),
+    )
+    fireEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
+    await connectWithKoofr()
+    fireEvent.click(within(await findTreeViewItem(/^Koofr/)).getByText("Koofr"))
+
+    expect(ownChipsOf(await findTreeViewItem(/^Books/))).toEqual(["Shelf"])
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    await waitFor(function expectSubmitted() {
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ shelfFolders: "every-folder" }),
+      )
+    })
+  })
+
+  it("makes a shelf of the top folders only in a library sync saved without the option", async () => {
+    const { onSubmit } = renderForm([
+      { mountId: MOUNT_ID, path: "/Books", type: "folder" },
+    ])
+
+    await connectWithKoofr()
+
+    expect(ownChipsOf(await findTreeViewItem(/^Books/))).toEqual([])
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    await waitFor(function expectSubmitted() {
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ shelfFolders: "top-folders" }),
+      )
+    })
   })
 
   it("locks Not a shelf on a folder whose name holds the not-shelf directive", async () => {
