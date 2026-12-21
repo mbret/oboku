@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
 import type { SyncReportEntryDto } from "@oboku/shared"
 import {
   cleanup,
@@ -8,7 +10,8 @@ import {
 } from "@testing-library/react"
 import type { UseQueryResult } from "@tanstack/react-query"
 import type { ReactNode } from "react"
-import { afterEach, assert, describe, expect, it, vi } from "vitest"
+import { afterEach, assert, beforeAll, describe, expect, it, vi } from "vitest"
+import { activateLocale } from "../../i18n/activateLocale"
 import type { SyncReport } from "./useSyncReports"
 
 type SyncReportsQuery = Pick<
@@ -66,13 +69,21 @@ const renderScreen = (syncReportsQuery: SyncReportsQuery) => {
   return render(<LibrarySyncsReportsScreen />, {
     wrapper: function withBoundedHeight({ children }: { children: ReactNode }) {
       return (
-        <div style={{ height: 600, display: "flex", flexDirection: "column" }}>
-          {children}
-        </div>
+        <I18nProvider i18n={i18n}>
+          <div
+            style={{ height: 600, display: "flex", flexDirection: "column" }}
+          >
+            {children}
+          </div>
+        </I18nProvider>
       )
     },
   })
 }
+
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
 
 afterEach(function unmountScreenAndClearMocks() {
   cleanup()

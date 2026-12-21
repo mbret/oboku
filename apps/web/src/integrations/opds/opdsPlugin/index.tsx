@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { RssFeedRounded } from "@mui/icons-material"
 import { PLUGIN_OPDS_TYPE } from "@oboku/shared"
 import type { SourcePlugin } from "../../plugins/types"
@@ -19,9 +20,11 @@ export const plugin: SourcePlugin<"opds"> = {
     description:
       "Sync the free books of an OPDS catalog, like Komga or Calibre-Web",
     Screen: function OpdsCatalogIntegrationScreen() {
+      const { t } = useLingui()
+
       return (
         <ConnectorIntegrationScreen
-          title="OPDS catalogs"
+          title={t`OPDS catalogs`}
           connectorType="opds"
         />
       )

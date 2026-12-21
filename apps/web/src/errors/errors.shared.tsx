@@ -38,6 +38,8 @@ export class OfflineError extends Error {
 
 export class StreamerFileNotSupportedError extends Error {}
 export class StreamerFileNotFoundError extends Error {}
+/** The book file is locked to the apps of the store that sold it. */
+export class StreamerFileDrmError extends Error {}
 
 /**
  * Thrown to escalate an unrecoverable failure to the app-level error boundary,
@@ -53,12 +55,6 @@ export class CriticalError extends Error {
 }
 
 export const isCancelError = (error: unknown) => error instanceof CancelError
-
-export const ERROR_LINK_INVALID_MESSAGE =
-  "The book's file is invalid. Check it on the book details screen."
-
-export const ERROR_NO_LINK_MESSAGE =
-  "Your book has no file to download. Add one before you continue."
 
 export const isApiError = (error: unknown): error is HttpApiError =>
   error instanceof HttpClientError &&

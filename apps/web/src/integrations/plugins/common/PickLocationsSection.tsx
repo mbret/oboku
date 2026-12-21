@@ -1,29 +1,29 @@
+import { Plural, Trans, useLingui } from "@lingui/react/macro"
 import { Button, Stack, Typography } from "@mui/material"
 import { memo } from "react"
 import { ResolveLocationsAccessAlert } from "./ResolveLocationsAccessAlert"
 import { SOURCE_PICKER_HELPER_TEXT } from "./sourcePickerHelperText"
 
 type ResolveLocationsAccess = {
-  actionLabel?: string
   isLoading?: boolean
   onAction: () => void
 }
 
 export const PickLocationsSection = memo(function PickLocationsSection({
-  actionLabel = "Add folders/files",
   isLoading = false,
   locationsCount,
   onAction,
   resolveLocationsAccess,
   variant = "outlined",
 }: {
-  actionLabel?: string
   isLoading?: boolean
   locationsCount: number
   onAction: () => void
   resolveLocationsAccess?: ResolveLocationsAccess
   variant?: "contained" | "outlined" | "text"
 }) {
+  const { i18n } = useLingui()
+
   return (
     <Stack
       sx={{
@@ -31,17 +31,20 @@ export const PickLocationsSection = memo(function PickLocationsSection({
       }}
     >
       <Button loading={isLoading} onClick={onAction} variant={variant}>
-        {actionLabel}
+        <Trans>Add folders/files</Trans>
       </Button>
       <Typography variant="caption" align="center">
-        You picked {locationsCount} location(s)
+        <Plural
+          value={locationsCount}
+          one="You picked # location"
+          other="You picked # locations"
+        />
       </Typography>
       <Typography variant="caption" align="center" color="text.secondary">
-        {SOURCE_PICKER_HELPER_TEXT}
+        {i18n._(SOURCE_PICKER_HELPER_TEXT)}
       </Typography>
       {resolveLocationsAccess ? (
         <ResolveLocationsAccessAlert
-          actionLabel={resolveLocationsAccess.actionLabel}
           isLoading={resolveLocationsAccess.isLoading}
           onAction={resolveLocationsAccess.onAction}
         />

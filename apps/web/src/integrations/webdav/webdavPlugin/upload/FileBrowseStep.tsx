@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import type { WebdavLinkData } from "@oboku/shared"
 import type { TreeNode } from "../../../../common/FileTreeView"
 import { notifyError } from "../../../../notifications/toasts"
@@ -27,7 +28,8 @@ export function FileBrowseStep<T extends WebdavBackedType>({
   onClose: (booksToAdd: ReadonlyArray<WebdavUploadBookToAddPayload<T>>) => void
   onGoBack: () => void
 }) {
-  const { connectorId, listDirectory } = authResult
+  const { connectorId, listDirectory, url } = authResult
+  const { t } = useLingui()
 
   const handleAddBooks = (selectedFiles: TreeNode[]) => {
     const booksToAdd: WebdavUploadBookToAddPayload<T>[] = selectedFiles.map(
@@ -60,9 +62,7 @@ export function FileBrowseStep<T extends WebdavBackedType>({
         },
         onError: notifyError,
       }}
-      headerSubtitle={
-        headerSubtitle ?? `Connected with connector ${authResult.url}`
-      }
+      headerSubtitle={headerSubtitle ?? t`Connected with connector ${url}`}
       onCancel={onCancel}
       onBack={onGoBack}
       onAddBooks={handleAddBooks}

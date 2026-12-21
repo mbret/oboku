@@ -10,7 +10,7 @@ import { useSettings } from "../settings/useSettings"
 import { PreventAutocompleteFields } from "../common/forms/PreventAutocompleteFields"
 import { useForm } from "react-hook-form"
 import { useUpdateMasterKey } from "./useUpdateMasterKey"
-import { ErrorAlert, errorToMessage } from "../errors/ErrorMessage"
+import { ErrorAlert } from "../errors/ErrorMessage"
 import { ControlledTextField } from "../common/forms/ControlledTextField"
 import { notify } from "../notifications/toasts"
 import { CancelButton } from "../common/forms/CancelButton"
@@ -35,21 +35,18 @@ export const SetupMasterPasswordDialog = memo(
     "use no memo"
 
     const { data: accountSettings } = useSettings()
-    const {
-      control,
-      handleSubmit,
-      setFocus,
-      reset,
-      setError,
-      formState: { errors },
-    } = useForm<Inputs>({
+    const { control, handleSubmit, setFocus, reset } = useForm<Inputs>({
       defaultValues: {
         currentPassword: "",
         masterPassword: "",
       },
     })
     const hasPassword = !!accountSettings?.masterEncryptionKey
-    const { mutate: updatePassword } = useUpdateMasterKey({
+    const {
+      mutate: updatePassword,
+      error: updatePasswordError,
+      reset: resetUpdatePassword,
+    } = useUpdateMasterKey({
       meta: { suppressGlobalErrorToast: true },
     })
 
@@ -59,13 +56,14 @@ export const SetupMasterPasswordDialog = memo(
 
     useEffect(() => {
       reset()
+      resetUpdatePassword()
 
       if (open) {
         setTimeout(() => {
           setFocus("currentPassword")
         })
       }
-    }, [open, reset, setFocus])
+    }, [open, reset, resetUpdatePassword, setFocus])
 
     return (
       <Dialog onClose={onInnerClose} open={open} fullWidth maxWidth="sm">
@@ -87,11 +85,6 @@ export const SetupMasterPasswordDialog = memo(
                   onSuccess: () => {
                     onInnerClose()
                     notify("actionSuccess")
-                  },
-                  onError: (error) => {
-                    setError("root", {
-                      message: errorToMessage(error),
-                    })
                   },
                 },
               )
@@ -120,7 +113,7 @@ export const SetupMasterPasswordDialog = memo(
               fullWidth
               margin="normal"
             />
-            {!!errors.root && <ErrorAlert error={errors.root.message} />}
+            {updatePasswordError && <ErrorAlert error={updatePasswordError} />}
           </form>
         </DialogContent>
         <DialogActions>

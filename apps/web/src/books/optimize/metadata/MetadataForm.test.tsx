@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../../i18n/activateLocale"
 import {
   cleanup,
   fireEvent,
@@ -6,7 +9,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { useForm } from "react-hook-form"
 import {
   EMPTY_BOOK_OPTIMIZE_FORM_VALUES,
@@ -51,7 +54,11 @@ function MetadataFormHarness({
     },
   })
 
-  return <MetadataForm />
+  return (
+    <I18nProvider i18n={i18n}>
+      <MetadataForm />
+    </I18nProvider>
+  )
 }
 
 const identifierRows = (): HTMLElement[] =>
@@ -73,6 +80,10 @@ const removeIdentifierButton = (index: number): HTMLElement =>
   within(identifierRow(index)).getByLabelText("Remove identifier")
 
 describe("MetadataForm", function testMetadataForm() {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   afterEach(function cleanUpMetadataForm() {
     cleanup()
     vi.clearAllMocks()

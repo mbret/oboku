@@ -231,7 +231,7 @@ describe("LibrarySyncForm (Koofr)", () => {
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
 
-    expect(screen.queryByText("You picked 1 location(s)")).toBeNull()
+    expect(screen.queryByText("You picked 1 location")).toBeNull()
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
@@ -249,7 +249,7 @@ describe("LibrarySyncForm (Koofr)", () => {
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
 
-    expect(screen.getByText("You picked 1 location(s)")).toBeTruthy()
+    expect(screen.getByText("You picked 1 location")).toBeTruthy()
   })
 
   it("keeps the stored directives when only the picks change", async () => {
@@ -423,7 +423,7 @@ describe("LibrarySyncForm (Koofr)", () => {
     expect(within(placeItem).getAllByText("Shelf")).toHaveLength(1)
     expect(within(placeItem).getByText("Books")).toBeTruthy()
     expect(within(placeItem).getByText("Sci-Fi")).toBeTruthy()
-    expect(await screen.findByText("You picked 1 location(s)")).toBeTruthy()
+    expect(await screen.findByText("You picked 1 location")).toBeTruthy()
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
@@ -529,7 +529,7 @@ describe("LibrarySyncForm (Koofr)", () => {
       screen.getByRole("button", { name: "Remove the selected locations" }),
     )
 
-    expect(await screen.findByText("You picked 1 location(s)")).toBeTruthy()
+    expect(await screen.findByText("You picked 1 location")).toBeTruthy()
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 

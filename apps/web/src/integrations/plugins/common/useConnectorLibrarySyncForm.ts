@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import type { ConnectorLibrarySyncData } from "@oboku/shared"
 import { useController, useForm, useWatch } from "react-hook-form"
 import { errorToHelperText } from "../../../common/forms/errorToHelperText"
@@ -46,6 +47,7 @@ export function useConnectorLibrarySyncForm<Session, Location>({
   // TODO: drop this opt-out once React Compiler handles react-hook-form, and verify the form still tracks state correctly.
   "use no memo"
 
+  const { i18n } = useLingui()
   const { control, handleSubmit } = useForm<
     ConnectorLibrarySyncFormData<Location>
   >({
@@ -82,7 +84,7 @@ export function useConnectorLibrarySyncForm<Session, Location>({
       connectorField.onChange(event)
     },
     helperText: connectorFieldState.invalid
-      ? errorToHelperText(connectorFieldState.error)
+      ? errorToHelperText(connectorFieldState.error, { i18n })
       : undefined,
     error: connectorFieldState.invalid,
   }

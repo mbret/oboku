@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import { Home } from "@mui/icons-material"
 import { Alert, Button, Stack } from "@mui/material"
 import { ROUTES } from "../navigation/routes"
@@ -13,7 +14,9 @@ export const SignOutBeforeContinuePage = () => {
         }}
       >
         <Alert severity="warning">
-          You are already signed in. Sign out first if you want to continue.
+          <Trans>
+            You are already signed in. Sign out first if you want to continue.
+          </Trans>
         </Alert>
         <Button
           component={Link}
@@ -21,7 +24,7 @@ export const SignOutBeforeContinuePage = () => {
           size="large"
           startIcon={<Home />}
         >
-          Home
+          <Trans>Home</Trans>
         </Button>
       </Stack>
     </AuthPage>

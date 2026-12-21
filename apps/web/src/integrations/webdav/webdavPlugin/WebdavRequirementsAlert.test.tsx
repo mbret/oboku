@@ -1,11 +1,26 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
 import { links } from "@oboku/shared"
-import { render, screen } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import { cleanup, render, screen } from "@testing-library/react"
+import { afterEach, beforeAll, describe, expect, it } from "vitest"
 import { WebdavRequirementsAlert } from "./WebdavRequirementsAlert"
+import { activateLocale } from "../../../i18n/activateLocale"
 
 describe("WebdavRequirementsAlert", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
+  afterEach(() => {
+    cleanup()
+  })
+
   it("opens the connector docs in a new tab, so the form keeps what the user typed", () => {
-    render(<WebdavRequirementsAlert />)
+    render(
+      <I18nProvider i18n={i18n}>
+        <WebdavRequirementsAlert />
+      </I18nProvider>,
+    )
 
     const readThis = screen.getByRole("link", { name: "read this" })
 

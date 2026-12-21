@@ -6,6 +6,7 @@ import {
   Divider,
   ListItemButton,
 } from "@mui/material"
+import { useLingui } from "@lingui/react/macro"
 import { memo } from "react"
 import {
   SyncRounded,
@@ -32,6 +33,7 @@ export const LibrarySyncActionsDrawer = memo(function LibrarySyncActionsDrawer({
   openWith?: string
   onClose: () => void
 }) {
+  const { t } = useLingui()
   const { mutate: syncLibrarySync } = useSynchronizeLibrarySync()
   const { mutate: removeLibrarySync } = useRemoveLibrarySync()
   const { data: librarySync } = useLibrarySync(openWith)
@@ -55,7 +57,7 @@ export const LibrarySyncActionsDrawer = memo(function LibrarySyncActionsDrawer({
             <ListItemIcon>
               <InfoOutlineRounded />
             </ListItemIcon>
-            <ListItemText primary="Go to details" />
+            <ListItemText primary={t`Go to details`} />
           </ListItemButton>
           <ListItemButton
             onClick={() => {
@@ -66,7 +68,7 @@ export const LibrarySyncActionsDrawer = memo(function LibrarySyncActionsDrawer({
             <ListItemIcon>
               <SyncRounded />
             </ListItemIcon>
-            <ListItemText primary="Sync now" />
+            <ListItemText primary={t`Sync now`} />
           </ListItemButton>
           <ListItemButton
             onClick={() => {
@@ -90,8 +92,12 @@ export const LibrarySyncActionsDrawer = memo(function LibrarySyncActionsDrawer({
               <Checkbox selected={!!librarySync?.isProtected} />
             </ListItemIcon>
             <ListItemText
-              primary="Mark as protected"
-              secondary="This will lock and hide books behind it. Use unlock features to display them"
+              primary={t`Mark as protected`}
+              secondary={t({
+                message:
+                  "This will lock and hide books behind it. Use unlock features to display them",
+                context: "library sync",
+              })}
             />
           </ListItemButton>
           <Divider />
@@ -104,7 +110,7 @@ export const LibrarySyncActionsDrawer = memo(function LibrarySyncActionsDrawer({
             <ListItemIcon>
               <DeleteForeverRounded />
             </ListItemIcon>
-            <ListItemText primary="Remove this sync" />
+            <ListItemText primary={t`Remove this sync`} />
           </ListItemButton>
         </List>
       )}

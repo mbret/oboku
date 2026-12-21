@@ -1,14 +1,10 @@
+import { useLingui } from "@lingui/react/macro"
 import type React from "react"
 import { Typography, useTheme } from "@mui/material"
 
-export const OrDivider = ({
-  title = "or",
-  style,
-}: {
-  title?: string
-  style?: React.CSSProperties
-}) => {
+export const OrDivider = ({ style }: { style?: React.CSSProperties }) => {
   const theme = useTheme()
+  const { t } = useLingui()
 
   return (
     <div
@@ -40,7 +36,7 @@ export const OrDivider = ({
             textTransform: "uppercase",
           }}
         >
-          {title}
+          {t`or`}
         </Typography>
       </div>
       <div

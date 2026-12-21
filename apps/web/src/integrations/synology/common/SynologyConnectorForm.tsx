@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import { Alert } from "@mui/material"
 import { ConnectorForm } from "../../../connectors/ConnectorForm"
 import type { ConnectorFormProps } from "../../plugins/types"
@@ -25,9 +26,11 @@ export function SynologyConnectorForm({
       testConnection={testConnection}
       topAlert={
         <Alert severity="info">
-          Synology connectors store your NAS URL, username, and a reference to a
-          secret containing the password. Use an account that can open {appName}
-          .
+          <Trans>
+            Synology connectors store your NAS URL, username, and a reference to
+            a secret containing the password. Use an account that can open{" "}
+            {appName}.
+          </Trans>
         </Alert>
       }
     >

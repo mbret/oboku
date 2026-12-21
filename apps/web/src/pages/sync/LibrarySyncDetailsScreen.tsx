@@ -7,6 +7,7 @@ import {
   Stack,
   styled,
 } from "@mui/material"
+import { Trans, useLingui } from "@lingui/react/macro"
 import { memo } from "react"
 import { TopBarNavigation } from "../../navigation/TopBarNavigation"
 import type { ROUTES } from "../../navigation/routes"
@@ -56,6 +57,7 @@ function renderLibrarySyncForm<T extends SourceType>({
 
 export const LibrarySyncDetailsScreen = memo(
   function LibrarySyncDetailsScreen() {
+    const { t, i18n } = useLingui()
     const { id } = useParams<PathParam<typeof ROUTES.LIBRARY_SYNC_DETAILS>>()
     const { data: librarySync } = useLibrarySync(id)
     const { goBackOrReplaceWith } = useGoBackOrReplaceWith()
@@ -63,6 +65,15 @@ export const LibrarySyncDetailsScreen = memo(
     const label = useLibrarySyncLabel(librarySync)
     const { mutate: syncLibrarySync } = useSynchronizeLibrarySync()
     const { mutate: removeLibrarySync } = useRemoveLibrarySync()
+    const lastSyncErrorMessage = librarySync?.lastSyncErrorCode
+      ? errorToMessage(librarySync.lastSyncErrorCode, {
+          i18n,
+          sourceName: getPluginByType(librarySync.type).name,
+        })
+      : undefined
+    const lastSyncedDate = new Date(
+      librarySync?.lastSyncedAt ?? 0,
+    ).toLocaleString()
 
     const handleSubmit = (payload: LibrarySyncSubmitPayload) => {
       modifyLibrarySync(
@@ -96,10 +107,10 @@ export const LibrarySyncDetailsScreen = memo(
             severity={librarySync?.lastSyncErrorCode ? "error" : "info"}
           >
             {librarySync?.syncStatus === "fetching"
-              ? "Synchronizing. Wait for the sync to finish before you add books from this source. If you add one now, the sync can add it a second time."
-              : librarySync?.lastSyncErrorCode
-                ? `Last sync did not succeed. ${errorToMessage(librarySync.lastSyncErrorCode, { sourceName: getPluginByType(librarySync.type).name })}`
-                : `Last synced on ${new Date(librarySync?.lastSyncedAt ?? 0).toLocaleString()}`}
+              ? t`Synchronizing. Wait for the sync to finish before you add books from this source. If you add one now, the sync can add it a second time.`
+              : lastSyncErrorMessage
+                ? t`Last sync did not succeed. ${lastSyncErrorMessage}`
+                : t`Last synced on ${lastSyncedDate}`}
           </SyncStatusAlert>
         </PageContainer>
         <PageContainer disableGutters>
@@ -107,19 +118,19 @@ export const LibrarySyncDetailsScreen = memo(
             renderLibrarySyncForm({
               librarySync,
               onSubmit: handleSubmit,
-              submitLabel: "Save",
+              submitLabel: t`Save`,
             })}
           <SynchronizeButtonStack>
             <Button
               variant="outlined"
               onClick={() => id && syncLibrarySync(id)}
             >
-              Sync now
+              <Trans>Sync now</Trans>
             </Button>
           </SynchronizeButtonStack>
-          <PageSection title="Danger zone" tone="danger">
+          <PageSection title={t`Danger zone`} tone="danger">
             <ListItemButton onClick={removeLibrarySyncThenGoBack}>
-              <ListItemText primary="Delete this sync" />
+              <ListItemText primary={t`Delete this sync`} />
             </ListItemButton>
           </PageSection>
         </PageContainer>

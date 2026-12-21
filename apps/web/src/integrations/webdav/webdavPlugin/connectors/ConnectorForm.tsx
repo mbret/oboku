@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import { Button } from "@mui/material"
 import { memo } from "react"
 import { ConnectorForm as GenericConnectorForm } from "../../../../connectors/ConnectorForm"
@@ -25,7 +26,11 @@ export const ConnectorForm = memo(function ConnectorForm({
       testConnection={testConnection}
       renderExtraActions={() => (
         <Button disabled={!!masterKey} onClick={unlockMasterKey}>
-          {masterKey ? "Unlocked" : "Unlock secrets"}
+          {masterKey ? (
+            <Trans context="state of the secrets">Unlocked</Trans>
+          ) : (
+            <Trans>Unlock secrets</Trans>
+          )}
         </Button>
       )}
       topAlert={<WebdavRequirementsAlert />}

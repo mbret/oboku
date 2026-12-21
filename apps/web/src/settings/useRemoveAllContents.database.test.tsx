@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../i18n/activateLocale"
 import { createBookDefaults } from "@oboku/shared"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, renderHook, screen } from "@testing-library/react"
@@ -5,7 +8,7 @@ import type { ReactNode } from "react"
 import { removeRxDatabase } from "rxdb"
 import { getRxStorageDexie } from "rxdb/plugins/storage-dexie"
 import { firstValueFrom } from "rxjs"
-import { describe, expect, it, onTestFinished, vi } from "vitest"
+import { beforeAll, describe, expect, it, onTestFinished, vi } from "vitest"
 import { DialogProvider } from "../common/dialogs/DialogProvider"
 import { RXDB_DATABASE_NAME } from "../rxdb/constants.shared"
 import { getLatestDatabase, useReCreateDb } from "../rxdb/RxDbProvider"
@@ -37,9 +40,11 @@ async function renderRemoveAllContentsWithDatabase() {
         children: ReactNode
       }) {
         return (
-          <QueryClientProvider client={queryClient}>
-            <DialogProvider>{children}</DialogProvider>
-          </QueryClientProvider>
+          <I18nProvider i18n={i18n}>
+            <QueryClientProvider client={queryClient}>
+              <DialogProvider>{children}</DialogProvider>
+            </QueryClientProvider>
+          </I18nProvider>
         )
       },
     },
@@ -59,6 +64,10 @@ async function renderRemoveAllContentsWithDatabase() {
 }
 
 describe("useRemoveAllContents", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   it("removes the annotations of the books and those left without a book", async () => {
     const { database, removeAllContents } =
       await renderRemoveAllContentsWithDatabase()

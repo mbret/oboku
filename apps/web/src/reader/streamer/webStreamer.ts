@@ -1,6 +1,6 @@
 import { Streamer } from "@prose-reader/streamer"
 import { getBookFile } from "../../download/getBookFile.shared"
-import { getArchiveForZipFile, isPdfFile, isRarFile } from "./archives.shared"
+import { getArchiveForFile, isPdfFile, isRarFile } from "./archives.shared"
 import { getArchiveForRarFile } from "./rarArchive"
 import { StreamerFileNotFoundError } from "../../errors/errors.shared"
 import { onResourceError } from "./onResourceError.shared"
@@ -17,6 +17,12 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
   pdfWorkerUrl,
   import.meta.url,
 ).toString()
+
+/** The folder of the `pdfjs-dist/wasm` files, which `vite.config.ts` copies. */
+const pdfjsWasmUrl = new URL(
+  `${import.meta.env.BASE_URL}pdfjs-dist/wasm/`,
+  window.location.origin,
+).href
 
 export const webStreamer = new Streamer({
   hooks: {
@@ -39,10 +45,16 @@ export const webStreamer = new Streamer({
     }
 
     if (isPdfFile(file)) {
-      return await createArchiveFromPdf(file.data, file.data.name)
+      return await createArchiveFromPdf(
+        pdfjsLib.getDocument({
+          data: new Uint8Array(await file.data.arrayBuffer()),
+          wasmUrl: pdfjsWasmUrl,
+        }),
+        file.data.name,
+      )
     }
 
-    const archive = await getArchiveForZipFile(file)
+    const archive = await getArchiveForFile(file)
 
     return archive
   },

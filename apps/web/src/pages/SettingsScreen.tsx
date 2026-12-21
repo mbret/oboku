@@ -3,7 +3,7 @@ import type { MessageDescriptor } from "@lingui/core"
 import { msg } from "@lingui/core/macro"
 import { useLingui } from "@lingui/react/macro"
 import { TopBarNavigation } from "../navigation/TopBarNavigation"
-import { capitalize, ListItem, ListItemText } from "@mui/material"
+import { capitalize } from "@mui/material"
 import {
   localSettingsSignal,
   useLocalSettings,
@@ -14,6 +14,16 @@ import { themeOptions } from "../theme/themeOptions"
 import { ReadingSettings } from "../settings/ReadingSettings"
 import { PageContainer } from "../common/PageContainer"
 import { PageSection } from "../common/PageSection"
+import {
+  browserLocale,
+  changeLanguageSetting,
+  defaultLanguageSetting,
+  useLanguageSetting,
+} from "../i18n/languageSetting"
+import {
+  type SupportedLocale,
+  supportedLocales,
+} from "../i18n/supportedLocales"
 
 type LocalSettings = ReturnType<typeof useLocalSettings>
 
@@ -34,26 +44,42 @@ const showCollectionWithProtectedContentChoices = (
   label: showCollectionWithProtectedContentLabels[value],
 }))
 
+function getLanguageName(locale: SupportedLocale) {
+  const languageName =
+    new Intl.DisplayNames([locale], { type: "language" }).of(locale) ?? locale
+
+  return capitalize(languageName)
+}
+
+const browserLanguageName = getLanguageName(browserLocale)
+
+const localeChoices = supportedLocales.map((locale) => ({
+  value: locale,
+  label: getLanguageName(locale),
+}))
+
 export const SettingsScreen = memo(function SettingsScreen() {
-  const { t, i18n } = useLingui()
+  const { t } = useLingui()
   const localSettings = useLocalSettings()
-  const activeLanguageName = capitalize(
-    new Intl.DisplayNames([i18n.locale], { type: "language" }).of(
-      i18n.locale,
-    ) ?? i18n.locale,
-  )
+  const languageSetting = useLanguageSetting()
 
   return (
     <Page>
       <TopBarNavigation title={t`Settings`} />
       <PageContainer disableGutters>
         <PageSection title={t`General`}>
-          <ListItem>
-            <ListItemText
-              primary={t`Language`}
-              secondary={activeLanguageName}
-            />
-          </ListItem>
+          <ListItemSelect
+            primary={t`Language`}
+            value={languageSetting}
+            choices={[
+              {
+                value: defaultLanguageSetting,
+                label: t`Default (${browserLanguageName})`,
+              },
+              ...localeChoices,
+            ]}
+            onChange={changeLanguageSetting}
+          />
           <ListItemSwitch
             primary={t`Automatically hide directives from shelf names`}
             secondary={t`Will display a shelf named "My shelf [oboku~foo]" as "My shelf"`}
