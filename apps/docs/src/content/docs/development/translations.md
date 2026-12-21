@@ -26,7 +26,7 @@ Lingui makes each message's id from its English text, so the same English text i
 
 ## Dates and numbers
 
-Format a date with `i18n.date(value, options)` and a number with `i18n.number(value, options)`, from `useLingui()`. `shortDateTimeFormat` in `apps/web/src/common/date/dateTimeFormat.ts` shows a date with its time. A formatter that Lingui has no method for, such as `Intl.DurationFormat`, takes `i18n.locales ?? i18n.locale`.
+Format a date with `i18n.date(value, options)` and a number with `i18n.number(value, options)`, from `useLingui()`. `shortDateTimeFormat` in `apps/web/src/common/date/dateTimeFormat.ts` shows a date with its time. A formatter that Lingui has no method for, such as `Intl.DurationFormat` or `formatBytes` from `@oboku/shared`, takes `i18n.locales ?? i18n.locale`.
 
 They format in the app's language, with the browser's region when the browser lists one for that language: `en-GB` for English, `fr-CA` for French. `toLocaleString()` and an `Intl` formatter made with `undefined` follow the browser's language instead.
 

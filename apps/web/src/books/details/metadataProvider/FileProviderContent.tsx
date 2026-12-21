@@ -47,7 +47,7 @@ export const FileProviderContent = ({ entry }: Props) => {
       />
       <MetadataFieldRow
         label={i18n._(L.date)}
-        value={formatBookMetadataDate(fields?.date)}
+        value={formatBookMetadataDate(fields?.date, i18n)}
       />
       <MetadataFieldRow
         label={i18n._(L.subjects)}

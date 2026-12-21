@@ -38,7 +38,7 @@ import { UsageProgress } from "../../../common/UsageProgress"
 const bookListStyle = { width: "100%" }
 
 export const ManageStorageScreen = () => {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const books = useDownloadedBooks()
   const bookIds = useMemo(() => books?.map((book) => book._id) ?? [], [books])
   const { data: visibleBooks } = useBooks()
@@ -83,7 +83,10 @@ export const ManageStorageScreen = () => {
     refreshStorageEstimate()
   }, [books, refreshStorageEstimate])
 
-  const coversWeight = formatBytes(coversWeightBytes)
+  const coversWeight = formatBytes(
+    coversWeightBytes,
+    i18n.locales ?? i18n.locale,
+  )
   const cachedCoverCount = covers ?? 0
 
   return (

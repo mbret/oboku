@@ -96,9 +96,12 @@ function SendToKindleSetup({
   sendToKindle: SendToKindleConfigDto
   savedKindleEmail: string
 }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const { mutate: saveKindleEmail } = useSetKindleEmail()
-  const maxFileSize = formatBytes(sendToKindle.maxFileSizeBytes)
+  const maxFileSize = formatBytes(
+    sendToKindle.maxFileSizeBytes,
+    i18n.locales ?? i18n.locale,
+  )
   const { maxSendsPerDay } = sendToKindle
 
   const confirmThenRemoveAddress = async () => {

@@ -23,7 +23,8 @@ const formatResolution = ({
 }): string => `${width} × ${height} px (${(width / height).toFixed(2)}:1)`
 
 export function ContentReport() {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
+  const locales = i18n.locales ?? i18n.locale
   const { inspection } = useBookOptimize()
   const {
     fileSize,
@@ -37,18 +38,21 @@ export function ContentReport() {
 
   return (
     <Report title={t`Content report`}>
-      <ReportRow label={t`File size`} value={formatBytes(fileSize) ?? "—"} />
+      <ReportRow
+        label={t`File size`}
+        value={formatBytes(fileSize, locales) ?? "—"}
+      />
       <ReportRow label={t`Files`} value={String(fileCount)} />
       <ReportRow label={t`Images`} value={String(imageCount)} />
       {imageBytes > 0 && (
         <ReportRow
           label={t`Images total size`}
-          value={formatBytes(imageBytes) ?? "—"}
+          value={formatBytes(imageBytes, locales) ?? "—"}
         />
       )}
       <ReportRow
         label={t`Average image size`}
-        value={formatBytes(averageImageBytes) ?? "—"}
+        value={formatBytes(averageImageBytes, locales) ?? "—"}
       />
       {averageImageResolution && (
         <ReportRow

@@ -25,6 +25,7 @@ import {
 } from "@mui/material"
 import { useNavigate } from "react-router"
 import { formatBytes, links } from "@oboku/shared"
+import { usagePercentFormat } from "../../common/UsageProgress"
 import { useStorageUse } from "../../settings/useStorageUse"
 import { useSignOut } from "../../auth/useSignOut"
 import {
@@ -50,7 +51,7 @@ import { useProxiedDownloadQuota } from "../../quotas/useProxiedDownloadQuota"
 import { InstallAppListItem } from "./InstallAppListItem"
 
 export const ProfileScreen = () => {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const navigate = useNavigate()
   const [isDeleteAccountDialogOpen, setIsDeleteAccountDialogOpen] =
     useState(false)
@@ -96,11 +97,18 @@ export const ProfileScreen = () => {
     [db, signOut, t],
   )
 
-  const usedStorage = formatBytes(usage)
-  const usedStoragePercent = (quotaUsed * 100).toFixed(2)
-  const storageQuota = formatBytes(quota)
-  const usedDownloads = formatBytes(proxiedDownloadQuota?.userUsedBytes)
-  const downloadQuota = formatBytes(proxiedDownloadQuota?.userQuotaBytes)
+  const locales = i18n.locales ?? i18n.locale
+  const usedStorage = formatBytes(usage, locales)
+  const usedStoragePercent = i18n.number(quotaUsed, usagePercentFormat)
+  const storageQuota = formatBytes(quota, locales)
+  const usedDownloads = formatBytes(
+    proxiedDownloadQuota?.userUsedBytes,
+    locales,
+  )
+  const downloadQuota = formatBytes(
+    proxiedDownloadQuota?.userQuotaBytes,
+    locales,
+  )
 
   return (
     <Page bottomGutter={false}>
@@ -219,7 +227,7 @@ export const ProfileScreen = () => {
             </ListItemIcon>
             <ListItemText
               primary={t`Storage`}
-              secondary={t`${usedStorage} (${usedStoragePercent}%) used of ${storageQuota}`}
+              secondary={t`${usedStorage} (${usedStoragePercent}) used of ${storageQuota}`}
             />
           </ListItemButton>
           <InstallAppListItem />

@@ -22,7 +22,7 @@ function ProxiedDownloadUsageText() {
 
   return (
     <Text size="sm">
-      {`Used this month: ${formatBytes(quota.usedBytes)}. The quota starts over on ${formatUtcDate(quota.resetsAt)}.`}
+      {`Used this month: ${formatBytes(quota.usedBytes, "en")}. The quota starts over on ${formatUtcDate(quota.resetsAt)}.`}
     </Text>
   )
 }
