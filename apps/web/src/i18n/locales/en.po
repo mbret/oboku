@@ -220,6 +220,7 @@ msgid "Checking your KOReader position..."
 msgstr "Checking your KOReader position..."
 
 #: src/library/books/Toolbar.tsx
+#: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
 msgid "Clear filters"
 msgstr "Clear filters"
 
@@ -754,6 +755,10 @@ msgstr "Name"
 #: src/settings/ReadingSettings.tsx
 msgid "Never"
 msgstr "Never"
+
+#: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
+msgid "No book on this shelf matches the filters"
+msgstr "No book on this shelf matches the filters"
 
 #: src/books/details/MetadataProviderPane.tsx
 msgid "No data yet"
