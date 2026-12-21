@@ -116,6 +116,7 @@ msgstr "Toujours"
 msgid "Amazon accepts no comic archive by email, and oboku converts nothing."
 msgstr "Amazon n'accepte aucune archive de bande dessinée par e-mail, et oboku ne convertit rien."
 
+#: src/download/DownloadStateFilter.tsx
 #: src/library/LibraryFiltersDrawer.tsx
 #: src/library/shelves/filters/ReadingStateFilterDialog.tsx
 msgid "Any"
@@ -219,6 +220,7 @@ msgid "Checking your KOReader position..."
 msgstr "Vérification de votre position KOReader..."
 
 #: src/library/books/Toolbar.tsx
+#: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
 msgid "Clear filters"
 msgstr "Effacer les filtres"
 
@@ -404,6 +406,15 @@ msgstr "Télécharger"
 #: src/quotas/QuotasScreen.tsx
 msgid "Download quotas"
 msgstr "Quotas de téléchargement"
+
+#: src/download/DownloadStateFilter.tsx
+msgid "Download state"
+msgstr "État du téléchargement"
+
+#: src/download/DownloadStateFilter.tsx
+msgctxt "download state of books"
+msgid "Downloaded"
+msgstr "Téléchargés"
 
 #: src/books/details/BookDetailsScreen.tsx
 msgid "Downloading..."
@@ -745,6 +756,10 @@ msgstr "Nom"
 msgid "Never"
 msgstr "Jamais"
 
+#: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
+msgid "No book on this shelf matches the filters"
+msgstr "Aucun livre de cette étagère ne correspond aux filtres"
+
 #: src/books/details/MetadataProviderPane.tsx
 msgid "No data yet"
 msgstr "Aucune donnée pour le moment"
@@ -782,6 +797,11 @@ msgstr "Non"
 msgctxt "shelves of a book"
 msgid "None yet"
 msgstr "Aucune pour le moment"
+
+#: src/download/DownloadStateFilter.tsx
+msgctxt "download state of books"
+msgid "Not downloaded"
+msgstr "Non téléchargés"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Not for a book added from a device"
@@ -836,10 +856,6 @@ msgstr "En cours"
 msgctxt "not interested contents"
 msgid "Only"
 msgstr "Uniquement"
-
-#: src/library/LibraryFiltersDrawer.tsx
-msgid "Only show downloaded"
-msgstr "Afficher seulement les livres téléchargés"
 
 #: src/library/LibraryFiltersDrawer.tsx
 msgid "Only show not interested books"

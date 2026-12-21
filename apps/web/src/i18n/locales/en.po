@@ -116,6 +116,7 @@ msgstr "Always"
 msgid "Amazon accepts no comic archive by email, and oboku converts nothing."
 msgstr "Amazon accepts no comic archive by email, and oboku converts nothing."
 
+#: src/download/DownloadStateFilter.tsx
 #: src/library/LibraryFiltersDrawer.tsx
 #: src/library/shelves/filters/ReadingStateFilterDialog.tsx
 msgid "Any"
@@ -219,6 +220,7 @@ msgid "Checking your KOReader position..."
 msgstr "Checking your KOReader position..."
 
 #: src/library/books/Toolbar.tsx
+#: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
 msgid "Clear filters"
 msgstr "Clear filters"
 
@@ -404,6 +406,15 @@ msgstr "Download"
 #: src/quotas/QuotasScreen.tsx
 msgid "Download quotas"
 msgstr "Download quotas"
+
+#: src/download/DownloadStateFilter.tsx
+msgid "Download state"
+msgstr "Download state"
+
+#: src/download/DownloadStateFilter.tsx
+msgctxt "download state of books"
+msgid "Downloaded"
+msgstr "Downloaded"
 
 #: src/books/details/BookDetailsScreen.tsx
 msgid "Downloading..."
@@ -745,6 +756,10 @@ msgstr "Name"
 msgid "Never"
 msgstr "Never"
 
+#: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
+msgid "No book on this shelf matches the filters"
+msgstr "No book on this shelf matches the filters"
+
 #: src/books/details/MetadataProviderPane.tsx
 msgid "No data yet"
 msgstr "No data yet"
@@ -782,6 +797,11 @@ msgstr "None"
 msgctxt "shelves of a book"
 msgid "None yet"
 msgstr "None yet"
+
+#: src/download/DownloadStateFilter.tsx
+msgctxt "download state of books"
+msgid "Not downloaded"
+msgstr "Not downloaded"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Not for a book added from a device"
@@ -836,10 +856,6 @@ msgstr "Ongoing"
 msgctxt "not interested contents"
 msgid "Only"
 msgstr "Only"
-
-#: src/library/LibraryFiltersDrawer.tsx
-msgid "Only show downloaded"
-msgstr "Only show downloaded"
 
 #: src/library/LibraryFiltersDrawer.tsx
 msgid "Only show not interested books"
