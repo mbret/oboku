@@ -4,6 +4,7 @@ import { changeLanguageSetting, followLanguageSetting } from "./languageSetting"
 import type { SupportedLocale } from "./supportedLocales"
 
 const LANGUAGE_SETTING_STORAGE_KEY = "oboku:language"
+const LANGUAGE_SETTING_BROADCAST_CHANNEL = "oboku:language"
 
 const { loadLocaleCatalog, activateLocaleCatalog } = vi.hoisted(
   function createCatalogSpies() {
@@ -72,5 +73,39 @@ describe("followLanguageSetting", () => {
     await vi.waitFor(function expectEnglishActivated() {
       expect(activateLocaleCatalog).toHaveBeenCalledWith("en", englishMessages)
     })
+  })
+
+  it("follows a choice made in another tab", async () => {
+    const frenchMessages = { greeting: "Bonjour" }
+    loadLocaleCatalog.mockImplementation(function loadCatalog(locale) {
+      return Promise.resolve(
+        locale === "fr" ? frenchMessages : { greeting: "Hello" },
+      )
+    })
+    changeLanguageSetting("en")
+    await followLanguageSetting()
+    activateLocaleCatalog.mockClear()
+    const otherTab = new BroadcastChannel(LANGUAGE_SETTING_BROADCAST_CHANNEL)
+
+    localStorage.setItem(LANGUAGE_SETTING_STORAGE_KEY, "fr")
+    otherTab.postMessage("language-setting-changed")
+
+    await vi.waitFor(function expectFrenchActivated() {
+      expect(activateLocaleCatalog).toHaveBeenCalledWith("fr", frenchMessages)
+    })
+    otherTab.close()
+  })
+
+  it("tells other tabs about a choice", async () => {
+    const otherTab = new BroadcastChannel(LANGUAGE_SETTING_BROADCAST_CHANNEL)
+    const onMessage = vi.fn()
+    otherTab.addEventListener("message", onMessage)
+
+    changeLanguageSetting("fr")
+
+    await vi.waitFor(function expectMessageReceived() {
+      expect(onMessage).toHaveBeenCalled()
+    })
+    otherTab.close()
   })
 })

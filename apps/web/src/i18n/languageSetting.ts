@@ -7,6 +7,7 @@ import {
   map,
   switchMap,
 } from "rxjs"
+import { createBroadcast } from "../common/browser"
 import { Logger } from "../debug/logger.shared"
 import { STORAGE_PREFIX_KEY } from "../storage/constants"
 import { activateLocaleCatalog, loadLocaleCatalog } from "./activateLocale"
@@ -17,6 +18,12 @@ import {
 } from "./supportedLocales"
 
 const LANGUAGE_SETTING_STORAGE_KEY = `${STORAGE_PREFIX_KEY}:language`
+
+const LANGUAGE_SETTING_BROADCAST_CHANNEL = `${STORAGE_PREFIX_KEY}:language`
+
+const languageSettingBroadcast = createBroadcast<"language-setting-changed">(
+  LANGUAGE_SETTING_BROADCAST_CHANNEL,
+)
 
 export const defaultLanguageSetting = "default"
 
@@ -57,13 +64,19 @@ function toLocale(languageSetting: LanguageSetting): SupportedLocale {
 
 /**
  * Activates the locale of the language setting, then again each time the
- * setting changes. A catalog that loads after a newer change is dropped. A
- * catalog that fails to load is logged and keeps the active locale.
- * Resolves once the first locale is active.
+ * setting changes, in this tab or another one. A catalog that loads after a
+ * newer change is dropped. A catalog that fails to load is logged and keeps
+ * the active locale. Resolves once the first locale is active.
  */
 export function followLanguageSetting() {
   const { promise: firstLocaleActivated, resolve } =
     Promise.withResolvers<void>()
+
+  languageSettingBroadcast.subscribe(
+    function readLanguageSettingChangedInOtherTab() {
+      languageSettingSignal.update(readStoredLanguageSetting())
+    },
+  )
 
   languageSettingSignal
     .pipe(
@@ -96,4 +109,5 @@ export function changeLanguageSetting(languageSetting: LanguageSetting) {
   }
 
   languageSettingSignal.update(languageSetting)
+  languageSettingBroadcast.broadcast("language-setting-changed")
 }
