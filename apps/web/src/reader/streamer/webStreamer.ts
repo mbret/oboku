@@ -39,7 +39,12 @@ export const webStreamer = new Streamer({
     }
 
     if (isPdfFile(file)) {
-      return await createArchiveFromPdf(file.data, file.data.name)
+      return await createArchiveFromPdf(
+        pdfjsLib.getDocument({
+          data: new Uint8Array(await file.data.arrayBuffer()),
+        }),
+        file.data.name,
+      )
     }
 
     const archive = await getArchiveForZipFile(file)

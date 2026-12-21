@@ -54,7 +54,6 @@ export const getArchiveForZipFile = async (
         const zipReader = new ZipReader(new BlobReader(file.data))
 
         return await createArchiveFromZipJs(zipReader, {
-          orderByAlpha: true,
           name: file.data.name,
           encodingFormat,
         })
@@ -69,9 +68,7 @@ export const getArchiveForZipFile = async (
     }
 
     if (normalizedName.endsWith(`.txt`)) {
-      return createArchiveFromText(file.data, {
-        mimeType: encodingFormat ?? "text/plain",
-      })
+      return createArchiveFromText(file.data, { mimeType: encodingFormat })
     }
 
     throw new StreamerFileNotSupportedError(`FileNotSupportedError`)
