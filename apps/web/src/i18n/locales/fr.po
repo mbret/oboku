@@ -111,6 +111,10 @@ msgstr "{count, plural, one {# propriété} other {# propriétés}}"
 msgid "{localOnlyBookCount, plural, one {# book you added directly from this device has no cloud copy and will be permanently lost.} other {# books you added directly from this device have no cloud copy and will be permanently lost.}}"
 msgstr "{localOnlyBookCount, plural, one {# livre ajouté directement depuis cet appareil n'a aucune copie dans le cloud et sera définitivement perdu.} other {# livres ajoutés directement depuis cet appareil n'ont aucune copie dans le cloud et seront définitivement perdus.}}"
 
+#: src/integrations/plugins/common/LibrarySyncLocationsSection.tsx
+msgid "{locationsCount, plural, one {You picked # location} other {You picked # locations}}"
+msgstr "{locationsCount, plural, one {Vous avez choisi # emplacement} other {Vous avez choisi # emplacements}}"
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "{maxSendsPerDay} books a day"
 msgstr "{maxSendsPerDay} livres par jour"
@@ -167,6 +171,10 @@ msgstr "Ajouter un livre"
 #: src/pages/profile/SecretsScreen.tsx
 msgid "Add a secret"
 msgstr "Ajouter un secret"
+
+#: src/pages/sync/LibrarySyncsListScreen.tsx
+msgid "Add a sync"
+msgstr "Ajouter une synchronisation"
 
 #: src/pages/profile/InstallAppListItem.tsx
 msgid "Add oboku to your home screen or desktop"
@@ -357,6 +365,18 @@ msgstr "Fermer"
 msgid "Color mode"
 msgstr "Mode de couleur"
 
+#: src/pages/sync/NewLibrarySyncScreen.tsx
+msgid "Confirm"
+msgstr "Confirmer"
+
+#: src/integrations/plugins/common/LibrarySyncLocationsSection.tsx
+msgid "Connect"
+msgstr "Se connecter"
+
+#: src/integrations/plugins/common/LibrarySyncLocationsSection.tsx
+msgid "Connect to see the tree of what this sync covers, and to pick folders and files."
+msgstr "Connectez-vous pour voir l'arborescence de ce que couvre cette synchronisation, et pour choisir des dossiers et des fichiers."
+
 #: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Content type"
 msgstr "Type de contenu"
@@ -400,6 +420,7 @@ msgstr "Créer une étiquette"
 #: src/integrations/kindle/SendToKindleScreen.tsx
 #: src/pages/profile/ProfileScreen.tsx
 #: src/pages/profile/SecurityScreen.tsx
+#: src/pages/sync/LibrarySyncDetailsScreen.tsx
 msgid "Danger zone"
 msgstr "Zone de danger"
 
@@ -424,6 +445,10 @@ msgstr "Déclarée par le fichier"
 #: src/pages/profile/SecretsScreen.tsx
 msgid "Decrypting..."
 msgstr "Déchiffrement..."
+
+#: src/librarySyncs/metadata/LibrarySyncMetadataPolicyPane.tsx
+msgid "Default — Allow"
+msgstr "Par défaut : autorisé"
 
 #: src/books/lists/BookSelectionAppBar.tsx
 #: src/books/RemoveBooksDialog.tsx
@@ -454,6 +479,10 @@ msgstr "Supprimer mon compte"
 msgid "Delete the downloaded file from this device"
 msgstr "Supprimer le fichier téléchargé de cet appareil"
 
+#: src/pages/sync/LibrarySyncDetailsScreen.tsx
+msgid "Delete this sync"
+msgstr "Supprimer cette synchronisation"
+
 #: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Description"
 msgstr "Description"
@@ -482,6 +511,11 @@ msgstr "Directives"
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Disable debug mode"
 msgstr "Désactiver le mode débogage"
+
+#: src/librarySyncs/metadata/LibrarySyncMetadataPolicyPane.tsx
+msgctxt "file download"
+msgid "Disabled"
+msgstr "Désactivé"
 
 #: src/books/metadata/BookMetadataPolicyPane.tsx
 msgid "Disabled — the file is never downloaded during a metadata refresh."
@@ -541,6 +575,10 @@ msgstr "Téléchargements : {usedDownloads} utilisés sur {downloadQuota} ce moi
 msgid "E-ink"
 msgstr "E-ink"
 
+#: src/integrations/plugins/common/LibrarySyncLocationsSection.tsx
+msgid "Each sync takes all the folders and files that oboku reaches, including what you add later. The tree below shows only the folders you open."
+msgstr "Chaque synchronisation prend tous les dossiers et fichiers qu'oboku atteint, y compris ce que vous ajoutez plus tard. L'arborescence ci-dessous n'affiche que les dossiers que vous ouvrez."
+
 #: src/books/details/MetadataItemList.tsx
 msgid "Edit"
 msgstr "Modifier"
@@ -583,6 +621,11 @@ msgstr "erreur"
 msgid "Every folder"
 msgstr "Tous les dossiers"
 
+#: src/integrations/plugins/common/LibrarySyncLocationsSection.tsx
+msgctxt "locations of a library sync"
+msgid "Everything"
+msgstr "Tout"
+
 #: src/pages/HomeScreen.tsx
 msgid "Explore my library"
 msgstr "Explorer ma bibliothèque"
@@ -602,6 +645,10 @@ msgstr "Fichier"
 #: src/books/metadata/BookMetadataPolicyPane.tsx
 msgid "File download"
 msgstr "Téléchargement du fichier"
+
+#: src/librarySyncs/metadata/LibrarySyncMetadataPolicyPane.tsx
+msgid "File download for new books"
+msgstr "Téléchargement du fichier des nouveaux livres"
 
 #: src/books/details/MetadataPane.tsx
 msgid "File size"
@@ -634,6 +681,7 @@ msgid "Go back"
 msgstr "Retour"
 
 #: src/books/drawer/BookActionsDrawer.tsx
+#: src/librarySyncs/LibrarySyncActionsDrawer.tsx
 msgid "Go to details"
 msgstr "Voir les détails"
 
@@ -653,6 +701,11 @@ msgstr "Accueil"
 #: src/books/details/metadataProvider/MetadataIdentifierRows.tsx
 msgid "Identifiers"
 msgstr "Identifiants"
+
+#: src/integrations/plugins/common/LocationsTreeView.tsx
+msgctxt "role of a folder or file"
+msgid "Ignored"
+msgstr "Ignoré"
 
 #: src/books/details/BookDetailsTabPane.tsx
 msgid "Improve and tune the downloaded book file content."
@@ -724,6 +777,10 @@ msgstr "Ses livres restent dans votre bibliothèque."
 msgid "Keep screen on"
 msgstr "Garder l'écran allumé"
 
+#: src/pages/sync/LibrarySyncsListScreen.tsx
+msgid "Keep your library up to date with the books of a source, such as a shared Google Drive folder. <0>Learn more</0>"
+msgstr "Gardez votre bibliothèque à jour avec les livres d'une source, comme un dossier Google Drive partagé. <0>En savoir plus</0>"
+
 #: src/books/details/MetadataPane.tsx
 #: src/pages/SettingsScreen.tsx
 msgid "Language"
@@ -740,6 +797,15 @@ msgstr "Dernière actualisation le {lastRefreshedDate}"
 #: src/pages/profile/SecurityScreen.tsx
 msgid "Last resort if you really lost your password"
 msgstr "Dernier recours si vous avez vraiment perdu votre mot de passe"
+
+#: src/pages/sync/LibrarySyncDetailsScreen.tsx
+msgid "Last sync did not succeed. {lastSyncErrorMessage}"
+msgstr "La dernière synchronisation a échoué. {lastSyncErrorMessage}"
+
+#: src/pages/sync/LibrarySyncDetailsScreen.tsx
+#: src/pages/sync/LibrarySyncsListScreen.tsx
+msgid "Last synced on {lastSyncedDate}"
+msgstr "Dernière synchronisation le {lastSyncedDate}"
 
 #: src/pages/profile/SecretsScreen.tsx
 msgid "Learn more about secrets <0>here</0>"
@@ -777,6 +843,10 @@ msgstr "Chargement des rapports"
 #: src/pages/profile/manage-storage/ManageStorageScreen.tsx
 msgid "Local books will not be deleted"
 msgstr "Les livres ajoutés depuis cet appareil ne seront pas supprimés"
+
+#: src/integrations/plugins/common/LibrarySyncLocationsSection.tsx
+msgid "Locations to sync"
+msgstr "Emplacements à synchroniser"
 
 #: src/navigation/TopBarNavigation.tsx
 msgid "Lock library"
@@ -833,6 +903,7 @@ msgstr "Tout marquer comme lu"
 msgid "Mark as finished"
 msgstr "Marquer comme terminé"
 
+#: src/librarySyncs/LibrarySyncActionsDrawer.tsx
 #: src/tags/TagActionsDrawer.tsx
 msgid "Mark as protected"
 msgstr "Marquer comme protégée"
@@ -857,6 +928,7 @@ msgid "Metadata"
 msgstr "Métadonnées"
 
 #: src/books/metadata/BookMetadataPolicyPane.tsx
+#: src/librarySyncs/metadata/LibrarySyncMetadataPolicyPane.tsx
 msgid "Metadata fetching"
 msgstr "Récupération des métadonnées"
 
@@ -885,6 +957,7 @@ msgstr "Plus"
 #: src/books/details/BookDetailsScreen.tsx
 #: src/books/lists/BookListItemHorizontal.tsx
 #: src/navigation/TopBarNavigation.tsx
+#: src/pages/sync/LibrarySyncsListScreen.tsx
 #: src/shelves/lists/ShelfListItem.tsx
 msgid "More actions"
 msgstr "Plus d'actions"
@@ -908,6 +981,10 @@ msgstr "Nom"
 #: src/settings/ReadingSettings.tsx
 msgid "Never"
 msgstr "Jamais"
+
+#: src/pages/sync/NewLibrarySyncScreen.tsx
+msgid "New {sourceName} library sync"
+msgstr "Nouvelle synchronisation de bibliothèque {sourceName}"
 
 #: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
 msgid "No book on this shelf matches the filters"
@@ -951,6 +1028,11 @@ msgctxt "shelves of a book"
 msgid "None yet"
 msgstr "Aucune pour le moment"
 
+#: src/integrations/plugins/common/LocationsTreeView.tsx
+msgctxt "role of a folder"
+msgid "Not a shelf"
+msgstr "Pas une étagère"
+
 #: src/download/DownloadStateFilter.tsx
 msgctxt "download state of books"
 msgid "Not downloaded"
@@ -967,6 +1049,10 @@ msgstr "Ce livre ne m'intéresse pas"
 #: src/library/helpers.ts
 msgid "Not started"
 msgstr "Pas commencé"
+
+#: src/pages/sync/LibrarySyncsListScreen.tsx
+msgid "Not synced yet"
+msgstr "Pas encore synchronisée"
 
 #: src/notifications/inbox/NotificationsScreen.tsx
 #: src/pages/profile/ProfileScreen.tsx
@@ -1046,6 +1132,20 @@ msgstr "Oups ! Le livre <0>{bookTitle}</0> n'est pas encore pris en charge. Si v
 #: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Page count"
 msgstr "Nombre de pages"
+
+#: src/integrations/plugins/common/PickLocationsDialog.tsx
+msgctxt "confirm the picked locations"
+msgid "Pick"
+msgstr "Choisir"
+
+#: src/integrations/plugins/common/librarySyncFormHelpers.ts
+msgid "Pick at least one folder or file, or check Everything."
+msgstr "Choisissez au moins un dossier ou un fichier, ou cochez « Tout »."
+
+#: src/integrations/plugins/common/LibrarySyncLocationsSection.tsx
+#: src/integrations/plugins/common/PickLocationsDialog.tsx
+msgid "Pick folders and files"
+msgstr "Choisir des dossiers et des fichiers"
 
 #: src/settings/ReadingSettings.tsx
 msgid "Prevent the device screen from turning off while reading"
@@ -1189,6 +1289,14 @@ msgstr "Supprimer l'étagère ?"
 msgid "Remove the book download"
 msgstr "Supprimer le téléchargement du livre"
 
+#: src/integrations/plugins/common/TreeActionsSection.tsx
+msgid "Remove the selected locations"
+msgstr "Retirer les emplacements sélectionnés"
+
+#: src/librarySyncs/LibrarySyncActionsDrawer.tsx
+msgid "Remove this sync"
+msgstr "Supprimer cette synchronisation"
+
 #: src/pages/profile/manage-storage/ManageStorageScreen.tsx
 msgid "Remove to free up space"
 msgstr "Supprimer pour libérer de l'espace"
@@ -1225,6 +1333,7 @@ msgstr "Droits"
 #: src/books/details/metadataProvider/UserProviderContent.tsx
 #: src/common/selection/EntitySelectionView.tsx
 #: src/integrations/kindle/SendToKindleScreen.tsx
+#: src/pages/sync/LibrarySyncDetailsScreen.tsx
 #: src/shelves/ShelfActionsDrawer/RenameShelfDialog.tsx
 #: src/tags/TagActionsDrawer.tsx
 msgid "Save"
@@ -1286,6 +1395,10 @@ msgstr "Sélectionner ce livre"
 msgid "selected"
 msgstr "sélectionné"
 
+#: src/integrations/plugins/common/TreeActionsSection.tsx
+msgid "Selected locations: {selectedLocationsCount}"
+msgstr "Emplacements sélectionnés : {selectedLocationsCount}"
+
 #: src/integrations/kindle/SendBookToKindleListItemButton.tsx
 #: src/integrations/kindle/SendToKindleListItem.tsx
 #: src/integrations/kindle/SendToKindleScreen.tsx
@@ -1317,6 +1430,11 @@ msgstr "Séries"
 #: src/pages/SettingsScreen.tsx
 msgid "Settings"
 msgstr "Paramètres"
+
+#: src/integrations/plugins/common/LocationsTreeView.tsx
+msgctxt "role of a folder"
+msgid "Shelf"
+msgstr "Étagère"
 
 #: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
 msgid "Shelf {label} associated with books {books}"
@@ -1480,9 +1598,26 @@ msgstr "synchronisation"
 msgid "Sync"
 msgstr "Synchronisation"
 
+#: src/pages/sync/LibrarySyncsListScreen.tsx
+msgid "Sync did not succeed. {lastSyncErrorMessage}"
+msgstr "La synchronisation a échoué. {lastSyncErrorMessage}"
+
 #: src/library/LibraryTopTabNavigator.tsx
 msgid "Sync library"
 msgstr "Synchroniser la bibliothèque"
+
+#: src/librarySyncs/LibrarySyncActionsDrawer.tsx
+#: src/pages/sync/LibrarySyncDetailsScreen.tsx
+msgid "Sync now"
+msgstr "Synchroniser maintenant"
+
+#: src/pages/sync/LibrarySyncDetailsScreen.tsx
+msgid "Synchronizing. Wait for the sync to finish before you add books from this source. If you add one now, the sync can add it a second time."
+msgstr "Synchronisation en cours. Attendez la fin de la synchronisation avant d'ajouter des livres de cette source. Si vous en ajoutez un maintenant, la synchronisation peut l'ajouter une deuxième fois."
+
+#: src/pages/sync/LibrarySyncsListScreen.tsx
+msgid "Syncing... Wait for the sync to finish before you add books from this source."
+msgstr "Synchronisation... Attendez la fin de la synchronisation avant d'ajouter des livres de cette source."
 
 #: src/librarySyncs/LibrarySyncsTabNavigator.tsx
 msgid "Syncs"
@@ -1569,6 +1704,11 @@ msgstr "Cette étiquette est protégée"
 #: src/tags/TagActionsDrawer.tsx
 msgid "This will lock and hide books behind it. Use unlock features to display them"
 msgstr "Verrouille et masque les livres qui portent cette étiquette. Déverrouillez la bibliothèque pour les afficher"
+
+#: src/librarySyncs/LibrarySyncActionsDrawer.tsx
+msgctxt "library sync"
+msgid "This will lock and hide books behind it. Use unlock features to display them"
+msgstr "Verrouille et masque les livres de cette synchronisation. Déverrouillez la bibliothèque pour les afficher"
 
 #: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Title"

@@ -1,3 +1,4 @@
+import { Plural, Trans, useLingui } from "@lingui/react/macro"
 import {
   Button,
   Checkbox,
@@ -74,11 +75,14 @@ export function LibrarySyncLocationsSection({
     error?: string
   }
 }) {
+  const { t } = useLingui()
   const isEverythingChecked = everything?.isChecked ?? false
 
   return (
     <Stack sx={{ gap: 1 }}>
-      <Typography variant="subtitle2">Locations to sync</Typography>
+      <Typography variant="subtitle2">
+        <Trans>Locations to sync</Trans>
+      </Typography>
       {everything ? (
         <Stack>
           <FormControlLabel
@@ -90,12 +94,17 @@ export function LibrarySyncLocationsSection({
                 }}
               />
             }
-            label="Everything"
+            label={t({
+              message: "Everything",
+              context: "locations of a library sync",
+            })}
           />
           <FormHelperText>
-            Each sync takes all the folders and files that oboku reaches,
-            including what you add later. The tree below shows only the folders
-            you open.
+            <Trans>
+              Each sync takes all the folders and files that oboku reaches,
+              including what you add later. The tree below shows only the
+              folders you open.
+            </Trans>
           </FormHelperText>
         </Stack>
       ) : null}
@@ -105,11 +114,15 @@ export function LibrarySyncLocationsSection({
         loading={connect.isConnecting || isPickPending}
         onClick={onPick}
       >
-        Pick folders and files
+        <Trans>Pick folders and files</Trans>
       </Button>
       {isEverythingChecked ? null : (
         <Typography variant="caption" align="center">
-          You picked {locationsCount} location(s)
+          <Plural
+            value={locationsCount}
+            one="You picked # location"
+            other="You picked # locations"
+          />
         </Typography>
       )}
       {pickHelperText ? (
@@ -149,7 +162,7 @@ export function LibrarySyncLocationsSection({
               sx={{ color: connect.error ? "error.main" : "text.secondary" }}
             >
               {connect.error ??
-                "Connect to see the tree of what this sync covers, and to pick folders and files."}
+                t`Connect to see the tree of what this sync covers, and to pick folders and files.`}
             </Typography>
             <Button
               variant="contained"
@@ -157,7 +170,7 @@ export function LibrarySyncLocationsSection({
               loading={connect.isConnecting}
               onClick={connect.onConnect}
             >
-              Connect
+              <Trans>Connect</Trans>
             </Button>
           </ConnectStack>
         )}

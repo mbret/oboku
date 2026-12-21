@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
 import {
   focusManager,
   QueryClient,
@@ -11,9 +13,18 @@ import {
   waitFor,
   within,
 } from "@testing-library/react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest"
 import type { TreeNode } from "../../../common/FileTreeView"
 import { CancelError } from "../../../errors/errors.shared"
+import { activateLocale } from "../../../i18n/activateLocale"
 import { type AppToast, toastsSubject } from "../../../notifications/toasts"
 import { LibrarySyncLocations } from "./LibrarySyncLocations"
 import type { LocationsTreePlugin } from "./locationsTreePlugin"
@@ -107,15 +118,17 @@ const renderLocations = (
   })
   const onLocationsChange = vi.fn<(locations: string[]) => void>()
   const toElement = (locations: string[]) => (
-    <QueryClientProvider client={queryClient}>
-      <LibrarySyncLocations
-        plugin={plugin}
-        connection={connection}
-        locations={locations}
-        onLocationsChange={onLocationsChange}
-        shelfFolders="every-folder"
-      />
-    </QueryClientProvider>
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider client={queryClient}>
+        <LibrarySyncLocations
+          plugin={plugin}
+          connection={connection}
+          locations={locations}
+          onLocationsChange={onLocationsChange}
+          shelfFolders="every-folder"
+        />
+      </QueryClientProvider>
+    </I18nProvider>
   )
   const { rerender } = render(toElement(locations))
 
@@ -143,6 +156,10 @@ const readFromItems = async (_session: FakeSession, location: string) =>
   ITEMS[location]
 
 describe("LibrarySyncLocations", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   beforeEach(() => {
     mocks.readLocation.mockImplementation(readFromItems)
   })
@@ -172,7 +189,7 @@ describe("LibrarySyncLocations", () => {
     await connectToSource()
 
     expect(await screen.findAllByRole("treeitem")).toHaveLength(1)
-    expect(screen.getByText("You picked 1 location(s)")).toBeTruthy()
+    expect(screen.getByText("You picked 1 location")).toBeTruthy()
   })
 
   it("shows a location that the source does not find, so that the user can remove it", async () => {
