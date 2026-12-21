@@ -12,10 +12,7 @@ import { of } from "rxjs"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(function createDatabaseWriteMocks() {
-  return {
-    updateBook: vi.fn(),
-    incrementalUpdateBook: vi.fn(),
-  }
+  return { incrementalUpdateBook: vi.fn() }
 })
 
 vi.mock(
@@ -25,7 +22,6 @@ vi.mock(
       book: {
         findOne: function findFakeBook() {
           return {
-            update: mocks.updateBook,
             exec: async function execFindFakeBook() {
               return { incrementalUpdate: mocks.incrementalUpdateBook }
             },
@@ -193,7 +189,7 @@ describe("a selection save", () => {
 
   it("shows one error toast when the tag writes fail", async () => {
     const error = new Error("tag write failed")
-    mocks.updateBook.mockRejectedValue(error)
+    mocks.incrementalUpdateBook.mockRejectedValue(error)
     const { save, queryClient, errorToast } =
       renderSelectionSave(useSaveTagSelection)
 

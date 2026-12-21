@@ -21,10 +21,11 @@ export const useRemoveTagFromBook = (
 
   return useMutation({
     ...options,
-    mutationFn: async ({ _id, tagId }: { _id: string; tagId: string }) =>
-      ensureDatabase(db)
-        .book.findOne({ selector: { _id } })
-        .update({ $pullAll: { tags: [tagId] } }),
+    mutationFn: async ({ _id, tagId }: { _id: string; tagId: string }) => {
+      const book = await ensureDatabase(db).book.findOne(_id).exec()
+
+      return book?.incrementalUpdate({ $pullAll: { tags: [tagId] } })
+    },
   })
 }
 
@@ -33,10 +34,11 @@ export const useAddTagToBook = (options?: Pick<UseMutationOptions, "meta">) => {
 
   return useMutation({
     ...options,
-    mutationFn: async ({ _id, tagId }: { _id: string; tagId: string }) =>
-      ensureDatabase(db)
-        .book.findOne({ selector: { _id } })
-        .update({ $addToSet: { tags: tagId } }),
+    mutationFn: async ({ _id, tagId }: { _id: string; tagId: string }) => {
+      const book = await ensureDatabase(db).book.findOne(_id).exec()
+
+      return book?.incrementalUpdate({ $addToSet: { tags: tagId } })
+    },
   })
 }
 
