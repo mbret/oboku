@@ -131,7 +131,8 @@ export function SelectableCardOverlay({
   selectionMode = false,
   selectionEnabled,
   controlProps,
-  itemLabel = "item",
+  selectLabel,
+  unselectLabel,
   ...props
 }: {
   children: ReactNode
@@ -139,7 +140,8 @@ export function SelectableCardOverlay({
   selectionMode?: boolean
   selectionEnabled: SelectableItemInteractions["selectionEnabled"]
   controlProps: SelectableItemInteractions["controlProps"]
-  itemLabel?: string
+  selectLabel: string
+  unselectLabel: string
 } & BoxProps) {
   return (
     <SelectionOverlayRegion
@@ -151,9 +153,7 @@ export function SelectableCardOverlay({
       {selectionEnabled && (
         <SelectionToggle
           selected={selected}
-          aria-label={
-            selected ? `Unselect this ${itemLabel}` : `Select this ${itemLabel}`
-          }
+          aria-label={selected ? unselectLabel : selectLabel}
           {...controlProps}
         />
       )}
