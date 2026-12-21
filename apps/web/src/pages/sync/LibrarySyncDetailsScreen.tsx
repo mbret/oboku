@@ -29,6 +29,7 @@ import { getPluginByType } from "../../integrations/plugins/configure"
 import { PageContainer } from "../../common/PageContainer"
 import { PageSection } from "../../common/PageSection"
 import { errorToMessage } from "../../errors/ErrorMessage"
+import { shortDateTimeFormat } from "../../common/date/dateTimeFormat"
 
 const SyncStatusAlert = styled(Alert)(function styleSyncStatusAlert({ theme }) {
   return {
@@ -71,9 +72,10 @@ export const LibrarySyncDetailsScreen = memo(
           sourceName: i18n._(getPluginByType(librarySync.type).name),
         })
       : undefined
-    const lastSyncedDate = new Date(
+    const lastSyncedDate = i18n.date(
       librarySync?.lastSyncedAt ?? 0,
-    ).toLocaleString()
+      shortDateTimeFormat,
+    )
 
     const handleSubmit = (payload: LibrarySyncSubmitPayload) => {
       modifyLibrarySync(

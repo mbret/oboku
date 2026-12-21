@@ -8,6 +8,7 @@ import type { DeepReadonlyObject } from "rxdb"
 import { PageSection } from "../../../common/PageSection"
 import { MetadataFieldRow } from "./MetadataFieldRow"
 import { BOOK_METADATA_FIELD_LABELS } from "./fieldLabels"
+import { shortDateTimeFormat } from "../../../common/date/dateTimeFormat"
 
 type Props = {
   metadata: DeepReadonlyObject<LinkMetadata> | undefined
@@ -118,7 +119,7 @@ export const LinkProviderContent = ({ metadata }: Props) => {
           label={i18n._(BOOK_METADATA_FIELD_LABELS.modifiedAt)}
           value={
             metadata?.modifiedAt
-              ? new Date(metadata?.modifiedAt).toLocaleString()
+              ? i18n.date(metadata.modifiedAt, shortDateTimeFormat)
               : undefined
           }
         />

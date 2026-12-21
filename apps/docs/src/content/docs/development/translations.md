@@ -24,6 +24,12 @@ A function that both render and other code call takes the `i18n` to translate wi
 
 Lingui makes each message's id from its English text, so the same English text in two places is one message with one translation. If the same English text needs two translations, give each one a context: `t({ message: "Light", context: "theme" })`.
 
+## Dates and numbers
+
+Format a date with `i18n.date(value, options)` and a number with `i18n.number(value, options)`, from `useLingui()`. `shortDateTimeFormat` in `apps/web/src/common/date/dateTimeFormat.ts` shows a date with its time. A formatter that Lingui has no method for, such as `Intl.DurationFormat`, takes `i18n.locales ?? i18n.locale`.
+
+They format in the app's language, with the browser's region when the browser lists one for that language: `en-GB` for English, `fr-CA` for French. `toLocaleString()` and an `Intl` formatter made with `undefined` follow the browser's language instead.
+
 ## Updating the catalogs
 
 The catalogs are the PO files in `apps/web/src/i18n/locales/`, one for each language. After you add, change or remove a string, run:
