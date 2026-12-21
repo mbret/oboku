@@ -54,9 +54,7 @@ Regular PDF documents will work as expected and be displayed as pre-paginated bo
 
 oboku reads Kindle books that have no DRM, such as the ones Calibre writes or the free books of Project Gutenberg. A book bought on the Kindle store has DRM, and oboku cannot open it. oboku does not read KFX books (`.kfx`).
 
-## Unsupported formats
-
-### Need a format not listed here ? { #need-a-format-not-listed-here }
+## Need a format not listed here ? { #need-a-format-not-listed-here }
 
 We try to support as many open standard as possible but if your format is not available yet please contact us and we will work on it if possible
 
