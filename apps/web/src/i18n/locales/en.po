@@ -126,6 +126,10 @@ msgstr "Any"
 msgid "App Version"
 msgstr "App Version"
 
+#: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
+msgid "Applied to every book this sync adds"
+msgstr "Applied to every book this sync adds"
+
 #: src/tags/TagActionsDrawer.tsx
 msgid "Apply a blur filter on book covers. Useful for sensitive content"
 msgstr "Apply a blur filter on book covers. Useful for sensitive content"
@@ -461,6 +465,10 @@ msgstr "Enter an address that ends with @kindle.com"
 msgid "EPUB, PDF and text files"
 msgstr "EPUB, PDF and text files"
 
+#: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
+msgid "Every folder"
+msgstr "Every folder"
+
 #: src/pages/HomeScreen.tsx
 msgid "Explore my library"
 msgstr "Explore my library"
@@ -745,6 +753,7 @@ msgstr "Move {providerLabel} down"
 msgid "Move {providerLabel} up"
 msgstr "Move {providerLabel} up"
 
+#: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
 #: src/shelves/AddShelfDialog.tsx
 #: src/shelves/ShelfActionsDrawer/RenameShelfDialog.tsx
 #: src/tags/AddTagDialog.tsx
@@ -1157,6 +1166,7 @@ msgid "Shelf results for \"{truncatedSearch}\""
 msgstr "Shelf results for \"{truncatedSearch}\""
 
 #: src/books/details/ShelvesPane.tsx
+#: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
 #: src/library/LibraryTopTabNavigator.tsx
 #: src/pages/StatisticsScreen.tsx
 msgid "Shelves"
@@ -1290,6 +1300,7 @@ msgstr "System"
 msgid "Tag: {tagName}"
 msgstr "Tag: {tagName}"
 
+#: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
 #: src/library/LibraryFiltersDrawer.tsx
 #: src/library/LibraryTopTabNavigator.tsx
 msgid "Tags"
@@ -1314,6 +1325,10 @@ msgstr "The download quotas can't be loaded right now."
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "The file goes through oboku's server, so it counts on your download quota."
 msgstr "The file goes through oboku's server, so it counts on your download quota."
+
+#: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
+msgid "The folders that become shelves"
+msgstr "The folders that become shelves"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "The same Amazon page shows the address of each Kindle, under \"Send-to-Kindle E-Mail Settings\"."
@@ -1358,6 +1373,10 @@ msgstr "Title"
 #: src/books/details/metadataProvider/LinkProviderContent.tsx
 msgid "Title (raw)"
 msgstr "Title (raw)"
+
+#: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
+msgid "Top folders only"
+msgstr "Top folders only"
 
 #: src/pages/StatisticsScreen.tsx
 msgid "Total of books"
