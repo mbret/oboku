@@ -27,7 +27,7 @@ export const UploadBookDialog = memo(function UploadBookDialog({
   // TODO: re-check on a newer React Compiler; drop this opt-out once it compiles.
   "use no memo"
 
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const [addBook] = useAddBook()
   const { mutateAsync: downloadFile } = useDownloadBook()
   const sourcePlugin = useSourcePlugin(openWith)
@@ -84,7 +84,7 @@ export const UploadBookDialog = memo(function UploadBookDialog({
 
   if (!sourcePlugin) return null
 
-  const sourceName = sourcePlugin.name
+  const sourceName = i18n._(sourcePlugin.name)
 
   return (
     <>
@@ -93,7 +93,7 @@ export const UploadBookDialog = memo(function UploadBookDialog({
           title={t`Add a book from ${sourceName}`}
           TagsSelector={TagsSelector}
           onClose={onClose}
-          requestPopup={createRequestPopup({ name: sourcePlugin.name })}
+          requestPopup={createRequestPopup({ name: sourceName })}
           {...rest}
         />
       )}

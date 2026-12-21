@@ -1,3 +1,4 @@
+import { msg } from "@lingui/core/macro"
 import { SdStorageRounded } from "@mui/icons-material"
 import type { SourcePlugin } from "../types"
 import { UploadBook } from "./UploadBook"
@@ -14,7 +15,7 @@ import { useLibrarySyncInfo } from "./useLibrarySyncInfo"
 
 export const plugin: SourcePlugin<"file"> = {
   type: PLUGIN_FILE_TYPE,
-  name: "Local file",
+  name: msg`Local file`,
   canSynchronize: false,
   UploadBookComponent: UploadBook,
   Icon: SdStorageRounded,

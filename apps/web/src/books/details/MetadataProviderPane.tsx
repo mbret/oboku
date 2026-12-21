@@ -356,6 +356,7 @@ export function MetadataProviderPane({ bookId }: { bookId: string }) {
   const { data: book } = useBook({ id: bookId })
   const { data: link } = useLink({ id: book?.links[0] })
   const plugin = link?.type ? pluginsByType[link?.type] : undefined
+  const sourceName = plugin ? i18n._(plugin.name) : undefined
   const linkTitle = book?.metadata?.find((item) => item.type === "link")?.title
   const { mutate: incrementalBookPatch } = useIncrementalBookPatch()
 
@@ -438,7 +439,7 @@ export function MetadataProviderPane({ bookId }: { bookId: string }) {
                   {i18n._(bookMetadataProviderLabels[provider])}
                   {provider === "link" && (
                     <ProviderOriginTypography component="span" variant="body2">
-                      ({plugin?.name})
+                      ({sourceName})
                     </ProviderOriginTypography>
                   )}
                   {providerName && (

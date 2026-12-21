@@ -1,5 +1,9 @@
+import type { ReactNode } from "react"
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../i18n/activateLocale"
 import { renderHook } from "@testing-library/react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 const { createRequestPopupDialog } = vi.hoisted(function createPopupMocks() {
   return {
@@ -45,7 +49,15 @@ vi.mock("./useCreateRequestPopupDialog", function mockRequestPopupDialog() {
 import { pluginsByType } from "./configure"
 import { usePluginRefreshMetadata } from "./usePluginRefreshMetadata"
 
+function EnglishI18nProvider({ children }: { children: ReactNode }) {
+  return <I18nProvider i18n={i18n}>{children}</I18nProvider>
+}
+
 describe("usePluginRefreshMetadata", function testUsePluginRefreshMetadata() {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   beforeEach(function resetMocks() {
     vi.clearAllMocks()
   })
@@ -53,9 +65,12 @@ describe("usePluginRefreshMetadata", function testUsePluginRefreshMetadata() {
   it("forwards the caller's meta to every provider hook", function forwardMeta() {
     const meta = { suppressGlobalErrorToast: true }
 
-    renderHook(function renderWithMeta() {
-      return usePluginRefreshMetadata({ meta })
-    })
+    renderHook(
+      function renderWithMeta() {
+        return usePluginRefreshMetadata({ meta })
+      },
+      { wrapper: EnglishI18nProvider },
+    )
 
     for (const plugin of Object.values(pluginsByType)) {
       expect(plugin.useRefreshMetadata).toHaveBeenCalledWith(
@@ -65,9 +80,12 @@ describe("usePluginRefreshMetadata", function testUsePluginRefreshMetadata() {
   })
 
   it("leaves meta unset when the caller wants the global toast", function defaultMeta() {
-    renderHook(function renderWithoutOptions() {
-      return usePluginRefreshMetadata()
-    })
+    renderHook(
+      function renderWithoutOptions() {
+        return usePluginRefreshMetadata()
+      },
+      { wrapper: EnglishI18nProvider },
+    )
 
     for (const plugin of Object.values(pluginsByType)) {
       expect(plugin.useRefreshMetadata).toHaveBeenCalledWith(
@@ -77,13 +95,16 @@ describe("usePluginRefreshMetadata", function testUsePluginRefreshMetadata() {
   })
 
   it("names each provider's popup after its plugin's display name", function namePopupsAfterPlugins() {
-    renderHook(function renderWithoutOptions() {
-      return usePluginRefreshMetadata()
-    })
+    renderHook(
+      function renderWithoutOptions() {
+        return usePluginRefreshMetadata()
+      },
+      { wrapper: EnglishI18nProvider },
+    )
 
     for (const plugin of Object.values(pluginsByType)) {
       const popupCallIndex = createRequestPopupDialog.mock.calls.findIndex(
-        ([options]) => options.name === plugin.name,
+        ([options]) => options.name === i18n._(plugin.name),
       )
       const popupNamedAfterPlugin =
         createRequestPopupDialog.mock.results[popupCallIndex]?.value

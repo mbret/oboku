@@ -1,3 +1,4 @@
+import { msg } from "@lingui/core/macro"
 import { useLingui } from "@lingui/react/macro"
 import { RssFeedRounded } from "@mui/icons-material"
 import { PLUGIN_OPDS_TYPE } from "@oboku/shared"
@@ -13,12 +14,11 @@ import { useSynchronize } from "./useSynchronize"
 
 export const plugin: SourcePlugin<"opds"> = {
   type: PLUGIN_OPDS_TYPE,
-  name: "OPDS catalog",
+  name: msg`OPDS catalog`,
   canSynchronize: true,
   Icon: RssFeedRounded,
   integration: {
-    description:
-      "Sync the free books of an OPDS catalog, like Komga or Calibre-Web",
+    description: msg`Sync the free books of an OPDS catalog, like Komga or Calibre-Web`,
     Screen: function OpdsCatalogIntegrationScreen() {
       const { t } = useLingui()
 

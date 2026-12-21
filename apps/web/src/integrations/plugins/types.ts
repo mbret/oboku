@@ -1,3 +1,4 @@
+import type { MessageDescriptor } from "@lingui/core"
 import type {
   LibrarySyncDocType,
   LinkMetadata,
@@ -183,12 +184,12 @@ export type LibrarySyncSubmitPayload = {
 
 export type SourceIntegration = {
   /** The line under the source's name in the Integrations list. */
-  description: string
+  description: MessageDescriptor
   Screen: ComponentType
 }
 
 type ObokuPluginBase<T extends SourceType = SourceType> = {
-  name: string
+  name: MessageDescriptor
   canSynchronize?: boolean
   /**
    * Unique ID for the plugin
