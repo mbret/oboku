@@ -1,5 +1,6 @@
 import type { LinkDocType } from "@oboku/shared"
 import type { RxCollection, RxDocument, RxJsonSchema } from "rxdb"
+import { createMergingConflictHandler } from "../replication/createMergingConflictHandler"
 import { getReplicationProperties } from "../replication/getReplicationProperties"
 import { generateId, migrateResourceIdToData } from "./utils"
 
@@ -72,4 +73,5 @@ export const link = {
   schema: linkSchema,
   statics: linkCollectionMethods,
   migrationStrategies: linkSchemaMigrationStrategies,
+  conflictHandler: createMergingConflictHandler<LinkDocType>(),
 }

@@ -4,7 +4,12 @@ import type {
   RxCollection,
   MigrationStrategies,
 } from "rxdb"
-import type { LibrarySyncDocType } from "@oboku/shared"
+import { type LibrarySyncDocType, toItemIdentityKey } from "@oboku/shared"
+import {
+  createMergingConflictHandler,
+  mergeIds,
+  mergeListBy,
+} from "../replication/createMergingConflictHandler"
 import { getReplicationProperties } from "../replication/getReplicationProperties"
 import { generateId } from "./utils"
 
@@ -52,6 +57,14 @@ export const librarySyncSchema: RxJsonSchema<
   },
   required: [],
 }
+
+export const librarySyncConflictHandler =
+  createMergingConflictHandler<LibrarySyncDocType>({
+    fields: {
+      directives: mergeListBy(({ target }) => toItemIdentityKey(target)),
+      tags: mergeIds,
+    },
+  })
 
 export const migrationStrategies: MigrationStrategies = {
   1: (oldDoc: Record<string, unknown>) => oldDoc,

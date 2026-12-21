@@ -1,4 +1,10 @@
 import type { RxCollection, RxDocument, RxJsonSchema } from "rxdb"
+import {
+  createMergingConflictHandler,
+  mergeIds,
+  mergeListBy,
+  mergeRefreshStatus,
+} from "../replication/createMergingConflictHandler"
 import { getReplicationProperties } from "../replication/getReplicationProperties"
 import type { ShelfDocType } from "@oboku/shared"
 import { generateId, migrateResourceIdToData } from "./utils"
@@ -52,6 +58,15 @@ export const shelfSchema: RxJsonSchema<
     ...getReplicationProperties(`obokucollection`),
   },
 }
+
+export const shelfConflictHandler = createMergingConflictHandler<ShelfDocType>({
+  fields: {
+    books: mergeIds,
+    librarySyncIds: mergeIds,
+    metadata: mergeListBy((entry) => entry.type),
+    metadataUpdateStatus: mergeRefreshStatus,
+  },
+})
 
 export function migrateLinkResourceIdToLinkData(
   linkType: string | undefined,

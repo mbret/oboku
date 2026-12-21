@@ -1,7 +1,8 @@
-import type {
-  BookDocType,
-  DeprecatedBookDocType,
-  InsertAbleBookDocType,
+import {
+  type BookDocType,
+  type DeprecatedBookDocType,
+  type InsertAbleBookDocType,
+  ReadingStateState,
 } from "@oboku/shared"
 import type {
   MigrationStrategies,
@@ -9,6 +10,16 @@ import type {
   RxDocument,
   RxJsonSchema,
 } from "rxdb"
+import {
+  createMergingConflictHandler,
+  isLaterDate,
+  mergeIds,
+  mergeListBy,
+  mergeRefreshStatus,
+  mergeValue,
+  takeLaterDate,
+  type Versions,
+} from "../replication/createMergingConflictHandler"
 import { getReplicationProperties } from "../replication/getReplicationProperties"
 import { generateId } from "./utils"
 
@@ -31,6 +42,68 @@ export const bookCollectionMethods: BookCollectionMethods = {
     return this.insert({ _id: generateId(), ...json } as BookDocType)
   },
 }
+
+const toReadingPosition = ({
+  readingStateCurrentBookmarkLocation,
+  readingStateCurrentBookmarkLocationUpdatedAt,
+  readingStateCurrentBookmarkProgressPercent,
+  readingStateCurrentBookmarkKoreaderProgress,
+  readingStateCurrentBookmarkKoreaderDocument,
+  readingStateReachedProgressPercent,
+  readingStateCurrentState,
+}: BookDocType) => ({
+  readingStateCurrentBookmarkLocation,
+  readingStateCurrentBookmarkLocationUpdatedAt,
+  readingStateCurrentBookmarkProgressPercent,
+  readingStateCurrentBookmarkKoreaderProgress,
+  readingStateCurrentBookmarkKoreaderDocument,
+  readingStateReachedProgressPercent,
+  readingStateCurrentState,
+})
+
+/**
+ * The position that moved last, whole. A book that one version finished stays
+ * finished, as it does when the user reads it again.
+ */
+const mergeReadingPosition = (versions: Versions<BookDocType>) =>
+  mergeValue(
+    {
+      base: toReadingPosition(versions.base),
+      server: toReadingPosition(versions.server),
+      device: toReadingPosition(versions.device),
+    },
+    function takeLaterPosition({ base, server, device }) {
+      const isDeviceLater = isLaterDate(
+        device.readingStateCurrentBookmarkLocationUpdatedAt,
+        server.readingStateCurrentBookmarkLocationUpdatedAt,
+      )
+      const laterPosition = isDeviceLater ? device : server
+      const wasFinished =
+        base.readingStateCurrentState === ReadingStateState.Finished
+      const isFinishedByOneVersion = [server, device].some(
+        ({ readingStateCurrentState }) =>
+          readingStateCurrentState === ReadingStateState.Finished,
+      )
+
+      return !wasFinished && isFinishedByOneVersion
+        ? {
+            ...laterPosition,
+            readingStateCurrentState: ReadingStateState.Finished,
+          }
+        : laterPosition
+    },
+  )
+
+export const bookConflictHandler = createMergingConflictHandler<BookDocType>({
+  fields: {
+    collections: mergeIds,
+    metadata: mergeListBy((entry) => entry.type),
+    metadataUpdateStatus: mergeRefreshStatus,
+    readingStateUpdatedAt: takeLaterDate,
+    tags: mergeIds,
+  },
+  group: mergeReadingPosition,
+})
 
 export const bookSchemaMigrationStrategies: MigrationStrategies = {
   1: (oldDoc: Record<string, unknown>) => oldDoc,
