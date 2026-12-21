@@ -12,8 +12,8 @@ msgid "? books"
 msgstr "? livres"
 
 #: src/books/RemoveBooksDialog.tsx
-msgid "{bookCount, plural, one {You are about to remove this book from your library, are you sure ?} other {You are about to remove # books from your library, are you sure ?}}"
-msgstr "{bookCount, plural, one {Vous êtes sur le point de supprimer ce livre de votre bibliothèque. Voulez-vous continuer ?} other {Vous êtes sur le point de supprimer # livres de votre bibliothèque. Voulez-vous continuer ?}}"
+msgid "{bookCount, plural, one {This removes the book from your library, with its reading progress, bookmarks, highlights and notes. You cannot undo this.} other {This removes # books from your library, with their reading progress, bookmarks, highlights and notes. You cannot undo this.}}"
+msgstr "{bookCount, plural, one {Le livre sera supprimé de votre bibliothèque, avec sa progression de lecture, ses signets, ses surlignages et ses notes. Cette action est irréversible.} other {# livres seront supprimés de votre bibliothèque, avec leur progression de lecture, leurs signets, leurs surlignages et leurs notes. Cette action est irréversible.}}"
 
 #: src/pages/profile/manage-storage/ManageStorageScreen.tsx
 msgid "{cachedCoverCount, plural, one {# cover is cached} other {# covers are cached}} for a total of {coversWeight}"

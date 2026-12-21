@@ -31,9 +31,9 @@ export function RemoveBooksDialog({
       <DialogContent>
         <DialogContentText>
           {t`${plural(bookCount, {
-            one: "You are about to remove this book from your library, are you sure ?",
+            one: "This removes the book from your library, with its reading progress, bookmarks, highlights and notes. You cannot undo this.",
             other:
-              "You are about to remove # books from your library, are you sure ?",
+              "This removes # books from your library, with their reading progress, bookmarks, highlights and notes. You cannot undo this.",
           })}`}
         </DialogContentText>
       </DialogContent>
@@ -45,7 +45,7 @@ export function RemoveBooksDialog({
               bookIds,
             })
           }
-          color="primary"
+          color="error"
           autoFocus
         >
           <Trans>Delete</Trans>
