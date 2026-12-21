@@ -50,11 +50,11 @@ Text documents format, oboku will let you open it and scroll through the content
 
 Regular PDF documents will work as expected and be displayed as pre-paginated books.
 
+### Kindle books: `.mobi`, `.azw3`, `.azw`, `.prc` { #kindle-books }
+
+oboku reads Kindle books that have no DRM, such as the ones Calibre writes or the free books of Project Gutenberg. A book bought on the Kindle store has DRM, and oboku cannot open it. oboku does not read KFX books (`.kfx`).
+
 ## Unsupported formats
-
-### `.mobi`
-
-mobi is an old and closed format from amazon and we will not provide support for it. It requires a lot of effort and is very limited compared to epub. When possible convert your mobi files to epub. [See more](https://wiki.mobileread.com/wiki/MOBI)
 
 ### Need a format not listed here ? { #need-a-format-not-listed-here }
 

@@ -2,6 +2,7 @@ import {
   type Archive,
   createArchiveFromText,
 } from "@prose-reader/archive-reader"
+import { createArchiveFromMobi } from "@prose-reader/archive-reader/archives/createArchiveFromMobi"
 import { createArchiveFromZipJs } from "@prose-reader/archive-reader/archives/createArchiveFromZipJs"
 import { BlobReader, ZipReader } from "@zip.js/zip.js"
 import { Logger } from "../../debug/logger.shared"
@@ -10,6 +11,7 @@ import { StreamerFileNotSupportedError } from "../../errors/errors.shared"
 import {
   RAR_MIME_TYPES,
   getMimeTypeEssence,
+  isKindleFile,
   isPotentialZipFile,
 } from "@oboku/shared"
 
@@ -40,7 +42,7 @@ export const getEncodingFormat = (
   file: NonNullable<Awaited<ReturnType<typeof getBookFile>>>,
 ) => (file.data.type.length > 0 ? file.data.type : undefined)
 
-export const getArchiveForZipFile = async (
+export const getArchiveForFile = async (
   file: NonNullable<Awaited<ReturnType<typeof getBookFile>>>,
 ): Promise<Archive> => {
   try {
@@ -65,6 +67,10 @@ export const getArchiveForZipFile = async (
 
         throw e
       }
+    }
+
+    if (isKindleFile({ name: file.data.name, mimeType: file.data.type })) {
+      return await createArchiveFromMobi(file.data, { name: file.data.name })
     }
 
     if (normalizedName.endsWith(`.txt`)) {
