@@ -1,5 +1,6 @@
+import { activateLocale } from "../../../../i18n/activateLocale"
 import { Observable } from "rxjs"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { httpClientWeb } from "../../../../http/httpClient.web"
 import { ONE_DRIVE_CONSUMER_PICKER_BASE_URL } from "../constants"
 import {
@@ -9,6 +10,10 @@ import {
 } from "./index"
 
 describe("getOneDrivePickerBaseUrl", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.restoreAllMocks()

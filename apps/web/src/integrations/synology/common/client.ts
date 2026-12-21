@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import { type ConnectorLoginDto, ObokuErrorCode } from "@oboku/shared"
 import {
   buildApiUrls,
@@ -122,7 +123,7 @@ export const requestSynologyJson = async <T>({
         return {
           type: "unreachable",
           error: new Error(
-            "The browser could not reach your Synology NAS directly. Check the NAS URL, HTTPS certificate trust, and CORS configuration.",
+            t`The browser could not reach your Synology NAS directly. Check the NAS URL, HTTPS certificate trust, and CORS configuration.`,
           ),
         }
       }

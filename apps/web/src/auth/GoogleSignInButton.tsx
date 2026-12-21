@@ -27,6 +27,7 @@ type GoogleSignInButtonProps = {
 }
 
 export function GoogleSignInButton({ onSignIn }: GoogleSignInButtonProps) {
+  const { i18n } = useLingui()
   const { data: config } = useConfig()
   const { gsi } = useSignalValue(gsiSignal)
   const clientId = config?.GOOGLE_CLIENT_ID
@@ -39,7 +40,7 @@ export function GoogleSignInButton({ onSignIn }: GoogleSignInButtonProps) {
     return (
       <PlaceholderGoogleSignInButton
         onClick={function explainThatGoogleScriptHasNotLoaded() {
-          notifyError(new Error(GSI_NOT_LOADED_MESSAGE))
+          notifyError(new Error(i18n._(GSI_NOT_LOADED_MESSAGE)))
         }}
       />
     )

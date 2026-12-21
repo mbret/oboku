@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import { memo } from "react"
 import {
   from,
@@ -101,7 +102,7 @@ export const DownloadBook = memo(function DownloadBook({
       onError(
         isRefusedLogin(error)
           ? new Error(
-              "The OPDS catalog refused the download. Check the username and password of its connector.",
+              t`The OPDS catalog refused the download. Check the username and password of its connector.`,
             )
           : error,
       )

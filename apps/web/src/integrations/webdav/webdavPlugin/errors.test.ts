@@ -1,10 +1,15 @@
-import { describe, expect, it } from "vitest"
+import { activateLocale } from "../../../i18n/activateLocale"
+import { beforeAll, describe, expect, it } from "vitest"
 import { toWebdavUserError } from "./errors"
 
 const toWebdavClientError = (status: number) =>
   Object.assign(new Error(`Invalid response: ${status}`), { status })
 
 describe("toWebdavUserError", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   it("asks to check the connector when the server answers 401", () => {
     expect(toWebdavUserError(toWebdavClientError(401))).toEqual(
       new Error(

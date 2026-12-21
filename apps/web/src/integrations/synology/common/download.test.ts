@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest"
+import { activateLocale } from "../../../i18n/activateLocale"
+import { beforeAll, describe, expect, it, vi } from "vitest"
 import type { Download } from "../../../http/useDownload"
 import { downloadSynologyBlob } from "./download"
 
@@ -19,6 +20,10 @@ const downloadBook = (download: Download) =>
   })
 
 describe("downloadSynologyBlob", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   it("reports the error code of a download the NAS refused", async () => {
     await expect(
       downloadBook(

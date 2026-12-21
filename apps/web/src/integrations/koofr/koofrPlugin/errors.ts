@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import { KoofrApiError } from "@oboku/shared"
 import { isXMLHttpResponseError } from "../../../http/httpClient.web"
 
@@ -13,12 +14,12 @@ const hasNoKoofrMessage = (error: unknown) =>
 export const toKoofrUserError = (error: unknown) => {
   if (isAppPasswordRefused(error)) {
     return new Error(
-      "Koofr refused the app password. Check the email and app password of the connector.",
+      t`Koofr refused the app password. Check the email and app password of the connector.`,
     )
   }
 
   if (hasNoKoofrMessage(error)) {
-    return new Error("Koofr could not answer. Try again later.")
+    return new Error(t`Koofr could not answer. Try again later.`)
   }
 
   return error

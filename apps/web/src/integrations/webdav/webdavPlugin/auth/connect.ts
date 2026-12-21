@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import { AuthType, createClient } from "webdav"
 import { isHttpUrl } from "@oboku/shared"
 
@@ -27,7 +28,7 @@ export const createWebdavClient = ({
   username: string
 }) => {
   if (!isHttpUrl(url)) {
-    throw new Error("The WebDAV address has to start with http:// or https://")
+    throw new Error(t`The WebDAV address has to start with http:// or https://`)
   }
 
   return createClient(url, {
