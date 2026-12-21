@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import {
   updateArchive,
   type WebArchiveUpdateAction,
@@ -190,9 +191,8 @@ export function useApplyLocally(options?: ApplyLocallyOptions) {
       })
 
       notify({
-        title: "Book optimized",
-        description:
-          "Changes were saved to the downloaded file on this device.",
+        title: t`Book optimized`,
+        description: t`Changes were saved to the downloaded file on this device.`,
         severity: "success",
       })
     },

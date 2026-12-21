@@ -1,5 +1,8 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../../i18n/activateLocale"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { BookOptimizeActionsMenu } from "./BookOptimizeActionsMenu"
 
 const mocks = vi.hoisted(function createMocks() {
@@ -31,7 +34,11 @@ const renderActionsMenu = ({
     isExportingToDevice,
   })
 
-  render(<BookOptimizeActionsMenu bookId="book-id" />)
+  render(
+    <I18nProvider i18n={i18n}>
+      <BookOptimizeActionsMenu bookId="book-id" />
+    </I18nProvider>,
+  )
 
   fireEvent.click(screen.getByRole("button", { name: "More actions" }))
 
@@ -39,6 +46,10 @@ const renderActionsMenu = ({
 }
 
 describe("BookOptimizeActionsMenu", function testBookOptimizeActionsMenu() {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   afterEach(function cleanUpActionsMenu() {
     cleanup()
     vi.clearAllMocks()

@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import { useCallback, useMemo } from "react"
 import { useMutation } from "@tanstack/react-query"
 import {
@@ -67,8 +68,7 @@ export const useRevertLocalChanges = ({
       if (isReverting || !canRevert) return
 
       const isConfirmed = await showConfirmDialog({
-        message:
-          "This will discard your local changes and re-download the original file from its source.",
+        message: t`This will discard your local changes and re-download the original file from its source.`,
       })
 
       if (!isConfirmed) return
