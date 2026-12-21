@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { memo } from "react"
 import { TopBarNavigation } from "../../navigation/TopBarNavigation"
 import { Navigate, type PathParam, useParams } from "react-router"
@@ -11,6 +12,7 @@ import { Page } from "../../common/Page"
 import { PageContainer } from "../../common/PageContainer"
 
 export const NewLibrarySyncScreen = memo(function NewLibrarySyncScreen() {
+  const { t } = useLingui()
   const { type } = useParams<PathParam<typeof ROUTES.SYNC_NEW_LIBRARY_SYNC>>()
   const { goBackOrReplaceWith } = useGoBackOrReplaceWith()
   const plugin = findPluginByUrlSegment(type)
@@ -38,12 +40,14 @@ export const NewLibrarySyncScreen = memo(function NewLibrarySyncScreen() {
     return <Navigate to={ROUTES.SYNC_LIBRARY_SYNCS} replace />
   }
 
+  const sourceName = plugin.name
+
   return (
     <Page>
-      <TopBarNavigation title={`New ${plugin.name} library sync`} />
+      <TopBarNavigation title={t`New ${sourceName} library sync`} />
       <PageContainer disableGutters>
         {PluginForm && (
-          <PluginForm onSubmit={handleSubmit} submitLabel="Confirm" />
+          <PluginForm onSubmit={handleSubmit} submitLabel={t`Confirm`} />
         )}
       </PageContainer>
     </Page>

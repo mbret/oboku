@@ -111,6 +111,10 @@ msgstr "{count, plural, one {# property} other {# properties}}"
 msgid "{localOnlyBookCount, plural, one {# book you added directly from this device has no cloud copy and will be permanently lost.} other {# books you added directly from this device have no cloud copy and will be permanently lost.}}"
 msgstr "{localOnlyBookCount, plural, one {# book you added directly from this device has no cloud copy and will be permanently lost.} other {# books you added directly from this device have no cloud copy and will be permanently lost.}}"
 
+#: src/integrations/plugins/common/LibrarySyncLocationsSection.tsx
+msgid "{locationsCount, plural, one {You picked # location} other {You picked # locations}}"
+msgstr "{locationsCount, plural, one {You picked # location} other {You picked # locations}}"
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "{maxSendsPerDay} books a day"
 msgstr "{maxSendsPerDay} books a day"
@@ -167,6 +171,10 @@ msgstr "Add a new book"
 #: src/pages/profile/SecretsScreen.tsx
 msgid "Add a secret"
 msgstr "Add a secret"
+
+#: src/pages/sync/LibrarySyncsListScreen.tsx
+msgid "Add a sync"
+msgstr "Add a sync"
 
 #: src/pages/profile/InstallAppListItem.tsx
 msgid "Add oboku to your home screen or desktop"
@@ -357,6 +365,18 @@ msgstr "Close"
 msgid "Color mode"
 msgstr "Color mode"
 
+#: src/pages/sync/NewLibrarySyncScreen.tsx
+msgid "Confirm"
+msgstr "Confirm"
+
+#: src/integrations/plugins/common/LibrarySyncLocationsSection.tsx
+msgid "Connect"
+msgstr "Connect"
+
+#: src/integrations/plugins/common/LibrarySyncLocationsSection.tsx
+msgid "Connect to see the tree of what this sync covers, and to pick folders and files."
+msgstr "Connect to see the tree of what this sync covers, and to pick folders and files."
+
 #: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Content type"
 msgstr "Content type"
@@ -400,6 +420,7 @@ msgstr "Create a new tag"
 #: src/integrations/kindle/SendToKindleScreen.tsx
 #: src/pages/profile/ProfileScreen.tsx
 #: src/pages/profile/SecurityScreen.tsx
+#: src/pages/sync/LibrarySyncDetailsScreen.tsx
 msgid "Danger zone"
 msgstr "Danger zone"
 
@@ -424,6 +445,10 @@ msgstr "Declared by the file"
 #: src/pages/profile/SecretsScreen.tsx
 msgid "Decrypting..."
 msgstr "Decrypting..."
+
+#: src/librarySyncs/metadata/LibrarySyncMetadataPolicyPane.tsx
+msgid "Default — Allow"
+msgstr "Default — Allow"
 
 #: src/books/lists/BookSelectionAppBar.tsx
 #: src/books/RemoveBooksDialog.tsx
@@ -454,6 +479,10 @@ msgstr "Delete my account"
 msgid "Delete the downloaded file from this device"
 msgstr "Delete the downloaded file from this device"
 
+#: src/pages/sync/LibrarySyncDetailsScreen.tsx
+msgid "Delete this sync"
+msgstr "Delete this sync"
+
 #: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Description"
 msgstr "Description"
@@ -482,6 +511,11 @@ msgstr "Directives"
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Disable debug mode"
 msgstr "Disable debug mode"
+
+#: src/librarySyncs/metadata/LibrarySyncMetadataPolicyPane.tsx
+msgctxt "file download"
+msgid "Disabled"
+msgstr "Disabled"
 
 #: src/books/metadata/BookMetadataPolicyPane.tsx
 msgid "Disabled — the file is never downloaded during a metadata refresh."
@@ -541,6 +575,10 @@ msgstr "Downloads: {usedDownloads} used of {downloadQuota} this month"
 msgid "E-ink"
 msgstr "E-ink"
 
+#: src/integrations/plugins/common/LibrarySyncLocationsSection.tsx
+msgid "Each sync takes all the folders and files that oboku reaches, including what you add later. The tree below shows only the folders you open."
+msgstr "Each sync takes all the folders and files that oboku reaches, including what you add later. The tree below shows only the folders you open."
+
 #: src/books/details/MetadataItemList.tsx
 msgid "Edit"
 msgstr "Edit"
@@ -583,6 +621,11 @@ msgstr "error"
 msgid "Every folder"
 msgstr "Every folder"
 
+#: src/integrations/plugins/common/LibrarySyncLocationsSection.tsx
+msgctxt "locations of a library sync"
+msgid "Everything"
+msgstr "Everything"
+
 #: src/pages/HomeScreen.tsx
 msgid "Explore my library"
 msgstr "Explore my library"
@@ -602,6 +645,10 @@ msgstr "File"
 #: src/books/metadata/BookMetadataPolicyPane.tsx
 msgid "File download"
 msgstr "File download"
+
+#: src/librarySyncs/metadata/LibrarySyncMetadataPolicyPane.tsx
+msgid "File download for new books"
+msgstr "File download for new books"
 
 #: src/books/details/MetadataPane.tsx
 msgid "File size"
@@ -634,6 +681,7 @@ msgid "Go back"
 msgstr "Go back"
 
 #: src/books/drawer/BookActionsDrawer.tsx
+#: src/librarySyncs/LibrarySyncActionsDrawer.tsx
 msgid "Go to details"
 msgstr "Go to details"
 
@@ -653,6 +701,11 @@ msgstr "Home"
 #: src/books/details/metadataProvider/MetadataIdentifierRows.tsx
 msgid "Identifiers"
 msgstr "Identifiers"
+
+#: src/integrations/plugins/common/LocationsTreeView.tsx
+msgctxt "role of a folder or file"
+msgid "Ignored"
+msgstr "Ignored"
 
 #: src/books/details/BookDetailsTabPane.tsx
 msgid "Improve and tune the downloaded book file content."
@@ -724,6 +777,10 @@ msgstr "Its books stay in your library."
 msgid "Keep screen on"
 msgstr "Keep screen on"
 
+#: src/pages/sync/LibrarySyncsListScreen.tsx
+msgid "Keep your library up to date with the books of a source, such as a shared Google Drive folder. <0>Learn more</0>"
+msgstr "Keep your library up to date with the books of a source, such as a shared Google Drive folder. <0>Learn more</0>"
+
 #: src/books/details/MetadataPane.tsx
 #: src/pages/SettingsScreen.tsx
 msgid "Language"
@@ -740,6 +797,15 @@ msgstr "Last refreshed on {lastRefreshedDate}"
 #: src/pages/profile/SecurityScreen.tsx
 msgid "Last resort if you really lost your password"
 msgstr "Last resort if you really lost your password"
+
+#: src/pages/sync/LibrarySyncDetailsScreen.tsx
+msgid "Last sync did not succeed. {lastSyncErrorMessage}"
+msgstr "Last sync did not succeed. {lastSyncErrorMessage}"
+
+#: src/pages/sync/LibrarySyncDetailsScreen.tsx
+#: src/pages/sync/LibrarySyncsListScreen.tsx
+msgid "Last synced on {lastSyncedDate}"
+msgstr "Last synced on {lastSyncedDate}"
 
 #: src/pages/profile/SecretsScreen.tsx
 msgid "Learn more about secrets <0>here</0>"
@@ -777,6 +843,10 @@ msgstr "Loading reports"
 #: src/pages/profile/manage-storage/ManageStorageScreen.tsx
 msgid "Local books will not be deleted"
 msgstr "Local books will not be deleted"
+
+#: src/integrations/plugins/common/LibrarySyncLocationsSection.tsx
+msgid "Locations to sync"
+msgstr "Locations to sync"
 
 #: src/navigation/TopBarNavigation.tsx
 msgid "Lock library"
@@ -833,6 +903,7 @@ msgstr "Mark all read"
 msgid "Mark as finished"
 msgstr "Mark as finished"
 
+#: src/librarySyncs/LibrarySyncActionsDrawer.tsx
 #: src/tags/TagActionsDrawer.tsx
 msgid "Mark as protected"
 msgstr "Mark as protected"
@@ -857,6 +928,7 @@ msgid "Metadata"
 msgstr "Metadata"
 
 #: src/books/metadata/BookMetadataPolicyPane.tsx
+#: src/librarySyncs/metadata/LibrarySyncMetadataPolicyPane.tsx
 msgid "Metadata fetching"
 msgstr "Metadata fetching"
 
@@ -885,6 +957,7 @@ msgstr "More"
 #: src/books/details/BookDetailsScreen.tsx
 #: src/books/lists/BookListItemHorizontal.tsx
 #: src/navigation/TopBarNavigation.tsx
+#: src/pages/sync/LibrarySyncsListScreen.tsx
 #: src/shelves/lists/ShelfListItem.tsx
 msgid "More actions"
 msgstr "More actions"
@@ -908,6 +981,10 @@ msgstr "Name"
 #: src/settings/ReadingSettings.tsx
 msgid "Never"
 msgstr "Never"
+
+#: src/pages/sync/NewLibrarySyncScreen.tsx
+msgid "New {sourceName} library sync"
+msgstr "New {sourceName} library sync"
 
 #: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
 msgid "No book on this shelf matches the filters"
@@ -951,6 +1028,11 @@ msgctxt "shelves of a book"
 msgid "None yet"
 msgstr "None yet"
 
+#: src/integrations/plugins/common/LocationsTreeView.tsx
+msgctxt "role of a folder"
+msgid "Not a shelf"
+msgstr "Not a shelf"
+
 #: src/download/DownloadStateFilter.tsx
 msgctxt "download state of books"
 msgid "Not downloaded"
@@ -967,6 +1049,10 @@ msgstr "Not interested in this book"
 #: src/library/helpers.ts
 msgid "Not started"
 msgstr "Not started"
+
+#: src/pages/sync/LibrarySyncsListScreen.tsx
+msgid "Not synced yet"
+msgstr "Not synced yet"
 
 #: src/notifications/inbox/NotificationsScreen.tsx
 #: src/pages/profile/ProfileScreen.tsx
@@ -1046,6 +1132,20 @@ msgstr "Oups! it looks like the book <0>{bookTitle}</0> is not supported yet. If
 #: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Page count"
 msgstr "Page count"
+
+#: src/integrations/plugins/common/PickLocationsDialog.tsx
+msgctxt "confirm the picked locations"
+msgid "Pick"
+msgstr "Pick"
+
+#: src/integrations/plugins/common/librarySyncFormHelpers.ts
+msgid "Pick at least one folder or file, or check Everything."
+msgstr "Pick at least one folder or file, or check Everything."
+
+#: src/integrations/plugins/common/LibrarySyncLocationsSection.tsx
+#: src/integrations/plugins/common/PickLocationsDialog.tsx
+msgid "Pick folders and files"
+msgstr "Pick folders and files"
 
 #: src/settings/ReadingSettings.tsx
 msgid "Prevent the device screen from turning off while reading"
@@ -1189,6 +1289,14 @@ msgstr "Remove shelf?"
 msgid "Remove the book download"
 msgstr "Remove the book download"
 
+#: src/integrations/plugins/common/TreeActionsSection.tsx
+msgid "Remove the selected locations"
+msgstr "Remove the selected locations"
+
+#: src/librarySyncs/LibrarySyncActionsDrawer.tsx
+msgid "Remove this sync"
+msgstr "Remove this sync"
+
 #: src/pages/profile/manage-storage/ManageStorageScreen.tsx
 msgid "Remove to free up space"
 msgstr "Remove to free up space"
@@ -1225,6 +1333,7 @@ msgstr "Rights"
 #: src/books/details/metadataProvider/UserProviderContent.tsx
 #: src/common/selection/EntitySelectionView.tsx
 #: src/integrations/kindle/SendToKindleScreen.tsx
+#: src/pages/sync/LibrarySyncDetailsScreen.tsx
 #: src/shelves/ShelfActionsDrawer/RenameShelfDialog.tsx
 #: src/tags/TagActionsDrawer.tsx
 msgid "Save"
@@ -1286,6 +1395,10 @@ msgstr "Select this book"
 msgid "selected"
 msgstr "selected"
 
+#: src/integrations/plugins/common/TreeActionsSection.tsx
+msgid "Selected locations: {selectedLocationsCount}"
+msgstr "Selected locations: {selectedLocationsCount}"
+
 #: src/integrations/kindle/SendBookToKindleListItemButton.tsx
 #: src/integrations/kindle/SendToKindleListItem.tsx
 #: src/integrations/kindle/SendToKindleScreen.tsx
@@ -1317,6 +1430,11 @@ msgstr "Series"
 #: src/pages/SettingsScreen.tsx
 msgid "Settings"
 msgstr "Settings"
+
+#: src/integrations/plugins/common/LocationsTreeView.tsx
+msgctxt "role of a folder"
+msgid "Shelf"
+msgstr "Shelf"
 
 #: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
 msgid "Shelf {label} associated with books {books}"
@@ -1480,9 +1598,26 @@ msgstr "sync"
 msgid "Sync"
 msgstr "Sync"
 
+#: src/pages/sync/LibrarySyncsListScreen.tsx
+msgid "Sync did not succeed. {lastSyncErrorMessage}"
+msgstr "Sync did not succeed. {lastSyncErrorMessage}"
+
 #: src/library/LibraryTopTabNavigator.tsx
 msgid "Sync library"
 msgstr "Sync library"
+
+#: src/librarySyncs/LibrarySyncActionsDrawer.tsx
+#: src/pages/sync/LibrarySyncDetailsScreen.tsx
+msgid "Sync now"
+msgstr "Sync now"
+
+#: src/pages/sync/LibrarySyncDetailsScreen.tsx
+msgid "Synchronizing. Wait for the sync to finish before you add books from this source. If you add one now, the sync can add it a second time."
+msgstr "Synchronizing. Wait for the sync to finish before you add books from this source. If you add one now, the sync can add it a second time."
+
+#: src/pages/sync/LibrarySyncsListScreen.tsx
+msgid "Syncing... Wait for the sync to finish before you add books from this source."
+msgstr "Syncing... Wait for the sync to finish before you add books from this source."
 
 #: src/librarySyncs/LibrarySyncsTabNavigator.tsx
 msgid "Syncs"
@@ -1567,6 +1702,11 @@ msgid "This tag is protected"
 msgstr "This tag is protected"
 
 #: src/tags/TagActionsDrawer.tsx
+msgid "This will lock and hide books behind it. Use unlock features to display them"
+msgstr "This will lock and hide books behind it. Use unlock features to display them"
+
+#: src/librarySyncs/LibrarySyncActionsDrawer.tsx
+msgctxt "library sync"
 msgid "This will lock and hide books behind it. Use unlock features to display them"
 msgstr "This will lock and hide books behind it. Use unlock features to display them"
 

@@ -5,6 +5,7 @@ import {
   DialogContent,
   DialogTitle,
 } from "@mui/material"
+import { Trans } from "@lingui/react/macro"
 import { useState } from "react"
 import {
   type ChildrenLoader,
@@ -86,7 +87,9 @@ export function PickLocationsDialog({
 
   return (
     <Dialog fullScreen open onClose={onClose}>
-      <DialogTitle>Pick folders and files</DialogTitle>
+      <DialogTitle>
+        <Trans>Pick folders and files</Trans>
+      </DialogTitle>
       <DialogContent>
         <LazyTreeView
           tree={tree}
@@ -100,7 +103,7 @@ export function PickLocationsDialog({
       <DialogActions>
         <CancelButton onClick={onClose} />
         <Button variant="contained" onClick={confirmPicks}>
-          Pick
+          <Trans context="confirm the picked locations">Pick</Trans>
         </Button>
       </DialogActions>
     </Dialog>

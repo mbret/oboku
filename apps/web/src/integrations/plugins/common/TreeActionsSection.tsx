@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { DeleteRounded } from "@mui/icons-material"
 import { IconButton, Stack, Typography } from "@mui/material"
 import { memo, type ReactNode } from "react"
@@ -12,6 +13,7 @@ export const TreeActionsSection = memo(function TreeActionsSection({
   onRemoveSelectedLocations: () => void
   selectedLocationsCount: number
 }) {
+  const { t } = useLingui()
   const confirmation = useConfirmation()
 
   return (
@@ -29,10 +31,10 @@ export const TreeActionsSection = memo(function TreeActionsSection({
         }}
       >
         <Typography variant="caption">
-          Selected locations: {selectedLocationsCount}
+          <Trans>Selected locations: {selectedLocationsCount}</Trans>
         </Typography>
         <IconButton
-          aria-label="Remove the selected locations"
+          aria-label={t`Remove the selected locations`}
           disabled={selectedLocationsCount === 0}
           onClick={() => {
             if (!confirmation()) {

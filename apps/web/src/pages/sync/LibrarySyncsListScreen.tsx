@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { memo, useState } from "react"
 import {
   Link,
@@ -33,6 +34,7 @@ import { PageSection } from "../../common/PageSection"
 import { Page } from "../../common/Page"
 
 export const LibrarySyncsListScreen = memo(function LibrarySyncsListScreen() {
+  const { t } = useLingui()
   const [isDrawerOpened, setIsDrawerOpened] = useState(false)
   const [isActionsDrawerOpenWith, setIsActionsDrawerOpenWith] = useState<
     string | undefined
@@ -52,18 +54,20 @@ export const LibrarySyncsListScreen = memo(function LibrarySyncsListScreen() {
             }}
           >
             <Alert severity="info">
-              Keep your library up to date with the books of a source, such as a
-              shared Google Drive folder.{" "}
-              <Link href={links.documentationLibrarySyncs} target="_blank">
-                Learn more
-              </Link>
+              <Trans>
+                Keep your library up to date with the books of a source, such as
+                a shared Google Drive folder.{" "}
+                <Link href={links.documentationLibrarySyncs} target="_blank">
+                  Learn more
+                </Link>
+              </Trans>
             </Alert>
             <Button
               variant="outlined"
               color="primary"
               onClick={() => setIsDrawerOpened(true)}
             >
-              Add a sync
+              <Trans>Add a sync</Trans>
             </Button>
           </Stack>
         </PageContainer>
@@ -73,6 +77,14 @@ export const LibrarySyncsListScreen = memo(function LibrarySyncsListScreen() {
               const plugin = plugins.find(
                 (plugin) => plugin.type === librarySync.type,
               )
+              const lastSyncErrorMessage = librarySync.lastSyncErrorCode
+                ? errorToMessage(librarySync.lastSyncErrorCode, {
+                    sourceName: plugin?.name,
+                  })
+                : undefined
+              const lastSyncedDate = librarySync.lastSyncedAt
+                ? new Date(librarySync.lastSyncedAt).toLocaleDateString()
+                : undefined
 
               return (
                 <ListItemButton
@@ -91,8 +103,8 @@ export const LibrarySyncsListScreen = memo(function LibrarySyncsListScreen() {
                     primary={<LibrarySyncLabel librarySync={librarySync} />}
                     secondary={
                       librarySync?.syncStatus === "fetching" ? (
-                        "Syncing... Wait for the sync to finish before you add books from this source."
-                      ) : librarySync?.lastSyncErrorCode ? (
+                        t`Syncing... Wait for the sync to finish before you add books from this source.`
+                      ) : lastSyncErrorMessage ? (
                         <Box
                           component="span"
                           style={{ flexDirection: "row", display: "flex" }}
@@ -102,15 +114,13 @@ export const LibrarySyncsListScreen = memo(function LibrarySyncsListScreen() {
                             style={{ marginRight: theme.spacing(1) }}
                           />
                           <Typography variant="body2" component="span">
-                            {`Sync did not succeed. ${errorToMessage(librarySync.lastSyncErrorCode, { sourceName: plugin?.name })}`}
+                            {t`Sync did not succeed. ${lastSyncErrorMessage}`}
                           </Typography>
                         </Box>
-                      ) : librarySync?.lastSyncedAt ? (
-                        `Last synced at ${new Date(
-                          librarySync?.lastSyncedAt,
-                        ).toDateString()}`
+                      ) : lastSyncedDate ? (
+                        t`Last synced on ${lastSyncedDate}`
                       ) : (
-                        "Not synced yet"
+                        t`Not synced yet`
                       )
                     }
                   />
@@ -125,7 +135,7 @@ export const LibrarySyncsListScreen = memo(function LibrarySyncsListScreen() {
                       <LockRounded color="disabled" />
                     )}
                     <IconButton
-                      aria-label="More actions"
+                      aria-label={t`More actions`}
                       edge="end"
                       disableTouchRipple
                       onClick={(e) => {

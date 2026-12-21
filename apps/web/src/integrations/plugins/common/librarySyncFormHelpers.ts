@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import {
   getShelfFolders,
   isEverythingOrPicked,
@@ -97,6 +98,6 @@ export function validateEverythingOrPicked(
 ) {
   return (
     isEverythingOrPicked({ everything, items: locations }) ||
-    "Pick at least one folder or file, or check Everything."
+    t`Pick at least one folder or file, or check Everything.`
   )
 }
