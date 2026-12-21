@@ -18,6 +18,12 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
   import.meta.url,
 ).toString()
 
+/** The folder of the `pdfjs-dist/wasm` files, which `vite.config.ts` copies. */
+const pdfjsWasmUrl = new URL(
+  `${import.meta.env.BASE_URL}pdfjs-dist/wasm/`,
+  window.location.origin,
+).href
+
 export const webStreamer = new Streamer({
   hooks: {
     manifest: [
@@ -42,6 +48,7 @@ export const webStreamer = new Streamer({
       return await createArchiveFromPdf(
         pdfjsLib.getDocument({
           data: new Uint8Array(await file.data.arrayBuffer()),
+          wasmUrl: pdfjsWasmUrl,
         }),
         file.data.name,
       )
