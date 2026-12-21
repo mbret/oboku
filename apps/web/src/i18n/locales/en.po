@@ -1492,6 +1492,10 @@ msgstr "oboku's server could not finish the sync. The source did not cause the p
 msgid "oboku's server could not reach the server, or the server answered with an error. Check the address. On oboku's cloud version, the server must be reachable from the internet."
 msgstr "oboku's server could not reach the server, or the server answered with an error. Check the address. On oboku's cloud version, the server must be reachable from the internet."
 
+#: src/errors/ErrorMessage.tsx
+msgid "oboku's server could not send the email. Try again later."
+msgstr "oboku's server could not send the email. Try again later."
+
 #: src/integrations/google/connection/GoogleConnectionSection.tsx
 msgid "oboku's server forgets its access to your Drive"
 msgstr "oboku's server forgets its access to your Drive"
@@ -2110,6 +2114,10 @@ msgstr "Something went wrong while loading your reports. Please try again later.
 #: src/errors/ErrorMessage.tsx
 msgid "Something went wrong. Error code: {error}"
 msgstr "Something went wrong. Error code: {error}"
+
+#: src/errors/ErrorMessage.tsx
+msgid "Something went wrong. The server answered with status {status}."
+msgstr "Something went wrong. The server answered with status {status}."
 
 #: src/reader/BookError.tsx
 msgid "Sorry it looks like we are unable to load the book. If the problem persist try to restart the app. If it still does not work, <0>contact us</0>"
