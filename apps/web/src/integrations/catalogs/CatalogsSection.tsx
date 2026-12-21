@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { ListItem, ListItemText, Switch } from "@mui/material"
 import { isCatalogEnabled } from "@oboku/shared"
 import { GOOGLE_BOOKS_PROVIDER_ID } from "@prose-reader/metadata-fetcher"
@@ -12,6 +13,7 @@ import { useSetCatalogEnabled } from "./useSetCatalogEnabled"
 
 /** The catalogs a metadata refresh asks for book details, each one on or off. */
 export function CatalogsSection() {
+  const { t } = useLingui()
   const { data: settings } = useSettings()
   const { data: config } = useConfig()
   const { mutate: setCatalogEnabled } = useSetCatalogEnabled()
@@ -25,7 +27,7 @@ export function CatalogsSection() {
   )
 
   return (
-    <PageSection title="Catalogs">
+    <PageSection title={t`Catalogs`}>
       {catalogIdsTheServerAsks.map((id) => {
         const name = getCatalogProviderNameById(id)
 
@@ -45,7 +47,7 @@ export function CatalogsSection() {
           >
             <ListItemText
               primary={name}
-              secondary="Asked for book details when metadata is refreshed"
+              secondary={t`Asked for book details when metadata is refreshed`}
             />
           </ListItem>
         )

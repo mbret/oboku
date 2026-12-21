@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import { useCallback } from "react"
 import { showConfirmDialog } from "../../common/dialogs/presets"
 
@@ -6,8 +7,8 @@ export const useCreateRequestPopupDialog = () => {
     ({ name }: { name: string }) =>
       () =>
         showConfirmDialog({
-          title: `Plugin ${name} requires some actions`,
-          message: `To proceed, the plugin ${name} requires some action from you which involve opening a popup`,
+          title: t`${name} requires some actions`,
+          message: t`To proceed, ${name} requires some action from you which involve opening a popup`,
         }),
     [],
   )

@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { ListItemLink } from "../common/lists"
 import { TopBarNavigation } from "../navigation/TopBarNavigation"
 import { type Plugin, plugins } from "./plugins/configure"
@@ -36,6 +37,7 @@ function IntegrationListItem({ plugin, integration }: ListedSource) {
 }
 
 export function IntegrationsScreen() {
+  const { t } = useLingui()
   const listedSources = plugins
     .flatMap(function toListedSource(plugin): ListedSource[] {
       return plugin.integration
@@ -46,7 +48,7 @@ export function IntegrationsScreen() {
 
   return (
     <Page bottomGutter={false}>
-      <TopBarNavigation title="Integrations" showBack={false} />
+      <TopBarNavigation title={t`Integrations`} showBack={false} />
       <PageContainer disableGutters>
         <PageSection>
           {listedSources.map(function toIntegrationListItem(source) {

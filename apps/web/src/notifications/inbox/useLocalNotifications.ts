@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { useMemo } from "react"
 import type { SvgIconComponent } from "@mui/icons-material"
 import { LoginRounded, StorageRounded } from "@mui/icons-material"
@@ -19,6 +20,7 @@ export type LocalNotification = {
 }
 
 export const useLocalNotifications = (): LocalNotification[] => {
+  const { t } = useLingui()
   const needsRelogin = useActiveProfile().data?.needsRelogin ?? false
   const { data: isStoragePersisted } = useIsStoragePersisted()
 
@@ -29,10 +31,10 @@ export const useLocalNotifications = (): LocalNotification[] => {
       notifications.push({
         id: "session_expired",
         severity: "warning",
-        title: "Session expired",
-        body: "Your session has expired. Please sign in again to continue.",
+        title: t`Session expired`,
+        body: t`Your session has expired. Please sign in again to continue.`,
         action: {
-          label: "Sign in again",
+          label: t`Sign in again`,
           to: ROUTES.SESSION_EXPIRED,
           icon: LoginRounded,
         },
@@ -43,10 +45,10 @@ export const useLocalNotifications = (): LocalNotification[] => {
       notifications.push({
         id: "storage_not_persisted",
         severity: "warning",
-        title: "Storage not protected",
-        body: "The browser may delete your library and uploaded books to reclaim space.",
+        title: t`Storage not protected`,
+        body: t`The browser may delete your library and uploaded books to reclaim space.`,
         action: {
-          label: "Manage storage",
+          label: t`Manage storage`,
           to: ROUTES.MANAGE_STORAGE,
           icon: StorageRounded,
         },
@@ -54,5 +56,5 @@ export const useLocalNotifications = (): LocalNotification[] => {
     }
 
     return notifications
-  }, [needsRelogin, isStoragePersisted])
+  }, [needsRelogin, isStoragePersisted, t])
 }

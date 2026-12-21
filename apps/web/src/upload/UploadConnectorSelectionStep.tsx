@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import { LoginRounded } from "@mui/icons-material"
 import {
   Alert,
@@ -61,7 +62,9 @@ export function UploadConnectorSelectionStep<TAuthResult>(
           }}
         >
           <Alert severity="info">
-            Select a connector, then sign in to browse and add files.
+            <Trans>
+              Select a connector, then sign in to browse and add files.
+            </Trans>
           </Alert>
           <ConnectorSelector
             connectorType={connectorType}
@@ -90,7 +93,7 @@ export function UploadConnectorSelectionStep<TAuthResult>(
           startIcon={<LoginRounded />}
           variant="contained"
         >
-          Connect
+          <Trans>Connect</Trans>
         </Button>
       </DialogActions>
     </>

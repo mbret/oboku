@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import {
   Drawer,
   List,
@@ -19,6 +20,7 @@ export const UploadBookDrawer = memo(function UploadBookDrawer({
   open: boolean
   onClose: (type?: string | undefined) => void
 }) {
+  const { t } = useLingui()
   const isPluginVisible = useGetIsPluginVisible()
   const isPluginEnabled = useGetIsPluginEnabled()
 
@@ -31,18 +33,22 @@ export const UploadBookDrawer = memo(function UploadBookDrawer({
               (plugin) =>
                 !!plugin.UploadBookComponent && isPluginVisible(plugin),
             )
-            .map((plugin) => (
-              <ListItemButton
-                onClick={() => onClose(plugin.type)}
-                key={plugin.type}
-                disabled={!isPluginEnabled(plugin)}
-              >
-                <ListItemIcon>
-                  <plugin.Icon />
-                </ListItemIcon>
-                <ListItemText primary={`From ${plugin.name}`} />
-              </ListItemButton>
-            ))}
+            .map(function toUploadSourceItem(plugin) {
+              const sourceName = plugin.name
+
+              return (
+                <ListItemButton
+                  onClick={() => onClose(plugin.type)}
+                  key={plugin.type}
+                  disabled={!isPluginEnabled(plugin)}
+                >
+                  <ListItemIcon>
+                    <plugin.Icon />
+                  </ListItemIcon>
+                  <ListItemText primary={t`From ${sourceName}`} />
+                </ListItemButton>
+              )
+            })}
         </List>
       </div>
     </Drawer>

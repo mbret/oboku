@@ -140,6 +140,10 @@ msgstr "{locationsCount, plural, one {You picked # location} other {You picked #
 msgid "{maxSendsPerDay} books a day"
 msgstr "{maxSendsPerDay} books a day"
 
+#: src/integrations/plugins/useCreateRequestPopupDialog.ts
+msgid "{name} requires some actions"
+msgstr "{name} requires some actions"
+
 #: src/common/SelectionDialogBottom.tsx
 msgid "{numberOfItemsSelected, plural, one {# item selected} other {# items selected}}"
 msgstr "{numberOfItemsSelected, plural, one {# item selected} other {# items selected}}"
@@ -155,6 +159,14 @@ msgstr "{preservableFormats} images are resized in their original format. All ot
 #: src/books/optimize/actions/confirmUploadToSource.tsx
 msgid "{providerName} keeps every previous version of a file, which still uses up your storage. They will be deleted so only the uploaded file remains."
 msgstr "{providerName} keeps every previous version of a file, which still uses up your storage. They will be deleted so only the uploaded file remains."
+
+#: src/upload/AddBookFileBrowseStep.tsx
+msgid "{selectedCount, plural, one {# file selected} other {# files selected}}"
+msgstr "{selectedCount, plural, one {# file selected} other {# files selected}}"
+
+#: src/upload/AddBookFileBrowseStep.tsx
+msgid "{selectedFileCount, plural, =0 {Add book} one {Add # book} other {Add # books}}"
+msgstr "{selectedFileCount, plural, =0 {Add book} one {Add # book} other {Add # books}}"
 
 #: src/common/selection/SelectionToolbar.tsx
 msgid "{selectionCount, plural, one {# selected} other {# selected}}"
@@ -241,6 +253,10 @@ msgstr "Action successful"
 #: src/tags/AddTagDialog.tsx
 msgid "Add"
 msgstr "Add"
+
+#: src/upload/UploadBookDialog.tsx
+msgid "Add a book from {sourceName}"
+msgstr "Add a book from {sourceName}"
 
 #: src/integrations/opds/servers/OpdsServersScreen.tsx
 msgid "Add a catalog to KOReader or another reading app"
@@ -382,6 +398,10 @@ msgstr "Are you sure you want to remove this secret?"
 #: src/common/useConfirmation.ts
 msgid "Are you sure?"
 msgstr "Are you sure?"
+
+#: src/integrations/catalogs/CatalogsSection.tsx
+msgid "Asked for book details when metadata is refreshed"
+msgstr "Asked for book details when metadata is refreshed"
 
 #: src/books/optimize/content/ImageCompressionOption.tsx
 msgid "Aspect ratio is preserved; leave either field empty to constrain only the other dimension."
@@ -530,6 +550,10 @@ msgctxt "metadata provider"
 msgid "Catalog"
 msgstr "Catalog"
 
+#: src/integrations/catalogs/CatalogsSection.tsx
+msgid "Catalogs"
+msgstr "Catalogs"
+
 #: src/integrations/opds/servers/CatalogSourcesSection.tsx
 msgid "Catalogs list the books of these sources. They leave out books under a protected tag or marked not interested."
 msgstr "Catalogs list the books of these sources. They leave out books under a protected tag or marked not interested."
@@ -619,6 +643,7 @@ msgid "Confirm password"
 msgstr "Confirm password"
 
 #: src/integrations/plugins/common/LibrarySyncLocationsSection.tsx
+#: src/upload/UploadConnectorSelectionStep.tsx
 msgid "Connect"
 msgstr "Connect"
 
@@ -1226,6 +1251,10 @@ msgstr "Found"
 msgid "Found, unreadable"
 msgstr "Found, unreadable"
 
+#: src/library/UploadBookDrawer.tsx
+msgid "From {sourceName}"
+msgstr "From {sourceName}"
+
 #: src/common/fullscreen/useFullscreenOnMount.ts
 msgid "Fullscreen"
 msgstr "Fullscreen"
@@ -1252,6 +1281,7 @@ msgstr "Generate a new password?"
 
 #: src/reader/BookError.tsx
 #: src/reader/BookLoading.tsx
+#: src/upload/AddBookFileBrowseStep.tsx
 msgid "Go back"
 msgstr "Go back"
 
@@ -1398,6 +1428,7 @@ msgstr "Inspecting the book…"
 msgid "Install the app"
 msgstr "Install the app"
 
+#: src/integrations/IntegrationsScreen.tsx
 #: src/navigation/navConstants.tsx
 msgid "Integrations"
 msgstr "Integrations"
@@ -1470,6 +1501,18 @@ msgstr "Keep screen on"
 msgid "Keep your library up to date with the books of a source, such as a shared Google Drive folder. <0>Learn more</0>"
 msgstr "Keep your library up to date with the books of a source, such as a shared Google Drive folder. <0>Learn more</0>"
 
+#: src/connectors/connectorDetails.ts
+msgid "Koofr"
+msgstr "Koofr"
+
+#: src/integrations/reading-apps/ReadingAppsSection.tsx
+msgid "KOReader progress sync"
+msgstr "KOReader progress sync"
+
+#: src/integrations/reading-apps/ReadingAppsSection.tsx
+msgid "KOReader sync server"
+msgstr "KOReader sync server"
+
 #: src/books/details/MetadataPane.tsx
 #: src/pages/SettingsScreen.tsx
 msgid "Language"
@@ -1507,6 +1550,14 @@ msgstr "Learn more about secrets <0>here</0>"
 #: src/books/optimize/apply/confirmApplyLocalUpdate.tsx
 msgid "Leave all other image formats unchanged."
 msgstr "Leave all other image formats unchanged."
+
+#: src/integrations/reading-apps/ReadingAppsSection.tsx
+msgid "Let KOReader and other reading apps browse your library"
+msgstr "Let KOReader and other reading apps browse your library"
+
+#: src/integrations/reading-apps/ReadingAppsSection.tsx
+msgid "Let KOReader, Readest, CrossPoint… sync their reading position through oboku"
+msgstr "Let KOReader, Readest, CrossPoint… sync their reading position through oboku"
 
 #: src/library/LibraryTopTabNavigator.tsx
 #: src/navigation/navConstants.tsx
@@ -1591,6 +1642,7 @@ msgstr "Manage connectors"
 msgid "Manage shelves"
 msgstr "Manage shelves"
 
+#: src/notifications/inbox/useLocalNotifications.ts
 #: src/pages/profile/manage-storage/ManageStorageScreen.tsx
 msgid "Manage storage"
 msgstr "Manage storage"
@@ -1953,6 +2005,10 @@ msgstr "oboku's server sends some requests for you, such as the connection test 
 msgid "oboku's server will keep this connector's password, so that your OPDS servers can serve its books. The server stores it encrypted, but unlike your other secrets, the server can read it."
 msgstr "oboku's server will keep this connector's password, so that your OPDS servers can serve its books. The server stores it encrypted, but unlike your other secrets, the server can read it."
 
+#: src/integrations/reading-apps/ReadingAppsSection.tsx
+msgid "Off · {purpose}"
+msgstr "Off · {purpose}"
+
 #: src/common/dialogs/presets.ts
 msgid "Offline is great but..."
 msgstr "Offline is great but..."
@@ -1963,6 +2019,11 @@ msgstr "Offline is great but..."
 #: src/library/LibraryFiltersDrawer.tsx
 msgid "Ok"
 msgstr "Ok"
+
+#: src/integrations/reading-apps/ReadingAppsSection.tsx
+msgctxt "KOReader sync server state"
+msgid "On"
+msgstr "On"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "On Amazon's website, open \"Manage Your Content and Devices\", then \"Preferences\", then \"Personal Document Settings\". Add this address to the \"Approved Personal Document E-mail List\". Amazon ignores the emails of any other sender."
@@ -1985,6 +2046,10 @@ msgstr "Only show not interested books"
 msgid "Only when unlocked (safe)"
 msgstr "Only when unlocked (safe)"
 
+#: src/connectors/connectorDetails.ts
+msgid "OPDS"
+msgstr "OPDS"
+
 #: src/integrations/opds/servers/OpdsServersScreen.tsx
 msgid "OPDS 1.2 catalog URL"
 msgstr "OPDS 1.2 catalog URL"
@@ -2002,6 +2067,7 @@ msgid "OPDS connectors store the address of your catalog server, your username, 
 msgstr "OPDS connectors store the address of your catalog server, your username, and a reference to a secret containing your password. Books download from your browser, so your catalog has to allow it, unless the connector uses oboku's server as a proxy. Make sure to <0>read this</0> before proceeding."
 
 #: src/integrations/opds/servers/OpdsServersScreen.tsx
+#: src/integrations/reading-apps/ReadingAppsSection.tsx
 msgid "OPDS servers"
 msgstr "OPDS servers"
 
@@ -2195,6 +2261,10 @@ msgstr "Reading"
 msgctxt "reading state"
 msgid "Reading"
 msgstr "Reading"
+
+#: src/integrations/reading-apps/ReadingAppsSection.tsx
+msgid "Reading apps"
+msgstr "Reading apps"
 
 #: src/integrations/opds/servers/OpdsServersScreen.tsx
 msgid "Reading apps signed in to {serverName} with the current password cannot open its catalog until you sign them in again with the new one."
@@ -2455,6 +2525,10 @@ msgstr "Security"
 msgid "See more ({resultCount, plural, one {# result} other {# results}})"
 msgstr "See more ({resultCount, plural, one {# result} other {# results}})"
 
+#: src/upload/UploadConnectorSelectionStep.tsx
+msgid "Select a connector, then sign in to browse and add files."
+msgstr "Select a connector, then sign in to browse and add files."
+
 #: src/common/forms/ControlledSecretSelect.tsx
 msgid "Select a secret to use"
 msgstr "Select a secret to use"
@@ -2508,11 +2582,17 @@ msgctxt "library tab"
 msgid "Series"
 msgstr "Series"
 
+#: src/connectors/connectorDetails.ts
+msgctxt "oboku's server as a connector type"
+msgid "Server"
+msgstr "Server"
+
 #: src/integrations/server/serverPlugin/index.tsx
 msgid "Server files"
 msgstr "Server files"
 
 #: src/auth/NotifyExpiredSession.tsx
+#: src/notifications/inbox/useLocalNotifications.ts
 msgid "Session expired"
 msgstr "Session expired"
 
@@ -2618,6 +2698,7 @@ msgstr "Show shelves containing protected content"
 msgid "Sign in"
 msgstr "Sign in"
 
+#: src/notifications/inbox/useLocalNotifications.ts
 #: src/pages/ReloginScreen.tsx
 #: src/reader/BookLoading.tsx
 msgid "Sign in again"
@@ -2755,6 +2836,10 @@ msgstr "Storage"
 msgid "Storage is protected"
 msgstr "Storage is protected"
 
+#: src/notifications/inbox/useLocalNotifications.ts
+msgid "Storage not protected"
+msgstr "Storage not protected"
+
 #: src/books/details/MetadataPane.tsx
 #: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Subjects"
@@ -2793,9 +2878,17 @@ msgstr "Sync library"
 msgid "Sync now"
 msgstr "Sync now"
 
+#: src/integrations/reading-apps/ReadingAppsSection.tsx
+msgid "Sync oboku's reading position through a KOReader sync server"
+msgstr "Sync oboku's reading position through a KOReader sync server"
+
 #: src/pages/sync/LibrarySyncDetailsScreen.tsx
 msgid "Synchronizing. Wait for the sync to finish before you add books from this source. If you add one now, the sync can add it a second time."
 msgstr "Synchronizing. Wait for the sync to finish before you add books from this source. If you add one now, the sync can add it a second time."
+
+#: src/integrations/reading-apps/ReadingAppsSection.tsx
+msgid "Syncing with {serverUrl}"
+msgstr "Syncing with {serverUrl}"
 
 #: src/pages/sync/LibrarySyncsListScreen.tsx
 msgid "Syncing... Wait for the sync to finish before you add books from this source."
@@ -2808,6 +2901,14 @@ msgstr "Syncs"
 #: src/integrations/synology/common/SynologyConnectorForm.tsx
 msgid "Synology connectors store your NAS URL, username, and a reference to a secret containing the password. Use an account that can open {appName}."
 msgstr "Synology connectors store your NAS URL, username, and a reference to a secret containing the password. Use an account that can open {appName}."
+
+#: src/connectors/connectorDetails.ts
+msgid "Synology Drive"
+msgstr "Synology Drive"
+
+#: src/connectors/connectorDetails.ts
+msgid "Synology File Station"
+msgstr "Synology File Station"
 
 #: src/theme/themeOptions.ts
 msgid "System"
@@ -2860,6 +2961,10 @@ msgstr "The book is on its way. Amazon delivers it to your Kindle in a few minut
 #: src/errors/ErrorMessage.tsx
 msgid "The book's file is invalid. Check it on the book details screen."
 msgstr "The book's file is invalid. Check it on the book details screen."
+
+#: src/notifications/inbox/useLocalNotifications.ts
+msgid "The browser may delete your library and uploaded books to reclaim space."
+msgstr "The browser may delete your library and uploaded books to reclaim space."
 
 #: src/pages/profile/manage-storage/StoragePersistenceListItem.tsx
 msgid "The browser may delete your library and uploaded books to reclaim space. Tap to protect."
@@ -3083,6 +3188,10 @@ msgstr "To continue with this action, please initialize your Master Password fir
 msgid "To make the server forget the password, disconnect the connector."
 msgstr "To make the server forget the password, disconnect the connector."
 
+#: src/integrations/plugins/useCreateRequestPopupDialog.ts
+msgid "To proceed, {name} requires some action from you which involve opening a popup"
+msgstr "To proceed, {name} requires some action from you which involve opening a popup"
+
 #: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
 msgid "Top folders only"
 msgstr "Top folders only"
@@ -3285,6 +3394,10 @@ msgstr "We recommend you add books with a library sync, or from a source such as
 msgid "Web address"
 msgstr "Web address"
 
+#: src/connectors/connectorDetails.ts
+msgid "WebDAV"
+msgstr "WebDAV"
+
 #: src/metadata/MetadataFetchPolicyDialog.tsx
 msgid "Whether to fetch metadata from external providers (Google Books, ComicVine, etc.)."
 msgstr "Whether to fetch metadata from external providers (Google Books, ComicVine, etc.)."
@@ -3434,6 +3547,10 @@ msgstr "Your series will show here."
 #: src/auth/NotifyExpiredSession.tsx
 msgid "Your session has expired. Please check your notifications and sign in again to continue."
 msgstr "Your session has expired. Please check your notifications and sign in again to continue."
+
+#: src/notifications/inbox/useLocalNotifications.ts
+msgid "Your session has expired. Please sign in again to continue."
+msgstr "Your session has expired. Please sign in again to continue."
 
 #: src/pages/ReloginScreen.tsx
 msgid "Your session has expired. Sign in again to continue."
