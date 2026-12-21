@@ -43,6 +43,10 @@ vi.mock(
   },
 )
 
+import {
+  StreamerFileDrmError,
+  StreamerFileNotSupportedError,
+} from "../../errors/errors.shared"
 import { useManifest } from "./useManifest"
 
 const BOOK_ID = "book-1"
@@ -94,5 +98,19 @@ describe("useManifest", () => {
       })
     })
     expect(mocks.getBookKoreaderDocument).toHaveBeenCalledWith(BOOK_ID)
+  })
+
+  it.each([
+    ["a book with DRM", 423, StreamerFileDrmError],
+    ["a book file it cannot read", 415, StreamerFileNotSupportedError],
+  ])("fails at once with the error of %s", async (_, status, expectedError) => {
+    mocks.fetchManifest.mockResolvedValue(new Response(null, { status }))
+
+    const { result } = renderManifest()
+
+    await waitFor(function expectManifestError() {
+      expect(result.current.error).toBeInstanceOf(expectedError)
+    })
+    expect(mocks.fetchManifest).toHaveBeenCalledOnce()
   })
 })

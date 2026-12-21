@@ -2,12 +2,18 @@ import {
   type Archive,
   createArchiveFromText,
 } from "@prose-reader/archive-reader"
-import { createArchiveFromMobi } from "@prose-reader/archive-reader/archives/createArchiveFromMobi"
+import {
+  createArchiveFromMobi,
+  MobiError,
+} from "@prose-reader/archive-reader/archives/createArchiveFromMobi"
 import { createArchiveFromZipJs } from "@prose-reader/archive-reader/archives/createArchiveFromZipJs"
 import { BlobReader, ZipReader } from "@zip.js/zip.js"
 import { Logger } from "../../debug/logger.shared"
 import type { getBookFile } from "../../download/getBookFile.shared"
-import { StreamerFileNotSupportedError } from "../../errors/errors.shared"
+import {
+  StreamerFileDrmError,
+  StreamerFileNotSupportedError,
+} from "../../errors/errors.shared"
 import {
   RAR_MIME_TYPES,
   getMimeTypeEssence,
@@ -70,7 +76,15 @@ export const getArchiveForFile = async (
     }
 
     if (isKindleFile({ name: file.data.name, mimeType: file.data.type })) {
-      return await createArchiveFromMobi(file.data, { name: file.data.name })
+      return await createArchiveFromMobi(file.data, {
+        name: file.data.name,
+      }).catch(function toStreamerFileDrmError(error: unknown) {
+        const isEncrypted = error instanceof MobiError && error.reason === "drm"
+
+        throw isEncrypted
+          ? new StreamerFileDrmError(error.message, { cause: error })
+          : error
+      })
     }
 
     if (normalizedName.endsWith(`.txt`)) {

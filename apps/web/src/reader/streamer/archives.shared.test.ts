@@ -1,4 +1,5 @@
 import { describe, expect, it, onTestFinished } from "vitest"
+import { StreamerFileDrmError } from "../../errors/errors.shared"
 import { getArchiveForFile, isRarFile } from "./archives.shared"
 import kindleBookUrl from "./fixtures/kindle-book.mobi?url"
 
@@ -39,5 +40,23 @@ describe("getArchiveForFile", () => {
     expect(archive.records.map(({ uri }) => uri)).toContain(
       "OEBPS/part0000.html",
     )
+  })
+
+  it("rejects a Kindle book with DRM with the error that the reader shows", async () => {
+    const kindleBook = new DataView(
+      await (await (await fetch(kindleBookUrl)).blob()).arrayBuffer(),
+    )
+    /**
+     * The Palm database lists the offset of its first record at byte 78, and
+     * the MOBI header of that record holds the encryption type at byte 12
+     * (https://wiki.mobileread.com/wiki/MOBI).
+     */
+    const firstRecordOffset = kindleBook.getUint32(78)
+    const mobipocketEncryption = 2
+    kindleBook.setUint16(firstRecordOffset + 12, mobipocketEncryption)
+
+    await expect(
+      getArchiveForFile({ data: new File([kindleBook], "book.azw3") }),
+    ).rejects.toBeInstanceOf(StreamerFileDrmError)
   })
 })

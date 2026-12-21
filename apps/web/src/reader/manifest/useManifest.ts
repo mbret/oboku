@@ -6,6 +6,14 @@ import { type Database, useDatabase } from "../../rxdb"
 import { getMetadataFromBook } from "../../books/metadata"
 import { httpClient } from "../../http/httpClient.shared"
 import { getBookKoreaderDocument } from "../../integrations/koreader/client/getBookKoreaderDocument"
+import {
+  StreamerFileDrmError,
+  StreamerFileNotSupportedError,
+} from "../../errors/errors.shared"
+import {
+  getStreamerResponseError,
+  STREAMER_FILE_NOT_SUPPORTED_STATUS,
+} from "../streamer/onResourceError.shared"
 
 const getManifestBaseUrl = (origin: string, epubFileName: string) => {
   return `${origin}/${STREAMER_URL_PREFIX}/${epubFileName}/`
@@ -41,7 +49,7 @@ const loadManifest = async ({
 
   if (
     !swStreamerResponse ||
-    swStreamerResponse.status === 415 ||
+    swStreamerResponse.status === STREAMER_FILE_NOT_SUPPORTED_STATUS ||
     /**
      * Most likely service worker is not registered.
      * Can happens on firefox during development
@@ -53,14 +61,18 @@ const loadManifest = async ({
       baseUrl: getManifestBaseUrl(window.location.origin, bookId),
     })
 
-    if (webStreamerResponse.status >= 400) {
-      throw webStreamerResponse
+    if (!webStreamerResponse.ok) {
+      throw getStreamerResponseError(webStreamerResponse)
     }
 
     return {
       manifest: await enrichManifest(await webStreamerResponse.json()),
       isUsingWebStreamer: true,
     }
+  }
+
+  if (!swStreamerResponse.ok) {
+    throw getStreamerResponseError(swStreamerResponse)
   }
 
   const data: Manifest = await swStreamerResponse.json()
@@ -86,6 +98,12 @@ export const useManifest = (bookId: string) => {
         }
       : skipToken,
     staleTime: Infinity,
-    retry: (_, error) => !(error instanceof Response && error.status === 415),
+    retry: function retryUnlessTheFileCannotOpen(_, error) {
+      const isFileUnreadable =
+        error instanceof StreamerFileNotSupportedError ||
+        error instanceof StreamerFileDrmError
+
+      return !isFileUnreadable
+    },
   })
 }
