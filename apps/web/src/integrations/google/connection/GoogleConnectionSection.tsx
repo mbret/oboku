@@ -1,3 +1,5 @@
+import { msg } from "@lingui/core/macro"
+import { Trans, useLingui } from "@lingui/react/macro"
 import { Typography } from "@mui/material"
 import type { GoogleConnectionDto } from "@oboku/shared"
 import { PageSection } from "../../../common/PageSection"
@@ -13,10 +15,11 @@ import { useConnectGoogleAccount } from "./useConnectGoogleAccount"
 import { useDisconnectGoogleAccount } from "./useDisconnectGoogleAccount"
 import { useGoogleConnection } from "./useGoogleConnection"
 
-const SECTION_TITLE = "Google account"
+const SECTION_TITLE = msg`Google account`
 
 function ConnectGoogleAccount() {
   const activeProfileId = useActiveProfileId()
+  const { i18n } = useLingui()
   const {
     mutate: connect,
     error,
@@ -25,7 +28,7 @@ function ConnectGoogleAccount() {
 
   return (
     <ConnectSection
-      title={SECTION_TITLE}
+      title={i18n._(SECTION_TITLE)}
       error={error}
       isPending={isPending}
       onConnect={function connectGoogleAccount() {
@@ -33,14 +36,18 @@ function ConnectGoogleAccount() {
       }}
     >
       <Typography>
-        Connect your Google account to let oboku's server keep access to the
-        Google Drive books you added, so that it can reach them without this
-        browser. It reaches only the files you picked or opened with oboku,
-        never the rest of your Drive.
+        <Trans>
+          Connect your Google account to let oboku's server keep access to the
+          Google Drive books you added, so that it can reach them without this
+          browser. It reaches only the files you picked or opened with oboku,
+          never the rest of your Drive.
+        </Trans>
       </Typography>
       <Typography color="text.secondary">
-        While connected, oboku stops opening Google's sign-in window whenever it
-        needs your Drive.
+        <Trans>
+          While connected, oboku stops opening Google's sign-in window whenever
+          it needs your Drive.
+        </Trans>
       </Typography>
     </ConnectSection>
   )
@@ -53,22 +60,22 @@ function ConnectedGoogleAccount({
 }) {
   const activeProfileId = useActiveProfileId()
   const { mutate: disconnect } = useDisconnectGoogleAccount()
+  const { t, i18n } = useLingui()
 
   return (
     <>
       <ConnectionDetailsSection
-        title={SECTION_TITLE}
+        title={i18n._(SECTION_TITLE)}
         accountName={connection.accountName}
         connectedAt={connection.connectedAt}
       />
-      <PageSection title="Danger zone" tone="danger">
+      <PageSection title={t`Danger zone`} tone="danger">
         <DisconnectListItem
-          label="Disconnect your Google account"
-          description="oboku's server forgets its access to your Drive"
+          label={t`Disconnect your Google account`}
+          description={t`oboku's server forgets its access to your Drive`}
           confirmation={{
-            title: "Disconnect your Google account?",
-            message:
-              "oboku's server forgets its access to your Drive, and your books stay in your library. To connect again later, first remove oboku from the third-party apps of your Google Account.",
+            title: t`Disconnect your Google account?`,
+            message: t`oboku's server forgets its access to your Drive, and your books stay in your library. To connect again later, first remove oboku from the third-party apps of your Google Account.`,
           }}
           onDisconnect={function disconnectGoogleAccount() {
             disconnect({ profileId: activeProfileId })
@@ -81,11 +88,14 @@ function ConnectedGoogleAccount({
 
 function GoogleConnection() {
   const { data, error, isPending } = useGoogleConnection()
+  const { i18n } = useLingui()
 
   if (isPending) return null
 
   if (!data) {
-    return <ConnectionLoadErrorSection title={SECTION_TITLE} error={error} />
+    return (
+      <ConnectionLoadErrorSection title={i18n._(SECTION_TITLE)} error={error} />
+    )
   }
 
   const { connection } = data

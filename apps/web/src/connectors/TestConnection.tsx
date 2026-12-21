@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { memo, type ReactNode, useEffect } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { Button } from "@mui/material"
@@ -22,11 +23,6 @@ export type ConnectionStatusProps = ConnectionStatusQueryResult & {
   renderUnlockAction?: () => ReactNode
 }
 
-const MESSAGE_TESTING = "Testing connection..."
-const MESSAGE_WAITING = "Waiting for a valid address and credentials..."
-const MESSAGE_SUCCESS = "Connection successful"
-const MESSAGE_ERROR = "Unable to connect"
-
 /**
  * Shared connection test Alert. Wording is the same for all plugins.
  * Parent provides the async test method.
@@ -37,6 +33,7 @@ const ConnectionStatus = memo(function ConnectionStatus({
   success,
   renderUnlockAction,
 }: ConnectionStatusProps) {
+  const { t } = useLingui()
   const severity =
     status === "pending" || isFetching
       ? "info"
@@ -45,12 +42,12 @@ const ConnectionStatus = memo(function ConnectionStatus({
         : "success"
 
   const message = isFetching
-    ? MESSAGE_TESTING
+    ? t`Testing connection...`
     : status === "pending"
-      ? MESSAGE_WAITING
+      ? t`Waiting for a valid address and credentials...`
       : success === false
-        ? MESSAGE_ERROR
-        : MESSAGE_SUCCESS
+        ? t`Unable to connect`
+        : t`Connection successful`
 
   return (
     <Alert
@@ -58,7 +55,9 @@ const ConnectionStatus = memo(function ConnectionStatus({
       sx={{ alignSelf: "stretch" }}
       action={renderUnlockAction?.()}
     >
-      <AlertTitle>Test connection</AlertTitle>
+      <AlertTitle>
+        <Trans>Test connection</Trans>
+      </AlertTitle>
       {message}
     </Alert>
   )
@@ -173,7 +172,7 @@ export function TestConnection({
   const renderUnlockAction = (): ReactNode =>
     masterKey ? undefined : (
       <Button onClick={unlockMasterKey} sx={{ alignSelf: "center" }}>
-        Unlock
+        <Trans>Unlock</Trans>
       </Button>
     )
 

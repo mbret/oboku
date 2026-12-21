@@ -2,6 +2,7 @@ import type {
   SettingsConnectorDocType,
   SettingsConnectorType,
 } from "@oboku/shared"
+import { Trans, useLingui } from "@lingui/react/macro"
 import { Alert, MenuItem, TextField, type TextFieldProps } from "@mui/material"
 import { memo } from "react"
 import { CONNECTOR_DETAILS, toConnectorLabel } from "./connectorDetails"
@@ -25,12 +26,15 @@ export const ConnectorSelector = memo(function ConnectorSelector({
     type: connectorType,
   })
   const connectors = connectorsProp ?? connectorsFromHook
+  const { t } = useLingui()
   const { label } = CONNECTOR_DETAILS[connectorType]
 
   if (connectors.length === 0) {
     return (
       <Alert severity="warning">
-        No {label} connector is available yet. Create one before continuing.
+        <Trans>
+          No {label} connector is available yet. Create one before continuing.
+        </Trans>
       </Alert>
     )
   }
@@ -41,7 +45,7 @@ export const ConnectorSelector = memo(function ConnectorSelector({
       fullWidth
       error={textFieldProps.error}
       inputRef={refProp}
-      label={textFieldProps.label ?? "Connector"}
+      label={textFieldProps.label ?? t`Connector`}
       select
       value={
         typeof textFieldProps.value === "string"

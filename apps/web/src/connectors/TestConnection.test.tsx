@@ -1,6 +1,8 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { cleanup, render } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
 vi.mock("../secrets/useUnlockMasterKey", function mockMasterKey() {
   return {
@@ -27,6 +29,7 @@ vi.mock("../secrets/useDecryptedSecret", function mockDecryptedSecret() {
 })
 
 import { TestConnection, type TestConnectionFn } from "./TestConnection"
+import { activateLocale } from "../i18n/activateLocale"
 
 const KOOFR_CONNECTION = {
   url: "https://app.koofr.net/dav/Koofr",
@@ -41,6 +44,10 @@ const NAS_CONNECTION = {
 }
 
 describe("TestConnection", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   afterEach(() => {
     cleanup()
     vi.clearAllMocks()
@@ -51,13 +58,15 @@ describe("TestConnection", () => {
       return true
     })
     const renderWithUrl = (url: string) => (
-      <QueryClientProvider client={queryClient}>
-        <TestConnection
-          connectionData={{ ...KOOFR_CONNECTION, url }}
-          connectorType="webdav"
-          testConnection={testConnection}
-        />
-      </QueryClientProvider>
+      <I18nProvider i18n={i18n}>
+        <QueryClientProvider client={queryClient}>
+          <TestConnection
+            connectionData={{ ...KOOFR_CONNECTION, url }}
+            connectorType="webdav"
+            testConnection={testConnection}
+          />
+        </QueryClientProvider>
+      </I18nProvider>
     )
     const queryClient = new QueryClient()
     const { rerender } = render(renderWithUrl(`${KOOFR_CONNECTION.url}/B`))
@@ -78,13 +87,15 @@ describe("TestConnection", () => {
     })
     const queryClient = new QueryClient()
     const renderConnection = (connectionData: typeof KOOFR_CONNECTION) => (
-      <QueryClientProvider client={queryClient}>
-        <TestConnection
-          connectionData={connectionData}
-          connectorType="webdav"
-          testConnection={testConnection}
-        />
-      </QueryClientProvider>
+      <I18nProvider i18n={i18n}>
+        <QueryClientProvider client={queryClient}>
+          <TestConnection
+            connectionData={connectionData}
+            connectorType="webdav"
+            testConnection={testConnection}
+          />
+        </QueryClientProvider>
+      </I18nProvider>
     )
     const { rerender } = render(renderConnection(KOOFR_CONNECTION))
 
@@ -108,18 +119,23 @@ describe("TestConnection", () => {
     })
 
     render(
-      <QueryClientProvider client={new QueryClient()}>
-        <TestConnection
-          connectionData={{ ...NAS_CONNECTION, url: "192.168.1.10/dav" }}
-          connectorType="webdav"
-          testConnection={testConnection}
-        />
-        <TestConnection
-          connectionData={{ ...NAS_CONNECTION, url: "http://192.168.1.10/dav" }}
-          connectorType="webdav"
-          testConnection={testConnection}
-        />
-      </QueryClientProvider>,
+      <I18nProvider i18n={i18n}>
+        <QueryClientProvider client={new QueryClient()}>
+          <TestConnection
+            connectionData={{ ...NAS_CONNECTION, url: "192.168.1.10/dav" }}
+            connectorType="webdav"
+            testConnection={testConnection}
+          />
+          <TestConnection
+            connectionData={{
+              ...NAS_CONNECTION,
+              url: "http://192.168.1.10/dav",
+            }}
+            connectorType="webdav"
+            testConnection={testConnection}
+          />
+        </QueryClientProvider>
+      </I18nProvider>,
     )
 
     await expect
@@ -133,17 +149,19 @@ describe("TestConnection", () => {
     })
 
     render(
-      <QueryClientProvider client={new QueryClient()}>
-        <TestConnection
-          connectionData={{
-            url: "",
-            username: "reader@example.com",
-            passwordAsSecretId: "koofr-secret",
-          }}
-          connectorType="koofr"
-          testConnection={testConnection}
-        />
-      </QueryClientProvider>,
+      <I18nProvider i18n={i18n}>
+        <QueryClientProvider client={new QueryClient()}>
+          <TestConnection
+            connectionData={{
+              url: "",
+              username: "reader@example.com",
+              passwordAsSecretId: "koofr-secret",
+            }}
+            connectorType="koofr"
+            testConnection={testConnection}
+          />
+        </QueryClientProvider>
+      </I18nProvider>,
     )
 
     await expect

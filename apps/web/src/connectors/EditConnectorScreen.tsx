@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { ListItemButton, ListItemText } from "@mui/material"
 import { isConnectableConnectorType } from "@oboku/shared"
 import { memo } from "react"
@@ -25,21 +26,22 @@ export const EditConnectorScreen = memo(function EditConnectorScreen() {
   const { goBackOrReplaceWith } = useGoBackOrReplaceWith()
   const activeProfileId = useActiveProfileId()
   const { mutate: deleteConnector } = useDeleteConnector()
+  const { t } = useLingui()
 
   if (!isSettingsConnectorType(type)) return null
 
-  const details = CONNECTOR_DETAILS[type]
+  const { label } = CONNECTOR_DETAILS[type]
   const { ConnectorForm } = getPluginByType(type)
 
   const isConnectableConnector = isConnectableConnectorType(type)
 
   const confirmThenDeleteConnector = async () => {
     const confirmed = await showConfirmDialog({
-      title: "Delete this connector?",
+      title: t`Delete this connector?`,
       message: isConnectableConnector
-        ? "If oboku's server keeps this connector's password, it forgets it once oboku reaches the server. To be sure, disconnect the connector first."
+        ? t`If oboku's server keeps this connector's password, it forgets it once oboku reaches the server. To be sure, disconnect the connector first.`
         : undefined,
-      actions: [{ title: "Delete" }],
+      actions: [{ title: t`Delete` }],
     })
 
     if (!confirmed) return
@@ -57,7 +59,7 @@ export const EditConnectorScreen = memo(function EditConnectorScreen() {
 
   return (
     <Page>
-      <TopBarNavigation title={`${details.label}: Edit connector`} />
+      <TopBarNavigation title={t`${label}: Edit connector`} />
       <ConnectorForm
         connectorId={id}
         onSubmitSuccess={() =>
@@ -67,12 +69,12 @@ export const EditConnectorScreen = memo(function EditConnectorScreen() {
         {isConnectableConnector && (
           <ConnectorConnectionSection connectorId={id} connectorType={type} />
         )}
-        <PageSection title="Danger zone" tone="danger">
+        <PageSection title={t`Danger zone`} tone="danger">
           {isConnectableConnector && (
             <DisconnectConnectorListItem connectorId={id} />
           )}
           <ListItemButton onClick={confirmThenDeleteConnector}>
-            <ListItemText primary="Delete this connector" />
+            <ListItemText primary={t`Delete this connector`} />
           </ListItemButton>
         </PageSection>
       </ConnectorForm>
