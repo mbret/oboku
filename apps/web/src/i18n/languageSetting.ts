@@ -1,6 +1,7 @@
 import { signal, useSignalValue } from "reactjrx"
+import { distinctUntilChanged, from, map, switchMap } from "rxjs"
 import { STORAGE_PREFIX_KEY } from "../storage/constants"
-import { activateLocale } from "./activateLocale"
+import { activateLocaleCatalog, loadLocaleCatalog } from "./activateLocale"
 import {
   isSupportedLocale,
   pickSupportedLocale,
@@ -46,11 +47,34 @@ function toLocale(languageSetting: LanguageSetting): SupportedLocale {
     : languageSetting
 }
 
-export function activateLanguageSetting() {
-  return activateLocale(toLocale(languageSettingSignal.getValue()))
+/**
+ * Activates the locale of the language setting, then again each time the
+ * setting changes. A catalog that loads after a newer change is dropped.
+ * Resolves once the first locale is active.
+ */
+export function followLanguageSetting() {
+  const { promise: firstLocaleActivated, resolve } =
+    Promise.withResolvers<void>()
+
+  languageSettingSignal
+    .pipe(
+      map(toLocale),
+      distinctUntilChanged(),
+      switchMap(function loadCatalogOfLatestLocale(locale) {
+        return from(loadLocaleCatalog(locale)).pipe(
+          map((messages) => ({ locale, messages })),
+        )
+      }),
+    )
+    .subscribe(function activateLoadedCatalog({ locale, messages }) {
+      activateLocaleCatalog(locale, messages)
+      resolve()
+    })
+
+  return firstLocaleActivated
 }
 
-export async function changeLanguageSetting(languageSetting: LanguageSetting) {
+export function changeLanguageSetting(languageSetting: LanguageSetting) {
   if (languageSetting === defaultLanguageSetting) {
     localStorage.removeItem(LANGUAGE_SETTING_STORAGE_KEY)
   } else {
@@ -58,6 +82,4 @@ export async function changeLanguageSetting(languageSetting: LanguageSetting) {
   }
 
   languageSettingSignal.update(languageSetting)
-
-  await activateLocale(toLocale(languageSetting))
 }

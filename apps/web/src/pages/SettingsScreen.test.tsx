@@ -4,7 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { activateLanguageSetting } from "../i18n/languageSetting"
+import { followLanguageSetting } from "../i18n/languageSetting"
 import { SettingsScreen } from "./SettingsScreen"
 
 const LANGUAGE_SETTING_STORAGE_KEY = "oboku:language"
@@ -12,7 +12,7 @@ const LANGUAGE_SETTING_STORAGE_KEY = "oboku:language"
 beforeAll(function activateBrowserLanguage() {
   localStorage.removeItem(LANGUAGE_SETTING_STORAGE_KEY)
 
-  return activateLanguageSetting()
+  return followLanguageSetting()
 })
 
 afterEach(function clearLanguageSetting() {

@@ -1,21 +1,54 @@
-import { i18n } from "@lingui/core"
-import { afterEach, describe, expect, it } from "vitest"
+import type { Messages } from "@lingui/core"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { changeLanguageSetting, followLanguageSetting } from "./languageSetting"
+import type { SupportedLocale } from "./supportedLocales"
 
 const LANGUAGE_SETTING_STORAGE_KEY = "oboku:language"
+
+const { loadLocaleCatalog, activateLocaleCatalog } = vi.hoisted(
+  function createCatalogSpies() {
+    return {
+      loadLocaleCatalog:
+        vi.fn<(locale: SupportedLocale) => Promise<Messages>>(),
+      activateLocaleCatalog:
+        vi.fn<(locale: SupportedLocale, messages: Messages) => void>(),
+    }
+  },
+)
+
+vi.mock("./activateLocale", function mockCatalogs() {
+  return { loadLocaleCatalog, activateLocaleCatalog, activateLocale: vi.fn() }
+})
 
 afterEach(function clearLanguageSetting() {
   localStorage.removeItem(LANGUAGE_SETTING_STORAGE_KEY)
 })
 
-describe("activateLanguageSetting", () => {
-  it("activates the language stored on this device when the app starts", async () => {
-    localStorage.setItem(LANGUAGE_SETTING_STORAGE_KEY, "fr")
-    // The module reads the stored setting when it is first evaluated.
-    const { activateLanguageSetting } = await import("./languageSetting")
+describe("followLanguageSetting", () => {
+  it("activates only the latest choice when an earlier catalog loads last", async () => {
+    const englishMessages = { greeting: "Hello" }
+    const frenchCatalog = Promise.withResolvers<Messages>()
+    loadLocaleCatalog.mockImplementation(function loadCatalog(locale) {
+      return locale === "fr"
+        ? frenchCatalog.promise
+        : Promise.resolve(englishMessages)
+    })
+    changeLanguageSetting("en")
+    await followLanguageSetting()
 
-    await activateLanguageSetting()
+    changeLanguageSetting("fr")
+    changeLanguageSetting("en")
+    frenchCatalog.resolve({ greeting: "Bonjour" })
+    await frenchCatalog.promise
 
-    expect(i18n.locale).toBe("fr")
-    expect(document.documentElement.lang).toBe("fr")
+    expect(loadLocaleCatalog).toHaveBeenCalledWith("fr")
+    expect(activateLocaleCatalog).toHaveBeenLastCalledWith(
+      "en",
+      englishMessages,
+    )
+    expect(activateLocaleCatalog).not.toHaveBeenCalledWith(
+      "fr",
+      expect.anything(),
+    )
   })
 })
