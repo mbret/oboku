@@ -1,6 +1,6 @@
 import { Streamer } from "@prose-reader/streamer"
 import { getBookFile } from "../../download/getBookFile.shared"
-import { getArchiveForZipFile, isPdfFile, isRarFile } from "./archives.shared"
+import { getArchiveForFile, isPdfFile, isRarFile } from "./archives.shared"
 import { getArchiveForRarFile } from "./rarArchive"
 import { StreamerFileNotFoundError } from "../../errors/errors.shared"
 import { onResourceError } from "./onResourceError.shared"
@@ -54,7 +54,7 @@ export const webStreamer = new Streamer({
       )
     }
 
-    const archive = await getArchiveForZipFile(file)
+    const archive = await getArchiveForFile(file)
 
     return archive
   },
