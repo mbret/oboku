@@ -107,6 +107,10 @@ msgstr "{count, plural, one {# livre} other {# livres}}"
 msgid "{count, plural, one {# property} other {# properties}}"
 msgstr "{count, plural, one {# propriété} other {# propriétés}}"
 
+#: src/common/forms/TextField.tsx
+msgid "{label} copied to the clipboard"
+msgstr "Copié dans le presse-papiers : {label}"
+
 #: src/connectors/EditConnectorScreen.tsx
 msgid "{label}: Edit connector"
 msgstr "{label} : modifier le connecteur"
@@ -291,6 +295,10 @@ msgstr "Appliquer"
 msgid "Apply a blur filter on book covers. Useful for sensitive content"
 msgstr "Applique un flou sur les couvertures des livres. Utile pour le contenu sensible"
 
+#: src/common/dialogs/presets.ts
+msgid "Are you sure you want to proceed with this action?"
+msgstr "Voulez-vous vraiment effectuer cette action ?"
+
 #: src/common/useConfirmation.ts
 msgid "Are you sure?"
 msgstr "Voulez-vous vraiment continuer ?"
@@ -395,6 +403,7 @@ msgstr "Par {authorNames}"
 msgid "Bypass any eventual cache"
 msgstr "Ignore le cache éventuel"
 
+#: src/common/dialogs/DialogProvider.tsx
 #: src/common/forms/CancelButton.tsx
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Cancel"
@@ -451,6 +460,7 @@ msgstr "Cliquez pour verrouiller"
 msgid "Click to unlock"
 msgstr "Cliquez pour déverrouiller"
 
+#: src/common/dialogs/DialogHeader.tsx
 #: src/navigation/DialogTopBar.tsx
 #: src/reader/navigation/BookFinishedDialog.tsx
 msgid "Close"
@@ -573,6 +583,18 @@ msgstr "Continuer avec le lien magique"
 #: src/home/ContinueShelvesSection.tsx
 msgid "Continue your shelves"
 msgstr "Continuer vos étagères"
+
+#: src/common/forms/TextField.tsx
+msgid "Copied"
+msgstr "Copié"
+
+#: src/common/forms/TextField.tsx
+msgid "Copy {label}"
+msgstr "Copier « {label} »"
+
+#: src/common/forms/GeneratedPasswordField.tsx
+msgid "Copy this password now: it is not shown again."
+msgstr "Copiez ce mot de passe maintenant : il ne sera plus affiché."
 
 #: src/reader/BookLoading.tsx
 msgid "Couldn't check your KOReader position."
@@ -930,6 +952,14 @@ msgstr "Pour un serveur qui refuse les requêtes du navigateur (CORS). Le serveu
 msgid "Force metadata refresh"
 msgstr "Forcer l'actualisation des métadonnées"
 
+#: src/common/fullscreen/useFullscreenOnMount.ts
+msgid "Fullscreen"
+msgstr "Plein écran"
+
+#: src/common/fullscreen/useFullscreenOnMount.ts
+msgid "Fullscreen request"
+msgstr "Demande de plein écran"
+
 #: src/pages/SettingsScreen.tsx
 msgid "General"
 msgstr "Général"
@@ -967,6 +997,10 @@ msgstr "Voici quelques exemples d'URI valides :"
 #: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
 msgid "Hide details"
 msgstr "Masquer les détails"
+
+#: src/common/dialogs/presets.ts
+msgid "Hold on a minute!"
+msgstr "Un instant !"
 
 #: src/auth/SignOutBeforeContinuePage.tsx
 #: src/navigation/navConstants.tsx
@@ -1061,10 +1095,18 @@ msgstr "Format d'e-mail non valide"
 msgid "Invalid URL"
 msgstr "URL non valide"
 
+#: src/common/forms/errorToHelperText.ts
+msgid "Invalid value"
+msgstr "Valeur non valide"
+
 #: src/books/details/metadataProvider/LinkProviderContent.tsx
 #: src/books/details/metadataProvider/UserProviderContent.tsx
 msgid "ISBN"
 msgstr "ISBN"
+
+#: src/common/NotFoundPage.tsx
+msgid "It appears what you were looking for is either gone or never existed."
+msgstr "Ce que vous cherchez a disparu ou n'a jamais existé."
 
 #: src/library/books/LibraryBooksScreen.tsx
 #: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
@@ -1340,6 +1382,10 @@ msgstr "Aucune directive dans le nom du fichier"
 msgid "No information entered yet"
 msgstr "Aucune information saisie pour le moment"
 
+#: src/common/lists/EmptyList.tsx
+msgid "No items to display"
+msgstr "Aucun élément à afficher"
+
 #: src/pages/SearchScreen.tsx
 msgid "No results"
 msgstr "Aucun résultat"
@@ -1376,6 +1422,10 @@ msgstr "Non téléchargés"
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Not for a book added from a device"
 msgstr "Pas pour un livre ajouté depuis un appareil"
+
+#: src/common/dialogs/presets.ts
+msgid "Not implemented"
+msgstr "Pas encore disponible"
 
 #: src/books/drawer/BookActionsDrawer.tsx
 msgid "Not interested in this book"
@@ -1470,6 +1520,12 @@ msgstr "Le serveur d'oboku envoie certaines requêtes à votre place, comme le t
 msgid "oboku's server will keep this connector's password, so that your OPDS servers can serve its books. The server stores it encrypted, but unlike your other secrets, the server can read it."
 msgstr "Le serveur d'oboku gardera le mot de passe de ce connecteur, afin que vos serveurs OPDS puissent servir ses livres. Le serveur le stocke chiffré, mais contrairement à vos autres secrets, il peut le lire."
 
+#: src/common/dialogs/presets.ts
+msgid "Offline is great but..."
+msgstr "Hors ligne, c'est bien, mais..."
+
+#: src/common/dialogs/createDialog.ts
+#: src/common/dialogs/presets.ts
 #: src/library/LibraryFiltersDrawer.tsx
 msgid "Ok"
 msgstr "OK"
@@ -1523,6 +1579,11 @@ msgstr "ou"
 msgid "Ordered by display priority. Use the arrows to swap File and Catalog."
 msgstr "Triés par priorité d'affichage. Utilisez les flèches pour échanger Fichier et Catalogue."
 
+#: src/common/dialogs/presets.ts
+msgid "Oups, something went wrong!"
+msgstr "Oups, un problème est survenu !"
+
+#: src/common/NotFoundPage.tsx
 #: src/errors/AppError.tsx
 #: src/reader/BookError.tsx
 msgid "Oups!"
@@ -1540,6 +1601,7 @@ msgstr "Nombre de pages"
 #: src/auth/AuthorizeActionDialog.tsx
 #: src/auth/CompleteSignUpForm.tsx
 #: src/auth/SignInForm.tsx
+#: src/common/forms/GeneratedPasswordField.tsx
 msgid "Password"
 msgstr "Mot de passe"
 
@@ -1748,6 +1810,10 @@ msgstr "Renommer"
 msgid "Reports"
 msgstr "Rapports"
 
+#: src/common/forms/errorToHelperText.ts
+msgid "Required"
+msgstr "Obligatoire"
+
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Reset account"
 msgstr "Réinitialiser le compte"
@@ -1819,6 +1885,10 @@ msgstr "Sécurité"
 #: src/pages/SearchScreen.tsx
 msgid "See more ({resultCount, plural, one {# result} other {# results}})"
 msgstr "Voir plus ({resultCount, plural, one {# résultat} other {# résultats}})"
+
+#: src/common/forms/ControlledSecretSelect.tsx
+msgid "Select a secret to use"
+msgstr "Sélectionnez le secret à utiliser"
 
 #: src/common/selection/SelectionToolbar.tsx
 msgid "Select all"
@@ -2013,6 +2083,10 @@ msgstr "Taille"
 msgid "Some books or shelves were synced but could not have their metadata refreshed because their files use a different connector or account than this sync."
 msgstr "Certains livres ou étagères ont été synchronisés, mais leurs métadonnées n'ont pas pu être actualisées, car leurs fichiers utilisent un autre connecteur ou compte que cette synchronisation."
 
+#: src/common/dialogs/presets.ts
+msgid "Something unexpected happened and oboku could not proceed with your action. Maybe you can try again?"
+msgstr "Un problème inattendu a empêché oboku de terminer votre action. Vous pouvez peut-être réessayer ?"
+
 #: src/errors/ErrorMessage.tsx
 msgid "Something went wrong"
 msgstr "Une erreur s'est produite"
@@ -2040,6 +2114,10 @@ msgstr "Une erreur s'est produite. Code d'erreur : {error}"
 #: src/reader/BookError.tsx
 msgid "Sorry it looks like we are unable to load the book. If the problem persist try to restart the app. If it still does not work, <0>contact us</0>"
 msgstr "Désolé, impossible de charger le livre. Si le problème persiste, redémarrez l'application. Si cela ne fonctionne toujours pas, <0>contactez-nous</0>"
+
+#: src/common/dialogs/presets.ts
+msgid "Sorry this feature is not yet implemented"
+msgstr "Désolé, cette fonctionnalité n'est pas encore disponible"
 
 #: src/books/lists/SortByDialog.tsx
 msgid "Sort by"
@@ -2447,6 +2525,10 @@ msgstr "Utilisateur"
 msgid "Username"
 msgstr "Nom d'utilisateur"
 
+#: src/common/forms/errorToHelperText.ts
+msgid "Value too short"
+msgstr "Valeur trop courte"
+
 #: src/books/details/metadataProvider/LinkProviderContent.tsx
 msgid "Values parsed from directives embedded in the filename. Edit the file's name at its source to change them."
 msgstr "Valeurs lues dans les directives du nom du fichier. Modifiez le nom du fichier à sa source pour les changer."
@@ -2536,6 +2618,7 @@ msgstr "Vous avez sélectionné des étiquettes"
 msgid "You may try to reload the book if you encounter weird behavior or crash"
 msgstr "Rechargez le livre s'il se comporte de façon étrange ou s'il plante"
 
+#: src/common/dialogs/presets.ts
 #: src/errors/ErrorMessage.tsx
 msgid "You need to be online to proceed with this action"
 msgstr "Vous devez être en ligne pour effectuer cette action"
@@ -2559,6 +2642,10 @@ msgstr "Votre livre n'a pas de fichier à télécharger. Ajoutez-en un avant de 
 #: src/reader/BookLoading.tsx
 msgid "Your book is loading..."
 msgstr "Votre livre est en cours de chargement..."
+
+#: src/common/fullscreen/useFullscreenOnMount.ts
+msgid "Your browser does not allow automatic fullscreen without an interaction"
+msgstr "Votre navigateur n'autorise pas le plein écran automatique sans interaction"
 
 #: src/integrations/plugins/uri/WebAddressDialog.tsx
 msgid "Your browser downloads the book from this address, so its server has to allow <0>cross origin requests</0> (eg: Google Drive public link), unless oboku's server downloads it for you. This solution is usually best suited when you have your own NAS or server."

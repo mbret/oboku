@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import {
   type DialogAction,
   type DialogTemplateType,
@@ -73,7 +74,7 @@ export const createDialog = <Result = undefined>({
       ? dialog.actions
       : [
           {
-            title: "Ok",
+            title: t`Ok`,
           },
         ]
 

@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { useSignalValue } from "reactjrx"
 import { type DialogTemplateType, dialogSignal } from "./state"
 import { removeDialog } from "./removeDialog"
@@ -12,6 +13,7 @@ import {
 } from "@mui/material"
 
 function TemplateDialog({ dialog }: { dialog?: DialogTemplateType<unknown> }) {
+  const { t } = useLingui()
   const currentDialog = dialog
   const isDismissible = currentDialog?.dismissible !== false
 
@@ -51,7 +53,7 @@ function TemplateDialog({ dialog }: { dialog?: DialogTemplateType<unknown> }) {
             variant={currentDialog.cancelButtonVariant ?? "text"}
             autoFocus={currentDialog.cancelButtonAutoFocus ?? false}
           >
-            {currentDialog.cancelTitle || "Cancel"}
+            {currentDialog.cancelTitle || t`Cancel`}
           </Button>
         )}
         {actions.map((action, id) => (

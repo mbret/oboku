@@ -1,5 +1,16 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../i18n/activateLocale"
 import { cleanup, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
+import {
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest"
 import { userEvent } from "vitest/browser"
 import { toastsSubject } from "../../notifications/toasts"
 import { TextField } from "./TextField"
@@ -7,6 +18,10 @@ import { TextField } from "./TextField"
 const CATALOG_URL = "https://api.oboku.test/opds/calm-snails-dream"
 
 describe("TextField", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   afterEach(cleanup)
 
   describe("when copyable", () => {
@@ -17,10 +32,10 @@ describe("TextField", () => {
         toastSubscription.unsubscribe()
       })
       render(
-        <>
+        <I18nProvider i18n={i18n}>
           <TextField label="Catalog URL" value={CATALOG_URL} copyable />
           <input aria-label="Reading app" />
-        </>,
+        </I18nProvider>,
       )
 
       await userEvent.click(
@@ -44,12 +59,14 @@ describe("TextField", () => {
 
     it("keeps the input slot props it is given", () => {
       render(
-        <TextField
-          label="Catalog URL"
-          value={CATALOG_URL}
-          copyable
-          slotProps={{ input: { readOnly: true } }}
-        />,
+        <I18nProvider i18n={i18n}>
+          <TextField
+            label="Catalog URL"
+            value={CATALOG_URL}
+            copyable
+            slotProps={{ input: { readOnly: true } }}
+          />
+        </I18nProvider>,
       )
 
       expect(
@@ -64,12 +81,14 @@ describe("TextField", () => {
 
     it("puts its copy button in place of a given end adornment", () => {
       render(
-        <TextField
-          label="Catalog URL"
-          value={CATALOG_URL}
-          copyable
-          slotProps={{ input: { endAdornment: <span>Show</span> } }}
-        />,
+        <I18nProvider i18n={i18n}>
+          <TextField
+            label="Catalog URL"
+            value={CATALOG_URL}
+            copyable
+            slotProps={{ input: { endAdornment: <span>Show</span> } }}
+          />
+        </I18nProvider>,
       )
 
       expect(

@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import type { ComponentProps } from "react"
 import { Controller, type FieldPath, type FieldValues } from "react-hook-form"
 import {
@@ -24,6 +25,8 @@ export const ControlledConnectorSelector = <
   // TODO: drop this opt-out once React Compiler handles react-hook-form, and verify the form still tracks state correctly.
   "use no memo"
 
+  const { i18n } = useLingui()
+
   return (
     <Controller
       control={control}
@@ -36,7 +39,7 @@ export const ControlledConnectorSelector = <
             {...connectorSelectorProps}
             helperText={
               fieldState.invalid
-                ? errorToHelperText(fieldState.error)
+                ? errorToHelperText(fieldState.error, { i18n })
                 : connectorSelectorProps.helperText
             }
             error={fieldState.invalid}

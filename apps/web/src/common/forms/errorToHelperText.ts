@@ -1,21 +1,25 @@
+import { msg } from "@lingui/core/macro"
+import type { I18n } from "@lingui/core"
 import type { FieldError } from "react-hook-form"
 
+/**
+ * The helper text for a form field's error, in the language of `i18n`.
+ * During render, pass the `i18n` of `useLingui()`.
+ */
 export const errorToHelperText = (
-  error?: FieldError,
-  messages?: {
-    pattern?: string
-  },
+  error: FieldError | undefined,
+  { i18n }: { i18n: I18n },
 ) => {
   if (!error?.type) return error?.message
 
   switch (error.type) {
     case "required":
-      return "Required"
+      return i18n._(msg`Required`)
     case "pattern":
-      return messages?.pattern ?? error.message ?? "Invalid value"
+      return error.message ?? i18n._(msg`Invalid value`)
     case "minLength":
-      return messages?.pattern ?? "Value too short"
+      return i18n._(msg`Value too short`)
     default:
-      return error.message || "Invalid value"
+      return error.message || i18n._(msg`Invalid value`)
   }
 }
