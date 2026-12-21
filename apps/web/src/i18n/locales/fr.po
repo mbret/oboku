@@ -2138,7 +2138,7 @@ msgstr "Vous avez terminé ce livre."
 
 #: src/errors/ErrorMessage.tsx
 msgid "You sent as many books as this oboku server allows in one day. Send again tomorrow."
-msgstr "Vous avez envoyé autant de livres que ce serveur oboku le permet en une journée. Renvoyez-les demain."
+msgstr "Vous avez envoyé autant de livres que ce serveur oboku le permet en une journée. Réessayez demain."
 
 #: src/errors/ErrorMessage.tsx
 msgid "Your book has no file to download. Add one before you continue."
