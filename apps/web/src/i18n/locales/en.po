@@ -581,6 +581,10 @@ msgstr "Default"
 msgid "Default — Allow"
 msgstr "Default — Allow"
 
+#: src/pages/SettingsScreen.tsx
+msgid "Default ({browserLanguageName})"
+msgstr "Default ({browserLanguageName})"
+
 #: src/books/lists/BookSelectionAppBar.tsx
 #: src/books/RemoveBooksDialog.tsx
 #: src/connectors/EditConnectorScreen.tsx

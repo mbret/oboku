@@ -47,7 +47,9 @@ If a translation is empty, the app shows the English text.
 
 ## Choosing the language
 
-The app uses the first language in the browser's language list that oboku supports. If the list has none, the app uses English. The app loads the catalog of that language before its first render, and sets the page's `lang` attribute to it.
+The user chooses the language in Settings, under Language. The first choice, "Default", uses the first language in the browser's language list that oboku supports. If the list has none, it uses English. The other choices are the supported languages, each shown in its own language.
+
+`apps/web/src/i18n/languageSetting.ts` keeps the choice in the device's local storage, for every profile of the device. The account does not store it. The app loads the catalog of the chosen language before its first render, and sets the page's `lang` attribute to it.
 
 ## Testing a translated component
 

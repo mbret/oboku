@@ -581,6 +581,10 @@ msgstr "Par défaut"
 msgid "Default — Allow"
 msgstr "Par défaut : autorisé"
 
+#: src/pages/SettingsScreen.tsx
+msgid "Default ({browserLanguageName})"
+msgstr "Par défaut ({browserLanguageName})"
+
 #: src/books/lists/BookSelectionAppBar.tsx
 #: src/books/RemoveBooksDialog.tsx
 #: src/connectors/EditConnectorScreen.tsx
