@@ -57,7 +57,7 @@ function renderLibrarySyncForm<T extends SourceType>({
 
 export const LibrarySyncDetailsScreen = memo(
   function LibrarySyncDetailsScreen() {
-    const { t } = useLingui()
+    const { t, i18n } = useLingui()
     const { id } = useParams<PathParam<typeof ROUTES.LIBRARY_SYNC_DETAILS>>()
     const { data: librarySync } = useLibrarySync(id)
     const { goBackOrReplaceWith } = useGoBackOrReplaceWith()
@@ -67,6 +67,7 @@ export const LibrarySyncDetailsScreen = memo(
     const { mutate: removeLibrarySync } = useRemoveLibrarySync()
     const lastSyncErrorMessage = librarySync?.lastSyncErrorCode
       ? errorToMessage(librarySync.lastSyncErrorCode, {
+          i18n,
           sourceName: getPluginByType(librarySync.type).name,
         })
       : undefined

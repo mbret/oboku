@@ -3,6 +3,8 @@ import {
   googleConnectionMintAccessToken,
   ObokuErrorCode,
 } from "@oboku/shared"
+import { i18n } from "@lingui/core"
+import { t } from "@lingui/core/macro"
 import type { QueryClient } from "@tanstack/react-query"
 import { Logger } from "../../../debug/logger.shared"
 import { errorToMessage } from "../../../errors/ErrorMessage"
@@ -78,8 +80,8 @@ export const mintGoogleAccessToken = async ({
 
   if (isConnectionLost) {
     notify({
-      title: "Google account disconnected",
-      description: errorToMessage(error),
+      title: t`Google account disconnected`,
+      description: errorToMessage(error, { i18n }),
       severity: "warning",
     })
   }

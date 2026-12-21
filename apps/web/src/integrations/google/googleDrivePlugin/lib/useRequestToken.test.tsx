@@ -7,11 +7,20 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { cleanup, renderHook, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { firstValueFrom, type Subscription } from "rxjs"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest"
 import { CancelError } from "../../../../errors/errors.shared"
 import { HttpClientApiContext } from "../../../../http"
 import type { HttpApiClientWeb } from "../../../../http/HttpClientApi.web"
 import { HttpClientError } from "../../../../http/httpClient.shared"
+import { activateLocale } from "../../../../i18n/activateLocale"
 import { toastsSubject } from "../../../../notifications/toasts"
 import {
   clearActiveProfileId,
@@ -126,6 +135,10 @@ const renderRequestToken = ({ mint }: { mint: () => Promise<unknown> }) => {
 describe("useRequestToken", () => {
   const showToast = vi.fn()
   let toastsSubscription: Subscription
+
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
 
   beforeEach(() => {
     setActiveProfileId(PROFILE_ID)

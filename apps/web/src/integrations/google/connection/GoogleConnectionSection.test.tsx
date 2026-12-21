@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
 import { type GoogleConnectionDto, ObokuErrorCode } from "@oboku/shared"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
@@ -7,12 +9,21 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest"
 import { DialogProvider } from "../../../common/dialogs/DialogProvider"
 import { dialogSignal } from "../../../common/dialogs/state"
 import { HttpClientApiContext } from "../../../http"
 import type { HttpApiClientWeb } from "../../../http/HttpClientApi.web"
 import { HttpClientError } from "../../../http/httpClient.shared"
+import { activateLocale } from "../../../i18n/activateLocale"
 import {
   clearActiveProfileId,
   setActiveProfileId,
@@ -108,19 +119,25 @@ const renderSection = ({
   })
 
   render(
-    <QueryClientProvider client={queryClient}>
-      <HttpClientApiContext.Provider value={client}>
-        <DialogProvider>
-          <GoogleConnectionSection />
-        </DialogProvider>
-      </HttpClientApiContext.Provider>
-    </QueryClientProvider>,
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider client={queryClient}>
+        <HttpClientApiContext.Provider value={client}>
+          <DialogProvider>
+            <GoogleConnectionSection />
+          </DialogProvider>
+        </HttpClientApiContext.Provider>
+      </QueryClientProvider>
+    </I18nProvider>,
   )
 
   return api
 }
 
 describe("GoogleConnectionSection", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   beforeEach(() => {
     setActiveProfileId("profile")
     requestCode.mockImplementation(grantCode)
