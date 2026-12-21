@@ -295,6 +295,14 @@ msgstr "Apply a blur filter on book covers. Useful for sensitive content"
 msgid "Are you sure?"
 msgstr "Are you sure?"
 
+#: src/auth/AuthorizeActionDialog.tsx
+msgid "Authorization required"
+msgstr "Authorization required"
+
+#: src/auth/AuthorizeActionDialog.tsx
+msgid "Authorize"
+msgstr "Authorize"
+
 #: src/books/details/MetadataPane.tsx
 #: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Authors"
@@ -319,6 +327,11 @@ msgstr "Available storage"
 #: src/navigation/TopBarNavigation.tsx
 msgid "Back"
 msgstr "Back"
+
+#: src/pages/MagicLinkCompleteScreen.tsx
+#: src/pages/SignUpCompleteScreen.tsx
+msgid "Back to sign in"
+msgstr "Back to sign in"
 
 #: src/tags/TagActionsDrawer.tsx
 msgid "Blur covers"
@@ -409,6 +422,14 @@ msgctxt "status of a connector"
 msgid "Changed"
 msgstr "Changed"
 
+#: src/pages/SignUpScreen.tsx
+msgid "Check your inbox for a link to finish creating your account."
+msgstr "Check your inbox for a link to finish creating your account."
+
+#: src/pages/LoginScreen.tsx
+msgid "Check your inbox for a magic link to verify this account and sign in."
+msgstr "Check your inbox for a magic link to verify this account and sign in."
+
 #: src/reader/BookLoading.tsx
 msgid "Checking your KOReader position..."
 msgstr "Checking your KOReader position..."
@@ -439,11 +460,19 @@ msgstr "Close"
 msgid "Color mode"
 msgstr "Color mode"
 
+#: src/auth/CompleteSignUpForm.tsx
+msgid "Complete sign up"
+msgstr "Complete sign up"
+
 #: src/connectors/ConnectorForm.tsx
 #: src/integrations/plugins/uri/WebAddressDialog.tsx
 #: src/pages/sync/NewLibrarySyncScreen.tsx
 msgid "Confirm"
 msgstr "Confirm"
+
+#: src/auth/CompleteSignUpForm.tsx
+msgid "Confirm password"
+msgstr "Confirm password"
 
 #: src/integrations/plugins/common/LibrarySyncLocationsSection.tsx
 msgid "Connect"
@@ -532,6 +561,14 @@ msgstr "Continue anyway"
 #: src/home/ContinueReadingSection.tsx
 msgid "Continue reading"
 msgstr "Continue reading"
+
+#: src/pages/MagicLinkCompleteScreen.tsx
+msgid "Continue to verify your email and sign in."
+msgstr "Continue to verify your email and sign in."
+
+#: src/pages/MagicLinkCompleteScreen.tsx
+msgid "Continue with magic link"
+msgstr "Continue with magic link"
 
 #: src/home/ContinueShelvesSection.tsx
 msgid "Continue your shelves"
@@ -627,6 +664,12 @@ msgstr "Delete all downloads"
 msgid "Delete books"
 msgstr "Delete books"
 
+#: src/auth/DeleteAccountDialog.tsx
+msgctxt "typed to confirm the account deletion"
+msgid "delete my account"
+msgstr "delete my account"
+
+#: src/auth/DeleteAccountDialog.tsx
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Delete my account"
 msgstr "Delete my account"
@@ -646,6 +689,10 @@ msgstr "Delete this connector?"
 #: src/pages/sync/LibrarySyncDetailsScreen.tsx
 msgid "Delete this sync"
 msgstr "Delete this sync"
+
+#: src/auth/DeleteAccountDialog.tsx
+msgid "Deleting..."
+msgstr "Deleting..."
 
 #: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Description"
@@ -781,6 +828,8 @@ msgstr "Edit metadata embedded in the downloaded book file."
 msgid "Edit tags"
 msgstr "Edit tags"
 
+#: src/auth/SignInForm.tsx
+#: src/auth/SignUpForm.tsx
 #: src/integrations/koofr/koofrPlugin/connectors/ConnectorForm.tsx
 msgid "Email"
 msgstr "Email"
@@ -788,6 +837,10 @@ msgstr "Email"
 #: src/integrations/kindle/SendToKindleListItem.tsx
 msgid "Email a book of your library to your Kindle"
 msgstr "Email a book of your library to your Kindle"
+
+#: src/pages/LoginScreen.tsx
+msgid "Email me a magic link"
+msgstr "Email me a magic link"
 
 #: src/library/books/LibraryBooksScreen.tsx
 #: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
@@ -915,10 +968,15 @@ msgstr "Here are some examples of valid URIs:"
 msgid "Hide details"
 msgstr "Hide details"
 
+#: src/auth/SignOutBeforeContinuePage.tsx
 #: src/navigation/navConstants.tsx
 #: src/pages/HomeScreen.tsx
 msgid "Home"
 msgstr "Home"
+
+#: src/pages/LoginScreen.tsx
+msgid "I forgot my password"
+msgstr "I forgot my password"
 
 #: src/books/details/metadataProvider/MetadataIdentifierRows.tsx
 msgid "Identifiers"
@@ -986,9 +1044,18 @@ msgstr "Integrations"
 msgid "Interested in this book"
 msgstr "Interested in this book"
 
+#: src/auth/AuthorizeActionDialog.tsx
+msgctxt "wrong password"
+msgid "Invalid"
+msgstr "Invalid"
+
 #: src/errors/ErrorMessage.tsx
 msgid "Invalid credentials"
 msgstr "Invalid credentials"
+
+#: src/auth/SignUpForm.tsx
+msgid "Invalid email format"
+msgstr "Invalid email format"
 
 #: src/connectors/ConnectorForm.tsx
 msgid "Invalid URL"
@@ -1163,6 +1230,10 @@ msgstr "Mark as read"
 #: src/books/lists/BookSelectionAppBar.tsx
 msgid "Mark as unread"
 msgstr "Mark as unread"
+
+#: src/auth/AuthorizeActionDialog.tsx
+msgid "Master Password required"
+msgstr "Master Password required"
 
 #: src/books/BookCoverCard.tsx
 #: src/books/lists/BookListItemHorizontal.tsx
@@ -1444,6 +1515,10 @@ msgstr "Open the actions of a book, then tap \"Send to Kindle\"."
 msgid "Optimize your book"
 msgstr "Optimize your book"
 
+#: src/common/OrDivider.tsx
+msgid "or"
+msgstr "or"
+
 #: src/books/details/MetadataProviderPane.tsx
 msgid "Ordered by display priority. Use the arrows to swap File and Catalog."
 msgstr "Ordered by display priority. Use the arrows to swap File and Catalog."
@@ -1462,9 +1537,19 @@ msgstr "Oups! it looks like the book <0>{bookTitle}</0> is not supported yet. If
 msgid "Page count"
 msgstr "Page count"
 
+#: src/auth/AuthorizeActionDialog.tsx
+#: src/auth/CompleteSignUpForm.tsx
+#: src/auth/SignInForm.tsx
+msgid "Password"
+msgstr "Password"
+
 #: src/connectors/ConnectorForm.tsx
 msgid "Password secret"
 msgstr "Password secret"
+
+#: src/auth/CompleteSignUpForm.tsx
+msgid "Passwords must match"
+msgstr "Passwords must match"
 
 #: src/integrations/plugins/common/PickLocationsDialog.tsx
 msgctxt "confirm the picked locations"
@@ -1594,6 +1679,10 @@ msgstr "Reload"
 #: src/reader/settings/SettingsList.tsx
 msgid "Reload book"
 msgstr "Reload book"
+
+#: src/auth/AuthorizeActionDialog.tsx
+msgid "Remember for {TEMP_AUTH_DURATION_MINUTES} minutes"
+msgstr "Remember for {TEMP_AUTH_DURATION_MINUTES} minutes"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 #: src/shelves/RemoveShelfDialog.tsx
@@ -1748,6 +1837,10 @@ msgstr "selected"
 msgid "Selected locations: {selectedLocationsCount}"
 msgstr "Selected locations: {selectedLocationsCount}"
 
+#: src/auth/SignUpForm.tsx
+msgid "Send sign up link"
+msgstr "Send sign up link"
+
 #: src/integrations/kindle/SendBookToKindleListItemButton.tsx
 #: src/integrations/kindle/SendToKindleListItem.tsx
 #: src/integrations/kindle/SendToKindleScreen.tsx
@@ -1779,6 +1872,10 @@ msgstr "Series"
 #: src/integrations/server/serverPlugin/index.tsx
 msgid "Server files"
 msgstr "Server files"
+
+#: src/auth/NotifyExpiredSession.tsx
+msgid "Session expired"
+msgstr "Session expired"
 
 #: src/integrations/plugins/common/ItemDirectivesDialog.tsx
 msgid "Set in the name"
@@ -1865,9 +1962,19 @@ msgstr "Show not interested shelves"
 msgid "Show shelves containing protected content"
 msgstr "Show shelves containing protected content"
 
+#: src/auth/SignInForm.tsx
+#: src/pages/SignUpScreen.tsx
+msgid "Sign in"
+msgstr "Sign in"
+
+#: src/pages/ReloginScreen.tsx
 #: src/reader/BookLoading.tsx
 msgid "Sign in again"
 msgstr "Sign in again"
+
+#: src/auth/GoogleSignInButton.tsx
+msgid "Sign in with Google"
+msgstr "Sign in with Google"
 
 #: src/integrations/koofr/koofrPlugin/connectors/ConnectorForm.tsx
 msgid "Sign in with the email of your Koofr account and an app password. To create one in Koofr, open Preferences, then Password, then App passwords. Save the app password as a secret in oboku."
@@ -1881,10 +1988,18 @@ msgstr "Sign out"
 msgid "Sign out?"
 msgstr "Sign out?"
 
+#: src/pages/LoginScreen.tsx
+msgid "Sign up"
+msgstr "Sign up"
+
 #: src/integrations/synology/common/SynologySessionChip.tsx
 msgctxt "status of a connector"
 msgid "Signed in"
 msgstr "Signed in"
+
+#: src/pages/ReloginScreen.tsx
+msgid "Signed in as {signedInEmail}"
+msgstr "Signed in as {signedInEmail}"
 
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Signing out erases everything downloaded on this device."
@@ -2129,6 +2244,10 @@ msgstr "The sync skips the folder and everything under it"
 msgid "Theming"
 msgstr "Theming"
 
+#: src/auth/AuthorizeActionDialog.tsx
+msgid "This action requires explicit authorization. Please enter your Master Password to continue."
+msgstr "This action requires explicit authorization. Please enter your Master Password to continue."
+
 #: src/errors/ErrorMessage.tsx
 msgid "This book is too large to send by email. Integrations > Send to Kindle shows the limit."
 msgstr "This book is too large to send by email. Integrations > Send to Kindle shows the limit."
@@ -2195,6 +2314,10 @@ msgctxt "library sync"
 msgid "This will lock and hide books behind it. Use unlock features to display them"
 msgstr "This will lock and hide books behind it. Use unlock features to display them"
 
+#: src/auth/DeleteAccountDialog.tsx
+msgid "This will permanently delete your account ({email}) and all associated data including books, shelves, tags, reading progress, and library syncs. This action cannot be undone."
+msgstr "This will permanently delete your account ({email}) and all associated data including books, shelves, tags, reading progress, and library syncs. This action cannot be undone."
+
 #: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Title"
 msgstr "Title"
@@ -2202,6 +2325,10 @@ msgstr "Title"
 #: src/books/details/metadataProvider/LinkProviderContent.tsx
 msgid "Title (raw)"
 msgstr "Title (raw)"
+
+#: src/auth/AuthorizeActionDialog.tsx
+msgid "To continue with this action, please initialize your Master Password first"
+msgstr "To continue with this action, please initialize your Master Password first"
 
 #: src/connectors/connection/ConnectorConnectionSection.tsx
 msgid "To make the server forget the password, disconnect the connector."
@@ -2222,6 +2349,10 @@ msgstr "Total of shelves"
 #: src/reader/BookLoading.tsx
 msgid "Try again"
 msgstr "Try again"
+
+#: src/auth/DeleteAccountDialog.tsx
+msgid "Type \"{confirmationPhrase}\" to confirm."
+msgstr "Type \"{confirmationPhrase}\" to confirm."
 
 #: src/connectors/TestConnection.tsx
 msgid "Unable to connect"
@@ -2320,6 +2451,10 @@ msgstr "Username"
 msgid "Values parsed from directives embedded in the filename. Edit the file's name at its source to change them."
 msgstr "Values parsed from directives embedded in the filename. Edit the file's name at its source to change them."
 
+#: src/pages/MagicLinkCompleteScreen.tsx
+msgid "Verifying your email and signing you in..."
+msgstr "Verifying your email and signing you in..."
+
 #: src/connectors/TestConnection.tsx
 msgid "Waiting for a valid address and credentials..."
 msgstr "Waiting for a valid address and credentials..."
@@ -2364,6 +2499,10 @@ msgstr "You"
 #: src/errors/AppError.tsx
 msgid "You appear to be offline, so oboku couldn't finish loading. Reconnect to the internet, then reload."
 msgstr "You appear to be offline, so oboku couldn't finish loading. Reconnect to the internet, then reload."
+
+#: src/auth/SignOutBeforeContinuePage.tsx
+msgid "You are already signed in. Sign out first if you want to continue."
+msgstr "You are already signed in. Sign out first if you want to continue."
 
 #: src/quotas/QuotasScreen.tsx
 msgid "You can download up to this amount while the quota of all users lasts."
@@ -2456,6 +2595,14 @@ msgstr "Your reports can't be loaded right now."
 #: src/library/series/LibrarySeriesScreen.tsx
 msgid "Your series will show here."
 msgstr "Your series will show here."
+
+#: src/auth/NotifyExpiredSession.tsx
+msgid "Your session has expired. Please check your notifications and sign in again to continue."
+msgstr "Your session has expired. Please check your notifications and sign in again to continue."
+
+#: src/pages/ReloginScreen.tsx
+msgid "Your session has expired. Sign in again to continue."
+msgstr "Your session has expired. Sign in again to continue."
 
 #: src/errors/ErrorMessage.tsx
 msgid "Your source seems to have exceeded its allowed access limit."

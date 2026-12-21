@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { Button, Stack } from "@mui/material"
 import { useForm } from "react-hook-form"
 import { ControlledTextField } from "../common/forms/ControlledTextField"
@@ -16,6 +17,7 @@ export const SignUpForm = ({
   // TODO: drop this opt-out once React Compiler handles react-hook-form, and verify the form still tracks state correctly.
   "use no memo"
 
+  const { t } = useLingui()
   const { control, handleSubmit } = useForm<Inputs>({
     defaultValues: {
       email: "",
@@ -38,10 +40,10 @@ export const SignUpForm = ({
           required: true,
           pattern: {
             value: /\S+@\S+\.\S+/,
-            message: "Invalid email format",
+            message: t`Invalid email format`,
           },
         }}
-        label="Email"
+        label={t`Email`}
         type="email"
         fullWidth
         autoComplete="email"
@@ -52,7 +54,7 @@ export const SignUpForm = ({
         variant="contained"
         startIcon={<PersonAdd />}
       >
-        Send sign up link
+        <Trans>Send sign up link</Trans>
       </Button>
     </Stack>
   )

@@ -1,6 +1,6 @@
 import { Box, Button, type ButtonProps, styled } from "@mui/material"
 import { Google } from "@mui/icons-material"
-import { useLingui } from "@lingui/react/macro"
+import { Trans, useLingui } from "@lingui/react/macro"
 import { useEffect, useEffectEvent, useState } from "react"
 import { useMeasure } from "react-use"
 import { useSignalValue } from "reactjrx"
@@ -58,7 +58,7 @@ export function GoogleSignInButton({ onSignIn }: GoogleSignInButtonProps) {
 function PlaceholderGoogleSignInButton(props: ButtonProps) {
   return (
     <Button size="large" startIcon={<Google />} {...props}>
-      Sign in with Google
+      <Trans>Sign in with Google</Trans>
     </Button>
   )
 }

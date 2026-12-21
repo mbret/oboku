@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { Alert, Box, Button, Stack } from "@mui/material"
 import { Login } from "@mui/icons-material"
 import { Link, useSearchParams } from "react-router"
@@ -10,6 +11,7 @@ import { ObokuErrorCode, ObokuSharedError } from "@oboku/shared"
 import { CompleteAuthenticationGate } from "../auth/CompleteAuthenticationGate"
 
 export const MagicLinkCompleteScreen = () => {
+  const { t } = useLingui()
   const [searchParams] = useSearchParams()
   const token = searchParams.get("token")
   const { mutate, error, isPending, status } = useCompleteMagicLink()
@@ -49,8 +51,8 @@ export const MagicLinkCompleteScreen = () => {
           >
             <Alert severity="info">
               {isPending
-                ? "Verifying your email and signing you in..."
-                : "Continue to verify your email and sign in."}
+                ? t`Verifying your email and signing you in...`
+                : t`Continue to verify your email and sign in.`}
             </Alert>
           </Box>
         ) : null}
@@ -69,7 +71,7 @@ export const MagicLinkCompleteScreen = () => {
                 mutate({ token })
               }}
             >
-              Continue with magic link
+              <Trans>Continue with magic link</Trans>
             </Button>
           ) : null}
           <Button
@@ -78,7 +80,7 @@ export const MagicLinkCompleteScreen = () => {
             size="large"
             startIcon={<Login />}
           >
-            Back to sign in
+            <Trans>Back to sign in</Trans>
           </Button>
         </Stack>
       </AuthPage>
