@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import {
   Dialog,
   DialogTitle,
@@ -34,6 +35,7 @@ export const SetupMasterPasswordDialog = memo(
     // TODO: drop this opt-out once React Compiler handles react-hook-form, and verify the form still tracks state correctly.
     "use no memo"
 
+    const { t } = useLingui()
     const { data: accountSettings } = useSettings()
     const { control, handleSubmit, setFocus, reset } = useForm<Inputs>({
       defaultValues: {
@@ -68,7 +70,9 @@ export const SetupMasterPasswordDialog = memo(
     return (
       <Dialog onClose={onInnerClose} open={open} fullWidth maxWidth="sm">
         <DialogTitle>
-          {hasPassword ? `Change` : `Initialize`} Master Password
+          {hasPassword
+            ? t`Change Master Password`
+            : t`Initialize Master Password`}
         </DialogTitle>
         <DialogContent>
           <form
@@ -96,7 +100,7 @@ export const SetupMasterPasswordDialog = memo(
                 name="currentPassword"
                 control={control}
                 rules={{ required: true, minLength: 4 }}
-                label="Current Password"
+                label={t`Current Password`}
                 type="password"
                 autoComplete="current-password"
                 fullWidth
@@ -107,7 +111,7 @@ export const SetupMasterPasswordDialog = memo(
               name="masterPassword"
               control={control}
               rules={{ required: true, minLength: 4 }}
-              label="Password"
+              label={t`Password`}
               type="password"
               autoComplete="new-password"
               fullWidth
@@ -119,7 +123,9 @@ export const SetupMasterPasswordDialog = memo(
         <DialogActions>
           <CancelButton onClick={onInnerClose} variant="outlined" />
           <Button variant="contained" type="submit" form={FORM_ID}>
-            {hasPassword ? `Change` : `Initialize`}
+            {hasPassword
+              ? t({ message: "Change", context: "master password" })
+              : t({ message: "Initialize", context: "master password" })}
           </Button>
         </DialogActions>
       </Dialog>

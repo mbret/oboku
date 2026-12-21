@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import {
   Dialog,
   DialogTitle,
@@ -50,6 +51,7 @@ export const MetadataFetchPolicyDialog = memo(
     resolved,
     onChange,
   }: Props) {
+    const { t, i18n } = useLingui()
     const current = overrideToValue(override)
 
     const handleSelect = (next: PolicyValue) => {
@@ -60,11 +62,15 @@ export const MetadataFetchPolicyDialog = memo(
 
     return (
       <Dialog onClose={onClose} open={open} fullWidth>
-        <DialogTitle>Metadata fetching</DialogTitle>
+        <DialogTitle>
+          <Trans>Metadata fetching</Trans>
+        </DialogTitle>
         <HeaderDialogContent>
           <Typography variant="body2" color="text.secondary">
-            Whether to fetch metadata from external providers (Google Books,
-            ComicVine, etc.).
+            <Trans>
+              Whether to fetch metadata from external providers (Google Books,
+              ComicVine, etc.).
+            </Trans>
           </Typography>
         </HeaderDialogContent>
         <List>
@@ -77,11 +83,14 @@ export const MetadataFetchPolicyDialog = memo(
               )}
             </ListItemIcon>
             <ListItemText
-              primary="Default"
-              secondary={formatMetadataFetchDefaultDescription({
-                isProtected,
-                resolved,
+              primary={t({
+                message: "Default",
+                context: "metadata fetching policy",
               })}
+              secondary={formatMetadataFetchDefaultDescription(
+                { isProtected, resolved },
+                i18n,
+              )}
             />
           </ListItemButton>
           <ListItemButton onClick={() => handleSelect("always")}>
@@ -93,8 +102,8 @@ export const MetadataFetchPolicyDialog = memo(
               )}
             </ListItemIcon>
             <ListItemText
-              primary="Always"
-              secondary="Fetch external metadata even when this item is protected."
+              primary={t`Always`}
+              secondary={t`Fetch external metadata even when this item is protected.`}
             />
           </ListItemButton>
           <ListItemButton onClick={() => handleSelect("never")}>
@@ -106,8 +115,8 @@ export const MetadataFetchPolicyDialog = memo(
               )}
             </ListItemIcon>
             <ListItemText
-              primary="Never"
-              secondary="Skip external metadata for this item."
+              primary={t`Never`}
+              secondary={t`Skip external metadata for this item.`}
             />
           </ListItemButton>
         </List>
