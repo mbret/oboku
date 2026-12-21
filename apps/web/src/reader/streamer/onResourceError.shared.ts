@@ -37,6 +37,9 @@ export const getStreamerResponseError = (response: Response) => {
   if (response.status === STREAMER_FILE_NOT_SUPPORTED_STATUS) {
     return new StreamerFileNotSupportedError(`FileNotSupportedError`)
   }
+  if (response.status === STREAMER_FILE_NOT_FOUND_STATUS) {
+    return new StreamerFileNotFoundError(`FileNotFoundError`)
+  }
   if (response.status === STREAMER_FILE_DRM_STATUS) {
     return new StreamerFileDrmError(`FileDrmError`)
   }

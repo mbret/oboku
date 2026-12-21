@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
   StreamerFileDrmError,
+  StreamerFileNotFoundError,
   StreamerFileNotSupportedError,
 } from "../../errors/errors.shared"
 import {
@@ -12,6 +13,7 @@ describe("getStreamerResponseError", () => {
   it.each([
     ["a book with DRM", StreamerFileDrmError],
     ["a book file the streamer cannot read", StreamerFileNotSupportedError],
+    ["a book file this device does not have", StreamerFileNotFoundError],
   ])(
     "gives back the error of %s that the streamer answered with",
     (_, StreamerError) => {
