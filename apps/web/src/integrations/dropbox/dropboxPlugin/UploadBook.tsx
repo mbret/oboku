@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { CircularProgress, DialogContent } from "@mui/material"
 import { useMutation } from "@tanstack/react-query"
 import { memo } from "react"
@@ -17,6 +18,7 @@ export const UploadBook = memo(function UploadBook({
   onClose,
   title,
 }: UploadBookComponentProps<"dropbox">) {
+  const { t } = useLingui()
   const { connect } = useConnectDropbox()
   const closeWithoutBooks = () => onClose()
   const { mutate: connectToDropbox, data: session } = useMutation({
@@ -55,7 +57,7 @@ export const UploadBook = memo(function UploadBook({
         />
       ) : (
         <DialogContent>
-          <CircularProgress aria-label="Connecting to Dropbox" />
+          <CircularProgress aria-label={t`Connecting to Dropbox`} />
         </DialogContent>
       )}
     </AddBookFromSourceDialog>

@@ -258,6 +258,10 @@ msgstr "Add"
 msgid "Add a book from {sourceName}"
 msgstr "Add a book from {sourceName}"
 
+#: src/integrations/plugins/local/UploadBook.tsx
+msgid "Add a book from device"
+msgstr "Add a book from device"
+
 #: src/integrations/opds/servers/OpdsServersScreen.tsx
 msgid "Add a catalog to KOReader or another reading app"
 msgstr "Add a catalog to KOReader or another reading app"
@@ -289,6 +293,10 @@ msgstr "Add folders/files"
 #: src/books/optimize/metadata/MetadataForm.tsx
 msgid "Add identifier"
 msgstr "Add identifier"
+
+#: src/integrations/one-drive/oneDrivePlugin/picker/picker.ts
+msgid "Add items"
+msgstr "Add items"
 
 #: src/pages/profile/InstallAppListItem.tsx
 msgid "Add oboku to your home screen or desktop"
@@ -511,6 +519,10 @@ msgstr "Books"
 msgid "Books ({bookCount})"
 msgstr "Books ({bookCount})"
 
+#: src/integrations/opds/opdsPlugin/LibrarySyncForm.tsx
+msgid "Books download from your browser, straight from your catalog, which has to allow it, unless its connector uses oboku's server as a proxy. Make sure to <0>read this</0> before proceeding."
+msgstr "Books download from your browser, straight from your catalog, which has to allow it, unless its connector uses oboku's server as a proxy. Make sure to <0>read this</0> before proceeding."
+
 #: src/shelves/useShelf.ts
 msgid "Books without a shelf"
 msgstr "Books without a shelf"
@@ -533,6 +545,7 @@ msgstr "Bypass any eventual cache"
 
 #: src/common/dialogs/DialogProvider.tsx
 #: src/common/forms/CancelButton.tsx
+#: src/integrations/one-drive/oneDrivePlugin/picker/picker.ts
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Cancel"
 msgstr "Cancel"
@@ -611,6 +624,7 @@ msgid "Click to unlock"
 msgstr "Click to unlock"
 
 #: src/common/dialogs/DialogHeader.tsx
+#: src/integrations/one-drive/oneDrivePlugin/picker/PickerFrame.tsx
 #: src/navigation/DialogTopBar.tsx
 #: src/reader/navigation/BookFinishedDialog.tsx
 msgid "Close"
@@ -633,6 +647,7 @@ msgid "Compress images"
 msgstr "Compress images"
 
 #: src/connectors/ConnectorForm.tsx
+#: src/integrations/plugins/local/UploadBook.tsx
 #: src/integrations/plugins/uri/WebAddressDialog.tsx
 #: src/pages/sync/NewLibrarySyncScreen.tsx
 msgid "Confirm"
@@ -698,6 +713,10 @@ msgstr "Connected to oboku server"
 #: src/integrations/webdav/webdavPlugin/upload/FileBrowseStep.tsx
 msgid "Connected with connector {url}"
 msgstr "Connected with connector {url}"
+
+#: src/integrations/dropbox/dropboxPlugin/UploadBook.tsx
+msgid "Connecting to Dropbox"
+msgstr "Connecting to Dropbox"
 
 #: src/integrations/webdav/webdavPlugin/WebdavRequirementsAlert.tsx
 msgid "Connecting to WebDAV server involves several requirements, make sure to <0>read this</0> before proceeding."
@@ -850,6 +869,8 @@ msgstr "Custom…"
 #: src/connectors/EditConnectorScreen.tsx
 #: src/integrations/google/connection/GoogleConnectionSection.tsx
 #: src/integrations/kindle/SendToKindleScreen.tsx
+#: src/integrations/koreader/client/KoreaderProgressSyncScreen.tsx
+#: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
 #: src/pages/profile/ProfileScreen.tsx
 #: src/pages/profile/SecurityScreen.tsx
 #: src/pages/sync/LibrarySyncDetailsScreen.tsx
@@ -979,6 +1000,14 @@ msgstr "Device"
 msgid "Device settings"
 msgstr "Device settings"
 
+#: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
+msgid "Devices recognize a book only when they identify it the same way: keep the same document matching method (binary by default) on all of them."
+msgstr "Devices recognize a book only when they identify it the same way: keep the same document matching method (binary by default) on all of them."
+
+#: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
+msgid "Devices signed in with the current password stop syncing until you sign them in again with the new one."
+msgstr "Devices signed in with the current password stop syncing until you sign them in again with the new one."
+
 #: src/books/details/MetadataProviderPane.tsx
 #: src/integrations/plugins/common/ItemDirectivesButton.tsx
 msgid "Directives"
@@ -1100,6 +1129,10 @@ msgstr "Downloads from your OPDS servers count towards the monthly <0>download q
 msgid "Downloads: {usedDownloads} used of {downloadQuota} this month"
 msgstr "Downloads: {usedDownloads} used of {downloadQuota} this month"
 
+#: src/integrations/plugins/local/UploadBook.tsx
+msgid "Drag 'n' drop some files here, or click to select files"
+msgstr "Drag 'n' drop some files here, or click to select files"
+
 #: src/books/optimize/apply/confirmApplyLocalUpdate.tsx
 msgid "Drop <0/> <1/>: no container in this book can carry it."
 msgstr "Drop <0/> <1/>: no container in this book can carry it."
@@ -1147,9 +1180,17 @@ msgstr "Empty library"
 msgid "Enable debug mode"
 msgstr "Enable debug mode"
 
+#: src/integrations/koreader/client/KoreaderProgressSyncScreen.tsx
+msgid "Enter an address starting with http:// or https://"
+msgstr "Enter an address starting with http:// or https://"
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Enter an address that ends with @kindle.com"
 msgstr "Enter an address that ends with @kindle.com"
+
+#: src/integrations/opds/opdsPlugin/LibrarySyncForm.tsx
+msgid "Enter the full address of the feed, starting with http:// or https://"
+msgstr "Enter the full address of the feed, starting with http:// or https://"
 
 #: src/connectors/ConnectorForm.tsx
 msgid "Enter the full address, starting with http:// or https://"
@@ -1168,6 +1209,10 @@ msgstr "error"
 msgid "Error"
 msgstr "Error"
 
+#: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
+msgid "Every device is signed out and the reading positions they synced are deleted."
+msgstr "Every device is signed out and the reading positions they synced are deleted."
+
 #: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
 msgid "Every folder"
 msgstr "Every folder"
@@ -1184,6 +1229,10 @@ msgstr "Explore my library"
 #: src/metadata/MetadataFetchPolicyListItem.tsx
 msgid "External providers"
 msgstr "External providers"
+
+#: src/integrations/opds/opdsPlugin/LibrarySyncForm.tsx
+msgid "Feed URL"
+msgstr "Feed URL"
 
 #: src/metadata/MetadataFetchPolicyDialog.tsx
 msgid "Fetch external metadata even when this item is protected."
@@ -1267,17 +1316,28 @@ msgstr "Fullscreen request"
 msgid "General"
 msgstr "General"
 
+#: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
 #: src/integrations/opds/servers/OpdsServersScreen.tsx
 msgid "Generate"
 msgstr "Generate"
 
+#: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
 #: src/integrations/opds/servers/OpdsServersScreen.tsx
 msgid "Generate a new password"
 msgstr "Generate a new password"
 
+#: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
 #: src/integrations/opds/servers/OpdsServersScreen.tsx
 msgid "Generate a new password?"
 msgstr "Generate a new password?"
+
+#: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
+msgid "Generate a password"
+msgstr "Generate a password"
+
+#: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
+msgid "Generate a password to turn the server on."
+msgstr "Generate a password to turn the server on."
 
 #: src/reader/BookError.tsx
 #: src/reader/BookLoading.tsx
@@ -1340,6 +1400,10 @@ msgstr "Home"
 msgid "I forgot my password"
 msgstr "I forgot my password"
 
+#: src/integrations/plugins/common/linkInfo.ts
+msgid "ID: {fileId}"
+msgstr "ID: {fileId}"
+
 #: src/books/optimize/metadata/identifiers/IdentifierField.tsx
 msgid "Identifier"
 msgstr "Identifier"
@@ -1378,6 +1442,14 @@ msgstr "Images total size"
 #: src/books/details/BookDetailsTabPane.tsx
 msgid "Improve and tune the downloaded book file content."
 msgstr "Improve and tune the downloaded book file content."
+
+#: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
+msgid "In KOReader, open Tools > Progress sync > Custom sync server and enter the server above."
+msgstr "In KOReader, open Tools > Progress sync > Custom sync server and enter the server above."
+
+#: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
+msgid "In the same Progress sync menu, tap Register / Login, enter the username and password above, then tap Login. Do not tap Register: the account already exists, it was created when you generated the password."
+msgstr "In the same Progress sync menu, tap Register / Login, enter the username and password above, then tap Login. Do not tap Register: the account already exists, it was created when you generated the password."
 
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Inbox"
@@ -1505,10 +1577,12 @@ msgstr "Keep your library up to date with the books of a source, such as a share
 msgid "Koofr"
 msgstr "Koofr"
 
+#: src/integrations/koreader/client/KoreaderProgressSyncScreen.tsx
 #: src/integrations/reading-apps/ReadingAppsSection.tsx
 msgid "KOReader progress sync"
 msgstr "KOReader progress sync"
 
+#: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
 #: src/integrations/reading-apps/ReadingAppsSection.tsx
 msgid "KOReader sync server"
 msgstr "KOReader sync server"
@@ -1904,6 +1978,14 @@ msgstr "Not for a book added from a device"
 msgid "Not found"
 msgstr "Not found"
 
+#: src/integrations/google/googleDrivePlugin/locationsTree.ts
+msgid "Not found: {fileId}"
+msgstr "Not found: {fileId}"
+
+#: src/integrations/plugins/common/itemIdLocationsTree.ts
+msgid "Not found: {location}"
+msgstr "Not found: {location}"
+
 #: src/common/dialogs/presets.ts
 msgid "Not implemented"
 msgstr "Not implemented"
@@ -1933,6 +2015,10 @@ msgstr "Notifications"
 msgid "oboku already has access to this account, so it was not given a lasting one. Remove oboku from the third-party apps of your account, then connect again."
 msgstr "oboku already has access to this account, so it was not given a lasting one. Remove oboku from the third-party apps of your account, then connect again."
 
+#: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
+msgid "oboku can be the sync server of KOReader, Readest, CrossPoint and the other apps that support KOReader sync: point them at oboku and they sync their reading position with each other through it."
+msgstr "oboku can be the sync server of KOReader, Readest, CrossPoint and the other apps that support KOReader sync: point them at oboku and they sync their reading position with each other through it."
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "oboku can email a book of your library to your Kindle. oboku's server reads the book from its source, then sends it with Amazon's Send to Kindle."
 msgstr "oboku can email a book of your library to your Kindle. oboku's server reads the book from its source, then sends it with Amazon's Send to Kindle."
@@ -1960,6 +2046,22 @@ msgstr "oboku syncs only the folders and files you pick. A folder you pick does 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "oboku tells you when the email left. Amazon then delivers the book, most often in a few minutes. If a book does not arrive, check that the address above is approved."
 msgstr "oboku tells you when the email left. Amazon then delivers the book, most often in a few minutes. If a book does not arrive, check that the address above is approved."
+
+#: src/integrations/koreader/client/KoreaderProgressSyncScreen.tsx
+msgid "oboku's own sync server is on. To sync with the devices that use it, use it here too, with the password you generated for them."
+msgstr "oboku's own sync server is on. To sync with the devices that use it, use it here too, with the password you generated for them."
+
+#: src/integrations/koreader/client/KoreaderProgressSyncScreen.tsx
+msgid "oboku's reader can sync its reading position through a KOReader sync server, like KOReader, Readest or CrossPoint do. Use the server and account your devices use."
+msgstr "oboku's reader can sync its reading position through a KOReader sync server, like KOReader, Readest or CrossPoint do. Use the server and account your devices use."
+
+#: src/integrations/koreader/client/KoreaderProgressSyncScreen.tsx
+msgid "oboku's reader stops syncing with this server"
+msgstr "oboku's reader stops syncing with this server"
+
+#: src/integrations/koreader/client/KoreaderProgressSyncScreen.tsx
+msgid "oboku's reader stops syncing with this server. The reading positions already on it stay there."
+msgstr "oboku's reader stops syncing with this server. The reading positions already on it stay there."
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "oboku's server cannot reach a file that is only on your device."
@@ -2028,6 +2130,14 @@ msgstr "On"
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "On Amazon's website, open \"Manage Your Content and Devices\", then \"Preferences\", then \"Personal Document Settings\". Add this address to the \"Approved Personal Document E-mail List\". Amazon ignores the emails of any other sender."
 msgstr "On Amazon's website, open \"Manage Your Content and Devices\", then \"Preferences\", then \"Personal Document Settings\". Add this address to the \"Approved Personal Document E-mail List\". Amazon ignores the emails of any other sender."
+
+#: src/integrations/google/googleDrivePlugin/lib/scripts.ts
+msgid "One or several required Google scripts has not been loaded yet. If the problem persist visit the Google Drive integration page to try reloading them."
+msgstr "One or several required Google scripts has not been loaded yet. If the problem persist visit the Google Drive integration page to try reloading them."
+
+#: src/integrations/one-drive/oneDrivePlugin/picker/PickerFrame.tsx
+msgid "OneDrive picker"
+msgstr "OneDrive picker"
 
 #: src/library/shelves/filters/ReadingStateFilterDialog.tsx
 msgid "Ongoing"
@@ -2138,9 +2248,14 @@ msgstr "Page count"
 #: src/auth/CompleteSignUpForm.tsx
 #: src/auth/SignInForm.tsx
 #: src/common/forms/GeneratedPasswordField.tsx
+#: src/integrations/koreader/client/KoreaderProgressSyncScreen.tsx
 #: src/secrets/SetupMasterPasswordDialog.tsx
 msgid "Password"
 msgstr "Password"
+
+#: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
+msgid "Password generated on {passwordCreatedDate}. It cannot be shown again, generate a new one if you lost it."
+msgstr "Password generated on {passwordCreatedDate}. It cannot be shown again, generate a new one if you lost it."
 
 #: src/connectors/ConnectorForm.tsx
 msgid "Password secret"
@@ -2154,6 +2269,10 @@ msgstr "Passwords must match"
 msgctxt "confirm the picked locations"
 msgid "Pick"
 msgstr "Pick"
+
+#: src/integrations/opds/opdsPlugin/LibrarySyncForm.tsx
+msgid "Pick a feed rather than the root of the catalog, like its list of series. Each of its sections becomes a shelf."
+msgstr "Pick a feed rather than the root of the catalog, like its list of series. Each of its sections becomes a shelf."
 
 #: src/books/optimize/metadata/MetadataForm.tsx
 msgid "Pick a known scheme or name your own. Saving makes the book carry exactly these identifiers."
@@ -2251,6 +2370,10 @@ msgstr "Read more"
 #: src/integrations/opds/servers/OpdsServersScreen.tsx
 msgid "Read the guide"
 msgstr "Read the guide"
+
+#: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
+msgid "Readest, CrossPoint and the other apps that support KOReader sync take the same three values in their KOReader sync settings."
+msgstr "Readest, CrossPoint and the other apps that support KOReader sync take the same three values in their KOReader sync settings."
 
 #: src/pages/SettingsScreen.tsx
 #: src/reader/settings/SettingsList.tsx
@@ -2482,6 +2605,10 @@ msgstr "Saving locally…"
 msgid "Scheme"
 msgstr "Scheme"
 
+#: src/integrations/google/googleDrivePlugin/lib/scripts.ts
+msgid "Script error"
+msgstr "Script error"
+
 #: src/navigation/TopBarNavigation.tsx
 #: src/pages/SearchScreen.tsx
 msgid "Search"
@@ -2582,6 +2709,11 @@ msgctxt "library tab"
 msgid "Series"
 msgstr "Series"
 
+#: src/integrations/koreader/client/KoreaderProgressSyncScreen.tsx
+#: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
+msgid "Server"
+msgstr "Server"
+
 #: src/connectors/connectorDetails.ts
 msgctxt "oboku's server as a connector type"
 msgid "Server"
@@ -2607,6 +2739,10 @@ msgstr "Set a maximum width or height when keeping the original format."
 #: src/integrations/plugins/common/ItemDirectivesDialog.tsx
 msgid "Set in the name"
 msgstr "Set in the name"
+
+#: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
+msgid "Set up a device"
+msgstr "Set up a device"
 
 #: src/integrations/opds/servers/OpdsServersScreen.tsx
 msgid "Set up a reading app"
@@ -2737,6 +2873,10 @@ msgstr "Signed in as {signedInEmail}"
 msgid "Signing out erases everything downloaded on this device."
 msgstr "Signing out erases everything downloaded on this device."
 
+#: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
+msgid "Signs every device out and deletes the reading positions they synced"
+msgstr "Signs every device out and deletes the reading positions they synced"
+
 #: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Size"
 msgstr "Size"
@@ -2828,6 +2968,10 @@ msgstr "Sources set up"
 msgid "Statistics"
 msgstr "Statistics"
 
+#: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
+msgid "Still in Progress sync, turn on Automatically keep documents in sync: KOReader then pulls the position when a book opens and pushes it as you read. It is off by default, and KOReader then syncs only when you tap Push progress from this device now or Pull progress from other devices now."
+msgstr "Still in Progress sync, turn on Automatically keep documents in sync: KOReader then pulls the position when a book opens and pushes it as you read. It is off by default, and KOReader then syncs only when you tap Push progress from this device now or Pull progress from other devices now."
+
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Storage"
 msgstr "Storage"
@@ -2885,6 +3029,10 @@ msgstr "Sync oboku's reading position through a KOReader sync server"
 #: src/pages/sync/LibrarySyncDetailsScreen.tsx
 msgid "Synchronizing. Wait for the sync to finish before you add books from this source. If you add one now, the sync can add it a second time."
 msgstr "Synchronizing. Wait for the sync to finish before you add books from this source. If you add one now, the sync can add it a second time."
+
+#: src/integrations/koreader/client/KoreaderProgressSyncScreen.tsx
+msgid "Syncing with"
+msgstr "Syncing with"
 
 #: src/integrations/reading-apps/ReadingAppsSection.tsx
 msgid "Syncing with {serverUrl}"
@@ -2982,6 +3130,10 @@ msgstr "The download quotas can't be loaded right now."
 msgid "The email server did not accept the book. Try again later."
 msgstr "The email server did not accept the book. Try again later."
 
+#: src/integrations/opds/opdsPlugin/LibrarySyncForm.tsx
+msgid "The feed has to be on the connector's server, {connectorServer}"
+msgstr "The feed has to be on the connector's server, {connectorServer}"
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "The file goes through oboku's server, so it counts on your download quota."
 msgstr "The file goes through oboku's server, so it counts on your download quota."
@@ -2989,6 +3141,10 @@ msgstr "The file goes through oboku's server, so it counts on your download quot
 #: src/errors/ErrorMessage.tsx
 msgid "The file or folder does not seem to exist. Check it at its source, then try again."
 msgstr "The file or folder does not seem to exist. Check it at its source, then try again."
+
+#: src/integrations/google/googleDrivePlugin/UpsertFile.tsx
+msgid "The file was replaced but {PLUGIN_NAME} could not delete every previous version. They keep using storage until {PLUGIN_NAME} purges them."
+msgstr "The file was replaced but {PLUGIN_NAME} could not delete every previous version. They keep using storage until {PLUGIN_NAME} purges them."
 
 #: src/books/optimize/actions/useUploadToSource.tsx
 msgid "The file was uploaded to its source. Its metadata is being refreshed."
@@ -3192,6 +3348,14 @@ msgstr "To make the server forget the password, disconnect the connector."
 msgid "To proceed, {name} requires some action from you which involve opening a popup"
 msgstr "To proceed, {name} requires some action from you which involve opening a popup"
 
+#: src/integrations/koreader/client/KoreaderProgressSyncScreen.tsx
+msgid "To sync with the KOReader devices that use oboku as their server, turn on the <0>KOReader sync server</0> first."
+msgstr "To sync with the KOReader devices that use oboku as their server, turn on the <0>KOReader sync server</0> first."
+
+#: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
+msgid "To sync your reading in oboku with them too, turn on <0>KOReader progress sync</0> with this server."
+msgstr "To sync your reading in oboku with them too, turn on <0>KOReader progress sync</0> with this server."
+
 #: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
 msgid "Top folders only"
 msgstr "Top folders only"
@@ -3207,6 +3371,35 @@ msgstr "Total of shelves"
 #: src/reader/BookLoading.tsx
 msgid "Try again"
 msgstr "Try again"
+
+#: src/integrations/koreader/client/KoreaderProgressSyncScreen.tsx
+#: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
+msgid "Turn off"
+msgstr "Turn off"
+
+#: src/integrations/koreader/client/KoreaderProgressSyncScreen.tsx
+msgid "Turn off progress sync"
+msgstr "Turn off progress sync"
+
+#: src/integrations/koreader/client/KoreaderProgressSyncScreen.tsx
+msgid "Turn off progress sync?"
+msgstr "Turn off progress sync?"
+
+#: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
+msgid "Turn off the KOReader sync server"
+msgstr "Turn off the KOReader sync server"
+
+#: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
+msgid "Turn off the KOReader sync server?"
+msgstr "Turn off the KOReader sync server?"
+
+#: src/integrations/koreader/client/KoreaderProgressSyncScreen.tsx
+msgid "Turn on"
+msgstr "Turn on"
+
+#: src/integrations/koreader/client/KoreaderProgressSyncScreen.tsx
+msgid "Turned on"
+msgstr "Turned on"
 
 #: src/auth/DeleteAccountDialog.tsx
 msgid "Type \"{confirmationPhrase}\" to confirm."
@@ -3330,6 +3523,10 @@ msgstr "URL"
 msgid "URN"
 msgstr "URN"
 
+#: src/integrations/koreader/client/KoreaderProgressSyncScreen.tsx
+msgid "Use it"
+msgstr "Use it"
+
 #: src/connectors/ConnectorForm.tsx
 #: src/integrations/plugins/uri/WebAddressDialog.tsx
 msgid "Use oboku's server as a proxy"
@@ -3349,6 +3546,8 @@ msgid "User"
 msgstr "User"
 
 #: src/connectors/ConnectorForm.tsx
+#: src/integrations/koreader/client/KoreaderProgressSyncScreen.tsx
+#: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
 #: src/integrations/opds/servers/OpdsServersScreen.tsx
 msgid "Username"
 msgstr "Username"
@@ -3373,6 +3572,10 @@ msgstr "Values parsed from directives embedded in the filename. Edit the file's 
 #: src/pages/MagicLinkCompleteScreen.tsx
 msgid "Verifying your email and signing you in..."
 msgstr "Verifying your email and signing you in..."
+
+#: src/integrations/google/googleDrivePlugin/UpsertFile.tsx
+msgid "Version history kept"
+msgstr "Version history kept"
 
 #: src/connectors/TestConnection.tsx
 msgid "Waiting for a valid address and credentials..."

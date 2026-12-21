@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { activateLocale } from "../../../../i18n/activateLocale"
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   ONE_DRIVE_CONSUMER_PICKER_BASE_URL,
   ONE_DRIVE_CONSUMER_AUTHORITY,
@@ -34,6 +35,10 @@ beforeEach(function resetOneDriveMocks() {
 })
 
 describe("requestPickerAccessTokenForResource", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   it("uses the default Microsoft Graph flow for graph resources", async () => {
     requestMicrosoftAccessToken.mockResolvedValue({
       accessToken: "graph-token",

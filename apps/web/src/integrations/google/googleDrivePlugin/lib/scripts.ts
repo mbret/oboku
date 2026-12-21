@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import { catchError, defer, of } from "rxjs"
 import type { UseMutation$Options } from "reactjrx"
 import { getGsiOrThrow, gsiSignal } from "../../gsi"
@@ -21,9 +22,8 @@ export const useGoogleScripts = (
       }).pipe(
         catchError(function reportScriptsNotLoaded(error) {
           showDialog({
-            title: "Script error",
-            message:
-              "One or several required Google scripts has not been loaded yet. If the problem persist visit the Google Drive integration page to try reloading them.",
+            title: t`Script error`,
+            message: t`One or several required Google scripts has not been loaded yet. If the problem persist visit the Google Drive integration page to try reloading them.`,
           })
 
           loadGapi()
