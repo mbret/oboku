@@ -1,5 +1,13 @@
 import { signal, useSignalValue } from "reactjrx"
-import { distinctUntilChanged, from, map, switchMap } from "rxjs"
+import {
+  catchError,
+  distinctUntilChanged,
+  EMPTY,
+  from,
+  map,
+  switchMap,
+} from "rxjs"
+import { Logger } from "../debug/logger.shared"
 import { STORAGE_PREFIX_KEY } from "../storage/constants"
 import { activateLocaleCatalog, loadLocaleCatalog } from "./activateLocale"
 import {
@@ -49,7 +57,8 @@ function toLocale(languageSetting: LanguageSetting): SupportedLocale {
 
 /**
  * Activates the locale of the language setting, then again each time the
- * setting changes. A catalog that loads after a newer change is dropped.
+ * setting changes. A catalog that loads after a newer change is dropped. A
+ * catalog that fails to load is logged and keeps the active locale.
  * Resolves once the first locale is active.
  */
 export function followLanguageSetting() {
@@ -63,6 +72,11 @@ export function followLanguageSetting() {
       switchMap(function loadCatalogOfLatestLocale(locale) {
         return from(loadLocaleCatalog(locale)).pipe(
           map((messages) => ({ locale, messages })),
+          catchError(function logCatalogLoadError(error) {
+            Logger.error(error)
+
+            return EMPTY
+          }),
         )
       }),
     )

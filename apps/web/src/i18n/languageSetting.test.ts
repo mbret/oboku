@@ -51,4 +51,26 @@ describe("followLanguageSetting", () => {
       expect.anything(),
     )
   })
+
+  it("follows later choices after a catalog fails to load", async () => {
+    const englishMessages = { greeting: "Hello" }
+    const frenchCatalog = Promise.withResolvers<Messages>()
+    loadLocaleCatalog.mockImplementation(function loadCatalog(locale) {
+      return locale === "fr"
+        ? frenchCatalog.promise
+        : Promise.resolve(englishMessages)
+    })
+    changeLanguageSetting("en")
+    await followLanguageSetting()
+    activateLocaleCatalog.mockClear()
+
+    changeLanguageSetting("fr")
+    frenchCatalog.reject(new Error("Failed to fetch the catalog"))
+    await frenchCatalog.promise.catch(function ignoreCatalogError() {})
+    changeLanguageSetting("en")
+
+    await vi.waitFor(function expectEnglishActivated() {
+      expect(activateLocaleCatalog).toHaveBeenCalledWith("en", englishMessages)
+    })
+  })
 })
