@@ -177,23 +177,30 @@ export class SyncReport {
     this.updateItem("tag", id)
   }
 
-  addOrUpdateBookToTag({
-    book,
-    tag,
-  }: {
-    book: Partial<BookDocType> & { _id: string }
-    tag: Partial<TagsDocType> & { _id: string }
-  }) {
-    const foundTag = this.getOrCreateEntry("tag", {
-      id: tag._id,
-      label: tag.name,
+  /** Records the link on the book and on each of its new shelves or tags. */
+  protected linkToBook(
+    book: Partial<BookDocType> & { _id: string },
+    relations: SyncReportRelationDto[],
+  ) {
+    const bookEntry = this.getOrCreateEntry("book", {
+      id: book._id,
+      label: this.getBookLabel(book),
     })
-    const hasLinkedNewBook = this.linkRelations(foundTag, [
-      this.toBookRelation(book),
-    ])
+    const hasLinkedNewRelation = this.linkRelations(bookEntry, relations)
 
-    if (hasLinkedNewBook) {
-      this.updateTag(tag._id)
+    if (hasLinkedNewRelation) {
+      this.updateBook(book._id)
+    }
+
+    for (const { id, label, rx_model } of relations) {
+      const relationEntry = this.getOrCreateEntry(rx_model, { id, label })
+      const hasLinkedNewBook = this.linkRelations(relationEntry, [
+        this.toBookRelation(book),
+      ])
+
+      if (hasLinkedNewBook) {
+        this.updateItem(rx_model, id)
+      }
     }
   }
 
@@ -204,18 +211,10 @@ export class SyncReport {
     book: Partial<BookDocType> & { _id: string }
     tags: (Partial<TagsDocType> & { _id: string })[]
   }) {
-    const item = this.getOrCreateEntry("book", {
-      id: book._id,
-      label: this.getBookLabel(book),
-    })
-    const hasLinkedNewTag = this.linkRelations(
-      item,
+    this.linkToBook(
+      book,
       tags.map((tag) => this.toTagRelation(tag)),
     )
-
-    if (hasLinkedNewTag) {
-      this.updateBook(book._id)
-    }
   }
 
   addShelf(item: Partial<ShelfDocType> & { _id: string }) {
@@ -236,39 +235,10 @@ export class SyncReport {
     book: Partial<BookDocType> & { _id: string }
     shelves: (Partial<ShelfDocType> & { _id: string })[]
   }) {
-    const item = this.getOrCreateEntry("book", {
-      id: book._id,
-      label: this.getBookLabel(book),
-    })
-    const hasLinkedNewShelf = this.linkRelations(
-      item,
+    this.linkToBook(
+      book,
       shelves.map((shelf) => this.toShelfRelation(shelf)),
     )
-
-    if (hasLinkedNewShelf) {
-      this.updateBook(book._id)
-    }
-  }
-
-  addBooksToShelf({
-    shelf,
-    books,
-  }: {
-    books: (Partial<BookDocType> & { _id: string })[]
-    shelf: Partial<ShelfDocType> & { _id: string }
-  }) {
-    const item = this.getOrCreateEntry("obokucollection", {
-      id: shelf._id,
-      label: this.getShelfLabel(shelf),
-    })
-    const hasLinkedNewBook = this.linkRelations(
-      item,
-      books.map((book) => this.toBookRelation(book)),
-    )
-
-    if (hasLinkedNewBook) {
-      this.updateShelf(shelf._id)
-    }
   }
 
   fetchBookMetadata(bookId: string) {

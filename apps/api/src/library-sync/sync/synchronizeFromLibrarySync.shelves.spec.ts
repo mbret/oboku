@@ -61,22 +61,18 @@ const syncTree = (
   {
     isPartial,
     findMovedLinks = findNoMovedLinks,
-    beforeWrite,
     maxConcurrentItems = 10,
     storedDirectives = [],
     shelfFolders,
   }: {
     isPartial?: boolean
     findMovedLinks?: SourcePlugin["findMovedLinks"]
-    beforeWrite?: (doc: ShelfDocType) => Promise<void>
     maxConcurrentItems?: number
     storedDirectives?: StoredDirectives[]
     shelfFolders?: ShelfFolders
   } = {},
 ) => {
-  const { db, docsById } = createShelvesDb(storedShelves, {
-    beforeWrite,
-  })
+  const { db, docsById } = createShelvesDb(storedShelves)
   const syncing = synchronizeFromLibrarySync(
     { items, isPartial },
     // The book and shelf steps are mocked, and a moved book file keeps
@@ -111,16 +107,6 @@ const shelfParentNamesOf = (bookName: string) =>
     .shelfParents.map((parent: SynchronizeAbleItem) => parent.name)
 
 type BookSync = Parameters<typeof createOrUpdateBook>[0]
-
-const joinShelfParents = ({ item, shelfParents, bookLists }: BookSync) => {
-  for (const parent of shelfParents) {
-    bookLists.add({
-      rx_model: "obokucollection",
-      listId: parent.name,
-      bookId: `book-${item.name}`,
-    })
-  }
-}
 
 const movedLinkIdsOf = (bookName: string) =>
   mocks.createOrUpdateBook.mock.calls.find(
@@ -258,97 +244,6 @@ describe("synchronizeFromLibrarySync shelves", () => {
     )
 
     await expect(syncing).rejects.toThrow("The book failed")
-    expect(docsById.get("Comics")?.librarySyncIds).toEqual(["library-sync"])
-  })
-
-  it("resolves once its books are in their shelves", async () => {
-    mocks.createOrUpdateBook.mockImplementation(joinShelfParents)
-    const heldWrite = new Subject<void>()
-    const holdWrite = vi.fn(function holdWrite() {
-      return firstValueFrom(heldWrite, { defaultValue: undefined })
-    })
-    const recordResolution = vi.fn()
-
-    const { syncing, docsById } = syncTree(
-      [folder("Dune", [file("Dune.epub"), file("Dune Messiah.epub")])],
-      [shelfNamed("Dune")],
-      { beforeWrite: holdWrite },
-    )
-    const resolving = syncing.then(recordResolution)
-    await expect.poll(() => holdWrite).toHaveBeenCalledOnce()
-    await new Promise(setImmediate)
-
-    expect(recordResolution).not.toHaveBeenCalled()
-
-    heldWrite.complete()
-    await resolving
-
-    expect(docsById.get("Dune")?.books.toSorted()).toEqual([
-      "book-Dune Messiah.epub",
-      "book-Dune.epub",
-    ])
-  })
-
-  it("adds the books that synced to their shelves when another book fails", async () => {
-    const bookFailure = new Error("The book failed")
-    mocks.createOrUpdateBook.mockImplementation(
-      async function joinShelvesOrFail(book: BookSync) {
-        if (book.item.name === "broken.epub") throw bookFailure
-
-        joinShelfParents(book)
-      },
-    )
-
-    const { syncing, docsById } = syncTree(
-      [folder("Dune", [file("Dune.epub"), file("broken.epub")])],
-      [shelfNamed("Dune")],
-    )
-
-    await expect(syncing).rejects.toBe(bookFailure)
-    expect(docsById.get("Dune")?.books).toEqual(["book-Dune.epub"])
-  })
-
-  it("fails with the error of its run when it also cannot add its books to a shelf", async () => {
-    const bookFailure = new Error("The book failed")
-    mocks.createOrUpdateBook.mockImplementation(
-      async function joinShelvesOrFail(book: BookSync) {
-        if (book.item.name === "broken.epub") throw bookFailure
-
-        joinShelfParents(book)
-      },
-    )
-    const refuseWrite = vi.fn(async function refuseWrite() {
-      throw new Error("CouchDB refused the write")
-    })
-
-    const { syncing } = syncTree(
-      [folder("Dune", [file("Dune.epub"), file("broken.epub")])],
-      [shelfNamed("Dune")],
-      { beforeWrite: refuseWrite },
-    )
-
-    await expect(syncing).rejects.toBe(bookFailure)
-    expect(refuseWrite).toHaveBeenCalledOnce()
-  })
-
-  it("fails when it cannot add its books to a shelf, and keeps its library sync on every shelf", async () => {
-    mocks.createOrUpdateBook.mockImplementation(joinShelfParents)
-    const writeFailure = new Error("CouchDB refused the write")
-
-    const { syncing, docsById } = syncTree(
-      [folder("Dune", [file("Dune.epub")])],
-      [
-        shelfNamed("Dune"),
-        shelfNamed("Comics", { librarySyncIds: ["library-sync"] }),
-      ],
-      {
-        beforeWrite: async function refuseDuneWrite(doc) {
-          if (doc._id === "Dune") throw writeFailure
-        },
-      },
-    )
-
-    await expect(syncing).rejects.toBe(writeFailure)
     expect(docsById.get("Comics")?.librarySyncIds).toEqual(["library-sync"])
   })
 

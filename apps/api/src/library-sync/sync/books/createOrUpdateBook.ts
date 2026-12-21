@@ -14,7 +14,6 @@ import type { CoversService } from "../../../covers/covers.service.js"
 import { firstValueFrom } from "rxjs"
 import { updateLinkData } from "../linkData.js"
 import { logger, logMetadataRefreshFailure } from "./logger.js"
-import type { BookLists } from "../bookLists.js"
 import type { StoredLink, SyncCandidates } from "../candidates.js"
 
 export const createOrUpdateBook = async ({
@@ -24,7 +23,6 @@ export const createOrUpdateBook = async ({
   item,
   coversService,
   movedLinkIds,
-  bookLists,
   candidates,
 }: {
   ctx: Context
@@ -38,7 +36,6 @@ export const createOrUpdateBook = async ({
    * new name, which a metadata refresh reads.
    */
   movedLinkIds: ReadonlySet<string>
-  bookLists: Pick<BookLists, "add">
   candidates: SyncCandidates
 }) => {
   const { sourceType, syncReport, db } = ctx
@@ -180,17 +177,14 @@ export const createOrUpdateBook = async ({
       await updateTagsForBook(newBook, [...metadata.tags, ...parentTagNames], {
         db,
         syncReport,
-        bookLists,
       })
 
-      await addTagIdsToBook({ _id: bookId }, item.tags ?? [], {
+      await addTagIdsToBook(newBook, item.tags ?? [], {
         db,
         syncReport,
-        bookLists,
       })
 
       await synchronizeBookWithParentShelves(newBook, shelfParents, ctx, {
-        bookLists,
         candidates,
       })
 
@@ -213,20 +207,18 @@ export const createOrUpdateBook = async ({
        * We will try to retrieve the book and update it if needed.
        */
       await synchronizeBookWithParentShelves(existingBook, shelfParents, ctx, {
-        bookLists,
         candidates,
       })
 
       await updateTagsForBook(
         existingBook,
         [...metadata.tags, ...parentTagNames],
-        { db, syncReport, bookLists },
+        { db, syncReport },
       )
 
       await addTagIdsToBook(existingBook, item.tags ?? [], {
         db,
         syncReport,
-        bookLists,
       })
 
       /**
