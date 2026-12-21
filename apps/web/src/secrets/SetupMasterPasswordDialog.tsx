@@ -10,6 +10,7 @@ import { useSettings } from "../settings/useSettings"
 import { PreventAutocompleteFields } from "../common/forms/PreventAutocompleteFields"
 import { useForm } from "react-hook-form"
 import { useUpdateMasterKey } from "./useUpdateMasterKey"
+import { i18n } from "@lingui/core"
 import { ErrorAlert, errorToMessage } from "../errors/ErrorMessage"
 import { ControlledTextField } from "../common/forms/ControlledTextField"
 import { notify } from "../notifications/toasts"
@@ -90,7 +91,7 @@ export const SetupMasterPasswordDialog = memo(
                   },
                   onError: (error) => {
                     setError("root", {
-                      message: errorToMessage(error),
+                      message: errorToMessage(error, { i18n }),
                     })
                   },
                 },

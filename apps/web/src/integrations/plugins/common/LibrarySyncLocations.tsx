@@ -308,7 +308,11 @@ export function LibrarySyncLocations<Session, Location, Item>({
             librarySyncSession.isConnecting || locationsQuery.isFetching,
           isDisabled: isConnectionMissing,
           ...(connectError
-            ? { error: errorToMessage(plugin.toUserError(connectError)) }
+            ? {
+                error: errorToMessage(plugin.toUserError(connectError), {
+                  i18n,
+                }),
+              }
             : {}),
         }}
         grantAccess={grantAccess}

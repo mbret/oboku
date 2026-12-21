@@ -34,7 +34,7 @@ import { PageSection } from "../../common/PageSection"
 import { Page } from "../../common/Page"
 
 export const LibrarySyncsListScreen = memo(function LibrarySyncsListScreen() {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const [isDrawerOpened, setIsDrawerOpened] = useState(false)
   const [isActionsDrawerOpenWith, setIsActionsDrawerOpenWith] = useState<
     string | undefined
@@ -79,6 +79,7 @@ export const LibrarySyncsListScreen = memo(function LibrarySyncsListScreen() {
               )
               const lastSyncErrorMessage = librarySync.lastSyncErrorCode
                 ? errorToMessage(librarySync.lastSyncErrorCode, {
+                    i18n,
                     sourceName: plugin?.name,
                   })
                 : undefined

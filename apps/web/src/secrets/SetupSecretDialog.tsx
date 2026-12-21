@@ -9,6 +9,7 @@ import {
 import { useEffect, memo, useState } from "react"
 import { PreventAutocompleteFields } from "../common/forms/PreventAutocompleteFields"
 import { useForm } from "react-hook-form"
+import { i18n } from "@lingui/core"
 import { ErrorAlert, errorToMessage } from "../errors/ErrorMessage"
 import { ControlledTextField } from "../common/forms/ControlledTextField"
 import { notify } from "../notifications/toasts"
@@ -125,7 +126,7 @@ export const SetupSecretDialog = memo(function SetupSecretDialog() {
     },
     onError: (error) => {
       setError("root", {
-        message: errorToMessage(error),
+        message: errorToMessage(error, { i18n }),
       })
     },
   })

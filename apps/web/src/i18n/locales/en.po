@@ -124,6 +124,18 @@ msgstr "{maxSendsPerDay} books a day"
 msgid "{selectionCount, plural, one {# selected} other {# selected}}"
 msgstr "{selectionCount, plural, one {# selected} other {# selected}}"
 
+#: src/errors/ErrorMessage.tsx
+msgid "{sourceName} did not answer oboku's server, or answered with an error. Try again later."
+msgstr "{sourceName} did not answer oboku's server, or answered with an error. Try again later."
+
+#: src/errors/ErrorMessage.tsx
+msgid "{sourceName} seems to have exceeded its allowed access limit."
+msgstr "{sourceName} seems to have exceeded its allowed access limit."
+
+#: src/errors/ErrorMessage.tsx
+msgid "{sourceName} took too long to answer oboku's server."
+msgstr "{sourceName} took too long to answer oboku's server."
+
 #: src/pages/profile/ProfileScreen.tsx
 msgid "{unreadCount, plural, one {# unread} other {# unread}}"
 msgstr "{unreadCount, plural, one {# unread} other {# unread}}"
@@ -167,6 +179,10 @@ msgstr "A shelf, unless a folder above it is a shelf"
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Account"
 msgstr "Account"
+
+#: src/notifications/toasts/index.ts
+msgid "Action successful"
+msgstr "Action successful"
 
 #: src/shelves/AddShelfDialog.tsx
 #: src/tags/AddTagDialog.tsx
@@ -221,9 +237,17 @@ msgstr "Alphabetical - A > Z"
 msgid "Always"
 msgstr "Always"
 
+#: src/errors/ErrorMessage.tsx
+msgid "Amazon accepts EPUB, PDF and text files by email. This book is of another type, or oboku does not know its type."
+msgstr "Amazon accepts EPUB, PDF and text files by email. This book is of another type, or oboku does not know its type."
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Amazon accepts no comic archive by email, and oboku converts nothing."
 msgstr "Amazon accepts no comic archive by email, and oboku converts nothing."
+
+#: src/errors/ErrorMessage.tsx
+msgid "An account already exists for this email. Please sign in instead."
+msgstr "An account already exists for this email. Please sign in instead."
 
 #: src/download/DownloadStateFilter.tsx
 #: src/library/LibraryFiltersDrawer.tsx
@@ -654,6 +678,10 @@ msgctxt "state of a sync"
 msgid "error"
 msgstr "error"
 
+#: src/notifications/toasts/index.ts
+msgid "Error"
+msgstr "Error"
+
 #: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
 msgid "Every folder"
 msgstr "Every folder"
@@ -725,6 +753,10 @@ msgstr "Go back"
 #: src/librarySyncs/LibrarySyncActionsDrawer.tsx
 msgid "Go to details"
 msgstr "Go to details"
+
+#: src/integrations/google/connection/mintGoogleAccessToken.ts
+msgid "Google account disconnected"
+msgstr "Google account disconnected"
 
 #: src/books/details/metadataProvider/LinkProviderContent.tsx
 msgid "Google volume ID"
@@ -808,6 +840,10 @@ msgstr "Integrations"
 #: src/books/drawer/BookActionsDrawer.tsx
 msgid "Interested in this book"
 msgstr "Interested in this book"
+
+#: src/errors/ErrorMessage.tsx
+msgid "Invalid credentials"
+msgstr "Invalid credentials"
 
 #: src/books/details/metadataProvider/LinkProviderContent.tsx
 #: src/books/details/metadataProvider/UserProviderContent.tsx
@@ -1040,9 +1076,17 @@ msgstr "Never"
 msgid "New {sourceName} library sync"
 msgstr "New {sourceName} library sync"
 
+#: src/errors/ErrorMessage.tsx
+msgid "No account is connected."
+msgstr "No account is connected."
+
 #: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
 msgid "No book on this shelf matches the filters"
 msgstr "No book on this shelf matches the filters"
+
+#: src/errors/ErrorMessage.tsx
+msgid "No connector is configured. Please set one up first."
+msgstr "No connector is configured. Please set one up first."
 
 #: src/books/details/MetadataProviderPane.tsx
 msgid "No data yet"
@@ -1114,6 +1158,10 @@ msgstr "Not synced yet"
 msgid "Notifications"
 msgstr "Notifications"
 
+#: src/errors/ErrorMessage.tsx
+msgid "oboku already has access to this account, so it was not given a lasting one. Remove oboku from the third-party apps of your account, then connect again."
+msgstr "oboku already has access to this account, so it was not given a lasting one. Remove oboku from the third-party apps of your account, then connect again."
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "oboku can email a book of your library to your Kindle. oboku's server reads the book from its source, then sends it with Amazon's Send to Kindle."
 msgstr "oboku can email a book of your library to your Kindle. oboku's server reads the book from its source, then sends it with Amazon's Send to Kindle."
@@ -1121,6 +1169,10 @@ msgstr "oboku can email a book of your library to your Kindle. oboku's server re
 #: src/integrations/plugins/common/ResolveLocationsAccessAlert.tsx
 msgid "oboku cannot open some saved locations. Grant access to try again."
 msgstr "oboku cannot open some saved locations. Grant access to try again."
+
+#: src/errors/ErrorMessage.tsx
+msgid "oboku needs every permission it asks for. Connect again and allow them all."
+msgstr "oboku needs every permission it asks for. Connect again and allow them all."
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "oboku stops sending books to this Kindle"
@@ -1141,6 +1193,22 @@ msgstr "oboku tells you when the email left. Amazon then delivers the book, most
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "oboku's server cannot reach a file that is only on your device."
 msgstr "oboku's server cannot reach a file that is only on your device."
+
+#: src/errors/ErrorMessage.tsx
+msgid "oboku's server could not be reached. Check that you are online, then try again."
+msgstr "oboku's server could not be reached. Check that you are online, then try again."
+
+#: src/errors/ErrorMessage.tsx
+msgid "oboku's server could not finish the sync. The source did not cause the problem. Try again later."
+msgstr "oboku's server could not finish the sync. The source did not cause the problem. Try again later."
+
+#: src/errors/ErrorMessage.tsx
+msgid "oboku's server could not reach the server, or the server answered with an error. Check the address. On oboku's cloud version, the server must be reachable from the internet."
+msgstr "oboku's server could not reach the server, or the server answered with an error. Check the address. On oboku's cloud version, the server must be reachable from the internet."
+
+#: src/errors/ErrorMessage.tsx
+msgid "oboku's server lost its access to your account: you removed oboku from your account, or the access expired. Connect your account again."
+msgstr "oboku's server lost its access to your account: you removed oboku from your account, or the access expired. Connect your account again."
 
 #: src/library/LibraryFiltersDrawer.tsx
 msgid "Ok"
@@ -1183,6 +1251,7 @@ msgstr "Optimize your book"
 msgid "Ordered by display priority. Use the arrows to swap File and Catalog."
 msgstr "Ordered by display priority. Use the arrows to swap File and Catalog."
 
+#: src/errors/AppError.tsx
 #: src/reader/BookError.tsx
 msgid "Oups!"
 msgstr "Oups!"
@@ -1209,6 +1278,10 @@ msgstr "Pick at least one folder or file, or check Everything."
 #: src/integrations/plugins/common/PickLocationsDialog.tsx
 msgid "Pick folders and files"
 msgstr "Pick folders and files"
+
+#: src/errors/ErrorMessage.tsx
+msgid "Please make your email address accessible with this provider"
+msgstr "Please make your email address accessible with this provider"
 
 #: src/settings/ReadingSettings.tsx
 msgid "Prevent the device screen from turning off while reading"
@@ -1313,6 +1386,10 @@ msgstr "Refreshing metadata..."
 msgid "Refused by the browser. Installing oboku as an app usually helps."
 msgstr "Refused by the browser. Installing oboku as an app usually helps."
 
+#: src/errors/AppError.tsx
+msgid "Reload"
+msgstr "Reload"
+
 #: src/reader/settings/SettingsList.tsx
 msgid "Reload book"
 msgstr "Reload book"
@@ -1385,6 +1462,10 @@ msgstr "Reports"
 msgid "Reset account"
 msgstr "Reset account"
 
+#: src/errors/ErrorMessage.tsx
+msgid "Resource is not reachable. Make sure it is accessible and allows external access (CORS)."
+msgstr "Resource is not reachable. Make sure it is accessible and allows external access (CORS)."
+
 #: src/books/details/BookDetailsTabPane.tsx
 msgid "Retrieving metadata information..."
 msgstr "Retrieving metadata information..."
@@ -1401,6 +1482,10 @@ msgstr "Rights"
 #: src/tags/TagActionsDrawer.tsx
 msgid "Save"
 msgstr "Save"
+
+#: src/errors/ErrorMessage.tsx
+msgid "Save your Send to Kindle address first, in Integrations > Send to Kindle. It ends with @kindle.com."
+msgstr "Save your Send to Kindle address first, in Integrations > Send to Kindle. It ends with @kindle.com."
 
 #: src/navigation/TopBarNavigation.tsx
 #: src/pages/SearchScreen.tsx
@@ -1599,6 +1684,14 @@ msgstr "Size"
 msgid "Some books or shelves were synced but could not have their metadata refreshed because their files use a different connector or account than this sync."
 msgstr "Some books or shelves were synced but could not have their metadata refreshed because their files use a different connector or account than this sync."
 
+#: src/errors/ErrorMessage.tsx
+msgid "Something went wrong"
+msgstr "Something went wrong"
+
+#: src/errors/AppError.tsx
+msgid "Something went wrong while loading oboku. Please reload the page. If the problem persists, <0>contact us</0>."
+msgstr "Something went wrong while loading oboku. Please reload the page. If the problem persists, <0>contact us</0>."
+
 #: src/quotas/QuotasScreen.tsx
 msgid "Something went wrong while loading the download quotas. Please try again later."
 msgstr "Something went wrong while loading the download quotas. Please try again later."
@@ -1610,6 +1703,10 @@ msgstr "Something went wrong while loading your notifications. Please try again 
 #: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
 msgid "Something went wrong while loading your reports. Please try again later."
 msgstr "Something went wrong while loading your reports. Please try again later."
+
+#: src/errors/ErrorMessage.tsx
+msgid "Something went wrong. Error code: {error}"
+msgstr "Something went wrong. Error code: {error}"
 
 #: src/reader/BookError.tsx
 msgid "Sorry it looks like we are unable to load the book. If the problem persist try to restart the app. If it still does not work, <0>contact us</0>"
@@ -1722,17 +1819,33 @@ msgstr "Tags selection"
 msgid "The book is on its way. Amazon delivers it to your Kindle in a few minutes."
 msgstr "The book is on its way. Amazon delivers it to your Kindle in a few minutes."
 
+#: src/errors/ErrorMessage.tsx
+msgid "The book's file is invalid. Check it on the book details screen."
+msgstr "The book's file is invalid. Check it on the book details screen."
+
 #: src/pages/profile/manage-storage/StoragePersistenceListItem.tsx
 msgid "The browser may delete your library and uploaded books to reclaim space. Tap to protect."
 msgstr "The browser may delete your library and uploaded books to reclaim space. Tap to protect."
+
+#: src/errors/ErrorMessage.tsx
+msgid "The connector's server refused this username and password, or denied them access. Check the connector."
+msgstr "The connector's server refused this username and password, or denied them access. Check the connector."
 
 #: src/quotas/QuotasScreen.tsx
 msgid "The download quotas can't be loaded right now."
 msgstr "The download quotas can't be loaded right now."
 
+#: src/errors/ErrorMessage.tsx
+msgid "The email server did not accept the book. Try again later."
+msgstr "The email server did not accept the book. Try again later."
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "The file goes through oboku's server, so it counts on your download quota."
 msgstr "The file goes through oboku's server, so it counts on your download quota."
+
+#: src/errors/ErrorMessage.tsx
+msgid "The file or folder does not seem to exist. Check it at its source, then try again."
+msgstr "The file or folder does not seem to exist. Check it at its source, then try again."
 
 #: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
 msgid "The folders that become shelves"
@@ -1742,9 +1855,37 @@ msgstr "The folders that become shelves"
 msgid "The folders under it are shelves by default"
 msgstr "The folders under it are shelves by default"
 
+#: src/errors/ErrorMessage.tsx
+msgid "The oboku server does not connect to this address: it is on a private network or belongs to the server itself. On a self-hosted instance, an admin can allow it."
+msgstr "The oboku server does not connect to this address: it is on a private network or belongs to the server itself. On a self-hosted instance, an admin can allow it."
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "The same Amazon page shows the address of each Kindle, under \"Send-to-Kindle E-Mail Settings\"."
 msgstr "The same Amazon page shows the address of each Kindle, under \"Send-to-Kindle E-Mail Settings\"."
+
+#: src/errors/ErrorMessage.tsx
+msgid "The server does not state the size of this file, so oboku's server cannot download it for you."
+msgstr "The server does not state the size of this file, so oboku's server cannot download it for you."
+
+#: src/errors/ErrorMessage.tsx
+msgid "The sign-in was refused or has expired. Connect again."
+msgstr "The sign-in was refused or has expired. Connect again."
+
+#: src/errors/ErrorMessage.tsx
+msgid "The source did not answer oboku's server, or answered with an error. Try again later."
+msgstr "The source did not answer oboku's server, or answered with an error. Try again later."
+
+#: src/errors/ErrorMessage.tsx
+msgid "The source took too long to answer oboku's server."
+msgstr "The source took too long to answer oboku's server."
+
+#: src/errors/ErrorMessage.tsx
+msgid "The sync server could not be reached, or did not answer like a KOReader sync server. Check the address."
+msgstr "The sync server could not be reached, or did not answer like a KOReader sync server. Check the address."
+
+#: src/errors/ErrorMessage.tsx
+msgid "The sync server did not accept this username and password."
+msgstr "The sync server did not accept this username and password."
 
 #: src/integrations/plugins/common/ItemDirectivesDialog.tsx
 msgid "The sync skips the file"
@@ -1758,10 +1899,35 @@ msgstr "The sync skips the folder and everything under it"
 msgid "Theming"
 msgstr "Theming"
 
+#: src/errors/ErrorMessage.tsx
+msgid "This book is too large to send by email. Integrations > Send to Kindle shows the limit."
+msgstr "This book is too large to send by email. Integrations > Send to Kindle shows the limit."
+
+#: src/errors/ErrorMessage.tsx
+msgid "This connector or its password has not reached oboku's server yet. Try again once your settings have synced."
+msgstr "This connector or its password has not reached oboku's server yet. Try again once your settings have synced."
+
 #: src/library/ProtectedContentGuard.tsx
 msgid "This content is protected"
 msgstr "This content is protected"
 
+#: src/errors/ErrorMessage.tsx
+msgid "This download would pass your monthly download quota, or the quota of all users. Downloads through oboku's server start again next month. Profile > Quotas shows your usage."
+msgstr "This download would pass your monthly download quota, or the quota of all users. Downloads through oboku's server start again next month. Profile > Quotas shows your usage."
+
+#: src/errors/ErrorMessage.tsx
+msgid "This magic link is invalid, expired, or no longer applicable to this account."
+msgstr "This magic link is invalid, expired, or no longer applicable to this account."
+
+#: src/errors/ErrorMessage.tsx
+msgid "This magic link is missing a token. Please request a new one."
+msgstr "This magic link is missing a token. Please request a new one."
+
+#: src/errors/ErrorMessage.tsx
+msgid "This oboku server is not set up to connect this account. An admin can set it up in the admin panel."
+msgstr "This oboku server is not set up to connect this account. An admin can set it up in the admin panel."
+
+#: src/errors/ErrorMessage.tsx
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "This oboku server is not set up to send emails, so it cannot send a book to a Kindle."
 msgstr "This oboku server is not set up to send emails, so it cannot send a book to a Kindle."
@@ -1777,6 +1943,14 @@ msgstr "This shelf cannot be edited"
 #: src/pages/shelves/$id/books/ShelfBooksScreen.tsx
 msgid "This shelf contains protected books"
 msgstr "This shelf contains protected books"
+
+#: src/errors/ErrorMessage.tsx
+msgid "This sign up link is invalid or expired. Please request a new one."
+msgstr "This sign up link is invalid or expired. Please request a new one."
+
+#: src/errors/ErrorMessage.tsx
+msgid "This sign up link is missing a token. Please request a new one."
+msgstr "This sign up link is missing a token. Please request a new one."
 
 #: src/pages/library/tags/$id/books/TagBooksScreen.tsx
 msgid "This tag is protected"
@@ -1885,6 +2059,14 @@ msgstr "User"
 msgid "Values parsed from directives embedded in the filename. Edit the file's name at its source to change them."
 msgstr "Values parsed from directives embedded in the filename. Edit the file's name at its source to change them."
 
+#: src/errors/ErrorMessage.tsx
+msgid "We could not connect to {sourceName}. If the problem persists, try to reload the app."
+msgstr "We could not connect to {sourceName}. If the problem persists, try to reload the app."
+
+#: src/errors/ErrorMessage.tsx
+msgid "We could not connect to the source. If the problem persists, try to reload the app."
+msgstr "We could not connect to the source. If the problem persists, try to reload the app."
+
 #: src/integrations/plugins/uri/WebAddressDialog.tsx
 msgid "We recommend you add books with a library sync, or from a source such as Google Drive or Dropbox"
 msgstr "We recommend you add books with a library sync, or from a source such as Google Drive or Dropbox"
@@ -1910,9 +2092,17 @@ msgstr "Yes (unsafe)"
 msgid "You"
 msgstr "You"
 
+#: src/errors/AppError.tsx
+msgid "You appear to be offline, so oboku couldn't finish loading. Reconnect to the internet, then reload."
+msgstr "You appear to be offline, so oboku couldn't finish loading. Reconnect to the internet, then reload."
+
 #: src/quotas/QuotasScreen.tsx
 msgid "You can download up to this amount while the quota of all users lasts."
 msgstr "You can download up to this amount while the quota of all users lasts."
+
+#: src/errors/ErrorMessage.tsx
+msgid "You cannot download this book since it has been added on a different device. Please use your other device to read or synchronize your book from a cloud source."
+msgstr "You cannot download this book since it has been added on a different device. Please use your other device to read or synchronize your book from a cloud source."
 
 #: src/notifications/inbox/NotificationsScreen.tsx
 msgid "You do not have any notifications right now."
@@ -1922,6 +2112,10 @@ msgstr "You do not have any notifications right now."
 msgid "You don't have any reports yet. They will appear after you start a sync."
 msgstr "You don't have any reports yet. They will appear after you start a sync."
 
+#: src/errors/ErrorMessage.tsx
+msgid "You have reached the maximum number of OPDS servers this instance allows. Delete servers you no longer use to create a new one."
+msgstr "You have reached the maximum number of OPDS servers this instance allows. Delete servers you no longer use to create a new one."
+
 #: src/library/LibraryFiltersDrawer.tsx
 msgid "You have selected tags"
 msgstr "You have selected tags"
@@ -1930,6 +2124,10 @@ msgstr "You have selected tags"
 msgid "You may try to reload the book if you encounter weird behavior or crash"
 msgstr "You may try to reload the book if you encounter weird behavior or crash"
 
+#: src/errors/ErrorMessage.tsx
+msgid "You need to be online to proceed with this action"
+msgstr "You need to be online to proceed with this action"
+
 #: src/pages/profile/SecretsScreen.tsx
 msgid "You need to initialize your Master Password to use secrets"
 msgstr "You need to initialize your Master Password to use secrets"
@@ -1937,6 +2135,14 @@ msgstr "You need to initialize your Master Password to use secrets"
 #: src/reader/navigation/BookFinishedDialog.tsx
 msgid "You reached the end of this book."
 msgstr "You reached the end of this book."
+
+#: src/errors/ErrorMessage.tsx
+msgid "You sent as many books as this oboku server allows in one day. Send again tomorrow."
+msgstr "You sent as many books as this oboku server allows in one day. Send again tomorrow."
+
+#: src/errors/ErrorMessage.tsx
+msgid "Your book has no file to download. Add one before you continue."
+msgstr "Your book has no file to download. Add one before you continue."
 
 #: src/reader/BookLoading.tsx
 msgid "Your book is loading..."
@@ -1958,6 +2164,10 @@ msgstr "Your Kindle address has not reached oboku's server yet. Check your conne
 msgid "Your KOReader sync server refused your password."
 msgstr "Your KOReader sync server refused your password."
 
+#: src/errors/ErrorMessage.tsx
+msgid "Your local account needs email verification before password sign-in. Use the magic link below to verify this account once."
+msgstr "Your local account needs email verification before password sign-in. Use the magic link below to verify this account once."
+
 #: src/notifications/inbox/NotificationsScreen.tsx
 msgid "Your notifications can't be loaded right now."
 msgstr "Your notifications can't be loaded right now."
@@ -1969,3 +2179,7 @@ msgstr "Your reports can't be loaded right now."
 #: src/library/series/LibrarySeriesScreen.tsx
 msgid "Your series will show here."
 msgstr "Your series will show here."
+
+#: src/errors/ErrorMessage.tsx
+msgid "Your source seems to have exceeded its allowed access limit."
+msgstr "Your source seems to have exceeded its allowed access limit."
