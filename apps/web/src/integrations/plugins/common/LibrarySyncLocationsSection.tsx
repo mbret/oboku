@@ -7,6 +7,7 @@ import {
   styled,
   Typography,
 } from "@mui/material"
+import type { ShelfFolders } from "@oboku/shared"
 import type { ChildrenLoader, TreeNode } from "../../../common/FileTreeView"
 import {
   LocationsTreeView,
@@ -64,6 +65,7 @@ export function LibrarySyncLocationsSection({
     locationIds: ReadonlyArray<string>
     onRemoveLocations: (locationIds: string[]) => void
     directives?: LocationsTreeViewDirectives
+    shelfFolders: ShelfFolders
   }
   connect: {
     onConnect: () => void
@@ -130,6 +132,7 @@ export function LibrarySyncLocationsSection({
             roots={tree.roots}
             childrenLoader={tree.childrenLoader}
             directives={tree.directives}
+            shelfFolders={tree.shelfFolders}
             removal={
               isEverythingChecked
                 ? undefined

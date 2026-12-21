@@ -113,6 +113,7 @@ const renderLocations = (
         connection={connection}
         locations={locations}
         onLocationsChange={onLocationsChange}
+        shelfFolders="every-folder"
       />
     </QueryClientProvider>
   )

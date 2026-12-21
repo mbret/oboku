@@ -4,6 +4,7 @@ import {
   createStoredEntryFinder,
   directives as directiveParser,
   type LibrarySyncItemRole,
+  type ShelfFolders,
   toLibrarySyncItemRoles,
 } from "@oboku/shared"
 import { useState } from "react"
@@ -74,9 +75,11 @@ export function LocationsTreeView({
   childrenLoader,
   removal,
   directives,
+  shelfFolders,
 }: {
   roots: TreeNode[]
   childrenLoader?: ChildrenLoader
+  shelfFolders: ShelfFolders
   removal?: {
     locationIds: ReadonlyArray<string>
     onRemoveLocations: (locationIds: string[]) => void
@@ -100,14 +103,18 @@ export function LocationsTreeView({
     item.isGroup ? DIRECTIVES_OF_GROUP : findStoredEntry(item.id)?.directives
   const rolesById = new Map(
     Array.from(
-      toLibrarySyncItemRoles(tree, function toTreeItem(node) {
-        return {
-          name: node.label,
-          type: node.type ?? "file",
-          directives: toDirectivesOf(node),
-          children: node.children,
-        }
-      }),
+      toLibrarySyncItemRoles(
+        tree,
+        function toTreeItem(node) {
+          return {
+            name: node.label,
+            type: node.type ?? "file",
+            directives: toDirectivesOf(node),
+            children: node.children,
+          }
+        },
+        { shelfFolders },
+      ),
       ([node, role]) => [node.id, role],
     ),
   )

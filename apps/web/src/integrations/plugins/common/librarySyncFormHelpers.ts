@@ -1,7 +1,9 @@
 import {
+  getShelfFolders,
   isEverythingOrPicked,
   type LocationsLibrarySyncData,
   type MetadataFileDownloadOverride,
+  type ShelfFolders,
   type StoredDirectives,
 } from "@oboku/shared"
 import type { LibrarySyncSubmitPayload } from "../types"
@@ -15,12 +17,13 @@ export type FormDefaultsSource = {
   readonly name?: string | null
   readonly tags?: readonly string[]
   readonly metadataFileDownloadEnabled?: boolean | null
+  readonly shelfFolders?: ShelfFolders | null
 }
 
 /**
  * Shared base of `defaultValues` for every plugin's library sync form (name,
- * tags, metadata-policy override). Plugins spread the result alongside their
- * own source-specific fields, e.g.
+ * tags, metadata-policy override, shelf folders). Plugins spread the result
+ * alongside their own source-specific fields, e.g.
  *
  * ```ts
  * defaultValues: {
@@ -35,10 +38,12 @@ export const getLibrarySyncFormBaseDefaults = (
   name: string
   tags: string[]
   metadataFileDownloadEnabled: MetadataFileDownloadOverride
+  shelfFolders: ShelfFolders
 } => ({
   name: librarySync?.name ?? "",
   tags: [...(librarySync?.tags ?? [])],
   metadataFileDownloadEnabled: librarySync?.metadataFileDownloadEnabled ?? null,
+  shelfFolders: librarySync ? getShelfFolders(librarySync) : "every-folder",
 })
 
 /**
@@ -53,6 +58,7 @@ export const buildLibrarySyncSubmitPayload = (
   name: data.name,
   tags: data.tags,
   metadataFileDownloadEnabled: data.metadataFileDownloadEnabled,
+  shelfFolders: data.shelfFolders,
   data_v2,
 })
 

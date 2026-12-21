@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest"
-import { toLibrarySyncItemRoles } from "./toLibrarySyncItemRoles"
+import type { ShelfFolders } from "../db/docTypes"
+import {
+  getShelfFolders,
+  toLibrarySyncItemRoles,
+} from "./toLibrarySyncItemRoles"
 
 type Node = {
   name: string
@@ -8,17 +12,24 @@ type Node = {
   children?: Node[]
 }
 
-const toRolesByName = (topLevelItems: Node[]) =>
+const toRolesByName = (
+  topLevelItems: Node[],
+  shelfFolders: ShelfFolders = "top-folders",
+) =>
   Object.fromEntries(
     Array.from(
-      toLibrarySyncItemRoles(topLevelItems, function toTreeItem(node) {
-        return {
-          name: node.name,
-          type: node.type,
-          directives: node.directives,
-          children: node.children ?? [],
-        }
-      }),
+      toLibrarySyncItemRoles(
+        topLevelItems,
+        function toTreeItem(node) {
+          return {
+            name: node.name,
+            type: node.type,
+            directives: node.directives,
+            children: node.children ?? [],
+          }
+        },
+        { shelfFolders },
+      ),
       ([node, role]) => [node.name, role],
     ),
   )
@@ -132,5 +143,35 @@ describe("toLibrarySyncItemRoles", () => {
         folder("Dune [oboku~shelf]", [], { directives: ["not-shelf"] }),
       ]),
     ).toEqual({ "Dune [oboku~shelf]": "folder" })
+  })
+
+  it("makes a shelf of every folder that has no not-shelf directive, with every folder", () => {
+    expect(
+      toRolesByName(
+        [
+          folder("Dune", [
+            folder("Volume 1", [folder("Extras")]),
+            folder("Old", [folder("Drafts")], { directives: ["not-shelf"] }),
+          ]),
+        ],
+        "every-folder",
+      ),
+    ).toEqual({
+      Dune: "shelf",
+      "Volume 1": "shelf",
+      Extras: "shelf",
+      Old: "folder",
+      Drafts: "shelf",
+    })
+  })
+})
+
+describe("getShelfFolders", () => {
+  it("makes shelves of the top folders only for a library sync that stores no choice", () => {
+    expect(getShelfFolders({})).toBe("top-folders")
+    expect(getShelfFolders({ shelfFolders: null })).toBe("top-folders")
+    expect(getShelfFolders({ shelfFolders: "every-folder" })).toBe(
+      "every-folder",
+    )
   })
 })

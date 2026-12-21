@@ -1,5 +1,5 @@
 import type { ConnectorLibrarySyncData } from "@oboku/shared"
-import { useController, useForm } from "react-hook-form"
+import { useController, useForm, useWatch } from "react-hook-form"
 import { errorToHelperText } from "../../../common/forms/errorToHelperText"
 import type { ConnectorSelectorProps } from "../../../connectors/ConnectorSelector"
 import type {
@@ -73,6 +73,7 @@ export function useConnectorLibrarySyncForm<Session, Location>({
       name: "locations",
       rules: { validate: validateEverythingOrPicked },
     })
+  const shelfFolders = useWatch({ control, name: "shelfFolders" })
   const connectorSelector: Omit<ConnectorSelectorProps, "connectorType"> = {
     ...connectorField,
     onChange: function selectConnector(event) {
@@ -113,6 +114,7 @@ export function useConnectorLibrarySyncForm<Session, Location>({
         stored: directivesField.value,
         onChange: directivesField.onChange,
       },
+      shelfFolders,
       error: locationsFieldState.error?.message,
     },
   }
