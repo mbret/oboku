@@ -63,7 +63,8 @@ const toReadingPosition = ({
 
 /**
  * The position that moved last, whole. A book that one version finished stays
- * finished, as it does when the user reads it again.
+ * finished, as it does when the user reads it again, unless the user marked it
+ * as unread later.
  */
 const mergeReadingPosition = (versions: Versions<BookDocType>) =>
   mergeValue(
@@ -78,6 +79,8 @@ const mergeReadingPosition = (versions: Versions<BookDocType>) =>
         server.readingStateCurrentBookmarkLocationUpdatedAt,
       )
       const laterPosition = isDeviceLater ? device : server
+      const isMarkedUnreadLater =
+        laterPosition.readingStateCurrentState === ReadingStateState.NotStarted
       const wasFinished =
         base.readingStateCurrentState === ReadingStateState.Finished
       const isFinishedByOneVersion = [server, device].some(
@@ -85,7 +88,7 @@ const mergeReadingPosition = (versions: Versions<BookDocType>) =>
           readingStateCurrentState === ReadingStateState.Finished,
       )
 
-      return !wasFinished && isFinishedByOneVersion
+      return isFinishedByOneVersion && !wasFinished && !isMarkedUnreadLater
         ? {
             ...laterPosition,
             readingStateCurrentState: ReadingStateState.Finished,

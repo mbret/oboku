@@ -230,6 +230,12 @@ describe("a document changed on a device and on CouchDB between two syncs", () =
       },
     },
     {
+      title: "finished, then marked as unread",
+      onDevice: finishedAt(EARLIER),
+      onCouchDb: markedUnreadAt(LATER),
+      expected: markedUnreadAt(LATER),
+    },
+    {
       title: "finished before, then marked as unread",
       before: finishedAt(BEFORE),
       onDevice: markedUnreadAt(LATER),
