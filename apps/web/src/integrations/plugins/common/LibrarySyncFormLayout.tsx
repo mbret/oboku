@@ -6,7 +6,7 @@ import {
   type FieldValues,
 } from "react-hook-form"
 import { Button, Stack, styled } from "@mui/material"
-import type { MetadataFileDownloadOverride } from "@oboku/shared"
+import type { MetadataFileDownloadOverride, ShelfFolders } from "@oboku/shared"
 import { ControlledTextField } from "../../../common/forms/ControlledTextField"
 import { ControlledSelect } from "../../../common/forms/ControlledSelect"
 import { PageSection } from "../../../common/PageSection"
@@ -25,14 +25,24 @@ type LibrarySyncFormBase = {
   name: string
   tags: string[]
   metadataFileDownloadEnabled: MetadataFileDownloadOverride
+  shelfFolders: ShelfFolders
 }
+
+const shelfFoldersOptions: {
+  label: string
+  value: ShelfFolders
+  id: ShelfFolders
+}[] = [
+  { label: "Every folder", value: "every-folder", id: "every-folder" },
+  { label: "Top folders only", value: "top-folders", id: "top-folders" },
+]
 
 /**
  * Shared form shell for all library sync create / edit forms.
  *
- * Renders the `<form>` element, the common name + tags + metadata policy
- * fields, plugin-specific children, and the submit button. Each plugin only
- * provides its own fields as children. Sits in a `PageContainer` with
+ * Renders the `<form>` element, the common name + tags + shelves + metadata
+ * policy fields, plugin-specific children, and the submit button. Each plugin
+ * only provides its own fields as children. Sits in a `PageContainer` with
  * `disableGutters`, like the `PageSection`s it is made of.
  *
  * The `as FieldPath<T>` casts below are required because TypeScript cannot
@@ -82,6 +92,14 @@ export function LibrarySyncFormLayout<
             })) ?? []
           }
           helperText="Applied to every book this sync adds"
+        />
+        <ControlledSelect
+          name={"shelfFolders" as FieldPath<T>}
+          label="Shelves"
+          control={control}
+          fullWidth
+          options={shelfFoldersOptions}
+          helperText="The folders that become shelves"
         />
       </PageSection>
       <Controller

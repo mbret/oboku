@@ -1,5 +1,6 @@
 import {
   directives,
+  getShelfFolders,
   type LibrarySyncItemRole,
   toLibrarySyncItemRoles,
   waitForAll,
@@ -55,6 +56,7 @@ export const synchronizeFromLibrarySync = async (
         children: item.items ?? [],
       }
     },
+    { shelfFolders: getShelfFolders(ctx.librarySync) },
   )
 
   await waitForAll([
