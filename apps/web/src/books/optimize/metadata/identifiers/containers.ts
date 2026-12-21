@@ -1,3 +1,5 @@
+import type { MessageDescriptor } from "@lingui/core"
+import { msg } from "@lingui/core/macro"
 import {
   type ArchiveMetadataTargets,
   isComicInfoWritableIdentifierScheme,
@@ -7,9 +9,9 @@ import type { FileInspection } from "../../useFileInspection"
 
 type ContainerKey = "comicInfo" | "opf"
 
-export const CONTAINER_LABELS: Record<ContainerKey, string> = {
-  comicInfo: "ComicInfo.xml",
-  opf: "OPF package document",
+export const CONTAINER_LABELS: Record<ContainerKey, MessageDescriptor> = {
+  comicInfo: msg`ComicInfo.xml`,
+  opf: msg`OPF package document`,
 }
 
 /**

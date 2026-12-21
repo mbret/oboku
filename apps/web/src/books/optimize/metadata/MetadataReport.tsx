@@ -1,3 +1,6 @@
+import type { I18n } from "@lingui/core"
+import { msg } from "@lingui/core/macro"
+import { useLingui } from "@lingui/react/macro"
 import type { ResolvedArchiveSourceKind } from "@prose-reader/archive-reader"
 import { memo } from "react"
 import { useBookOptimize } from "../BookOptimizeProvider"
@@ -10,35 +13,39 @@ import { identifierSchemeLabel } from "./identifiers/schemes"
 const containerValue = (
   kind: ResolvedArchiveSourceKind,
   { sources, unreadableSources }: ResolvedBookArchive,
+  i18n: I18n,
 ): string => {
-  if (sources[kind] !== undefined) return "Found"
+  if (sources[kind] !== undefined) return i18n._(msg`Found`)
 
-  return unreadableSources.includes(kind) ? "Found, unreadable" : "Not found"
+  return unreadableSources.includes(kind)
+    ? i18n._(msg`Found, unreadable`)
+    : i18n._(msg`Not found`)
 }
 
 export const MetadataReport = memo(function MetadataReport() {
+  const { i18n, t } = useLingui()
   const { inspection } = useBookOptimize()
   const { resolvedArchive } = inspection
   const { identifiers } = resolveMetadataFixerFormValues(inspection)
 
   return (
-    <Report title="Metadata report">
+    <Report title={t`Metadata report`}>
       <ReportRow
-        label={CONTAINER_LABELS.comicInfo}
-        value={containerValue("comicInfo", resolvedArchive)}
+        label={i18n._(CONTAINER_LABELS.comicInfo)}
+        value={containerValue("comicInfo", resolvedArchive, i18n)}
       />
       <ReportRow
-        label={CONTAINER_LABELS.opf}
-        value={containerValue("opf", resolvedArchive)}
+        label={i18n._(CONTAINER_LABELS.opf)}
+        value={containerValue("opf", resolvedArchive, i18n)}
       />
       {identifiers.length === 0 ? (
-        <ReportRow label="Identifiers" value="—" />
+        <ReportRow label={t`Identifiers`} value="—" />
       ) : (
         identifiers.map(function renderIdentifier({ scheme, value }) {
           return (
             <ReportRow
               key={`${scheme}:${value}`}
-              label={identifierSchemeLabel(scheme)}
+              label={identifierSchemeLabel(scheme, i18n)}
               value={value}
             />
           )
