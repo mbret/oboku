@@ -323,3 +323,60 @@ describe("the connectors of the settings", () => {
     },
   )
 })
+
+describe("a document deleted on one side and changed on the other between two syncs", () => {
+  it("stays deleted when the device edits a book that CouchDB deleted", async () => {
+    const { couchDb, device, book } = await openDeviceWithBook()
+
+    await book.incrementalPatch({ tags: ["fantasy"] })
+    couchDb.deleteDoc(book._id)
+    await syncOnceWithCouchDb(device, "book", couchDb)
+
+    expect(couchDb.getDoc(book._id)._deleted).toBe(true)
+    expect(await device.book.findOne(book._id).exec()).toBeNull()
+  })
+
+  it("is deleted when the device deletes a book that CouchDB changed", async () => {
+    const { couchDb, device, book } = await openDeviceWithBook()
+
+    await book.incrementalRemove()
+    couchDb.patchDoc(book._id, { lastMetadataUpdatedAt: 42 })
+    await syncOnceWithCouchDb(device, "book", couchDb)
+
+    expect(couchDb.getDoc(book._id)._deleted).toBe(true)
+    expect(await device.book.findOne(book._id).exec()).toBeNull()
+  })
+
+  it("stays deleted when both sides deleted it", async () => {
+    const { couchDb, device, book } = await openDeviceWithBook()
+
+    await book.incrementalRemove()
+    couchDb.deleteDoc(book._id)
+    await syncOnceWithCouchDb(device, "book", couchDb)
+
+    expect(couchDb.getDoc(book._id)._deleted).toBe(true)
+    expect(await device.book.findOne(book._id).exec()).toBeNull()
+  })
+
+  it("stays deleted when CouchDB deletes it while the device pushes its edit", async () => {
+    const { couchDb, device, book } = await openDeviceWithBook()
+    const deleteBeforeFirstWrite: CouchDb["fetchCouch"] = (request) => {
+      const isWrite = String(request.input).includes("/_bulk_docs")
+
+      if (isWrite && !couchDb.getDoc(book._id)._deleted) {
+        couchDb.deleteDoc(book._id)
+      }
+
+      return couchDb.fetchCouch(request)
+    }
+
+    await book.incrementalPatch({ tags: ["fantasy"] })
+    await syncOnceWithCouchDb(device, "book", {
+      ...couchDb,
+      fetchCouch: deleteBeforeFirstWrite,
+    })
+
+    expect(couchDb.getDoc(book._id)._deleted).toBe(true)
+    expect(await device.book.findOne(book._id).exec()).toBeNull()
+  })
+})

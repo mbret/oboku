@@ -2,6 +2,8 @@ import { replicateCouchDB } from "rxdb/plugins/replication-couchdb"
 import type { RxCollection, WithDeleted } from "rxdb"
 import { API_COUCH_URI } from "../../config"
 import type { FetchCouch } from "../../http/useFetchCouch"
+import { reportDeletionsAsConflicts } from "./deletedDocuments"
+
 /**
  * Strips legacy `resourceId` / `linkResourceId` fields from deleted
  * documents so they don't break the local schema.
@@ -57,7 +59,7 @@ export const replicateCouchDBCollection = ({
     waitForLeadership: false,
     autoStart,
     ...params,
-    fetch: async (url, options) => {
+    fetch: reportDeletionsAsConflicts(async (url, options) => {
       // flat clone the given options to not mutate the input
       const optionsWithAuth = Object.assign({}, options)
       // ensure the headers property exists
@@ -98,7 +100,7 @@ export const replicateCouchDBCollection = ({
       })
 
       return response
-    },
+    }),
     pull: {
       /**
        * Amount of documents to be fetched in one HTTP request
