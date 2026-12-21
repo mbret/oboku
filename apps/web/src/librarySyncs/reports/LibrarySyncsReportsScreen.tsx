@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { ExpandLessRounded, ExpandMoreRounded } from "@mui/icons-material"
 import {
   Alert,
@@ -16,11 +17,7 @@ import { UnavailableAlert } from "../../common/alerts/UnavailableAlert"
 import { VirtuosoList } from "../../common/lists/VirtuosoList"
 import { Page } from "../../common/Page"
 import { ErrorAlert } from "../../errors/ErrorMessage"
-import {
-  formatReportDateTime,
-  getRxModelLabelFromValue,
-  getRxModelIconFromValue,
-} from "./helpers"
+import { formatReportDateTime, getRxModelIconFromValue } from "./helpers"
 import { type SyncReport, useSyncReports } from "./useSyncReports"
 import { SkeletonLoader } from "./SkeletonLoader"
 import { ReportSummary } from "./ReportSummary"
@@ -97,11 +94,18 @@ const reportItemEvents: ReportItemEvent[] = [
       return !!item.added
     },
     renderText: function renderCreated(item, label) {
-      return (
-        <>
-          {getRxModelLabelFromValue(item.rx_model)} {label} created
-        </>
-      )
+      switch (item.rx_model) {
+        case "obokucollection":
+          return <Trans>Shelf {label} created</Trans>
+        case "book":
+          return <Trans>Book {label} created</Trans>
+        case "tag":
+          return <Trans>Tag {label} created</Trans>
+        case "link":
+          return <Trans>Book file {label} created</Trans>
+        case "datasource":
+          return <Trans>Library sync {label} created</Trans>
+      }
     },
   },
   {
@@ -109,10 +113,12 @@ const reportItemEvents: ReportItemEvent[] = [
       return item.rx_model === "tag" && getLinkedTo(item, "book").length > 0
     },
     renderText: function renderTagLinkedToBooks(item, label) {
+      const books = formatLinkedLabels(item, "book")
+
       return (
-        <>
-          Tag {label} associated with books {formatLinkedLabels(item, "book")}
-        </>
+        <Trans>
+          Tag {label} associated with books {books}
+        </Trans>
       )
     },
   },
@@ -121,10 +127,12 @@ const reportItemEvents: ReportItemEvent[] = [
       return item.rx_model === "book" && getLinkedTo(item, "tag").length > 0
     },
     renderText: function renderBookLinkedToTags(item, label) {
+      const tags = formatLinkedLabels(item, "tag")
+
       return (
-        <>
-          Book {label} associated with tags {formatLinkedLabels(item, "tag")}
-        </>
+        <Trans>
+          Book {label} associated with tags {tags}
+        </Trans>
       )
     },
   },
@@ -133,7 +141,7 @@ const reportItemEvents: ReportItemEvent[] = [
       return item.rx_model === "book" && !!item.fetchedMetadata
     },
     renderText: function renderBookMetadataFetched(_item, label) {
-      return <>Book {label} had metadata refetch</>
+      return <Trans>Book {label} had metadata refetch</Trans>
     },
   },
   {
@@ -142,10 +150,10 @@ const reportItemEvents: ReportItemEvent[] = [
     },
     renderText: function renderBookOnOtherAccount(_item, label) {
       return (
-        <>
+        <Trans>
           Book {label} has its file on a different connector or account than
           this sync. Metadata refresh skipped.
-        </>
+        </Trans>
       )
     },
   },
@@ -157,10 +165,12 @@ const reportItemEvents: ReportItemEvent[] = [
       )
     },
     renderText: function renderShelfLinkedToBooks(item, label) {
+      const books = formatLinkedLabels(item, "book")
+
       return (
-        <>
-          Shelf {label} associated with books {formatLinkedLabels(item, "book")}
-        </>
+        <Trans>
+          Shelf {label} associated with books {books}
+        </Trans>
       )
     },
   },
@@ -172,11 +182,12 @@ const reportItemEvents: ReportItemEvent[] = [
       )
     },
     renderText: function renderBookLinkedToShelves(item, label) {
+      const shelves = formatLinkedLabels(item, "obokucollection")
+
       return (
-        <>
-          Book {label} associated with shelves{" "}
-          {formatLinkedLabels(item, "obokucollection")}
-        </>
+        <Trans>
+          Book {label} associated with shelves {shelves}
+        </Trans>
       )
     },
   },
@@ -189,10 +200,10 @@ const reportItemEvents: ReportItemEvent[] = [
     },
     renderText: function renderShelfOnOtherAccount(_item, label) {
       return (
-        <>
+        <Trans>
           Shelf {label} has its folder on a different connector or account than
           this sync. Metadata refresh skipped.
-        </>
+        </Trans>
       )
     },
   },
@@ -270,21 +281,32 @@ function ReportHeaderRow({
   isExpanded: boolean
   onToggleDetails: () => void
 }) {
+  const { t } = useLingui()
+
   return (
     <Stack sx={{ pt: isFirst ? 0 : 2, pb: isExpanded ? 1 : 0 }}>
       <ReportTitleStack direction="row">
-        <Chip size="small" label="sync" variant="filled" />
+        <Chip
+          size="small"
+          label={t({ message: "sync", context: "kind of report" })}
+          variant="filled"
+        />
         <ReportDateTypography variant="body1" component="h2">
           {formatReportDateTime(entry.createdAt)}
         </ReportDateTypography>
         <Box>
           {entry.report.state === "error" && (
-            <Chip size="small" label="error" color="error" variant="outlined" />
+            <Chip
+              size="small"
+              label={t({ message: "error", context: "state of a sync" })}
+              color="error"
+              variant="outlined"
+            />
           )}
           {entry.report.state === "success" && (
             <Chip
               size="small"
-              label="success"
+              label={t({ message: "success", context: "state of a sync" })}
               color="success"
               variant="outlined"
             />
@@ -297,9 +319,11 @@ function ReportHeaderRow({
         )}
         {entry.report.has_different_provider_credentials && (
           <Alert severity="info">
-            Some books or shelves were synced but could not have their metadata
-            refreshed because their files use a different connector or account
-            than this sync.
+            <Trans>
+              Some books or shelves were synced but could not have their
+              metadata refreshed because their files use a different connector
+              or account than this sync.
+            </Trans>
           </Alert>
         )}
         <ReportSummary entry={entry} />
@@ -310,7 +334,7 @@ function ReportHeaderRow({
             endIcon={isExpanded ? <ExpandLessRounded /> : <ExpandMoreRounded />}
             onClick={onToggleDetails}
           >
-            {isExpanded ? "Hide details" : "Show details"}
+            {isExpanded ? t`Hide details` : t`Show details`}
           </ReportDetailsToggleButton>
         )}
       </ReportDetailsStack>
@@ -352,12 +376,25 @@ export const LibrarySyncsReportsScreen = memo(
         <PageContainer>
           <Stack sx={{ py: 2, gap: 2 }}>
             {isWaitingForReports && <SkeletonLoader />}
-            {isError && <FetchErrorAlert subject="reports" />}
-            {isUnavailable && <UnavailableAlert subject="reports" />}
+            {isError && (
+              <FetchErrorAlert>
+                <Trans>
+                  Something went wrong while loading your reports. Please try
+                  again later.
+                </Trans>
+              </FetchErrorAlert>
+            )}
+            {isUnavailable && (
+              <UnavailableAlert>
+                <Trans>Your reports can't be loaded right now.</Trans>
+              </UnavailableAlert>
+            )}
             {hasNoReport && (
               <EmptyAlert>
-                You don't have any reports yet. They will appear after you start
-                a sync.
+                <Trans>
+                  You don't have any reports yet. They will appear after you
+                  start a sync.
+                </Trans>
               </EmptyAlert>
             )}
             {hasReports && (

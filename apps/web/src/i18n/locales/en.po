@@ -11,6 +11,86 @@ msgstr ""
 msgid "? books"
 msgstr "? books"
 
+#. placeholder {0}: books.added
+#: src/librarySyncs/reports/ReportSummary.tsx
+msgid "{0, plural, one {# book created} other {# books created}}"
+msgstr "{0, plural, one {# book created} other {# books created}}"
+
+#. placeholder {0}: books.deleted
+#: src/librarySyncs/reports/ReportSummary.tsx
+msgid "{0, plural, one {# book deleted} other {# books deleted}}"
+msgstr "{0, plural, one {# book deleted} other {# books deleted}}"
+
+#. placeholder {0}: bookFiles.added
+#: src/librarySyncs/reports/ReportSummary.tsx
+msgid "{0, plural, one {# book file created} other {# book files created}}"
+msgstr "{0, plural, one {# book file created} other {# book files created}}"
+
+#. placeholder {0}: bookFiles.deleted
+#: src/librarySyncs/reports/ReportSummary.tsx
+msgid "{0, plural, one {# book file deleted} other {# book files deleted}}"
+msgstr "{0, plural, one {# book file deleted} other {# book files deleted}}"
+
+#. placeholder {0}: bookFiles.updated
+#: src/librarySyncs/reports/ReportSummary.tsx
+msgid "{0, plural, one {# book file updated} other {# book files updated}}"
+msgstr "{0, plural, one {# book file updated} other {# book files updated}}"
+
+#. placeholder {0}: bookFiles.fetchedMetadata
+#: src/librarySyncs/reports/ReportSummary.tsx
+msgid "{0, plural, one {# book file with metadata fetched} other {# book files with metadata fetched}}"
+msgstr "{0, plural, one {# book file with metadata fetched} other {# book files with metadata fetched}}"
+
+#. placeholder {0}: books.updated
+#: src/librarySyncs/reports/ReportSummary.tsx
+msgid "{0, plural, one {# book updated} other {# books updated}}"
+msgstr "{0, plural, one {# book updated} other {# books updated}}"
+
+#. placeholder {0}: books.fetchedMetadata
+#: src/librarySyncs/reports/ReportSummary.tsx
+msgid "{0, plural, one {# book with metadata fetched} other {# books with metadata fetched}}"
+msgstr "{0, plural, one {# book with metadata fetched} other {# books with metadata fetched}}"
+
+#. placeholder {0}: shelves.added
+#: src/librarySyncs/reports/ReportSummary.tsx
+msgid "{0, plural, one {# shelf created} other {# shelves created}}"
+msgstr "{0, plural, one {# shelf created} other {# shelves created}}"
+
+#. placeholder {0}: shelves.deleted
+#: src/librarySyncs/reports/ReportSummary.tsx
+msgid "{0, plural, one {# shelf deleted} other {# shelves deleted}}"
+msgstr "{0, plural, one {# shelf deleted} other {# shelves deleted}}"
+
+#. placeholder {0}: shelves.updated
+#: src/librarySyncs/reports/ReportSummary.tsx
+msgid "{0, plural, one {# shelf updated} other {# shelves updated}}"
+msgstr "{0, plural, one {# shelf updated} other {# shelves updated}}"
+
+#. placeholder {0}: shelves.fetchedMetadata
+#: src/librarySyncs/reports/ReportSummary.tsx
+msgid "{0, plural, one {# shelf with metadata fetched} other {# shelves with metadata fetched}}"
+msgstr "{0, plural, one {# shelf with metadata fetched} other {# shelves with metadata fetched}}"
+
+#. placeholder {0}: tags.added
+#: src/librarySyncs/reports/ReportSummary.tsx
+msgid "{0, plural, one {# tag created} other {# tags created}}"
+msgstr "{0, plural, one {# tag created} other {# tags created}}"
+
+#. placeholder {0}: tags.deleted
+#: src/librarySyncs/reports/ReportSummary.tsx
+msgid "{0, plural, one {# tag deleted} other {# tags deleted}}"
+msgstr "{0, plural, one {# tag deleted} other {# tags deleted}}"
+
+#. placeholder {0}: tags.updated
+#: src/librarySyncs/reports/ReportSummary.tsx
+msgid "{0, plural, one {# tag updated} other {# tags updated}}"
+msgstr "{0, plural, one {# tag updated} other {# tags updated}}"
+
+#. placeholder {0}: tags.fetchedMetadata
+#: src/librarySyncs/reports/ReportSummary.tsx
+msgid "{0, plural, one {# tag with metadata fetched} other {# tags with metadata fetched}}"
+msgstr "{0, plural, one {# tag with metadata fetched} other {# tags with metadata fetched}}"
+
 #: src/books/RemoveBooksDialog.tsx
 msgid "{bookCount, plural, one {You are about to remove this book from your library, are you sure ?} other {You are about to remove # books from your library, are you sure ?}}"
 msgstr "{bookCount, plural, one {You are about to remove this book from your library, are you sure ?} other {You are about to remove # books from your library, are you sure ?}}"
@@ -46,6 +126,10 @@ msgstr "{unreadCount, plural, one {# unread} other {# unread}}"
 #: src/pages/profile/ProfileScreen.tsx
 msgid "{usedStorage} ({usedStoragePercent}%) used of {storageQuota}"
 msgstr "{usedStorage} ({usedStoragePercent}%) used of {storageQuota}"
+
+#: src/librarySyncs/reports/ReportSummary.tsx
+msgid "<0>Duration:</0> {duration}"
+msgstr "<0>Duration:</0> {duration}"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "1. Approve oboku in your Amazon account"
@@ -158,6 +242,30 @@ msgstr "Back"
 #: src/tags/TagActionsDrawer.tsx
 msgid "Blur covers"
 msgstr "Blur covers"
+
+#: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
+msgid "Book {label} associated with shelves {shelves}"
+msgstr "Book {label} associated with shelves {shelves}"
+
+#: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
+msgid "Book {label} associated with tags {tags}"
+msgstr "Book {label} associated with tags {tags}"
+
+#: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
+msgid "Book {label} created"
+msgstr "Book {label} created"
+
+#: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
+msgid "Book {label} had metadata refetch"
+msgstr "Book {label} had metadata refetch"
+
+#: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
+msgid "Book {label} has its file on a different connector or account than this sync. Metadata refresh skipped."
+msgstr "Book {label} has its file on a different connector or account than this sync. Metadata refresh skipped."
+
+#: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
+msgid "Book file {label} created"
+msgstr "Book file {label} created"
 
 #: src/reader/navigation/BookFinishedDialog.tsx
 msgid "Book finished"
@@ -313,6 +421,7 @@ msgstr "Declared by the file"
 msgid "Decrypting..."
 msgstr "Decrypting..."
 
+#: src/books/lists/BookSelectionAppBar.tsx
 #: src/books/RemoveBooksDialog.tsx
 msgid "Delete"
 msgstr "Delete"
@@ -461,6 +570,11 @@ msgstr "Enter an address that ends with @kindle.com"
 msgid "EPUB, PDF and text files"
 msgstr "EPUB, PDF and text files"
 
+#: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
+msgctxt "state of a sync"
+msgid "error"
+msgstr "error"
+
 #: src/pages/HomeScreen.tsx
 msgid "Explore my library"
 msgstr "Explore my library"
@@ -518,6 +632,10 @@ msgstr "Go to details"
 #: src/books/details/metadataProvider/LinkProviderContent.tsx
 msgid "Google volume ID"
 msgstr "Google volume ID"
+
+#: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
+msgid "Hide details"
+msgstr "Hide details"
 
 #: src/navigation/navConstants.tsx
 #: src/pages/HomeScreen.tsx
@@ -624,6 +742,10 @@ msgstr "Learn more about secrets <0>here</0>"
 msgid "Library"
 msgstr "Library"
 
+#: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
+msgid "Library sync {label} created"
+msgstr "Library sync {label} created"
+
 #: src/theme/themeOptions.ts
 msgid "Light"
 msgstr "Light"
@@ -639,6 +761,10 @@ msgstr "Loading download quotas…"
 #: src/notifications/inbox/NotificationsScreen.tsx
 msgid "Loading notifications…"
 msgstr "Loading notifications…"
+
+#: src/librarySyncs/reports/SkeletonLoader.tsx
+msgid "Loading reports"
+msgstr "Loading reports"
 
 #: src/pages/profile/manage-storage/ManageStorageScreen.tsx
 msgid "Local books will not be deleted"
@@ -703,9 +829,20 @@ msgstr "Mark as finished"
 msgid "Mark as protected"
 msgstr "Mark as protected"
 
+#: src/books/lists/BookSelectionAppBar.tsx
+msgid "Mark as read"
+msgstr "Mark as read"
+
 #: src/books/drawer/BookActionsDrawer.tsx
+#: src/books/lists/BookSelectionAppBar.tsx
 msgid "Mark as unread"
 msgstr "Mark as unread"
+
+#: src/books/BookCoverCard.tsx
+#: src/books/lists/BookListItemHorizontal.tsx
+msgctxt "metadata fetch failed"
+msgid "metadata"
+msgstr "metadata"
 
 #: src/books/details/BookDetailsScreen.tsx
 msgid "Metadata"
@@ -723,6 +860,12 @@ msgstr "Metadata provider"
 msgid "Metadata providers"
 msgstr "Metadata providers"
 
+#: src/books/BookCoverCard.tsx
+#: src/books/lists/BookListItemHorizontal.tsx
+msgctxt "metadata fetch in progress"
+msgid "metadata..."
+msgstr "metadata..."
+
 #: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Modified at"
 msgstr "Modified at"
@@ -732,6 +875,7 @@ msgid "More"
 msgstr "More"
 
 #: src/books/details/BookDetailsScreen.tsx
+#: src/books/lists/BookListItemHorizontal.tsx
 #: src/navigation/TopBarNavigation.tsx
 #: src/shelves/lists/ShelfListItem.tsx
 msgid "More actions"
@@ -1020,6 +1164,10 @@ msgstr "Remove all contents from your account"
 msgid "Remove from library"
 msgstr "Remove from library"
 
+#: src/books/lists/BookSelectionAppBar.tsx
+msgid "Remove from shelf"
+msgstr "Remove from shelf"
+
 #: src/pages/profile/SecurityScreen.tsx
 msgid "Remove Master Password"
 msgstr "Remove Master Password"
@@ -1048,6 +1196,10 @@ msgstr "Remove your Kindle address?"
 #: src/tags/TagActionsDrawer.tsx
 msgid "Rename"
 msgstr "Rename"
+
+#: src/librarySyncs/LibrarySyncsTabNavigator.tsx
+msgid "Reports"
+msgstr "Reports"
 
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Reset account"
@@ -1116,6 +1268,11 @@ msgstr "See more ({resultCount, plural, one {# result} other {# results}})"
 msgid "Select all"
 msgstr "Select all"
 
+#: src/books/lists/BookListItemHorizontal.tsx
+#: src/books/lists/BookListItemVertical.tsx
+msgid "Select this book"
+msgstr "Select this book"
+
 #: src/common/MultipleChoiceDrawer.tsx
 msgid "selected"
 msgstr "selected"
@@ -1152,6 +1309,18 @@ msgstr "Series"
 msgid "Settings"
 msgstr "Settings"
 
+#: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
+msgid "Shelf {label} associated with books {books}"
+msgstr "Shelf {label} associated with books {books}"
+
+#: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
+msgid "Shelf {label} created"
+msgstr "Shelf {label} created"
+
+#: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
+msgid "Shelf {label} has its folder on a different connector or account than this sync. Metadata refresh skipped."
+msgstr "Shelf {label} has its folder on a different connector or account than this sync. Metadata refresh skipped."
+
 #: src/search/SearchScreenExpanded.tsx
 msgid "Shelf results for \"{truncatedSearch}\""
 msgstr "Shelf results for \"{truncatedSearch}\""
@@ -1185,6 +1354,10 @@ msgstr "Show current progress"
 #: src/settings/ReadingSettings.tsx
 msgid "Show current time"
 msgstr "Show current time"
+
+#: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
+msgid "Show details"
+msgstr "Show details"
 
 #: src/common/lists/ListActionsToolbar.tsx
 msgid "Show filters"
@@ -1226,6 +1399,10 @@ msgstr "Signing out erases everything downloaded on this device."
 msgid "Size"
 msgstr "Size"
 
+#: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
+msgid "Some books or shelves were synced but could not have their metadata refreshed because their files use a different connector or account than this sync."
+msgstr "Some books or shelves were synced but could not have their metadata refreshed because their files use a different connector or account than this sync."
+
 #: src/quotas/QuotasScreen.tsx
 msgid "Something went wrong while loading the download quotas. Please try again later."
 msgstr "Something went wrong while loading the download quotas. Please try again later."
@@ -1233,6 +1410,10 @@ msgstr "Something went wrong while loading the download quotas. Please try again
 #: src/notifications/inbox/NotificationsScreen.tsx
 msgid "Something went wrong while loading your notifications. Please try again later."
 msgstr "Something went wrong while loading your notifications. Please try again later."
+
+#: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
+msgid "Something went wrong while loading your reports. Please try again later."
+msgstr "Something went wrong while loading your reports. Please try again later."
 
 #: src/reader/BookError.tsx
 msgid "Sorry it looks like we are unable to load the book. If the problem persist try to restart the app. If it still does not work, <0>contact us</0>"
@@ -1270,10 +1451,21 @@ msgstr "Storage is protected"
 msgid "Subjects"
 msgstr "Subjects"
 
+#: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
+msgctxt "state of a sync"
+msgid "success"
+msgstr "success"
+
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Support"
 msgstr "Support"
 
+#: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
+msgctxt "kind of report"
+msgid "sync"
+msgstr "sync"
+
+#: src/librarySyncs/LibrarySyncsTabNavigator.tsx
 #: src/navigation/navConstants.tsx
 msgid "Sync"
 msgstr "Sync"
@@ -1282,9 +1474,21 @@ msgstr "Sync"
 msgid "Sync library"
 msgstr "Sync library"
 
+#: src/librarySyncs/LibrarySyncsTabNavigator.tsx
+msgid "Syncs"
+msgstr "Syncs"
+
 #: src/theme/themeOptions.ts
 msgid "System"
 msgstr "System"
+
+#: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
+msgid "Tag {label} associated with books {books}"
+msgstr "Tag {label} associated with books {books}"
+
+#: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
+msgid "Tag {label} created"
+msgstr "Tag {label} created"
 
 #: src/tags/TagActionsDrawer.tsx
 msgid "Tag: {tagName}"
@@ -1386,6 +1590,8 @@ msgstr "unknown"
 
 #: src/books/details/BookDetailsScreen.tsx
 #: src/books/details/MetadataItemList.tsx
+#: src/books/lists/BookListItemHorizontal.tsx
+#: src/books/lists/BookListItemVertical.tsx
 msgid "Unknown"
 msgstr "Unknown"
 
@@ -1416,6 +1622,11 @@ msgstr "Unlocked"
 #: src/common/selection/SelectionToolbar.tsx
 msgid "Unselect all"
 msgstr "Unselect all"
+
+#: src/books/lists/BookListItemHorizontal.tsx
+#: src/books/lists/BookListItemVertical.tsx
+msgid "Unselect this book"
+msgstr "Unselect this book"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Up to {maxFileSize} for a book"
@@ -1455,6 +1666,10 @@ msgstr "You can download up to this amount while the quota of all users lasts."
 msgid "You do not have any notifications right now."
 msgstr "You do not have any notifications right now."
 
+#: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
+msgid "You don't have any reports yet. They will appear after you start a sync."
+msgstr "You don't have any reports yet. They will appear after you start a sync."
+
 #: src/library/LibraryFiltersDrawer.tsx
 msgid "You have selected tags"
 msgstr "You have selected tags"
@@ -1486,6 +1701,10 @@ msgstr "Your KOReader sync server refused your password."
 #: src/notifications/inbox/NotificationsScreen.tsx
 msgid "Your notifications can't be loaded right now."
 msgstr "Your notifications can't be loaded right now."
+
+#: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
+msgid "Your reports can't be loaded right now."
+msgstr "Your reports can't be loaded right now."
 
 #: src/library/series/LibrarySeriesScreen.tsx
 msgid "Your series will show here."
