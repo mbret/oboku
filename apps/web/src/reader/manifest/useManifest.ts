@@ -8,12 +8,15 @@ import { httpClient } from "../../http/httpClient.shared"
 import { getBookKoreaderDocument } from "../../integrations/koreader/client/getBookKoreaderDocument"
 import {
   StreamerFileDrmError,
+  StreamerFileNotFoundError,
   StreamerFileNotSupportedError,
 } from "../../errors/errors.shared"
 import {
   getStreamerResponseError,
   STREAMER_FILE_NOT_SUPPORTED_STATUS,
 } from "../streamer/onResourceError.shared"
+
+const OTHER_ERROR_RETRY_COUNT = 3
 
 const getManifestBaseUrl = (origin: string, epubFileName: string) => {
   return `${origin}/${STREAMER_URL_PREFIX}/${epubFileName}/`
@@ -98,12 +101,13 @@ export const useManifest = (bookId: string) => {
         }
       : skipToken,
     staleTime: Infinity,
-    retry: function retryUnlessTheFileCannotOpen(_, error) {
+    retry: function retryUnlessTheFileCannotOpen(failureCount, error) {
       const isFileUnreadable =
+        error instanceof StreamerFileNotFoundError ||
         error instanceof StreamerFileNotSupportedError ||
         error instanceof StreamerFileDrmError
 
-      return !isFileUnreadable
+      return !isFileUnreadable && failureCount < OTHER_ERROR_RETRY_COUNT
     },
   })
 }
