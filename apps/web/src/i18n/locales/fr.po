@@ -295,6 +295,14 @@ msgstr "Applique un flou sur les couvertures des livres. Utile pour le contenu s
 msgid "Are you sure?"
 msgstr "Voulez-vous vraiment continuer ?"
 
+#: src/auth/AuthorizeActionDialog.tsx
+msgid "Authorization required"
+msgstr "Autorisation requise"
+
+#: src/auth/AuthorizeActionDialog.tsx
+msgid "Authorize"
+msgstr "Autoriser"
+
 #: src/books/details/MetadataPane.tsx
 #: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Authors"
@@ -319,6 +327,11 @@ msgstr "Stockage disponible"
 #: src/navigation/TopBarNavigation.tsx
 msgid "Back"
 msgstr "Retour"
+
+#: src/pages/MagicLinkCompleteScreen.tsx
+#: src/pages/SignUpCompleteScreen.tsx
+msgid "Back to sign in"
+msgstr "Retour à la connexion"
 
 #: src/tags/TagActionsDrawer.tsx
 msgid "Blur covers"
@@ -409,6 +422,14 @@ msgctxt "status of a connector"
 msgid "Changed"
 msgstr "Modifié"
 
+#: src/pages/SignUpScreen.tsx
+msgid "Check your inbox for a link to finish creating your account."
+msgstr "Consultez votre boîte de réception pour trouver le lien qui termine la création de votre compte."
+
+#: src/pages/LoginScreen.tsx
+msgid "Check your inbox for a magic link to verify this account and sign in."
+msgstr "Consultez votre boîte de réception pour trouver le lien magique qui vérifie ce compte et vous connecte."
+
 #: src/reader/BookLoading.tsx
 msgid "Checking your KOReader position..."
 msgstr "Vérification de votre position KOReader..."
@@ -439,11 +460,19 @@ msgstr "Fermer"
 msgid "Color mode"
 msgstr "Mode de couleur"
 
+#: src/auth/CompleteSignUpForm.tsx
+msgid "Complete sign up"
+msgstr "Terminer l'inscription"
+
 #: src/connectors/ConnectorForm.tsx
 #: src/integrations/plugins/uri/WebAddressDialog.tsx
 #: src/pages/sync/NewLibrarySyncScreen.tsx
 msgid "Confirm"
 msgstr "Confirmer"
+
+#: src/auth/CompleteSignUpForm.tsx
+msgid "Confirm password"
+msgstr "Confirmer le mot de passe"
 
 #: src/integrations/plugins/common/LibrarySyncLocationsSection.tsx
 msgid "Connect"
@@ -532,6 +561,14 @@ msgstr "Continuer quand même"
 #: src/home/ContinueReadingSection.tsx
 msgid "Continue reading"
 msgstr "Continuer la lecture"
+
+#: src/pages/MagicLinkCompleteScreen.tsx
+msgid "Continue to verify your email and sign in."
+msgstr "Continuez pour vérifier votre e-mail et vous connecter."
+
+#: src/pages/MagicLinkCompleteScreen.tsx
+msgid "Continue with magic link"
+msgstr "Continuer avec le lien magique"
 
 #: src/home/ContinueShelvesSection.tsx
 msgid "Continue your shelves"
@@ -627,6 +664,12 @@ msgstr "Supprimer tous les téléchargements"
 msgid "Delete books"
 msgstr "Supprimer des livres"
 
+#: src/auth/DeleteAccountDialog.tsx
+msgctxt "typed to confirm the account deletion"
+msgid "delete my account"
+msgstr "supprimer mon compte"
+
+#: src/auth/DeleteAccountDialog.tsx
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Delete my account"
 msgstr "Supprimer mon compte"
@@ -646,6 +689,10 @@ msgstr "Supprimer ce connecteur ?"
 #: src/pages/sync/LibrarySyncDetailsScreen.tsx
 msgid "Delete this sync"
 msgstr "Supprimer cette synchronisation"
+
+#: src/auth/DeleteAccountDialog.tsx
+msgid "Deleting..."
+msgstr "Suppression..."
 
 #: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Description"
@@ -781,6 +828,8 @@ msgstr "Modifiez les métadonnées intégrées au fichier du livre téléchargé
 msgid "Edit tags"
 msgstr "Modifier les étiquettes"
 
+#: src/auth/SignInForm.tsx
+#: src/auth/SignUpForm.tsx
 #: src/integrations/koofr/koofrPlugin/connectors/ConnectorForm.tsx
 msgid "Email"
 msgstr "E-mail"
@@ -788,6 +837,10 @@ msgstr "E-mail"
 #: src/integrations/kindle/SendToKindleListItem.tsx
 msgid "Email a book of your library to your Kindle"
 msgstr "Envoyez un livre de votre bibliothèque à votre Kindle par e-mail"
+
+#: src/pages/LoginScreen.tsx
+msgid "Email me a magic link"
+msgstr "M'envoyer un lien magique par e-mail"
 
 #: src/library/books/LibraryBooksScreen.tsx
 #: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
@@ -915,10 +968,15 @@ msgstr "Voici quelques exemples d'URI valides :"
 msgid "Hide details"
 msgstr "Masquer les détails"
 
+#: src/auth/SignOutBeforeContinuePage.tsx
 #: src/navigation/navConstants.tsx
 #: src/pages/HomeScreen.tsx
 msgid "Home"
 msgstr "Accueil"
+
+#: src/pages/LoginScreen.tsx
+msgid "I forgot my password"
+msgstr "J'ai oublié mon mot de passe"
 
 #: src/books/details/metadataProvider/MetadataIdentifierRows.tsx
 msgid "Identifiers"
@@ -986,9 +1044,18 @@ msgstr "Intégrations"
 msgid "Interested in this book"
 msgstr "Ce livre m'intéresse"
 
+#: src/auth/AuthorizeActionDialog.tsx
+msgctxt "wrong password"
+msgid "Invalid"
+msgstr "Mot de passe incorrect"
+
 #: src/errors/ErrorMessage.tsx
 msgid "Invalid credentials"
 msgstr "Identifiants non valides"
+
+#: src/auth/SignUpForm.tsx
+msgid "Invalid email format"
+msgstr "Format d'e-mail non valide"
 
 #: src/connectors/ConnectorForm.tsx
 msgid "Invalid URL"
@@ -1163,6 +1230,10 @@ msgstr "Marquer comme lu"
 #: src/books/lists/BookSelectionAppBar.tsx
 msgid "Mark as unread"
 msgstr "Marquer comme non lu"
+
+#: src/auth/AuthorizeActionDialog.tsx
+msgid "Master Password required"
+msgstr "Mot de passe principal requis"
 
 #: src/books/BookCoverCard.tsx
 #: src/books/lists/BookListItemHorizontal.tsx
@@ -1444,6 +1515,10 @@ msgstr "Ouvrez les actions d'un livre, puis touchez « Envoyer vers Kindle »."
 msgid "Optimize your book"
 msgstr "Optimiser votre livre"
 
+#: src/common/OrDivider.tsx
+msgid "or"
+msgstr "ou"
+
 #: src/books/details/MetadataProviderPane.tsx
 msgid "Ordered by display priority. Use the arrows to swap File and Catalog."
 msgstr "Triés par priorité d'affichage. Utilisez les flèches pour échanger Fichier et Catalogue."
@@ -1462,9 +1537,19 @@ msgstr "Oups ! Le livre <0>{bookTitle}</0> n'est pas encore pris en charge. Si v
 msgid "Page count"
 msgstr "Nombre de pages"
 
+#: src/auth/AuthorizeActionDialog.tsx
+#: src/auth/CompleteSignUpForm.tsx
+#: src/auth/SignInForm.tsx
+msgid "Password"
+msgstr "Mot de passe"
+
 #: src/connectors/ConnectorForm.tsx
 msgid "Password secret"
 msgstr "Secret du mot de passe"
+
+#: src/auth/CompleteSignUpForm.tsx
+msgid "Passwords must match"
+msgstr "Les mots de passe doivent correspondre"
 
 #: src/integrations/plugins/common/PickLocationsDialog.tsx
 msgctxt "confirm the picked locations"
@@ -1594,6 +1679,10 @@ msgstr "Recharger"
 #: src/reader/settings/SettingsList.tsx
 msgid "Reload book"
 msgstr "Recharger le livre"
+
+#: src/auth/AuthorizeActionDialog.tsx
+msgid "Remember for {TEMP_AUTH_DURATION_MINUTES} minutes"
+msgstr "Mémoriser pendant {TEMP_AUTH_DURATION_MINUTES} minutes"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 #: src/shelves/RemoveShelfDialog.tsx
@@ -1748,6 +1837,10 @@ msgstr "sélectionné"
 msgid "Selected locations: {selectedLocationsCount}"
 msgstr "Emplacements sélectionnés : {selectedLocationsCount}"
 
+#: src/auth/SignUpForm.tsx
+msgid "Send sign up link"
+msgstr "Envoyer le lien d'inscription"
+
 #: src/integrations/kindle/SendBookToKindleListItemButton.tsx
 #: src/integrations/kindle/SendToKindleListItem.tsx
 #: src/integrations/kindle/SendToKindleScreen.tsx
@@ -1779,6 +1872,10 @@ msgstr "Séries"
 #: src/integrations/server/serverPlugin/index.tsx
 msgid "Server files"
 msgstr "Fichiers du serveur"
+
+#: src/auth/NotifyExpiredSession.tsx
+msgid "Session expired"
+msgstr "Session expirée"
 
 #: src/integrations/plugins/common/ItemDirectivesDialog.tsx
 msgid "Set in the name"
@@ -1865,9 +1962,19 @@ msgstr "Afficher les étagères non intéressantes"
 msgid "Show shelves containing protected content"
 msgstr "Afficher les étagères qui contiennent du contenu protégé"
 
+#: src/auth/SignInForm.tsx
+#: src/pages/SignUpScreen.tsx
+msgid "Sign in"
+msgstr "Se connecter"
+
+#: src/pages/ReloginScreen.tsx
 #: src/reader/BookLoading.tsx
 msgid "Sign in again"
 msgstr "Se reconnecter"
+
+#: src/auth/GoogleSignInButton.tsx
+msgid "Sign in with Google"
+msgstr "Se connecter avec Google"
 
 #: src/integrations/koofr/koofrPlugin/connectors/ConnectorForm.tsx
 msgid "Sign in with the email of your Koofr account and an app password. To create one in Koofr, open Preferences, then Password, then App passwords. Save the app password as a secret in oboku."
@@ -1881,10 +1988,18 @@ msgstr "Se déconnecter"
 msgid "Sign out?"
 msgstr "Se déconnecter ?"
 
+#: src/pages/LoginScreen.tsx
+msgid "Sign up"
+msgstr "S'inscrire"
+
 #: src/integrations/synology/common/SynologySessionChip.tsx
 msgctxt "status of a connector"
 msgid "Signed in"
 msgstr "Session ouverte"
+
+#: src/pages/ReloginScreen.tsx
+msgid "Signed in as {signedInEmail}"
+msgstr "Connecté en tant que {signedInEmail}"
 
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Signing out erases everything downloaded on this device."
@@ -2129,6 +2244,10 @@ msgstr "La synchronisation ignore le dossier et tout son contenu"
 msgid "Theming"
 msgstr "Apparence"
 
+#: src/auth/AuthorizeActionDialog.tsx
+msgid "This action requires explicit authorization. Please enter your Master Password to continue."
+msgstr "Cette action demande une autorisation explicite. Saisissez votre mot de passe principal pour continuer."
+
 #: src/errors/ErrorMessage.tsx
 msgid "This book is too large to send by email. Integrations > Send to Kindle shows the limit."
 msgstr "Ce livre est trop volumineux pour être envoyé par e-mail. Intégrations > Envoyer vers Kindle indique la limite."
@@ -2195,6 +2314,10 @@ msgctxt "library sync"
 msgid "This will lock and hide books behind it. Use unlock features to display them"
 msgstr "Verrouille et masque les livres de cette synchronisation. Déverrouillez la bibliothèque pour les afficher"
 
+#: src/auth/DeleteAccountDialog.tsx
+msgid "This will permanently delete your account ({email}) and all associated data including books, shelves, tags, reading progress, and library syncs. This action cannot be undone."
+msgstr "Cette action supprime définitivement votre compte ({email}) et toutes ses données, dont les livres, les étagères, les étiquettes, la progression de lecture et les synchronisations de bibliothèque. Elle est irréversible."
+
 #: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Title"
 msgstr "Titre"
@@ -2202,6 +2325,10 @@ msgstr "Titre"
 #: src/books/details/metadataProvider/LinkProviderContent.tsx
 msgid "Title (raw)"
 msgstr "Titre (brut)"
+
+#: src/auth/AuthorizeActionDialog.tsx
+msgid "To continue with this action, please initialize your Master Password first"
+msgstr "Pour continuer, définissez d'abord votre mot de passe principal"
 
 #: src/connectors/connection/ConnectorConnectionSection.tsx
 msgid "To make the server forget the password, disconnect the connector."
@@ -2222,6 +2349,10 @@ msgstr "Nombre d'étagères"
 #: src/reader/BookLoading.tsx
 msgid "Try again"
 msgstr "Réessayer"
+
+#: src/auth/DeleteAccountDialog.tsx
+msgid "Type \"{confirmationPhrase}\" to confirm."
+msgstr "Saisissez « {confirmationPhrase} » pour confirmer."
 
 #: src/connectors/TestConnection.tsx
 msgid "Unable to connect"
@@ -2320,6 +2451,10 @@ msgstr "Nom d'utilisateur"
 msgid "Values parsed from directives embedded in the filename. Edit the file's name at its source to change them."
 msgstr "Valeurs lues dans les directives du nom du fichier. Modifiez le nom du fichier à sa source pour les changer."
 
+#: src/pages/MagicLinkCompleteScreen.tsx
+msgid "Verifying your email and signing you in..."
+msgstr "Vérification de votre e-mail et connexion..."
+
 #: src/connectors/TestConnection.tsx
 msgid "Waiting for a valid address and credentials..."
 msgstr "En attente d'une adresse et d'identifiants valides..."
@@ -2364,6 +2499,10 @@ msgstr "Vous"
 #: src/errors/AppError.tsx
 msgid "You appear to be offline, so oboku couldn't finish loading. Reconnect to the internet, then reload."
 msgstr "Vous semblez hors ligne, oboku n'a donc pas pu terminer son chargement. Reconnectez-vous à Internet, puis rechargez."
+
+#: src/auth/SignOutBeforeContinuePage.tsx
+msgid "You are already signed in. Sign out first if you want to continue."
+msgstr "Vous êtes déjà connecté. Déconnectez-vous d'abord si vous voulez continuer."
 
 #: src/quotas/QuotasScreen.tsx
 msgid "You can download up to this amount while the quota of all users lasts."
@@ -2456,6 +2595,14 @@ msgstr "Vos rapports ne peuvent pas être chargés pour le moment."
 #: src/library/series/LibrarySeriesScreen.tsx
 msgid "Your series will show here."
 msgstr "Vos séries s'afficheront ici."
+
+#: src/auth/NotifyExpiredSession.tsx
+msgid "Your session has expired. Please check your notifications and sign in again to continue."
+msgstr "Votre session a expiré. Consultez vos notifications et reconnectez-vous pour continuer."
+
+#: src/pages/ReloginScreen.tsx
+msgid "Your session has expired. Sign in again to continue."
+msgstr "Votre session a expiré. Reconnectez-vous pour continuer."
 
 #: src/errors/ErrorMessage.tsx
 msgid "Your source seems to have exceeded its allowed access limit."

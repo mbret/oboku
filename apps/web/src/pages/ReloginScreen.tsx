@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { Alert, Container, Typography, styled } from "@mui/material"
 import { useForm } from "react-hook-form"
 import { Navigate, useLocation, useNavigate } from "react-router"
@@ -31,6 +32,7 @@ export const ReLoginScreen = () => {
   // TODO: drop this opt-out once React Compiler handles react-hook-form, and verify the form still tracks state correctly.
   "use no memo"
 
+  const { t } = useLingui()
   const { data: auth } = useActiveProfile()
   const location = useLocation()
   const navigate = useNavigate()
@@ -55,16 +57,19 @@ export const ReLoginScreen = () => {
   }
 
   const displayedError = error && !isCancelError(error) ? error : null
+  const signedInEmail = auth.email
 
   return (
     <Page>
-      <TopBarNavigation title="Sign in again" goBackFallback={ROUTES.HOME} />
+      <TopBarNavigation title={t`Sign in again`} goBackFallback={ROUTES.HOME} />
       <ContentContainer maxWidth="xs">
         <Alert severity="warning">
-          Your session has expired. Sign in again to continue.
+          <Trans>Your session has expired. Sign in again to continue.</Trans>
         </Alert>
-        {auth?.email ? (
-          <SignedInAsText>Signed in as {auth.email}</SignedInAsText>
+        {signedInEmail ? (
+          <SignedInAsText>
+            <Trans>Signed in as {signedInEmail}</Trans>
+          </SignedInAsText>
         ) : null}
         {displayedError ? <ErrorAlert error={displayedError} /> : null}
         <SignInForm
@@ -74,7 +79,7 @@ export const ReLoginScreen = () => {
             mutate(data)
           })}
         />
-        <OrDivider title="or" />
+        <OrDivider />
         <GoogleSignInButton
           onSignIn={function signInWithGoogle(googleIdToken) {
             mutate({ googleIdToken })
