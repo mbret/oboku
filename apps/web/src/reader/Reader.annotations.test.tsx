@@ -514,16 +514,16 @@ describe("Reader annotations", () => {
     })
     expect(await database.annotation.find().exec()).toEqual([])
 
-    expect(screen.queryByRole("button", { name: "Layout" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "More tools" })).toBeNull()
     tapPage(reader, "middle")
-    await screen.findByRole("button", { name: "Layout" })
+    await userEvent.click(
+      await screen.findByRole("button", { name: "More tools" }),
+    )
+    await screen.findByRole("menuitem", { name: "Layout" })
     expect(hasAnnotationsApi(reader)).toBe(false)
-    expect(
-      screen.queryByRole("button", { name: "Annotations", hidden: true }),
-    ).toBeNull()
-    expect(
-      screen.queryByRole("button", { name: "Bookmarks", hidden: true }),
-    ).toBeNull()
+    expect(screen.queryByRole("menuitem", { name: "Annotations" })).toBeNull()
+    expect(screen.queryByRole("menuitem", { name: "Bookmarks" })).toBeNull()
+    await userEvent.keyboard("{Escape}")
 
     selectText(openedReader, FIRST_SENTENCE)
     await waitFor(function expectSelectionReported() {
