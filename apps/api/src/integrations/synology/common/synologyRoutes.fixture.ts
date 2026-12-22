@@ -12,6 +12,7 @@ import { Test } from "@nestjs/testing"
 import { onTestFinished, vi } from "vitest"
 import { InstanceConfigService } from "../../../admin/instance-config/instance-config.service.js"
 import { AuthGuard, type TokenPayload } from "../../../auth/auth.guard.js"
+import { AppConfigService } from "../../../config/AppConfigService.js"
 import { SecretsService } from "../../../config/SecretsService.js"
 import { ProxiedDownloadUsagePostgresService } from "../../../features/postgres/proxied-download-usage-postgres.service.js"
 import { ObokuErrorFilter } from "../../../http/obokuErrorFilter.js"
@@ -89,6 +90,13 @@ export async function createSynologyRoutesApp({
     controllers: [controller],
     providers: [
       ProxiedDownloadQuotaService,
+      {
+        provide: AppConfigService,
+        useValue: {
+          DOWNLOAD_MAX_DURATION_MS: 60_000,
+          DOWNLOAD_MAX_SOURCE_IDLE_MS: 60_000,
+        },
+      },
       { provide: ProxiedDownloadUsagePostgresService, useValue: quotaUsage },
       {
         provide: InstanceConfigService,

@@ -1,4 +1,4 @@
-import { Readable } from "node:stream"
+import { PassThrough, Readable } from "node:stream"
 import type { INestApplication } from "@nestjs/common"
 import { APP_FILTER, APP_GUARD } from "@nestjs/core"
 import { JwtService } from "@nestjs/jwt"
@@ -9,6 +9,7 @@ import type { App } from "supertest/types.js"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { InstanceConfigService } from "../admin/instance-config/instance-config.service.js"
 import { AuthGuard, type TokenPayload } from "../auth/auth.guard.js"
+import { AppConfigService } from "../config/AppConfigService.js"
 import { SecretsService } from "../config/SecretsService.js"
 import { CouchService } from "../couch/couch.service.js"
 import { ProxiedDownloadUsagePostgresService } from "../features/postgres/proxied-download-usage-postgres.service.js"
@@ -196,6 +197,10 @@ describe("LinksController", () => {
   const createNanoInstanceForUser = vi.fn()
   const reserveWithinQuotas = vi.fn()
   const adjust = vi.fn()
+  let downloadLimits: {
+    DOWNLOAD_MAX_DURATION_MS: number
+    DOWNLOAD_MAX_SOURCE_IDLE_MS: number
+  }
 
   const downloadLink = (
     linkId: string,
@@ -228,12 +233,17 @@ describe("LinksController", () => {
     })
     reserveWithinQuotas.mockResolvedValue("reserved")
     adjust.mockResolvedValue(undefined)
+    downloadLimits = {
+      DOWNLOAD_MAX_DURATION_MS: 60_000,
+      DOWNLOAD_MAX_SOURCE_IDLE_MS: 60_000,
+    }
 
     const module = await Test.createTestingModule({
       controllers: [LinksController],
       providers: [
         LinksService,
         ProxiedDownloadQuotaService,
+        { provide: AppConfigService, useValue: downloadLimits },
         { provide: CouchService, useValue: { createNanoInstanceForUser } },
         {
           provide: ProxiedDownloadUsagePostgresService,
@@ -513,17 +523,21 @@ describe("LinksController", () => {
       modifiedAt: "2026-11-16T08:00:00.000Z",
       bookMetadata: { size: "4" },
     })
-    const providerStream = Readable.from([
-      Buffer.from("epu"),
-      Buffer.from("b bytes"),
-    ])
+    const providerStream = new PassThrough()
+    providerStream.write("epu")
     download.mockResolvedValue({
       stream: providerStream,
       headers: new Headers(),
     })
 
     await expect(
-      downloadLink(WEBDAV_LINK._id).responseType("blob"),
+      downloadLink(WEBDAV_LINK._id)
+        .buffer(true)
+        .parse(function sendRestOnceFirstPartArrives(answer: request.Response) {
+          answer.once("data", function sendRest() {
+            providerStream.write("b bytes")
+          })
+        }),
     ).rejects.toThrow("aborted")
     expect(providerStream.destroyed).toBe(true)
     await vi.waitFor(() =>
@@ -918,6 +932,77 @@ describe("LinksController", () => {
           .toEqual([[BOOK_PATH]])
       },
     )
+
+    it.each([
+      [
+        "sends no byte within the idle limit",
+        { DOWNLOAD_MAX_SOURCE_IDLE_MS: 50 },
+      ],
+      [
+        "has not sent the whole file at the total limit",
+        { DOWNLOAD_MAX_DURATION_MS: 50 },
+      ],
+    ])(
+      "answers 502, closes the server's answer and gives the reservation back when the server %s",
+      async (_, shortLimit) => {
+        Object.assign(downloadLimits, shortLimit)
+        const statedLength = 100
+        const { server, link } = await serveBook({
+          fileRoute: {
+            headers: {
+              ...EPUB_HEADERS,
+              "content-length": String(statedLength),
+            },
+            keepsAnswerOpen: true,
+          },
+        })
+
+        const response = await downloadLinkWithoutCredentials(link._id)
+
+        expect(response.status).toBe(502)
+        expect(response.body).toEqual({
+          errors: [
+            {
+              code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+            },
+          ],
+        })
+        await expect
+          .poll(() => server.onAnswerClosed.mock.calls)
+          .toEqual([[BOOK_PATH]])
+        await expect
+          .poll(() => adjust.mock.calls)
+          .toEqual([[expect.objectContaining({ bytes: -statedLength })]])
+      },
+    )
+
+    it("cuts the file, closes the server's answer and counts the bytes that passed when the server stops part way", async () => {
+      downloadLimits.DOWNLOAD_MAX_SOURCE_IDLE_MS = 500
+      const statedLength = 100
+      const { server, link } = await serveBook({
+        fileRoute: {
+          headers: { ...EPUB_HEADERS, "content-length": String(statedLength) },
+          body: BOOK_BYTES,
+          keepsAnswerOpen: true,
+        },
+      })
+
+      await expect(
+        downloadLinkWithoutCredentials(link._id).responseType("blob"),
+      ).rejects.toThrow("aborted")
+      await expect
+        .poll(() => server.onAnswerClosed.mock.calls)
+        .toEqual([[BOOK_PATH]])
+      await expect
+        .poll(() => adjust.mock.calls)
+        .toEqual([
+          [
+            expect.objectContaining({
+              bytes: BOOK_BYTES.length - statedLength,
+            }),
+          ],
+        ])
+    })
 
     it("answers 502 for an address that is not http(s)", async () => {
       const fileLink = {
