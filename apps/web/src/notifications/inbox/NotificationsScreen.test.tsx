@@ -24,7 +24,10 @@ import {
   clearActiveProfileId,
   setActiveProfileId,
 } from "../../profiles/active/activeProfileId"
-import { inboxNotificationsQueryKey } from "./queryKeys"
+import {
+  createInboxNotificationsQueryOptions,
+  inboxNotificationsQueryKey,
+} from "./queryKeys"
 import { NotificationsScreen } from "./NotificationsScreen"
 
 const { useIsAuthenticated } = vi.hoisted(function createAuthenticationMock() {
@@ -87,13 +90,16 @@ const createRequestPageMock = () =>
     return listPage(query)
   })
 
-const createQueryClient = () =>
-  new QueryClient({ defaultOptions: { queries: { retry: false } } })
-
 const renderScreen = ({
   requestPage = createRequestPageMock(),
-  queryClient = createQueryClient(),
+  cachedPage,
+}: {
+  requestPage?: ReturnType<typeof createRequestPageMock>
+  cachedPage?: NotificationsListResponse
 } = {}) => {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
   const post = vi.fn()
   // test double: the screen only calls the generated client's GET and POST
   const client = {
@@ -108,6 +114,16 @@ const renderScreen = ({
       post,
     },
   } as unknown as HttpApiClientWeb
+
+  if (cachedPage) {
+    queryClient.setQueryData(
+      createInboxNotificationsQueryOptions({
+        httpClientApi: client,
+        profileId: PROFILE_ID,
+      }).queryKey,
+      { pages: [cachedPage], pageParams: [{}] },
+    )
+  }
 
   setActiveProfileId(PROFILE_ID)
   render(
@@ -260,18 +276,13 @@ describe("NotificationsScreen", () => {
 
   it("requests no older notifications while the session is expired", async () => {
     useIsAuthenticated.mockReturnValue(false)
-    const queryClient = createQueryClient()
-    queryClient.setQueryData(inboxNotificationsQueryKey(PROFILE_ID), {
-      pages: [
-        {
-          notifications: [createNotification(NEWEST_ID)],
-          nextCursor: NEWEST_ID,
-        },
-      ],
-      pageParams: [{}],
-    })
 
-    const { requestPage } = renderScreen({ queryClient })
+    const { requestPage } = renderScreen({
+      cachedPage: {
+        notifications: [createNotification(NEWEST_ID)],
+        nextCursor: NEWEST_ID,
+      },
+    })
 
     await waitForIntersectionReports(
       await screen.findByText("Your notifications can't be loaded right now."),
