@@ -88,7 +88,7 @@ export const CatalogProviderContent = ({ entry }: Props) => {
       />
       <MetadataFieldRow
         label={i18n._(L.date)}
-        value={formatBookMetadataDate(fields?.date)}
+        value={formatBookMetadataDate(fields?.date, i18n)}
       />
       <MetadataFieldRow label={i18n._(L.publisher)} value={fields?.publisher} />
       <MetadataFieldRow

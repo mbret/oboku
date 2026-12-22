@@ -94,6 +94,7 @@ const DirectivesSection = ({
  */
 export const LinkProviderContent = ({ metadata }: Props) => {
   const { t, i18n } = useLingui()
+  const size = formatBytes(metadata?.size, i18n.locales ?? i18n.locale)
   const rawTitle = metadata?.title
   const cleanTitle = rawTitle
     ? directives.removeDirectiveFromString(rawTitle)
@@ -113,7 +114,7 @@ export const LinkProviderContent = ({ metadata }: Props) => {
         />
         <MetadataFieldRow
           label={i18n._(BOOK_METADATA_FIELD_LABELS.size)}
-          value={formatBytes(metadata?.size) ?? metadata?.size}
+          value={size ?? metadata?.size}
         />
         <MetadataFieldRow
           label={i18n._(BOOK_METADATA_FIELD_LABELS.modifiedAt)}

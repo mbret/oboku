@@ -12,11 +12,12 @@ import {
 } from "./metadataProvider/formatters"
 
 export const MetadataPane = ({ bookId }: { bookId?: string }) => {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const { data: book } = useBook({ id: bookId })
 
   const metadata = getMetadataFromBook(book)
   const unknownValue = t`unknown`
+  const size = formatBytes(metadata.size, i18n.locales ?? i18n.locale)
 
   return (
     <Box>
@@ -50,7 +51,9 @@ export const MetadataPane = ({ bookId }: { bookId?: string }) => {
           <ListItem disableGutters disablePadding>
             <ListItemText
               primary={t`Published date`}
-              secondary={formatBookMetadataDate(metadata.date) ?? unknownValue}
+              secondary={
+                formatBookMetadataDate(metadata.date, i18n) ?? unknownValue
+              }
             />
           </ListItem>
           <ListItem disableGutters disablePadding>
@@ -74,7 +77,7 @@ export const MetadataPane = ({ bookId }: { bookId?: string }) => {
           <ListItem disableGutters disablePadding>
             <ListItemText
               primary={t`File size`}
-              secondary={formatBytes(metadata.size) ?? unknownValue}
+              secondary={size ?? unknownValue}
             />
           </ListItem>
         </List>

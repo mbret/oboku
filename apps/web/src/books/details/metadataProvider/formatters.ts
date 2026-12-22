@@ -1,4 +1,4 @@
-import type { MessageDescriptor } from "@lingui/core"
+import type { I18n, MessageDescriptor } from "@lingui/core"
 import { msg } from "@lingui/core/macro"
 import {
   type BookMetadataFields,
@@ -14,14 +14,18 @@ export const formatList = (
 
 export const formatBookMetadataDate = (
   date: ReadonlyBookMetadataFields["date"],
+  i18n: I18n,
 ): string | undefined => {
   if (!date) return undefined
   const { year, month, day } = date
   if (year !== undefined && month !== undefined && day !== undefined) {
-    return new Date(`${year} ${month} ${day}`).toDateString()
+    return i18n.date(new Date(year, month - 1, day), { dateStyle: "medium" })
   }
   if (year !== undefined && month !== undefined) {
-    return `${year} ${month}`
+    return i18n.date(new Date(year, month - 1), {
+      year: "numeric",
+      month: "long",
+    })
   }
   if (year !== undefined) {
     return `${year}`
@@ -67,6 +71,7 @@ export const coverConfidenceLabels: Record<
 export const formatBookMetadataField = (
   fields: ReadonlyBookMetadataFields | undefined,
   field: BookMetadataFieldKey,
+  i18n: I18n,
 ): string | undefined => {
   if (!fields) return undefined
 
@@ -76,11 +81,11 @@ export const formatBookMetadataField = (
     case "subjects":
       return formatList(fields[field])
     case "date":
-      return formatBookMetadataDate(fields[field])
+      return formatBookMetadataDate(fields[field], i18n)
     case "size":
       // `LinkMetadata.size` is stored as a string; formatBytes also
       // tolerates numbers in case a future provider widens that.
-      return formatBytes(fields[field])
+      return formatBytes(fields[field], i18n.locales ?? i18n.locale)
     case "title":
     case "description":
     case "rating":

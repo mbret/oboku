@@ -200,9 +200,13 @@ msgstr "{sourceName} took too long to answer oboku's server."
 msgid "{unreadCount, plural, one {# unread} other {# unread}}"
 msgstr "{unreadCount, plural, one {# unread} other {# unread}}"
 
+#: src/common/UsageProgress.tsx
+msgid "{usedSize} used of {totalSize} ({usedPercent})"
+msgstr "{usedSize} used of {totalSize} ({usedPercent})"
+
 #: src/pages/profile/ProfileScreen.tsx
-msgid "{usedStorage} ({usedStoragePercent}%) used of {storageQuota}"
-msgstr "{usedStorage} ({usedStoragePercent}%) used of {storageQuota}"
+msgid "{usedStorage} ({usedStoragePercent}) used of {storageQuota}"
+msgstr "{usedStorage} ({usedStoragePercent}) used of {storageQuota}"
 
 #: src/librarySyncs/reports/ReportSummary.tsx
 msgid "<0>Duration:</0> {duration}"

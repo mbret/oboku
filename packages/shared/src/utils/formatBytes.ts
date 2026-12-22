@@ -1,5 +1,12 @@
+const decimalByteUnits = [
+  { unit: "gigabyte", bytes: 1000 ** 3 },
+  { unit: "megabyte", bytes: 1000 ** 2 },
+  { unit: "kilobyte", bytes: 1000 },
+] satisfies { unit: string; bytes: number }[]
+
 /**
- * Format a byte count as a short human-readable string (e.g. "1.4 MB").
+ * Format a byte count as a short human-readable string in `locales`, such as
+ * "1.4 MB" in English and "1,4 Mo" in French.
  *
  * Accepts a `number` or a `string` because storage providers disagree on
  * the wire shape (Google Drive returns size as text, MS Graph / Synology
@@ -16,14 +23,27 @@
  */
 export function formatBytes(
   bytes: number | string | null | undefined,
+  locales: Intl.LocalesArgument,
 ): string | undefined {
   if (bytes === null || bytes === undefined || bytes === "") return undefined
 
   const value = typeof bytes === "string" ? Number(bytes) : bytes
   if (!Number.isFinite(value) || value < 0) return undefined
 
-  if (value < 1000) return `${value} B`
-  if (value < 1000 ** 2) return `${(value / 1000).toFixed(1)} KB`
-  if (value < 1000 ** 3) return `${(value / 1000 ** 2).toFixed(1)} MB`
-  return `${(value / 1000 ** 3).toFixed(1)} GB`
+  const largestUnit = decimalByteUnits.find(({ bytes }) => value >= bytes)
+
+  if (!largestUnit) {
+    return new Intl.NumberFormat(locales, {
+      style: "unit",
+      unit: "byte",
+      unitDisplay: "long",
+    }).format(value)
+  }
+
+  return new Intl.NumberFormat(locales, {
+    style: "unit",
+    unit: largestUnit.unit,
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(value / largestUnit.bytes)
 }
