@@ -28,8 +28,6 @@ import path from "node:path"
 import type {
   BookListsMigrationResponseDto,
   ShelfCoverKeysMigrationResponseDto,
-  ConnectorUrlSchemesMigrationResponseDto,
-  KoofrDirectivesMigrationResponseDto,
   RefreshTokenCreatedAtResetResponseDto,
   ResourceIdMigrationResponseDto,
   WebdavConnectorsMigrationResponseDto,
@@ -239,14 +237,12 @@ function mergeLegacyResourceIdIntoData(
 }
 
 /**
- * Single home for all admin-triggered data and storage migrations.
+ * Single home for all data and storage migrations.
  *
- * Each migration is idempotent and can be re-run safely. Migrations are
- * exposed via admin endpoints and are intended to be run during deployments
- * when their corresponding runtime change ships. `migrateConnectorUrlSchemes`
- * and `migrateKoofrDirectives` also run at every start.
- * `migrateDropboxLibrarySyncs` and `migrateWebdavLibrarySyncs` run only at
- * start.
+ * Each migration is idempotent and can be re-run safely. The migrations of
+ * `onApplicationBootstrap` run at every start. The others are exposed via
+ * admin endpoints and are intended to be run during deployments when their
+ * corresponding runtime change ships.
  */
 @Injectable()
 export class MigrationService implements OnApplicationBootstrap {
@@ -466,7 +462,7 @@ export class MigrationService implements OnApplicationBootstrap {
    * Prefixes `https://` to every WebDAV and Synology Drive connector URL saved
    * without a scheme, such as `nas.local:5005/dav`, on which every request fails.
    */
-  async migrateConnectorUrlSchemes(): Promise<ConnectorUrlSchemesMigrationResponseDto> {
+  async migrateConnectorUrlSchemes() {
     const db = await this.couchService.createAdminNanoInstance()
 
     logger.log("Adding https:// to connector URLs without a scheme")
@@ -503,7 +499,7 @@ export class MigrationService implements OnApplicationBootstrap {
     return { usersMigrated, connectorsUpdated }
   }
 
-  async migrateKoofrDirectives(): Promise<KoofrDirectivesMigrationResponseDto> {
+  async migrateKoofrDirectives() {
     return migrateKoofrDirectives(
       await this.couchService.createAdminNanoInstance(),
     )
