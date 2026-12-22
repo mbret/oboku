@@ -93,11 +93,7 @@ export const LibrarySyncActionsDrawer = memo(function LibrarySyncActionsDrawer({
             </ListItemIcon>
             <ListItemText
               primary={t`Mark as protected`}
-              secondary={t({
-                message:
-                  "This will lock and hide books behind it. Use unlock features to display them",
-                context: "library sync",
-              })}
+              secondary={t`Hides this sync from the Sync screen while your library is locked. Its books stay visible`}
             />
           </ListItemButton>
           <Divider />
