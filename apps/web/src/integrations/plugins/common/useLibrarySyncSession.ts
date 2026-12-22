@@ -1,5 +1,5 @@
 import { type UseMutationOptions, useMutation } from "@tanstack/react-query"
-import { useEffect, useEffectEvent } from "react"
+import { useEffect, useEffectEvent, useState } from "react"
 import { isCancelError } from "../../../errors/errors.shared"
 
 /** How a library sync form signs in to its source. */
@@ -35,6 +35,11 @@ export function useLibrarySyncSession<Session>({
     },
     meta,
   })
+  const { submittedAt: connectStartedAt } = connectMutation
+  const [errorByEndedConnect, setErrorByEndedConnect] = useState<
+    ReadonlyMap<number, unknown>
+  >(new Map())
+  const isSessionEnded = errorByEndedConnect.has(connectStartedAt)
   const isCancelled = isCancelError(connectMutation.error)
   const connectWhenNoUserInputIsNeeded = useEffectEvent(
     function connectWhenNoUserInputIsNeeded() {
@@ -49,10 +54,13 @@ export function useLibrarySyncSession<Session>({
   }, [])
 
   return {
-    data: connectMutation.data,
-    connectStartedAt: connectMutation.submittedAt,
+    data: isSessionEnded ? undefined : connectMutation.data,
+    connectStartedAt,
     isConnecting: connectMutation.isPending,
-    error: isCancelled ? undefined : (connectMutation.error ?? undefined),
+    /** Why the last connect failed, or why the source ended its session. */
+    error: isCancelled
+      ? undefined
+      : (connectMutation.error ?? errorByEndedConnect.get(connectStartedAt)),
     /** `undefined` while the form has no connection, such as no connector. */
     connect:
       connection &&
@@ -61,6 +69,14 @@ export function useLibrarySyncSession<Session>({
       }) {
         connectMutation.mutate(connection, options)
       },
-    disconnect: connectMutation.reset,
+    /**
+     * Ends the session of `data` with the error that shows that the source
+     * ended it. It has no effect on a session that connects later.
+     */
+    endSession: function endSession(error: unknown) {
+      setErrorByEndedConnect(function addEndedConnect(errorByEndedConnect) {
+        return new Map([...errorByEndedConnect, [connectStartedAt, error]])
+      })
+    },
   }
 }
