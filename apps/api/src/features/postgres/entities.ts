@@ -1,4 +1,5 @@
 import type {
+  ConnectionLostNotificationData,
   NotificationKind,
   NotificationSeverity,
   ObokuErrorCode,
@@ -72,7 +73,7 @@ export class NotificationPostgresEntity {
   body!: string | null
 
   @Column({ type: "jsonb", nullable: true })
-  data!: SyncFinishedNotificationData | null
+  data!: SyncFinishedNotificationData | ConnectionLostNotificationData | null
 }
 
 @Entity({ name: "notification_deliveries" })

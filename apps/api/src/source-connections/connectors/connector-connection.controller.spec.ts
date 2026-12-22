@@ -21,6 +21,7 @@ import { AtRestCipher } from "../../crypto/at-rest-cipher.js"
 import type { SourceConnectionPostgresEntity } from "../../features/postgres/entities.js"
 import { SourceConnectionPostgresService } from "../../features/postgres/source-connection-postgres.service.js"
 import { setPrivateNetworkAllowedHosts } from "../../http/userAddressAgents.js"
+import { NotificationsService } from "../../notifications/notifications.service.js"
 import { buildMultiStatusXml } from "../../webdav/webdav.xml.js"
 import {
   createConnectionStore,
@@ -252,6 +253,7 @@ describe("ConnectorConnectionController", () => {
           useValue: connectionStore.store,
         },
         { provide: CouchService, useValue: { createNanoInstanceForUser } },
+        { provide: NotificationsService, useValue: {} },
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_FILTER, useClass: ObokuErrorFilter },
         {

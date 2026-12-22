@@ -48,6 +48,7 @@ import {
   toConnectionRowKey,
 } from "../source-connections/source-connection-store.fixture.js"
 import { SourceConnectionsService } from "../source-connections/source-connections.service.js"
+import { NotificationsService } from "../notifications/notifications.service.js"
 import { buildMultiStatusXml } from "../webdav/webdav.xml.js"
 import { ProxiedDownloadQuotaService } from "../quotas/proxied-download-quota.service.js"
 import { OpdsAuthenticationController } from "./opds-authentication.controller.js"
@@ -620,6 +621,7 @@ describe("OpdsCatalogController", () => {
   const isConnected = vi.fn()
   const mintAccessToken = vi.fn()
   const deliverCover = vi.fn()
+  const sendConnectionLostNotification = vi.fn()
   const reserveWithinQuotas = vi.fn()
   const adjust = vi.fn()
 
@@ -675,6 +677,10 @@ describe("OpdsCatalogController", () => {
         },
         GoogleDriveFilesService,
         { provide: CoversService, useValue: { deliverCover } },
+        {
+          provide: NotificationsService,
+          useValue: { sendConnectionLostNotification },
+        },
         ProxiedDownloadQuotaService,
         {
           provide: ProxiedDownloadUsagePostgresService,
@@ -1862,7 +1868,7 @@ describe("OpdsCatalogController", () => {
       expect(response.status).toBe(404)
     })
 
-    it("deletes the connection when the server refuses the password, answering 404, and keeps the owner's other connections", async () => {
+    it("deletes the connection when the server refuses the password, answering 404, notifies the owner, and keeps their other connections", async () => {
       const warn = vi.spyOn(Logger.prototype, "warn")
       const { nasConnector } = await connectNasServer({ refusalStatus: 401 })
       await connectConnector(OFFICE_CONNECTOR)
@@ -1873,6 +1879,9 @@ describe("OpdsCatalogController", () => {
       expect(connectionRows.has(toRowKey(nasConnector.id))).toBe(false)
       expect(connectionRows.has(toRowKey(OFFICE_CONNECTOR.id))).toBe(true)
       expect(JSON.stringify(warn.mock.calls)).not.toContain(NAS_PASSWORD)
+      expect(sendConnectionLostNotification.mock.calls).toEqual([
+        [{ userId: OWNER.id, source: "webdav", connectorId: nasConnector.id }],
+      ])
     })
 
     it("keeps the connection the user made again while the server refused the password it replaced", async () => {
@@ -1903,6 +1912,7 @@ describe("OpdsCatalogController", () => {
       expect(connectionRows.get(toRowKey(nasConnector.id))?.updated_at).toEqual(
         reconnectedAt,
       )
+      expect(sendConnectionLostNotification).not.toHaveBeenCalled()
     })
 
     it("answers 500 and logs the failure when the refused password cannot be forgotten", async () => {
@@ -1933,6 +1943,7 @@ describe("OpdsCatalogController", () => {
 
         expect(response.status).toBe(status)
         expect(connectionRows.has(toRowKey(nasConnector.id))).toBe(true)
+        expect(sendConnectionLostNotification).not.toHaveBeenCalled()
       },
     )
 
@@ -2075,7 +2086,7 @@ describe("OpdsCatalogController", () => {
       expect(mintAccessToken).not.toHaveBeenCalled()
     })
 
-    it("deletes the connection when Koofr refuses the app password, answering 404", async () => {
+    it("deletes the connection when Koofr refuses the app password, answering 404, and notifies the owner", async () => {
       serveKoofr(async () => new Response(null, { status: 401 }))
       await connectKoofr()
 
@@ -2083,6 +2094,15 @@ describe("OpdsCatalogController", () => {
 
       expect(response.status).toBe(404)
       expect(connectionRows.has(toRowKey())).toBe(false)
+      expect(sendConnectionLostNotification.mock.calls).toEqual([
+        [
+          {
+            userId: OWNER.id,
+            source: "koofr",
+            connectorId: KOOFR_CONNECTOR.id,
+          },
+        ],
+      ])
     })
 
     it.each([

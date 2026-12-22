@@ -396,6 +396,26 @@ export type SyncFinishedNotificationDto = {
     archivedAt: string | null;
 };
 
+export type ConnectionLostNotificationDataDto = {
+    source: 'google' | 'webdav' | 'koofr';
+    /**
+     * The connector that was disconnected. None for a Google account.
+     */
+    connectorId?: string;
+};
+
+export type ConnectionLostNotificationDto = {
+    kind: 'connection_lost';
+    data: ConnectionLostNotificationDataDto;
+    id: number;
+    createdAt: string;
+    severity: 'error' | 'success' | 'info' | 'warning';
+    title: string;
+    body: string | null;
+    seenAt: string | null;
+    archivedAt: string | null;
+};
+
 export type UnreadNotificationsCountResponseDto = {
     count: number;
 };
@@ -1799,7 +1819,7 @@ export type NotificationsListErrors = {
 export type NotificationsListError = NotificationsListErrors[keyof NotificationsListErrors];
 
 export type NotificationsListResponses = {
-    200: Array<AdminBroadcastNotificationDto | SyncFinishedNotificationDto>;
+    200: Array<AdminBroadcastNotificationDto | SyncFinishedNotificationDto | ConnectionLostNotificationDto>;
 };
 
 export type NotificationsListResponse = NotificationsListResponses[keyof NotificationsListResponses];

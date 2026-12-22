@@ -11,6 +11,7 @@ import {
 } from "../../admin/instance-config/instance-config.service.js"
 import { toGoogleApiFailure } from "./googleApiFailure.js"
 import { isRecord } from "../../http/isRecord.js"
+import { NotificationsService } from "../../notifications/notifications.service.js"
 import {
   type ConnectionSource,
   SourceConnectionsService,
@@ -180,6 +181,7 @@ export class GoogleConnectionService {
   constructor(
     private readonly instanceConfigService: InstanceConfigService,
     private readonly sourceConnectionsService: SourceConnectionsService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   /** A user connects one Google account for now; several are #996. */
@@ -409,10 +411,19 @@ export class GoogleConnectionService {
       }))
 
     if (!tokens) {
-      const isRefusedConnectionDeleted =
+      const isLostConnectionDeleted =
         await this.sourceConnectionsService.disconnectIfUnchanged(connection)
 
-      if (isRefusedConnectionDeleted) {
+      if (isLostConnectionDeleted) {
+        const isRefusedByGoogle = credentials !== null
+
+        if (isRefusedByGoogle) {
+          await this.notificationsService.sendConnectionLostNotification({
+            userId,
+            source: GOOGLE_PROVIDER,
+          })
+        }
+
         throw new ObokuSharedError(
           ObokuErrorCode.ERROR_PROVIDER_CONNECTION_LOST,
         )
