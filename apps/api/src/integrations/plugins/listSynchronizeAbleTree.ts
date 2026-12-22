@@ -2,6 +2,7 @@ import {
   createConcurrencyLimit,
   type SourceType,
   type SynchronizeAbleItem,
+  type SynchronizeAbleLibrarySync,
   toTopMostItems,
 } from "@oboku/shared"
 
@@ -26,10 +27,7 @@ export type SyncEntry<TSourceType extends SourceType, TItem> =
  *
  * @throws the error of the first folder that the source cannot list.
  */
-export const listSynchronizeAbleTree = async <
-  TSourceType extends SourceType,
-  TItem,
->({
+const listSynchronizeAbleTree = async <TSourceType extends SourceType, TItem>({
   items,
   toSyncEntry,
   concurrency,
@@ -63,28 +61,15 @@ export const listSynchronizeAbleTree = async <
   return toSyncItems(items)
 }
 
-/**
- * The items of `picks` and the items under them, in their folders, as
- * `toSyncEntry` keeps them. A folder that keeps no item is left out. At most
- * `concurrency` requests to the source run at the same time.
- *
- * @throws the error of the first pick or folder that the source cannot read.
- */
-export const listPickedSynchronizeAbleItems = async <
-  TSourceType extends SourceType,
-  TItem,
->({
+const readTopMostPicks = async <TItem>({
   picks,
   readPick,
   toPickPath,
-  toSyncEntry,
   concurrency,
 }: {
   picks: ReadonlyArray<string>
   readPick: (pick: string) => Promise<TItem>
-  /** The path of a picked item, so that a pick inside another one is left out. */
   toPickPath: (item: TItem) => string | undefined
-  toSyncEntry: (item: TItem) => SyncEntry<TSourceType, TItem>
   concurrency: number
 }) => {
   const runWithinLimit = createConcurrencyLimit(concurrency)
@@ -97,9 +82,60 @@ export const listPickedSynchronizeAbleItems = async <
     }),
   )
 
-  return listSynchronizeAbleTree({
-    items: toTopMostItems(pickedItems, toPickPath),
-    toSyncEntry,
-    concurrency,
-  })
+  return toTopMostItems(pickedItems, toPickPath)
+}
+
+type TopItems<TItem> = Pick<SynchronizeAbleLibrarySync, "isPartial"> & {
+  items: ReadonlyArray<TItem>
+}
+
+/**
+ * The items of Everything, or of `picks`, and the items under them, in their
+ * folders, as `toSyncEntry` keeps them. A folder that keeps no item is left
+ * out. Everything covers the items of `listRoots`, and ignores `picks`. At most
+ * `concurrency` requests to the source run at the same time.
+ *
+ * @throws the error of the first root, pick or folder that the source cannot
+ * read.
+ */
+export const listEverythingOrPickedItems = async <
+  TSourceType extends SourceType,
+  TItem,
+>({
+  everything,
+  picks,
+  listRoots,
+  readPick,
+  toPickPath,
+  toSyncEntry,
+  concurrency,
+}: {
+  everything: boolean
+  picks: ReadonlyArray<string>
+  listRoots: () => Promise<TopItems<TItem>>
+  readPick: (pick: string) => Promise<TItem>
+  /** The path of a picked item, so that a pick inside another one is left out. */
+  toPickPath: (item: TItem) => string | undefined
+  toSyncEntry: (item: TItem) => SyncEntry<TSourceType, TItem>
+  concurrency: number
+}): Promise<SynchronizeAbleLibrarySync<TSourceType>> => {
+  const topItems: TopItems<TItem> = everything
+    ? await listRoots()
+    : {
+        items: await readTopMostPicks({
+          picks,
+          readPick,
+          toPickPath,
+          concurrency,
+        }),
+      }
+
+  return {
+    ...topItems,
+    items: await listSynchronizeAbleTree({
+      items: topItems.items,
+      toSyncEntry,
+      concurrency,
+    }),
+  }
 }
