@@ -9,7 +9,10 @@ import {
   isDeadlineReason,
   RemoteRequestError,
 } from "../../http/remoteRequestError.js"
-import { withRequestFailures } from "../../http/userAddressRequest.js"
+import {
+  RESPONSE_TIMEOUT_MS,
+  withRequestFailures,
+} from "../../http/userAddressRequest.js"
 
 const UNANSWERED_REQUEST_ERROR_NAMES = ["FetchError", "AbortError"]
 
@@ -203,12 +206,23 @@ export async function downloadFromWebdav(
   client: WebDAVClient,
   filePath: string,
 ) {
+  const answerWait = new AbortController()
+  const answerTimer = setTimeout(function giveUpOnAnswer() {
+    answerWait.abort()
+  }, RESPONSE_TIMEOUT_MS)
   // Not createReadStream: webdav 5.12 pipes the response into the stream it
   // returns, which then neither fails when the server drops the connection
   // nor closes the request when destroyed.
   const response = await client
-    .customRequest(filePath, { method: "GET" })
-    .catch(throwWebdavFailure)
+    .customRequest(filePath, { method: "GET", signal: answerWait.signal })
+    .catch(function endFailedRequest(error: unknown): never {
+      answerWait.abort()
+
+      return throwWebdavFailure(error)
+    })
+    .finally(function stopAnswerTimer() {
+      clearTimeout(answerTimer)
+    })
   const body = "body" in response ? response.body : undefined
 
   if (!(body instanceof Readable)) {

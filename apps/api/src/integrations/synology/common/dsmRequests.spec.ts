@@ -230,6 +230,48 @@ describe("with a NAS on a private network", () => {
     )
   })
 
+  it.each([
+    {
+      request: "its answer to a sign-in",
+      send: (baseUrl: string) =>
+        signIn({ baseUrl, username: "alice", password }),
+    },
+    {
+      request: "the error it sends instead of a file",
+      send: readDownloadedFile,
+    },
+  ])(
+    "fails as timed out, ending the answer, when the NAS does not finish $request",
+    async ({ send }) => {
+      vi.spyOn(AbortSignal, "timeout").mockImplementation(
+        function createDeadlineThatPassesOnceTheReadStarted() {
+          const deadline = new AbortController()
+
+          setImmediate(function passDeadline() {
+            deadline.abort(new DOMException("too late", "TimeoutError"))
+          })
+
+          return deadline.signal
+        },
+      )
+      onTestFinished(function restoreDeadline() {
+        vi.restoreAllMocks()
+      })
+      const baseUrl = await serve(function startJson(_request, response) {
+        response.writeHead(200, { "content-type": "application/json" })
+        response.write("{")
+      })
+      const requestReceived = once(server, "request")
+
+      const failure = getError(send(baseUrl))
+      const [, answer] = await requestReceived
+      const answerEnded = once(answer, "close")
+
+      await expect(failure).resolves.toMatchObject({ kind: "timed-out" })
+      await answerEnded
+    },
+  )
+
   describe("downloadSynologyStream", () => {
     it.each([
       {

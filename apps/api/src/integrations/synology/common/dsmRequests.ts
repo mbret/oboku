@@ -12,6 +12,7 @@ import {
   type SynologySession,
   type SynologySessionAuth,
 } from "@oboku/synology"
+import { addAbortSignal, type Readable } from "node:stream"
 import { text as readText } from "node:stream/consumers"
 import {
   createStatusFailure,
@@ -20,11 +21,13 @@ import {
   RemoteRequestError,
   toRemoteRequestKind,
 } from "../../../http/remoteRequestError.js"
+import { settleUnlessAborted } from "../../../http/settleUnlessAborted.js"
 import {
   requestUserAddress,
   toHeaderText,
   UNCOMPRESSED_ANSWER_HEADERS,
 } from "../../../http/userAddressRequest.js"
+import { CONNECTOR_READ_DEADLINE_MS } from "../../plugins/connectorHelpers.js"
 
 /** The most requests that a library sync sends to a NAS at the same time. */
 export const SYNOLOGY_SYNC_CONCURRENCY = 2
@@ -52,6 +55,16 @@ const UNUSABLE_ANSWER =
   "DSM answered with an error or with a payload it does not know"
 
 type UserAddressAnswer = Awaited<ReturnType<typeof requestUserAddress>>
+
+/** The text of an answer of DSM that is not a file, which fails as timed out when DSM does not finish it. */
+const readAnswerText = (stream: Readable) => {
+  const deadline = AbortSignal.timeout(CONNECTOR_READ_DEADLINE_MS)
+
+  return settleUnlessAborted(
+    readText(addAbortSignal(deadline, stream)),
+    deadline,
+  )
+}
 
 /**
  * What `read` reads from the success answer of DSM at `url`. An address that
@@ -137,7 +150,7 @@ export const requestSynologyJson = async <T>({
         allowSelfSigned,
         signal,
         read: async function readJsonPayload({ stream }) {
-          const payloadText = await readText(stream)
+          const payloadText = await readAnswerText(stream)
 
           return readAnswer(UNUSABLE_ANSWER, parsePayloadText, payloadText)
         },
@@ -232,7 +245,7 @@ async function readDownloadedFile({ headers, stream }: UserAddressAnswer) {
   if (
     isSynologyDownloadErrorContentType(toHeaderText(headers["content-type"]))
   ) {
-    const downloadErrorPayload = await readText(stream)
+    const downloadErrorPayload = await readAnswerText(stream)
     const downloadErrorCode = readAnswer(
       UNUSABLE_ANSWER,
       parseDownloadErrorCode,

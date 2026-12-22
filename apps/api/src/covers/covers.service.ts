@@ -28,6 +28,8 @@ export const COVER_DELIVERY_FORMATS = [WEBP_MIME_TYPE, JPEG_MIME_TYPE]
 export const IMMUTABLE_COVER_CACHE_CONTROL =
   "private, max-age=31536000, immutable"
 
+const COVER_DOWNLOAD_DEADLINE_MS = 60_000
+
 const COVER_DELIVERY_QUEUE_NAME = "covers.findOne"
 
 type DeliveryFormat = typeof WEBP_MIME_TYPE | typeof JPEG_MIME_TYPE
@@ -215,6 +217,7 @@ export class CoversService implements OnModuleInit {
     try {
       const response = await axios.get<ArrayBuffer>(url, {
         responseType: "arraybuffer",
+        signal: AbortSignal.timeout(COVER_DOWNLOAD_DEADLINE_MS),
         ...getUserAddressRequestOptions(),
       })
 

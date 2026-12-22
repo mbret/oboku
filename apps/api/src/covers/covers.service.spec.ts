@@ -13,6 +13,11 @@ import { CoversFsService } from "./covers-fs.service.js"
 import { CoversS3Service } from "./covers-s3.service.js"
 import { CoversService } from "./covers.service.js"
 import { InMemoryTaskQueueService } from "../queue/in-memory-task-queue.service.js"
+import {
+  allowServers,
+  forgetAllowedServers,
+  startServer,
+} from "../integrations/opds/catalog.fixture.js"
 
 const DELIVERY_SIZE = { width: 600, height: 600 }
 
@@ -206,7 +211,7 @@ describe("CoversService.deliverCover", () => {
   })
 })
 
-describe("CoversService.saveCoverFromArchive", () => {
+describe("CoversService saving a cover", () => {
   let service: CoversService
   let fsService: { saveCover: Mock }
 
@@ -294,5 +299,31 @@ describe("CoversService.saveCoverFromArchive", () => {
 
     expect(saved).toBe(false)
     expect(fsService.saveCover).not.toHaveBeenCalled()
+  })
+
+  it("saves nothing when the cover's server is still sending at the deadline", async () => {
+    const deadline = new AbortController()
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(deadline.signal)
+    onTestFinished(function restoreDeadline() {
+      vi.restoreAllMocks()
+      forgetAllowedServers()
+    })
+    const server = await startServer({
+      "/cover.jpg": { body: "first bytes", keepsAnswerOpen: true },
+    })
+    allowServers(server)
+
+    const saving = service.saveCoverFromUrl(
+      "cover-key",
+      `${server.origin}/cover.jpg`,
+    )
+    await expect.poll(() => server.onRequest.mock.calls).toHaveLength(1)
+    deadline.abort(new DOMException("too late", "TimeoutError"))
+
+    await expect(saving).resolves.toBe(false)
+    expect(fsService.saveCover).not.toHaveBeenCalled()
+    await expect
+      .poll(() => server.onAnswerClosed.mock.calls)
+      .toEqual([["/cover.jpg"]])
   })
 })
