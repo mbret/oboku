@@ -1,6 +1,10 @@
 import type { Readable } from "node:stream"
 import { Logger } from "@nestjs/common"
-import { isFileSupported, type OpdsBookLinkData } from "@oboku/shared"
+import {
+  isFileSupported,
+  isKindleFile,
+  type OpdsBookLinkData,
+} from "@oboku/shared"
 import { XMLParser } from "fast-xml-parser"
 import {
   readAnswer,
@@ -172,6 +176,20 @@ const isReadableOpenAcquisitionLink = ({ rel, mediaType }: FeedLink) =>
   OPEN_ACQUISITION_RELS.includes(rel) &&
   isFileSupported({ mimeType: mediaType.essence })
 
+const isOtherThanKindleLink = ({ mediaType }: FeedLink) =>
+  !isKindleFile({ mimeType: mediaType.essence })
+
+/**
+ * The first format of a publication that oboku reads, a Kindle one only when
+ * the publication has no other: oboku converts a Kindle book each time it
+ * opens it, and KOReader cannot sync its progress.
+ */
+const findAcquisitionLink = (links: FeedLink[]) => {
+  const readableLinks = links.filter(isReadableOpenAcquisitionLink)
+
+  return readableLinks.find(isOtherThanKindleLink) ?? readableLinks[0]
+}
+
 /** A link to another catalog feed, rather than to the full entry of a publication. */
 const isNavigationLink = ({ rel, mediaType }: FeedLink) =>
   mediaType.essence === "application/atom+xml" &&
@@ -195,7 +213,7 @@ const toFeedEntries = (entry: XmlNode, servedUrl: URL): FeedEntry[] => {
   const isPublication = links.some(isAcquisitionLink)
 
   if (isPublication) {
-    const acquisitionLink = links.find(isReadableOpenAcquisitionLink)
+    const acquisitionLink = findAcquisitionLink(links)
 
     if (!acquisitionLink) return []
 
