@@ -1,7 +1,14 @@
 {
   "compilerOptions": {
-    "module": "NodeNext",
-    "declaration": true,
+    /**
+     * The "source" condition reads the @oboku/* packages from their sources,
+     * whose imports have no file extension. NodeNext rejects such imports.
+     * tsconfig.build.json keeps NodeNext, because Node runs its output.
+     */
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "customConditions": ["source"],
+    "noEmit": true,
     "removeComments": true,
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
@@ -20,7 +27,6 @@
     "noFallthroughCasesInSwitch": true,
     "strict": true,
     "noUncheckedIndexedAccess": true,
-    "moduleResolution": "NodeNext",
     "esModuleInterop": true
   }
 }
