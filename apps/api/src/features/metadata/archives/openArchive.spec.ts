@@ -1,5 +1,9 @@
+import fs from "node:fs"
+import os from "node:os"
 import path from "node:path"
-import { describe, expect, it } from "vitest"
+import { crc32 } from "node:zlib"
+import { TextReader, Uint8ArrayWriter, ZipWriter } from "@zip.js/zip.js"
+import { describe, expect, it, onTestFinished } from "vitest"
 import { getBookMetadataFields } from "@oboku/shared"
 import { getArchiveFileRecordByUri } from "@prose-reader/archive-reader"
 import sharp from "sharp"
@@ -29,6 +33,55 @@ const KINDLE_BOOK = path.join(
   "fixtures",
   "kindle-book.mobi",
 )
+
+const writeTemporaryArchive = async (archive: Uint8Array) => {
+  const directory = await fs.promises.mkdtemp(
+    path.join(os.tmpdir(), "oboku-archive-"),
+  )
+  onTestFinished(function removeArchive() {
+    return fs.promises.rm(directory, { recursive: true })
+  })
+  const filePath = path.join(directory, "archive")
+  await fs.promises.writeFile(filePath, archive)
+
+  return filePath
+}
+
+/**
+ * The uncompressed size of an entry sits at byte 22 of its local header and at
+ * byte 24 of its central directory header
+ * (https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT, 4.3.7 and
+ * 4.3.12).
+ */
+const createZipDeclaring4Bytes = async () => {
+  const zipWriter = new ZipWriter(new Uint8ArrayWriter(), {
+    dataDescriptor: false,
+    useWebWorkers: false,
+  })
+  await zipWriter.add("page-1.txt", new TextReader("first page"))
+  const zip = Buffer.from(await zipWriter.close())
+  const centralDirectoryHeader = zip.lastIndexOf("PK\x01\x02", "latin1")
+  zip.writeUInt32LE(4, 22)
+  zip.writeUInt32LE(4, centralDirectoryHeader + 24)
+
+  return zip
+}
+
+/**
+ * In a RAR 4 archive, the header of the first file follows the signature (7
+ * bytes) and the archive header (13 bytes). It starts with the low 16 bits of
+ * the CRC32 of its other bytes, and holds its own size at byte 5 and the
+ * uncompressed size of the file at byte 11
+ * (https://codedread.github.io/bitjs/docs/unrar.html).
+ */
+const createRarDeclaring4Bytes = async () => {
+  const rar = await fs.promises.readFile(ONE_PAGE_RAR)
+  const fileHeader = rar.subarray(20, 20 + rar.readUInt16LE(20 + 5))
+  fileHeader.writeUInt32LE(4, 11)
+  fileHeader.writeUInt16LE(crc32(fileHeader.subarray(2)) & 0xffff, 0)
+
+  return rar
+}
 
 describe("openArchive", () => {
   it("opens a file starting with the RAR signature as a RAR archive", async () => {
@@ -78,6 +131,23 @@ describe("openArchive", () => {
 
     expect(archive.records.map((record) => record.uri)).toEqual(["page-1.txt"])
   })
+
+  it.each([
+    ["zip", createZipDeclaring4Bytes, "Invalid uncompressed size"],
+    ["RAR", createRarDeclaring4Bytes, "Archive header or data are damaged"],
+  ])(
+    "fails to read a %s entry that expands past the size it declares",
+    async (_, createArchiveDeclaring4Bytes, failure) => {
+      const archive = await openArchive(
+        await writeTemporaryArchive(await createArchiveDeclaring4Bytes()),
+      )
+
+      const page = getArchiveFileRecordByUri(archive, "page-1.txt")
+
+      expect(page?.size).toBe(4)
+      await expect(page?.arrayBuffer()).rejects.toThrow(failure)
+    },
+  )
 
   it("rejects a file that is neither a RAR nor a zip archive", async () => {
     await expect(openArchive(ONE_PAGE_TXT)).rejects.toThrow()

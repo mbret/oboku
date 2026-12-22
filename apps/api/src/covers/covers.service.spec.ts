@@ -1,10 +1,14 @@
 import type { Mock } from "vitest"
+import { Logger } from "@nestjs/common"
 import { Test, type TestingModule } from "@nestjs/testing"
 import {
   arrayBufferFileAccessors,
   createArchive,
 } from "@prose-reader/archive-reader"
+import { once } from "node:events"
+import { createServer, type RequestListener } from "node:http"
 import path from "node:path"
+import { gzipSync } from "node:zlib"
 import { setTimeout } from "node:timers/promises"
 import { firstValueFrom, lastValueFrom } from "rxjs"
 import sharp from "sharp"
@@ -12,6 +16,7 @@ import { AppConfigService } from "../config/AppConfigService.js"
 import { CoversFsService } from "./covers-fs.service.js"
 import { CoversS3Service } from "./covers-s3.service.js"
 import { CoversService } from "./covers.service.js"
+import { setPrivateNetworkAllowedHosts } from "../http/userAddressAgents.js"
 import { InMemoryTaskQueueService } from "../queue/in-memory-task-queue.service.js"
 
 const DELIVERY_SIZE = { width: 600, height: 600 }
@@ -35,6 +40,31 @@ const createCover = ({
   })
 
   return (format === "webp" ? image.webp() : image.jpeg()).toBuffer()
+}
+
+/** Image decoders ignore the bytes after the end of a JPEG. */
+const createCoverFileOver50Megabytes = async () =>
+  Buffer.concat([
+    await createCover({ width: 30, height: 45, format: "jpeg" }),
+    Buffer.alloc(50 * 1024 * 1024),
+  ])
+
+const startServer = async (listener: RequestListener) => {
+  const server = createServer(listener).listen(0, "127.0.0.1")
+
+  onTestFinished(function closeServer() {
+    server.closeAllConnections()
+    server.close()
+  })
+
+  await once(server, "listening")
+
+  const address = server.address()
+  const isListeningOnPort = typeof address === "object" && address !== null
+
+  if (!isListeningOnPort) throw new Error("Not listening on a port")
+
+  return { host: `127.0.0.1:${address.port}` }
 }
 
 const archiveOf = (entries: Record<string, Uint8Array>) =>
@@ -206,11 +236,12 @@ describe("CoversService.deliverCover", () => {
   })
 })
 
-describe("CoversService.saveCoverFromArchive", () => {
+describe("CoversService: saving a cover", () => {
   let service: CoversService
   let fsService: { saveCover: Mock }
 
   beforeEach(async function createCoversService() {
+    vi.spyOn(Logger.prototype, "error").mockReturnValue(undefined)
     fsService = { saveCover: vi.fn().mockResolvedValue(undefined) }
 
     const module = await Test.createTestingModule({
@@ -230,6 +261,11 @@ describe("CoversService.saveCoverFromArchive", () => {
     }).compile()
 
     service = module.get(CoversService)
+  })
+
+  afterEach(function resetAllowedHostsAndMocks() {
+    setPrivateNetworkAllowedHosts([])
+    vi.restoreAllMocks()
   })
 
   it("saves the image the cover link names", async () => {
@@ -290,6 +326,56 @@ describe("CoversService.saveCoverFromArchive", () => {
       "cover-key",
       archive,
       "images/cover.jpg",
+    )
+
+    expect(saved).toBe(false)
+    expect(fsService.saveCover).not.toHaveBeenCalled()
+  })
+
+  it("saves nothing when the cover of an archive is over 50 MB", async () => {
+    const archive = archiveOf({
+      "images/cover.jpg": await createCoverFileOver50Megabytes(),
+    })
+
+    const saved = await service.saveCoverFromArchive(
+      "cover-key",
+      archive,
+      "images/cover.jpg",
+    )
+
+    expect(saved).toBe(false)
+    expect(fsService.saveCover).not.toHaveBeenCalled()
+  })
+
+  it("saves nothing when the image is over 100 megapixels", async () => {
+    const archive = archiveOf({
+      "images/cover.svg": new TextEncoder().encode(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="10001" height="10000"/>',
+      ),
+    })
+
+    const saved = await service.saveCoverFromArchive(
+      "cover-key",
+      archive,
+      "images/cover.svg",
+    )
+
+    expect(saved).toBe(false)
+    expect(fsService.saveCover).not.toHaveBeenCalled()
+  })
+
+  it("saves nothing when the cover at a URL expands over 50 MB", async () => {
+    const compressedCover = gzipSync(await createCoverFileOver50Megabytes())
+    const { host } = await startServer(
+      function sendCompressedCover(_request, response) {
+        response.setHeader("content-encoding", "gzip").end(compressedCover)
+      },
+    )
+    setPrivateNetworkAllowedHosts([host])
+
+    const saved = await service.saveCoverFromUrl(
+      "cover-key",
+      `http://${host}/cover.jpg`,
     )
 
     expect(saved).toBe(false)
