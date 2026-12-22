@@ -28,6 +28,13 @@ import {
 } from "vitest"
 import { type HttpApiClientWeb, HttpClientApiContext } from "../../../http"
 import { type AppToast, toastsSubject } from "../../../notifications/toasts"
+import {
+  chooseShelf,
+  findTreeViewItem,
+  ownChipsOf,
+  save,
+  storedFor,
+} from "../../plugins/common/testing/testLibrarySyncForm"
 import { clearGoogleAccessToken, googleAccessTokenSignal } from "../auth"
 
 const mocks = vi.hoisted(function createLibrarySyncFormMocks() {
@@ -229,54 +236,8 @@ const renderForm = (
   return { onSubmit, toSaved, unmount }
 }
 
-const findTreeViewItem = async (name: RegExp) => {
-  const [item] = await screen.findAllByRole("treeitem", { name })
-
-  if (!item) throw new Error(`${name} is not in the tree view`)
-
-  return item
-}
-
-const ownChipsOf = (treeItem: HTMLElement) =>
-  within(treeItem)
-    .queryAllByText(/^(Shelf|Not a shelf|Ignored)$/)
-    .filter((chip) => chip.closest('[role="treeitem"]') === treeItem)
-    .map((chip) => chip.textContent)
-
-const chooseShelf = async (
-  itemName: string,
-  choice: "Default" | "Shelf" | "Not a shelf",
-) => {
-  fireEvent.click(
-    screen.getByRole("button", { name: `Directives of ${itemName}` }),
-  )
-  const dialog = await screen.findByRole("dialog", {
-    name: `Directives of ${itemName}`,
-  })
-
-  fireEvent.mouseDown(within(dialog).getByRole("combobox", { name: "Shelf" }))
-  fireEvent.click(await screen.findByRole("option", { name: choice }))
-  fireEvent.click(within(dialog).getByRole("button", { name: "Apply" }))
-}
-
-const save = async (onSubmit: ReturnType<typeof vi.fn>) => {
-  fireEvent.click(screen.getByRole("button", { name: "Save" }))
-
-  await waitFor(function expectSubmitted() {
-    expect(onSubmit).toHaveBeenCalledTimes(1)
-  })
-}
-
-const storedFor = (
-  file: { id: string },
-  directives: string[],
-): StoredDirectives => {
-  const target = toItemIdentity("DRIVE", { fileId: file.id })
-
-  if (!target) throw new Error("The file has no identity")
-
-  return { target, directives }
-}
+const toTargetOf = (file: { id: string }) =>
+  toItemIdentity("DRIVE", { fileId: file.id })
 
 beforeAll(function activateEnglish() {
   return activateLocale("en")
@@ -350,11 +311,16 @@ describe("LibrarySyncForm (Google Drive)", () => {
     await chooseShelf("Sci-Fi", "Shelf")
     await save(onSubmit)
 
-    expect(toSaved()?.directives).toEqual([storedFor(SCI_FI, ["shelf"])])
+    expect(toSaved()?.directives).toEqual([
+      storedFor(toTargetOf(SCI_FI), ["shelf"]),
+    ])
   })
 
   it("shows the stored directives on their items", async () => {
-    renderForm([BOOKS.id, SCI_FI.id], [storedFor(BOOKS, ["not-shelf"])])
+    renderForm(
+      [BOOKS.id, SCI_FI.id],
+      [storedFor(toTargetOf(BOOKS), ["not-shelf"])],
+    )
 
     const booksItem = await findTreeViewItem(/^Books/)
 

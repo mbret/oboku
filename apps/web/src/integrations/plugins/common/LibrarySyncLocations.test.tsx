@@ -28,6 +28,7 @@ import { activateLocale } from "../../../i18n/activateLocale"
 import { type AppToast, toastsSubject } from "../../../notifications/toasts"
 import { LibrarySyncLocations } from "./LibrarySyncLocations"
 import type { LocationsTreePlugin } from "./locationsTreePlugin"
+import { findTreeViewItem } from "./testing/testLibrarySyncForm"
 import type { LibrarySyncConnection } from "./useLibrarySyncSession"
 
 const mocks = vi.hoisted(function createLibrarySyncLocationsMocks() {
@@ -142,14 +143,6 @@ const renderLocations = (
 const connectToSource = async () => {
   fireEvent.click(screen.getByRole("button", { name: "Connect" }))
   await screen.findByRole("tree")
-}
-
-const findTreeViewItem = async (name: RegExp) => {
-  const [item] = await screen.findAllByRole("treeitem", { name })
-
-  if (!item) throw new Error(`${name} is not in the tree view`)
-
-  return item
 }
 
 const readFromItems = async (_session: FakeSession, location: string) =>

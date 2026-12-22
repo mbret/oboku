@@ -23,6 +23,13 @@ import {
   vi,
 } from "vitest"
 import { userEvent } from "vitest/browser"
+import {
+  chooseShelf,
+  findTreeViewItem,
+  ownChipsOf,
+  save,
+  storedFor,
+} from "../../plugins/common/testing/testLibrarySyncForm"
 import { dropboxAuthSignal } from "./lib/auth"
 
 const mocks = vi.hoisted(function createLibrarySyncFormMocks() {
@@ -119,54 +126,8 @@ const renderForm = (
   return { onSubmit, toSaved }
 }
 
-const findTreeViewItem = async (name: RegExp) => {
-  const [item] = await screen.findAllByRole("treeitem", { name })
-
-  if (!item) throw new Error(`${name} is not in the tree view`)
-
-  return item
-}
-
-const ownChipsOf = (treeItem: HTMLElement) =>
-  within(treeItem)
-    .queryAllByText(/^(Shelf|Not a shelf|Ignored)$/)
-    .filter((chip) => chip.closest('[role="treeitem"]') === treeItem)
-    .map((chip) => chip.textContent)
-
-const chooseShelf = async (
-  itemName: string,
-  choice: "Default" | "Shelf" | "Not a shelf",
-) => {
-  fireEvent.click(
-    screen.getByRole("button", { name: `Directives of ${itemName}` }),
-  )
-  const dialog = await screen.findByRole("dialog", {
-    name: `Directives of ${itemName}`,
-  })
-
-  fireEvent.mouseDown(within(dialog).getByRole("combobox", { name: "Shelf" }))
-  fireEvent.click(await screen.findByRole("option", { name: choice }))
-  fireEvent.click(within(dialog).getByRole("button", { name: "Apply" }))
-}
-
-const save = async (onSubmit: ReturnType<typeof vi.fn>) => {
-  fireEvent.click(screen.getByRole("button", { name: "Save" }))
-
-  await waitFor(function expectSubmitted() {
-    expect(onSubmit).toHaveBeenCalledTimes(1)
-  })
-}
-
-const storedFor = (
-  item: { id: string },
-  directives: string[],
-): StoredDirectives => {
-  const target = toItemIdentity("dropbox", { fileId: item.id })
-
-  if (!target) throw new Error("The item has no identity")
-
-  return { target, directives }
-}
+const toTargetOf = (item: { id: string }) =>
+  toItemIdentity("dropbox", { fileId: item.id })
 
 beforeAll(function activateEnglish() {
   return activateLocale("en")
@@ -294,7 +255,7 @@ describe("LibrarySyncForm (Dropbox)", () => {
   })
 
   it("shows the Not a shelf directive on the folder of a library sync from before picks, and the folders in it as shelves", async () => {
-    renderForm([BOOKS.id], [storedFor(BOOKS, ["not-shelf"])])
+    renderForm([BOOKS.id], [storedFor(toTargetOf(BOOKS), ["not-shelf"])])
 
     const booksItem = await findTreeViewItem(/^Books/)
 
@@ -312,7 +273,9 @@ describe("LibrarySyncForm (Dropbox)", () => {
     await chooseShelf("Books", "Not a shelf")
     await save(onSubmit)
 
-    expect(toSaved()?.directives).toEqual([storedFor(BOOKS, ["not-shelf"])])
+    expect(toSaved()?.directives).toEqual([
+      storedFor(toTargetOf(BOOKS), ["not-shelf"]),
+    ])
   })
 
   it("shows a pick that Dropbox no longer finds as Not found", async () => {
