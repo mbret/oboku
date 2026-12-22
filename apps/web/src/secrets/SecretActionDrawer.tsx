@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { memo } from "react"
 import List from "@mui/material/List"
 import ListItemText from "@mui/material/ListItemText"
@@ -31,6 +32,7 @@ export const SecretActionDrawer = memo(function SecretActionDrawer({
 }: {
   masterKey?: string
 }) {
+  const { t } = useLingui()
   const { value, isOpen, close } = useHistoryOverlay(secretActionDrawerOverlay)
   const secretId = value?.secretId
   const { data: secret } = useSecret(secretId)
@@ -59,7 +61,9 @@ export const SecretActionDrawer = memo(function SecretActionDrawer({
           <ListItemIcon>
             <EditRounded />
           </ListItemIcon>
-          <ListItemText primary="Update" />
+          <ListItemText
+            primary={t({ message: "Update", context: "edit a secret" })}
+          />
         </ListItemButton>
       </List>
       <Divider />
@@ -67,7 +71,7 @@ export const SecretActionDrawer = memo(function SecretActionDrawer({
         <ListItemButton
           onClick={function confirmAndRemoveSecret() {
             const confirmed = confirm(
-              "Are you sure you want to remove this secret?",
+              t`Are you sure you want to remove this secret?`,
             )
 
             if (confirmed && secretId) {
@@ -78,7 +82,7 @@ export const SecretActionDrawer = memo(function SecretActionDrawer({
           <ListItemIcon>
             <DeleteForeverRounded />
           </ListItemIcon>
-          <ListItemText primary="Remove" />
+          <ListItemText primary={t`Remove`} />
         </ListItemButton>
       </List>
     </Drawer>

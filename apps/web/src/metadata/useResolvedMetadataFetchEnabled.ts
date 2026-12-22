@@ -5,6 +5,8 @@ import {
   resolveMetadataFetchEnabled,
 } from "@oboku/shared"
 import type { DeepReadonlyObject } from "rxdb"
+import type { I18n, MessageDescriptor } from "@lingui/core"
+import { msg } from "@lingui/core/macro"
 import { useIsBookProtected } from "../books/states"
 import { useIsShelfProtected } from "../shelves/useIsShelfProtected"
 
@@ -36,10 +38,28 @@ type Result = {
  */
 export const formatMetadataFetchOverride = (
   override: MetadataFetchOverride,
-): "Always" | "Never" | "Default" => {
-  if (override === true) return "Always"
-  if (override === false) return "Never"
-  return "Default"
+  i18n: I18n,
+): string => {
+  if (override === true) return i18n._(msg`Always`)
+  if (override === false) return i18n._(msg`Never`)
+  return i18n._(
+    msg({ message: "Default", context: "metadata fetching policy" }),
+  )
+}
+
+const getCurrentFetchingMessage = (
+  resolved: boolean,
+  isProtected: boolean,
+): MessageDescriptor => {
+  if (resolved) {
+    return isProtected
+      ? msg`currently fetching external metadata (this item is protected)`
+      : msg`currently fetching external metadata (this item is not protected)`
+  }
+
+  return isProtected
+    ? msg`currently not fetching external metadata (this item is protected)`
+    : msg`currently not fetching external metadata (this item is not protected)`
 }
 
 /**
@@ -47,44 +67,65 @@ export const formatMetadataFetchOverride = (
  * behaviour. Used as the `secondary` text on list items that open the policy
  * dialog.
  */
-export const formatMetadataFetchSecondary = ({
-  override,
-  isProtected,
-  resolved,
-}: {
-  override: MetadataFetchOverride
-  isProtected: boolean | undefined
-  resolved: boolean | undefined
-}): string => {
-  const policy = formatMetadataFetchOverride(override)
+export const formatMetadataFetchSecondary = (
+  {
+    override,
+    isProtected,
+    resolved,
+  }: {
+    override: MetadataFetchOverride
+    isProtected: boolean | undefined
+    resolved: boolean | undefined
+  },
+  i18n: I18n,
+): string => {
+  const policy = formatMetadataFetchOverride(override, i18n)
 
   if (isProtected === undefined || resolved === undefined) {
     return policy
   }
 
-  return `${policy} \u2014 currently ${
-    resolved ? "fetching" : "not fetching"
-  } external metadata (this item is${isProtected ? "" : " not"} protected)`
+  const currentFetching = i18n._(
+    getCurrentFetchingMessage(resolved, isProtected),
+  )
+
+  return i18n._(msg`${policy} — ${currentFetching}`)
+}
+
+const getDefaultDescriptionMessage = (
+  resolved: boolean,
+  isProtected: boolean,
+): MessageDescriptor => {
+  if (resolved) {
+    return isProtected
+      ? msg`Currently fetching because this item is protected.`
+      : msg`Currently fetching because this item is not protected.`
+  }
+
+  return isProtected
+    ? msg`Currently not fetching because this item is protected.`
+    : msg`Currently not fetching because this item is not protected.`
 }
 
 /**
  * Description used under the "Default" radio inside the policy dialog. Mirrors
  * the resolved behaviour without repeating the policy name.
  */
-export const formatMetadataFetchDefaultDescription = ({
-  isProtected,
-  resolved,
-}: {
-  isProtected: boolean | undefined
-  resolved: boolean | undefined
-}): string => {
+export const formatMetadataFetchDefaultDescription = (
+  {
+    isProtected,
+    resolved,
+  }: {
+    isProtected: boolean | undefined
+    resolved: boolean | undefined
+  },
+  i18n: I18n,
+): string => {
   if (isProtected === undefined || resolved === undefined) {
-    return "Decide based on protection."
+    return i18n._(msg`Decide based on protection.`)
   }
 
-  return `Currently ${resolved ? "fetching" : "not fetching"} because this item is${
-    isProtected ? "" : " not"
-  } protected.`
+  return i18n._(getDefaultDescriptionMessage(resolved, isProtected))
 }
 
 /**

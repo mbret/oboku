@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import { useEffect, useId, useState } from "react"
 import { type SelectProps, useTheme } from "@mui/material"
 import Input from "@mui/material/Input"
@@ -53,7 +54,9 @@ export const TagsSelector = ({
         width: `100%`,
       }}
     >
-      <InputLabel id={tagLabelId}>Tags</InputLabel>
+      <InputLabel id={tagLabelId}>
+        <Trans>Tags</Trans>
+      </InputLabel>
       <Select
         labelId={tagLabelId}
         multiple

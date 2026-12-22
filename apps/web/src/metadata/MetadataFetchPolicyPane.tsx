@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import { List, ListSubheader } from "@mui/material"
 import { memo } from "react"
 import type { MetadataFetchOverride } from "@oboku/shared"
@@ -16,7 +17,11 @@ export const MetadataFetchPolicyPane = memo(function MetadataFetchPolicyPane(
   return (
     <List
       dense
-      subheader={<ListSubheader>Metadata fetching</ListSubheader>}
+      subheader={
+        <ListSubheader>
+          <Trans>Metadata fetching</Trans>
+        </ListSubheader>
+      }
       disablePadding
     >
       <MetadataFetchPolicyListItem {...props} />

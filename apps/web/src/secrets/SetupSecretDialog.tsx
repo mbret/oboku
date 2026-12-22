@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import {
   Dialog,
   DialogTitle,
@@ -52,6 +53,7 @@ export const SetupSecretDialog = memo(function SetupSecretDialog() {
   // TODO: drop this opt-out once React Compiler handles react-hook-form, and verify the form still tracks state correctly.
   "use no memo"
 
+  const { t } = useLingui()
   const { openWith, masterKey } = useSignalValue(setupSecretDialogSignal)
   const [closed, setClosed] = useState(false)
   const open = !!openWith
@@ -156,7 +158,7 @@ export const SetupSecretDialog = memo(function SetupSecretDialog() {
       }}
     >
       <DialogTitle>
-        {isAddingNewSecret ? `Add a new secret` : `Update secret`}
+        {isAddingNewSecret ? t`Add a new secret` : t`Update secret`}
       </DialogTitle>
       <DialogContent>
         <Stack
@@ -174,7 +176,7 @@ export const SetupSecretDialog = memo(function SetupSecretDialog() {
             name="name"
             control={control}
             rules={{ required: true }}
-            label="Name"
+            label={t`Name`}
             type="text"
             fullWidth
             sx={{ mt: 1 }}
@@ -183,7 +185,7 @@ export const SetupSecretDialog = memo(function SetupSecretDialog() {
             name="value"
             control={control}
             rules={{ required: isAddingNewSecret }}
-            label="Value"
+            label={t`Value`}
             placeholder="***********"
             {...(!masterKey && { disabled: true })}
             type="password"
@@ -191,7 +193,7 @@ export const SetupSecretDialog = memo(function SetupSecretDialog() {
             helperText={
               isAddingNewSecret
                 ? ""
-                : "Will be changed only if you provide a new value"
+                : t`Will be changed only if you provide a new value`
             }
           />
           {submitError && <ErrorAlert error={submitError} />}
@@ -205,7 +207,9 @@ export const SetupSecretDialog = memo(function SetupSecretDialog() {
           form={FORM_ID}
           disabled={disabled}
         >
-          {isAddingNewSecret ? `Add` : `Update`}
+          {isAddingNewSecret
+            ? t`Add`
+            : t({ message: "Update", context: "edit a secret" })}
         </Button>
       </DialogActions>
     </Dialog>

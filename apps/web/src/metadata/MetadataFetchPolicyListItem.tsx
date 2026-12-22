@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { ListItemButton, ListItemIcon, ListItemText } from "@mui/material"
 import { CloudDownloadOutlined } from "@mui/icons-material"
 import { memo, useState } from "react"
@@ -24,6 +25,7 @@ export const MetadataFetchPolicyListItem = memo(
     resolved,
     onChange,
   }: Props) {
+    const { t, i18n } = useLingui()
     const [dialogOpen, setDialogOpen] = useState(false)
 
     return (
@@ -33,12 +35,11 @@ export const MetadataFetchPolicyListItem = memo(
             <CloudDownloadOutlined />
           </ListItemIcon>
           <ListItemText
-            primary="External providers"
-            secondary={formatMetadataFetchSecondary({
-              override,
-              isProtected,
-              resolved,
-            })}
+            primary={t`External providers`}
+            secondary={formatMetadataFetchSecondary(
+              { override, isProtected, resolved },
+              i18n,
+            )}
           />
         </ListItemButton>
         <MetadataFetchPolicyDialog

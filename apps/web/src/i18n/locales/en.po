@@ -140,6 +140,10 @@ msgstr "{locationsCount, plural, one {You picked # location} other {You picked #
 msgid "{maxSendsPerDay} books a day"
 msgstr "{maxSendsPerDay} books a day"
 
+#: src/metadata/useResolvedMetadataFetchEnabled.ts
+msgid "{policy} — {currentFetching}"
+msgstr "{policy} — {currentFetching}"
+
 #: src/books/optimize/content/ImageCompressionOption.tsx
 msgid "{preservableFormats} images are resized in their original format. All other image formats, including BMP, are left unchanged."
 msgstr "{preservableFormats} images are resized in their original format. All other image formats, including BMP, are left unchanged."
@@ -212,10 +216,15 @@ msgstr "A shelf, unless a folder above it is a shelf"
 msgid "Account"
 msgstr "Account"
 
+#: src/settings/useRemoveAllContents.ts
+msgid "Account reset"
+msgstr "Account reset"
+
 #: src/notifications/toasts/index.ts
 msgid "Action successful"
 msgstr "Action successful"
 
+#: src/secrets/SetupSecretDialog.tsx
 #: src/shelves/AddShelfDialog.tsx
 #: src/tags/AddTagDialog.tsx
 msgid "Add"
@@ -228,6 +237,10 @@ msgstr "Add a connector"
 #: src/library/books/LibraryBooksScreen.tsx
 msgid "Add a new book"
 msgstr "Add a new book"
+
+#: src/secrets/SetupSecretDialog.tsx
+msgid "Add a new secret"
+msgstr "Add a new secret"
 
 #: src/pages/profile/SecretsScreen.tsx
 msgid "Add a secret"
@@ -277,6 +290,8 @@ msgstr "Allowed — the file may be downloaded to extract a cover and embedded m
 msgid "Alphabetical - A > Z"
 msgstr "Alphabetical - A > Z"
 
+#: src/metadata/MetadataFetchPolicyDialog.tsx
+#: src/metadata/useResolvedMetadataFetchEnabled.ts
 #: src/settings/ReadingSettings.tsx
 msgid "Always"
 msgstr "Always"
@@ -332,9 +347,17 @@ msgstr "Apply locally"
 msgid "Applying locally…"
 msgstr "Applying locally…"
 
+#: src/settings/useRemoveAllDownloads.ts
+msgid "Are you sure you want to delete all downloads at once?"
+msgstr "Are you sure you want to delete all downloads at once?"
+
 #: src/common/dialogs/presets.ts
 msgid "Are you sure you want to proceed with this action?"
 msgstr "Are you sure you want to proceed with this action?"
+
+#: src/secrets/SecretActionDrawer.tsx
+msgid "Are you sure you want to remove this secret?"
+msgstr "Are you sure you want to remove this secret?"
 
 #: src/common/useConfirmation.ts
 msgid "Are you sure?"
@@ -448,6 +471,10 @@ msgstr "Books"
 msgid "Books ({bookCount})"
 msgstr "Books ({bookCount})"
 
+#: src/shelves/useShelf.ts
+msgid "Books without a shelf"
+msgstr "Books without a shelf"
+
 #: src/quotas/QuotasScreen.tsx
 msgid "Books your reading apps download from your <0>OPDS servers</0> pass through oboku's server, and so do books from connectors and web addresses that use it as a proxy. They count towards your monthly quota and towards the quota of all users."
 msgstr "Books your reading apps download from your <0>OPDS servers</0> pass through oboku's server, and so do books from connectors and web addresses that use it as a proxy. They count towards your monthly quota and towards the quota of all users."
@@ -483,7 +510,13 @@ msgctxt "metadata provider"
 msgid "Catalog"
 msgstr "Catalog"
 
+#: src/secrets/SetupMasterPasswordDialog.tsx
+msgctxt "master password"
+msgid "Change"
+msgstr "Change"
+
 #: src/pages/profile/SecurityScreen.tsx
+#: src/secrets/SetupMasterPasswordDialog.tsx
 msgid "Change Master Password"
 msgstr "Change Master Password"
 
@@ -717,6 +750,42 @@ msgstr "Create a new shelf"
 msgid "Create a new tag"
 msgstr "Create a new tag"
 
+#: src/secrets/SetupMasterPasswordDialog.tsx
+msgid "Current Password"
+msgstr "Current Password"
+
+#: src/metadata/useResolvedMetadataFetchEnabled.ts
+msgid "Currently fetching because this item is not protected."
+msgstr "Currently fetching because this item is not protected."
+
+#: src/metadata/useResolvedMetadataFetchEnabled.ts
+msgid "Currently fetching because this item is protected."
+msgstr "Currently fetching because this item is protected."
+
+#: src/metadata/useResolvedMetadataFetchEnabled.ts
+msgid "currently fetching external metadata (this item is not protected)"
+msgstr "currently fetching external metadata (this item is not protected)"
+
+#: src/metadata/useResolvedMetadataFetchEnabled.ts
+msgid "currently fetching external metadata (this item is protected)"
+msgstr "currently fetching external metadata (this item is protected)"
+
+#: src/metadata/useResolvedMetadataFetchEnabled.ts
+msgid "Currently not fetching because this item is not protected."
+msgstr "Currently not fetching because this item is not protected."
+
+#: src/metadata/useResolvedMetadataFetchEnabled.ts
+msgid "Currently not fetching because this item is protected."
+msgstr "Currently not fetching because this item is protected."
+
+#: src/metadata/useResolvedMetadataFetchEnabled.ts
+msgid "currently not fetching external metadata (this item is not protected)"
+msgstr "currently not fetching external metadata (this item is not protected)"
+
+#: src/metadata/useResolvedMetadataFetchEnabled.ts
+msgid "currently not fetching external metadata (this item is protected)"
+msgstr "currently not fetching external metadata (this item is protected)"
+
 #: src/books/optimize/metadata/identifiers/IdentifierField.tsx
 msgid "Custom scheme"
 msgstr "Custom scheme"
@@ -748,6 +817,10 @@ msgstr "Date"
 msgid "Date added"
 msgstr "Date added"
 
+#: src/metadata/useResolvedMetadataFetchEnabled.ts
+msgid "Decide based on protection."
+msgstr "Decide based on protection."
+
 #: src/books/details/metadataProvider/formatters.ts
 msgid "Declared by the file"
 msgstr "Declared by the file"
@@ -755,6 +828,12 @@ msgstr "Declared by the file"
 #: src/pages/profile/SecretsScreen.tsx
 msgid "Decrypting..."
 msgstr "Decrypting..."
+
+#: src/metadata/MetadataFetchPolicyDialog.tsx
+#: src/metadata/useResolvedMetadataFetchEnabled.ts
+msgctxt "metadata fetching policy"
+msgid "Default"
+msgstr "Default"
 
 #: src/integrations/plugins/common/ItemDirectivesDialog.tsx
 msgctxt "role of a folder"
@@ -1040,6 +1119,14 @@ msgstr "Everything"
 msgid "Explore my library"
 msgstr "Explore my library"
 
+#: src/metadata/MetadataFetchPolicyListItem.tsx
+msgid "External providers"
+msgstr "External providers"
+
+#: src/metadata/MetadataFetchPolicyDialog.tsx
+msgid "Fetch external metadata even when this item is protected."
+msgstr "Fetch external metadata even when this item is protected."
+
 #: src/books/details/metadataProvider/CatalogProviderContent.tsx
 #: src/books/details/metadataProvider/FileProviderContent.tsx
 #: src/books/details/metadataProvider/LinkProviderContent.tsx
@@ -1240,6 +1327,15 @@ msgstr "Information from the book's file at its source."
 #: src/pages/books/$id/metadata/$provider/BookMetadataProviderScreen.tsx
 msgid "Information you entered manually."
 msgstr "Information you entered manually."
+
+#: src/secrets/SetupMasterPasswordDialog.tsx
+msgctxt "master password"
+msgid "Initialize"
+msgstr "Initialize"
+
+#: src/secrets/SetupMasterPasswordDialog.tsx
+msgid "Initialize Master Password"
+msgstr "Initialize Master Password"
 
 #: src/pages/profile/SecurityScreen.tsx
 msgid "Initialize my Master Password"
@@ -1506,6 +1602,8 @@ msgstr "Metadata and content optimization work on the downloaded file."
 
 #: src/books/metadata/BookMetadataPolicyPane.tsx
 #: src/librarySyncs/metadata/LibrarySyncMetadataPolicyPane.tsx
+#: src/metadata/MetadataFetchPolicyDialog.tsx
+#: src/metadata/MetadataFetchPolicyPane.tsx
 msgid "Metadata fetching"
 msgstr "Metadata fetching"
 
@@ -1553,6 +1651,7 @@ msgid "Move {providerLabel} up"
 msgstr "Move {providerLabel} up"
 
 #: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
+#: src/secrets/SetupSecretDialog.tsx
 #: src/shelves/AddShelfDialog.tsx
 #: src/shelves/ShelfActionsDrawer/RenameShelfDialog.tsx
 #: src/tags/AddTagDialog.tsx
@@ -1560,6 +1659,8 @@ msgstr "Move {providerLabel} up"
 msgid "Name"
 msgstr "Name"
 
+#: src/metadata/MetadataFetchPolicyDialog.tsx
+#: src/metadata/useResolvedMetadataFetchEnabled.ts
 #: src/settings/ReadingSettings.tsx
 msgid "Never"
 msgstr "Never"
@@ -1892,6 +1993,7 @@ msgstr "Page count"
 #: src/auth/CompleteSignUpForm.tsx
 #: src/auth/SignInForm.tsx
 #: src/common/forms/GeneratedPasswordField.tsx
+#: src/secrets/SetupMasterPasswordDialog.tsx
 msgid "Password"
 msgstr "Password"
 
@@ -2062,6 +2164,7 @@ msgstr "Remember for {TEMP_AUTH_DURATION_MINUTES} minutes"
 
 #: src/books/optimize/metadata/identifiers/IdentifierField.tsx
 #: src/integrations/kindle/SendToKindleScreen.tsx
+#: src/secrets/SecretActionDrawer.tsx
 #: src/shelves/RemoveShelfDialog.tsx
 #: src/shelves/ShelfActionsDrawer/ShelfActionsDrawer.tsx
 #: src/tags/TagActionsDrawer.tsx
@@ -2455,6 +2558,10 @@ msgstr "Signing out erases everything downloaded on this device."
 msgid "Size"
 msgstr "Size"
 
+#: src/metadata/MetadataFetchPolicyDialog.tsx
+msgid "Skip external metadata for this item."
+msgstr "Skip external metadata for this item."
+
 #: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
 msgid "Some books or shelves were synced but could not have their metadata refreshed because their files use a different connector or account than this sync."
 msgstr "Some books or shelves were synced but could not have their metadata refreshed because their files use a different connector or account than this sync."
@@ -2466,6 +2573,10 @@ msgstr "Something unexpected happened and oboku could not proceed with your acti
 #: src/errors/ErrorMessage.tsx
 msgid "Something went wrong"
 msgstr "Something went wrong"
+
+#: src/settings/useRemoveAllContents.ts
+msgid "Something went wrong during the process. No need to panic since you already wanted to destroy everything anyway. If everything is gone, you should not worry too much, if you still have contents, try to do it again"
+msgstr "Something went wrong during the process. No need to panic since you already wanted to destroy everything anyway. If everything is gone, you should not worry too much, if you still have contents, try to do it again"
 
 #: src/errors/AppError.tsx
 msgid "Something went wrong while loading oboku. Please reload the page. If the problem persists, <0>contact us</0>."
@@ -2482,6 +2593,10 @@ msgstr "Something went wrong while loading your notifications. Please try again 
 #: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
 msgid "Something went wrong while loading your reports. Please try again later."
 msgstr "Something went wrong while loading your reports. Please try again later."
+
+#: src/settings/useRemoveAllContents.ts
+msgid "Something went wrong!"
+msgstr "Something went wrong!"
 
 #: src/errors/ErrorMessage.tsx
 msgid "Something went wrong. Error code: {error}"
@@ -2595,6 +2710,7 @@ msgstr "Tag: {tagName}"
 #: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
 #: src/library/LibraryFiltersDrawer.tsx
 #: src/library/LibraryTopTabNavigator.tsx
+#: src/tags/TagsSelector.tsx
 msgid "Tags"
 msgstr "Tags"
 
@@ -2718,6 +2834,10 @@ msgstr "There is no writable {opfLabel} in this book, and {comicInfoLabel} has n
 #: src/auth/AuthorizeActionDialog.tsx
 msgid "This action requires explicit authorization. Please enter your Master Password to continue."
 msgstr "This action requires explicit authorization. Please enter your Master Password to continue."
+
+#: src/settings/useRemoveAllContents.ts
+msgid "This action will remove all of your content (except library syncs). Here is a breakdown of everything that will be removed: {bookCount, plural, one {# book} other {# books}}, {shelfCount, plural, one {# shelf} other {# shelves}}, {tagCount, plural, one {# tag} other {# tags}}. This operation can take a long time and you NEED to be connected to internet"
+msgstr "This action will remove all of your content (except library syncs). Here is a breakdown of everything that will be removed: {bookCount, plural, one {# book} other {# books}}, {shelfCount, plural, one {# shelf} other {# shelves}}, {tagCount, plural, one {# tag} other {# tags}}. This operation can take a long time and you NEED to be connected to internet"
 
 #: src/books/optimize/OptimizeStep.tsx
 msgid "This book file could not be read. It may be corrupted or in an unsupported format."
@@ -2936,6 +3056,12 @@ msgstr "Unselect this book"
 msgid "Up to {maxFileSize} for a book"
 msgstr "Up to {maxFileSize} for a book"
 
+#: src/secrets/SecretActionDrawer.tsx
+#: src/secrets/SetupSecretDialog.tsx
+msgctxt "edit a secret"
+msgid "Update"
+msgstr "Update"
+
 #: src/books/optimize/apply/confirmApplyLocalUpdate.tsx
 msgid "Update book"
 msgstr "Update book"
@@ -2943,6 +3069,10 @@ msgstr "Update book"
 #: src/books/optimize/apply/confirmApplyLocalUpdate.tsx
 msgid "Update references to converted images."
 msgstr "Update references to converted images."
+
+#: src/secrets/SetupSecretDialog.tsx
+msgid "Update secret"
+msgstr "Update secret"
 
 #: src/books/optimize/actions/useUploadToSource.tsx
 msgid "Upload complete"
@@ -2995,6 +3125,7 @@ msgid "UUID"
 msgstr "UUID"
 
 #: src/books/optimize/metadata/identifiers/IdentifierField.tsx
+#: src/secrets/SetupSecretDialog.tsx
 msgid "Value"
 msgstr "Value"
 
@@ -3030,9 +3161,17 @@ msgstr "We recommend you add books with a library sync, or from a source such as
 msgid "Web address"
 msgstr "Web address"
 
+#: src/metadata/MetadataFetchPolicyDialog.tsx
+msgid "Whether to fetch metadata from external providers (Google Books, ComicVine, etc.)."
+msgstr "Whether to fetch metadata from external providers (Google Books, ComicVine, etc.)."
+
 #: src/integrations/google/connection/GoogleConnectionSection.tsx
 msgid "While connected, oboku stops opening Google's sign-in window whenever it needs your Drive."
 msgstr "While connected, oboku stops opening Google's sign-in window whenever it needs your Drive."
+
+#: src/secrets/SetupSecretDialog.tsx
+msgid "Will be changed only if you provide a new value"
+msgstr "Will be changed only if you provide a new value"
 
 #: src/pages/SettingsScreen.tsx
 msgid "Will display a shelf named \"My shelf [oboku~foo]\" as \"My shelf\""
