@@ -1,3 +1,6 @@
+import type { I18n } from "@lingui/core"
+import { t } from "@lingui/core/macro"
+import { Trans, useLingui } from "@lingui/react/macro"
 import {
   CONVERTIBLE_IMAGE_FORMAT_NAMES,
   PRESERVABLE_IMAGE_FORMAT_NAMES,
@@ -50,7 +53,14 @@ function MetadataTargetChips({ targets }: { targets: string[] }) {
   return targets.map(function renderMetadataTarget(target, index) {
     return (
       <Fragment key={target}>
-        {index > 0 ? " and " : null}
+        {index > 0 ? (
+          <>
+            {" "}
+            <Trans context="between the last two items of a list">
+              and
+            </Trans>{" "}
+          </>
+        ) : null}
         <KeyChip label={target} />
       </Fragment>
     )
@@ -62,17 +72,21 @@ type PatchMetadataAction = Extract<
   { kind: "patch-metadata" }
 >
 
-const patchedContainerLabels = ({ targets }: PatchMetadataAction): string[] => {
+const patchedContainerLabels = (
+  { targets }: PatchMetadataAction,
+  i18n: I18n,
+): string[] => {
   const labels: string[] = []
 
-  if (targets.comicInfo) labels.push(CONTAINER_LABELS.comicInfo)
-  if (targets.opf) labels.push(CONTAINER_LABELS.opf)
+  if (targets.comicInfo) labels.push(i18n._(CONTAINER_LABELS.comicInfo))
+  if (targets.opf) labels.push(i18n._(CONTAINER_LABELS.opf))
 
   return labels
 }
 
 function MetadataUpdateItems({ action }: { action: PatchMetadataAction }) {
-  const containers = patchedContainerLabels(action)
+  const { i18n } = useLingui()
+  const containers = patchedContainerLabels(action, i18n)
   const destinations = identifierDestinations(
     action.patch.identifiers,
     action.targets,
@@ -84,40 +98,47 @@ function MetadataUpdateItems({ action }: { action: PatchMetadataAction }) {
         function renderIdentifierUpdate(identifier, index) {
           const storedIn = (destinations[index] ?? []).map(
             function toContainerLabel(container) {
-              return CONTAINER_LABELS[container]
+              return i18n._(CONTAINER_LABELS[container])
             },
           )
-          const schemeLabel = identifierSchemeLabel(identifier.scheme)
+          const schemeLabel = identifierSchemeLabel(identifier.scheme, i18n)
 
           return storedIn.length === 0 ? (
             <UpdateListItem
               key={`set:${identifier.scheme}:${identifier.value}`}
             >
-              Drop <KeyChip label={schemeLabel} />{" "}
-              <KeyChip label={identifier.value} />: no container in this book
-              can carry it.
+              <Trans>
+                Drop <KeyChip label={schemeLabel} />{" "}
+                <KeyChip label={identifier.value} />: no container in this book
+                can carry it.
+              </Trans>
             </UpdateListItem>
           ) : (
             <UpdateListItem
               key={`set:${identifier.scheme}:${identifier.value}`}
             >
-              Set <KeyChip label={schemeLabel} /> to{" "}
-              <KeyChip label={identifier.value} /> in{" "}
-              <MetadataTargetChips targets={storedIn} />.
+              <Trans>
+                Set <KeyChip label={schemeLabel} /> to{" "}
+                <KeyChip label={identifier.value} /> in{" "}
+                <MetadataTargetChips targets={storedIn} />.
+              </Trans>
             </UpdateListItem>
           )
         },
       )}
       {(action.patch.removedIdentifiers ?? []).map(
         function renderIdentifierRemoval(identifier) {
+          const schemeLabel = identifierSchemeLabel(identifier.scheme, i18n)
+
           return (
             <UpdateListItem
               key={`removed:${identifier.scheme}:${identifier.value}`}
             >
-              Remove{" "}
-              <KeyChip label={identifierSchemeLabel(identifier.scheme)} />{" "}
-              <KeyChip label={identifier.value} /> from{" "}
-              <MetadataTargetChips targets={containers} />.
+              <Trans>
+                Remove <KeyChip label={schemeLabel} />{" "}
+                <KeyChip label={identifier.value} /> from{" "}
+                <MetadataTargetChips targets={containers} />.
+              </Trans>
             </UpdateListItem>
           )
         },
@@ -138,8 +159,10 @@ function ImageResizeUpdateItem({
   if (maxWidth !== undefined && maxHeight !== undefined) {
     return (
       <UpdateListItem>
-        Resize eligible <KeyChip label={formats} /> images to fit within{" "}
-        <KeyChip label={`${maxWidth} × ${maxHeight} px`} />.
+        <Trans>
+          Resize eligible <KeyChip label={formats} /> images to fit within{" "}
+          <KeyChip label={`${maxWidth} × ${maxHeight} px`} />.
+        </Trans>
       </UpdateListItem>
     )
   }
@@ -147,8 +170,10 @@ function ImageResizeUpdateItem({
   if (maxWidth !== undefined) {
     return (
       <UpdateListItem>
-        Resize eligible <KeyChip label={formats} /> images to a maximum width of{" "}
-        <KeyChip label={`${maxWidth} px`} />.
+        <Trans>
+          Resize eligible <KeyChip label={formats} /> images to a maximum width
+          of <KeyChip label={`${maxWidth} px`} />.
+        </Trans>
       </UpdateListItem>
     )
   }
@@ -156,8 +181,10 @@ function ImageResizeUpdateItem({
   if (maxHeight !== undefined) {
     return (
       <UpdateListItem>
-        Resize eligible <KeyChip label={formats} /> images to a maximum height
-        of <KeyChip label={`${maxHeight} px`} />.
+        <Trans>
+          Resize eligible <KeyChip label={formats} /> images to a maximum height
+          of <KeyChip label={`${maxHeight} px`} />.
+        </Trans>
       </UpdateListItem>
     )
   }
@@ -184,20 +211,22 @@ function ImageCompressionUpdateItems({
       {keepsOriginalFormat ? (
         <>
           <UpdateListItem>
-            Keep each resized image in its original format.
+            <Trans>Keep each resized image in its original format.</Trans>
           </UpdateListItem>
           <UpdateListItem>
-            Leave all other image formats unchanged.
+            <Trans>Leave all other image formats unchanged.</Trans>
           </UpdateListItem>
         </>
       ) : (
         <>
           <UpdateListItem>
-            Convert <KeyChip label={formats} /> images to{" "}
-            <KeyChip label={convertedFormat} />.
+            <Trans>
+              Convert <KeyChip label={formats} /> images to{" "}
+              <KeyChip label={convertedFormat} />.
+            </Trans>
           </UpdateListItem>
           <UpdateListItem>
-            Update references to converted images.
+            <Trans>Update references to converted images.</Trans>
           </UpdateListItem>
         </>
       )}
@@ -221,12 +250,12 @@ function ApplyUpdateMessage({
   return (
     <Stack spacing={2}>
       <Typography variant="body2" color="text.secondary">
-        Review the updates that will be made before continuing.
+        <Trans>Review the updates that will be made before continuing.</Trans>
       </Typography>
       {actions.length > 0 && (
         <Stack spacing={0.5}>
           <Typography component="h3" variant="subtitle2">
-            Book updates
+            <Trans>Book updates</Trans>
           </Typography>
           <List dense disablePadding>
             {actions.map(function renderUpdateAction(action) {
@@ -237,11 +266,13 @@ function ApplyUpdateMessage({
       )}
       <Stack spacing={0.5}>
         <Typography component="h3" variant="subtitle2">
-          Downloaded file
+          <Trans>Downloaded file</Trans>
         </Typography>
         <List dense disablePadding>
           <UpdateListItem>
-            Replace the downloaded file on this device with the result.
+            <Trans>
+              Replace the downloaded file on this device with the result.
+            </Trans>
           </UpdateListItem>
         </List>
       </Stack>
@@ -253,8 +284,8 @@ export async function confirmApplyLocalUpdate(
   actions: WebArchiveUpdateAction[],
 ): Promise<boolean> {
   return showConfirmDialog({
-    title: "Before updating the book...",
+    title: t`Before updating the book...`,
     message: <ApplyUpdateMessage actions={actions} />,
-    actions: [{ title: "Update book" }],
+    actions: [{ title: t`Update book` }],
   })
 }

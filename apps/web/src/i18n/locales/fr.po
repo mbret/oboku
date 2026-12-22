@@ -99,6 +99,14 @@ msgstr "{bookCount, plural, one {Le livre sera supprimé de votre bibliothèque,
 msgid "{cachedCoverCount, plural, one {# cover is cached} other {# covers are cached}} for a total of {coversWeight}"
 msgstr "{cachedCoverCount, plural, one {# couverture en cache} other {# couvertures en cache}} pour un total de {coversWeight}"
 
+#: src/books/optimize/content/ImageCompressionOption.tsx
+msgid "{convertibleFormats} images are converted to AVIF with <0/>, <1/>, <2/> and <3/>. Original dimensions are preserved unless resize limits are set. Source colors are normalized to sRGB. The original ICC profile, EXIF, and XMP metadata are not copied. References are updated, and all other image formats are left unchanged."
+msgstr "Les images {convertibleFormats} sont converties en AVIF avec <0/>, <1/>, <2/> et <3/>. Les dimensions d'origine sont conservées, sauf si vous fixez des limites de redimensionnement. Les couleurs sont normalisées en sRGB. Le profil ICC et les métadonnées EXIF et XMP d'origine ne sont pas copiés. Les références sont mises à jour, et les autres formats d'image restent inchangés."
+
+#: src/books/optimize/content/ImageCompressionOption.tsx
+msgid "{convertibleFormats} images are converted to WebP, even without resize dimensions. References are updated, and all other image formats are left unchanged."
+msgstr "Les images {convertibleFormats} sont converties en WebP, même sans dimensions de redimensionnement. Les références sont mises à jour, et les autres formats d'image restent inchangés."
+
 #: src/books/BookCount.tsx
 msgid "{count, plural, one {# book} other {# books}}"
 msgstr "{count, plural, one {# livre} other {# livres}}"
@@ -131,6 +139,10 @@ msgstr "{locationsCount, plural, one {Vous avez choisi # emplacement} other {Vou
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "{maxSendsPerDay} books a day"
 msgstr "{maxSendsPerDay} livres par jour"
+
+#: src/books/optimize/content/ImageCompressionOption.tsx
+msgid "{preservableFormats} images are resized in their original format. All other image formats, including BMP, are left unchanged."
+msgstr "Les images {preservableFormats} sont redimensionnées dans leur format d'origine. Les autres formats d'image, dont BMP, restent inchangés."
 
 #: src/books/optimize/actions/confirmUploadToSource.tsx
 msgid "{providerName} keeps every previous version of a file, which still uses up your storage. They will be deleted so only the uploaded file remains."
@@ -175,6 +187,10 @@ msgstr "2. Enregistrez l'adresse de votre Kindle"
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "3. Send a book"
 msgstr "3. Envoyez un livre"
+
+#: src/books/optimize/content/ImageCompressionOption.tsx
+msgid "8-bit"
+msgstr "8 bits"
 
 #: src/integrations/kindle/SendBookToKindleListItemButton.tsx
 msgid "A book added from this device cannot be sent"
@@ -225,6 +241,10 @@ msgstr "Ajouter une synchronisation"
 msgid "Add folders/files"
 msgstr "Ajouter des dossiers/fichiers"
 
+#: src/books/optimize/metadata/MetadataForm.tsx
+msgid "Add identifier"
+msgstr "Ajouter un identifiant"
+
 #: src/pages/profile/InstallAppListItem.tsx
 msgid "Add oboku to your home screen or desktop"
 msgstr "Ajouter oboku à votre écran d'accueil ou à votre bureau"
@@ -273,6 +293,11 @@ msgstr "Amazon n'accepte aucune archive de bande dessinée par e-mail, et oboku 
 msgid "An account already exists for this email. Please sign in instead."
 msgstr "Un compte existe déjà pour cette adresse e-mail. Connectez-vous plutôt."
 
+#: src/books/optimize/apply/confirmApplyLocalUpdate.tsx
+msgctxt "between the last two items of a list"
+msgid "and"
+msgstr "et"
+
 #: src/download/DownloadStateFilter.tsx
 #: src/library/LibraryFiltersDrawer.tsx
 #: src/library/shelves/filters/ReadingStateFilterDialog.tsx
@@ -315,6 +340,10 @@ msgstr "Voulez-vous vraiment effectuer cette action ?"
 msgid "Are you sure?"
 msgstr "Voulez-vous vraiment continuer ?"
 
+#: src/books/optimize/content/ImageCompressionOption.tsx
+msgid "Aspect ratio is preserved; leave either field empty to constrain only the other dimension."
+msgstr "Les proportions sont conservées. Laissez un champ vide pour ne limiter que l'autre dimension."
+
 #: src/auth/AuthorizeActionDialog.tsx
 msgid "Authorization required"
 msgstr "Autorisation requise"
@@ -344,6 +373,14 @@ msgstr "Passer en plein écran à l'ouverture"
 msgid "Available storage"
 msgstr "Stockage disponible"
 
+#: src/books/optimize/content/ContentReport.tsx
+msgid "Average image size"
+msgstr "Taille moyenne des images"
+
+#: src/books/optimize/content/ContentReport.tsx
+msgid "Average resolution"
+msgstr "Résolution moyenne"
+
 #: src/navigation/TopBarNavigation.tsx
 msgid "Back"
 msgstr "Retour"
@@ -352,6 +389,10 @@ msgstr "Retour"
 #: src/pages/SignUpCompleteScreen.tsx
 msgid "Back to sign in"
 msgstr "Retour à la connexion"
+
+#: src/books/optimize/apply/confirmApplyLocalUpdate.tsx
+msgid "Before updating the book..."
+msgstr "Avant de mettre à jour le livre..."
 
 #: src/tags/TagActionsDrawer.tsx
 msgid "Blur covers"
@@ -392,6 +433,10 @@ msgstr "Livre optimisé"
 #: src/search/SearchScreenExpanded.tsx
 msgid "Book results for \"{truncatedSearch}\""
 msgstr "Livres trouvés pour « {truncatedSearch} »"
+
+#: src/books/optimize/apply/confirmApplyLocalUpdate.tsx
+msgid "Book updates"
+msgstr "Mises à jour du livre"
 
 #: src/library/LibraryTopTabNavigator.tsx
 #: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
@@ -463,6 +508,10 @@ msgstr "Consultez votre boîte de réception pour trouver le lien magique qui v�
 msgid "Checking your KOReader position..."
 msgstr "Vérification de votre position KOReader..."
 
+#: src/books/optimize/content/ImageCompressionOption.tsx
+msgid "Choose how eligible images are written and whether they should be resized."
+msgstr "Choisissez comment les images concernées sont écrites et si elles doivent être redimensionnées."
+
 #: src/library/books/Toolbar.tsx
 #: src/pages/shelves/ShelfDetailsScreen/ShelfDetailsScreen.tsx
 msgid "Clear filters"
@@ -490,9 +539,17 @@ msgstr "Fermer"
 msgid "Color mode"
 msgstr "Mode de couleur"
 
+#: src/books/optimize/metadata/identifiers/containers.ts
+msgid "ComicInfo.xml"
+msgstr "ComicInfo.xml"
+
 #: src/auth/CompleteSignUpForm.tsx
 msgid "Complete sign up"
 msgstr "Terminer l'inscription"
+
+#: src/books/optimize/content/ImageCompressionOption.tsx
+msgid "Compress images"
+msgstr "Compresser les images"
 
 #: src/connectors/ConnectorForm.tsx
 #: src/integrations/plugins/uri/WebAddressDialog.tsx
@@ -584,6 +641,10 @@ msgstr "Connecteurs"
 msgid "Content"
 msgstr "Contenu"
 
+#: src/books/optimize/content/ContentReport.tsx
+msgid "Content report"
+msgstr "Rapport sur le contenu"
+
 #: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Content type"
 msgstr "Type de contenu"
@@ -607,6 +668,18 @@ msgstr "Continuer avec le lien magique"
 #: src/home/ContinueShelvesSection.tsx
 msgid "Continue your shelves"
 msgstr "Continuer vos étagères"
+
+#: src/books/optimize/apply/confirmApplyLocalUpdate.tsx
+msgid "Convert <0/> images to <1/>."
+msgstr "Convertir les images <0/> en <1/>."
+
+#: src/books/optimize/content/ImageCompressionOption.tsx
+msgid "Convert to AVIF"
+msgstr "Convertir en AVIF"
+
+#: src/books/optimize/content/ImageCompressionOption.tsx
+msgid "Convert to WebP"
+msgstr "Convertir en WebP"
 
 #: src/common/forms/TextField.tsx
 msgid "Copied"
@@ -643,6 +716,14 @@ msgstr "Créer une étagère"
 #: src/tags/AddTagDialog.tsx
 msgid "Create a new tag"
 msgstr "Créer une étiquette"
+
+#: src/books/optimize/metadata/identifiers/IdentifierField.tsx
+msgid "Custom scheme"
+msgstr "Schéma personnalisé"
+
+#: src/books/optimize/metadata/identifiers/IdentifierField.tsx
+msgid "Custom…"
+msgstr "Personnalisé…"
 
 #: src/connectors/EditConnectorScreen.tsx
 #: src/integrations/google/connection/GoogleConnectionSection.tsx
@@ -825,6 +906,10 @@ msgstr "Documentation"
 msgid "Does not hide shelves which contain only not interested books"
 msgstr "Ne masque pas les étagères qui ne contiennent que des livres non intéressants"
 
+#: src/books/optimize/metadata/identifiers/schemes.ts
+msgid "DOI"
+msgstr "DOI"
+
 #: src/shelves/RemoveShelfDialog.tsx
 msgid "Don't let library syncs add it back"
 msgstr "Empêcher les synchronisations de bibliothèque de la rajouter"
@@ -858,6 +943,10 @@ msgctxt "download state of books"
 msgid "Downloaded"
 msgstr "Téléchargés"
 
+#: src/books/optimize/apply/confirmApplyLocalUpdate.tsx
+msgid "Downloaded file"
+msgstr "Fichier téléchargé"
+
 #: src/books/details/BookDetailsScreen.tsx
 msgid "Downloading..."
 msgstr "Téléchargement..."
@@ -869,6 +958,10 @@ msgstr "Téléchargement… {downloadProgress} %"
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Downloads: {usedDownloads} used of {downloadQuota} this month"
 msgstr "Téléchargements : {usedDownloads} utilisés sur {downloadQuota} ce mois-ci"
+
+#: src/books/optimize/apply/confirmApplyLocalUpdate.tsx
+msgid "Drop <0/> <1/>: no container in this book can carry it."
+msgstr "Abandonner <0/> <1/> : aucun conteneur de ce livre ne peut l'accueillir."
 
 #: src/theme/themeOptions.ts
 msgid "E-ink"
@@ -967,9 +1060,18 @@ msgstr "Téléchargement du fichier"
 msgid "File download for new books"
 msgstr "Téléchargement du fichier des nouveaux livres"
 
+#: src/books/optimize/content/ContentReport.tsx
+msgid "File formats"
+msgstr "Formats de fichier"
+
 #: src/books/details/MetadataPane.tsx
+#: src/books/optimize/content/ContentReport.tsx
 msgid "File size"
 msgstr "Taille du fichier"
+
+#: src/books/optimize/content/ContentReport.tsx
+msgid "Files"
+msgstr "Fichiers"
 
 #: src/library/helpers.ts
 #: src/library/shelves/filters/ReadingStateFilterDialog.tsx
@@ -991,6 +1093,14 @@ msgstr "Pour un serveur qui refuse les requêtes du navigateur (CORS). Le serveu
 #: src/books/metadata/BookMetadataPolicyPane.tsx
 msgid "Force metadata refresh"
 msgstr "Forcer l'actualisation des métadonnées"
+
+#: src/books/optimize/metadata/MetadataReport.tsx
+msgid "Found"
+msgstr "Trouvé"
+
+#: src/books/optimize/metadata/MetadataReport.tsx
+msgid "Found, unreadable"
+msgstr "Trouvé, illisible"
 
 #: src/common/fullscreen/useFullscreenOnMount.ts
 msgid "Fullscreen"
@@ -1022,6 +1132,10 @@ msgstr "Compte Google"
 msgid "Google account disconnected"
 msgstr "Compte Google déconnecté"
 
+#: src/books/optimize/metadata/identifiers/schemes.ts
+msgid "Google Books id"
+msgstr "Identifiant Google Books"
+
 #: src/books/details/metadataProvider/LinkProviderContent.tsx
 msgid "Google volume ID"
 msgstr "ID de volume Google"
@@ -1029,6 +1143,10 @@ msgstr "ID de volume Google"
 #: src/integrations/plugins/common/ResolveLocationsAccessAlert.tsx
 msgid "Grant"
 msgstr "Autoriser"
+
+#: src/books/optimize/metadata/identifiers/schemes.ts
+msgid "GTIN / barcode"
+msgstr "GTIN / code-barres"
 
 #: src/books/optimize/BookOptimizeTabs.tsx
 msgid "Has errors"
@@ -1056,9 +1174,18 @@ msgstr "Accueil"
 msgid "I forgot my password"
 msgstr "J'ai oublié mon mot de passe"
 
+#: src/books/optimize/metadata/identifiers/IdentifierField.tsx
+msgid "Identifier"
+msgstr "Identifiant"
+
 #: src/books/details/metadataProvider/MetadataIdentifierRows.tsx
+#: src/books/optimize/metadata/MetadataReport.tsx
 msgid "Identifiers"
 msgstr "Identifiants"
+
+#: src/books/optimize/metadata/MetadataForm.tsx
+msgid "Identifiers (e.g. ISBN, Google Books id)"
+msgstr "Identifiants (par exemple ISBN, identifiant Google Books)"
 
 #: src/connectors/EditConnectorScreen.tsx
 msgid "If oboku's server keeps this connector's password, it forgets it once oboku reaches the server. To be sure, disconnect the connector first."
@@ -1073,6 +1200,14 @@ msgstr "Ignorer"
 msgctxt "role of a folder or file"
 msgid "Ignored"
 msgstr "Ignoré"
+
+#: src/books/optimize/content/ContentReport.tsx
+msgid "Images"
+msgstr "Images"
+
+#: src/books/optimize/content/ContentReport.tsx
+msgid "Images total size"
+msgstr "Taille totale des images"
 
 #: src/books/details/BookDetailsTabPane.tsx
 msgid "Improve and tune the downloaded book file content."
@@ -1149,6 +1284,7 @@ msgstr "Valeur non valide"
 
 #: src/books/details/metadataProvider/LinkProviderContent.tsx
 #: src/books/details/metadataProvider/UserProviderContent.tsx
+#: src/books/optimize/metadata/identifiers/schemes.ts
 msgid "ISBN"
 msgstr "ISBN"
 
@@ -1168,6 +1304,14 @@ msgstr "Certains fichiers téléchargés ne sont liés à aucun livre de votre b
 #: src/shelves/RemoveShelfDialog.tsx
 msgid "Its books stay in your library."
 msgstr "Ses livres restent dans votre bibliothèque."
+
+#: src/books/optimize/apply/confirmApplyLocalUpdate.tsx
+msgid "Keep each resized image in its original format."
+msgstr "Garder chaque image redimensionnée dans son format d'origine."
+
+#: src/books/optimize/content/ImageCompressionOption.tsx
+msgid "Keep original format"
+msgstr "Garder le format d'origine"
 
 #: src/settings/ReadingSettings.tsx
 msgid "Keep screen on"
@@ -1210,6 +1354,10 @@ msgstr "En savoir plus sur les connecteurs <0>ici</0>"
 #: src/pages/profile/SecretsScreen.tsx
 msgid "Learn more about secrets <0>here</0>"
 msgstr "En savoir plus sur les secrets <0>ici</0>"
+
+#: src/books/optimize/apply/confirmApplyLocalUpdate.tsx
+msgid "Leave all other image formats unchanged."
+msgstr "Laisser les autres formats d'image inchangés."
 
 #: src/library/LibraryTopTabNavigator.tsx
 #: src/navigation/navConstants.tsx
@@ -1259,6 +1407,10 @@ msgstr "Verrouiller la bibliothèque"
 #: src/pages/HomeScreen.tsx
 msgid "Looks like you are not reading anything right now. How about starting today ?"
 msgstr "Vous ne lisez rien en ce moment. Pourquoi ne pas commencer aujourd'hui ?"
+
+#: src/books/optimize/content/ImageCompressionOption.tsx
+msgid "Lossy compression"
+msgstr "Compression avec perte"
 
 #: src/pages/shelves/$id/books/ShelfBooksScreen.tsx
 msgid "Manage {shelfTitle} books"
@@ -1329,6 +1481,14 @@ msgstr "Marquer comme non lu"
 msgid "Master Password required"
 msgstr "Mot de passe principal requis"
 
+#: src/books/optimize/content/ImageCompressionOption.tsx
+msgid "Max height (px)"
+msgstr "Hauteur max. (px)"
+
+#: src/books/optimize/content/ImageCompressionOption.tsx
+msgid "Max width (px)"
+msgstr "Largeur max. (px)"
+
 #: src/books/BookCoverCard.tsx
 #: src/books/lists/BookListItemHorizontal.tsx
 msgctxt "metadata fetch failed"
@@ -1356,6 +1516,10 @@ msgstr "Fournisseur de métadonnées"
 #: src/books/details/MetadataProviderPane.tsx
 msgid "Metadata providers"
 msgstr "Fournisseurs de métadonnées"
+
+#: src/books/optimize/metadata/MetadataReport.tsx
+msgid "Metadata report"
+msgstr "Rapport sur les métadonnées"
 
 #: src/books/BookCoverCard.tsx
 #: src/books/lists/BookListItemHorizontal.tsx
@@ -1448,6 +1612,10 @@ msgstr "Aucun élément à afficher"
 msgid "No results"
 msgstr "Aucun résultat"
 
+#: src/books/optimize/metadata/identifiers/schemes.ts
+msgid "No scheme"
+msgstr "Aucun schéma"
+
 #: src/books/details/DescriptionRow.tsx
 msgid "No synopsis! Try to refresh metadata."
 msgstr "Aucun résumé ! Essayez d'actualiser les métadonnées."
@@ -1466,11 +1634,47 @@ msgctxt "shelves of a book"
 msgid "None yet"
 msgstr "Aucune pour le moment"
 
+#: src/books/optimize/metadata/identifiers/schemes.ts
+msgid "Not a DOI, e.g. 10.1000/182"
+msgstr "Ce n'est pas un DOI, par exemple 10.1000/182"
+
+#: src/books/optimize/metadata/identifiers/schemes.ts
+msgid "Not a Google Books volume id"
+msgstr "Ce n'est pas un identifiant de volume Google Books"
+
+#: src/books/optimize/metadata/identifiers/schemes.ts
+msgid "Not a Project Gutenberg ebook number"
+msgstr "Ce n'est pas un numéro de livre Project Gutenberg"
+
+#: src/books/optimize/metadata/identifiers/schemes.ts
+msgid "Not a recognizable 8, 12, 13 or 14 digit GTIN"
+msgstr "Ce n'est pas un GTIN reconnu de 8, 12, 13 ou 14 chiffres"
+
+#: src/books/optimize/metadata/identifiers/schemes.ts
+msgid "Not a recognizable ISBN-10 or ISBN-13"
+msgstr "Ce n'est pas un ISBN-10 ou ISBN-13 reconnu"
+
 #: src/integrations/plugins/common/ItemDirectivesDialog.tsx
 #: src/integrations/plugins/common/LocationsTreeView.tsx
 msgctxt "role of a folder"
 msgid "Not a shelf"
 msgstr "Pas une étagère"
+
+#: src/books/optimize/metadata/identifiers/schemes.ts
+msgid "Not a URN, e.g. urn:nbn:de:101:1-2011"
+msgstr "Ce n'est pas une URN, par exemple urn:nbn:de:101:1-2011"
+
+#: src/books/optimize/metadata/identifiers/schemes.ts
+msgid "Not a UUID, e.g. urn:uuid:f81d4fae-7dec-11d0-a765-00a0c91e6bf6"
+msgstr "Ce n'est pas un UUID, par exemple urn:uuid:f81d4fae-7dec-11d0-a765-00a0c91e6bf6"
+
+#: src/books/optimize/metadata/identifiers/schemes.ts
+msgid "Not an http(s) URL"
+msgstr "Ce n'est pas une URL http(s)"
+
+#: src/books/optimize/metadata/identifiers/schemes.ts
+msgid "Not an Open Library id, e.g. /books/OL7353617M or OL7353617M"
+msgstr "Ce n'est pas un identifiant Open Library, par exemple /books/OL7353617M ou OL7353617M"
 
 #: src/download/DownloadStateFilter.tsx
 msgctxt "download state of books"
@@ -1480,6 +1684,10 @@ msgstr "Non téléchargés"
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Not for a book added from a device"
 msgstr "Pas pour un livre ajouté depuis un appareil"
+
+#: src/books/optimize/metadata/MetadataReport.tsx
+msgid "Not found"
+msgstr "Introuvable"
 
 #: src/common/dialogs/presets.ts
 msgid "Not implemented"
@@ -1621,9 +1829,17 @@ msgstr "Les connecteurs OPDS stockent l'adresse de votre serveur de catalogue, v
 msgid "Open image"
 msgstr "Ouvrir l'image"
 
+#: src/books/optimize/metadata/identifiers/schemes.ts
+msgid "Open Library"
+msgstr "Open Library"
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Open the actions of a book, then tap \"Send to Kindle\"."
 msgstr "Ouvrez les actions d'un livre, puis touchez « Envoyer vers Kindle »."
+
+#: src/books/optimize/metadata/identifiers/containers.ts
+msgid "OPF package document"
+msgstr "document de paquet OPF"
 
 #: src/pages/books/$id/optimize/BookOptimizeScreen.tsx
 msgid "Optimize book"
@@ -1663,6 +1879,10 @@ msgstr "Oups !"
 msgid "Oups! it looks like the book <0>{bookTitle}</0> is not supported yet. If you would like to be able to open it please visit the <1>documentation</1> and try to reach out."
 msgstr "Oups ! Le livre <0>{bookTitle}</0> n'est pas encore pris en charge. Si vous souhaitez pouvoir l'ouvrir, consultez la <1>documentation</1> et contactez-nous."
 
+#: src/books/optimize/content/ImageCompressionOption.tsx
+msgid "Output format"
+msgstr "Format de sortie"
+
 #: src/books/details/MetadataPane.tsx
 #: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Page count"
@@ -1687,6 +1907,10 @@ msgstr "Les mots de passe doivent correspondre"
 msgctxt "confirm the picked locations"
 msgid "Pick"
 msgstr "Choisir"
+
+#: src/books/optimize/metadata/MetadataForm.tsx
+msgid "Pick a known scheme or name your own. Saving makes the book carry exactly these identifiers."
+msgstr "Choisissez un schéma connu ou nommez le vôtre. L'enregistrement donne au livre exactement ces identifiants."
 
 #: src/integrations/plugins/common/librarySyncFormHelpers.ts
 msgid "Pick at least one folder or file, or check Everything."
@@ -1722,6 +1946,10 @@ msgstr "Politique de confidentialité"
 msgid "Profile"
 msgstr "Profil"
 
+#: src/books/optimize/metadata/identifiers/schemes.ts
+msgid "Project Gutenberg"
+msgstr "Project Gutenberg"
+
 #: src/pages/profile/manage-storage/StoragePersistenceListItem.tsx
 msgid "Protect storage from deletion"
 msgstr "Protéger le stockage contre la suppression"
@@ -1750,6 +1978,10 @@ msgstr "Éditeur"
 #: src/pages/shelves/ShelfDetailsScreen/Header.tsx
 msgid "Publisher:"
 msgstr "Éditeur :"
+
+#: src/books/optimize/content/ImageCompressionOption.tsx
+msgid "Quality 50/100"
+msgstr "Qualité 50/100"
 
 #: src/pages/profile/ProfileScreen.tsx
 #: src/quotas/QuotasScreen.tsx
@@ -1828,6 +2060,7 @@ msgstr "Recharger le livre"
 msgid "Remember for {TEMP_AUTH_DURATION_MINUTES} minutes"
 msgstr "Mémoriser pendant {TEMP_AUTH_DURATION_MINUTES} minutes"
 
+#: src/books/optimize/metadata/identifiers/IdentifierField.tsx
 #: src/integrations/kindle/SendToKindleScreen.tsx
 #: src/shelves/RemoveShelfDialog.tsx
 #: src/shelves/ShelfActionsDrawer/ShelfActionsDrawer.tsx
@@ -1838,6 +2071,10 @@ msgstr "Supprimer"
 #: src/shelves/RemoveShelfDialog.tsx
 msgid "Remove \"{displayTitle}\"?"
 msgstr "Supprimer « {displayTitle} » ?"
+
+#: src/books/optimize/apply/confirmApplyLocalUpdate.tsx
+msgid "Remove <0/> <1/> from <2/>."
+msgstr "Retirer <0/> <1/> de <2/>."
 
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Remove all contents from your account"
@@ -1850,6 +2087,10 @@ msgstr "Supprimer de la bibliothèque"
 #: src/books/lists/BookSelectionAppBar.tsx
 msgid "Remove from shelf"
 msgstr "Retirer de l'étagère"
+
+#: src/books/optimize/metadata/identifiers/IdentifierField.tsx
+msgid "Remove identifier"
+msgstr "Supprimer l'identifiant"
 
 #: src/pages/profile/SecurityScreen.tsx
 msgid "Remove Master Password"
@@ -1888,6 +2129,10 @@ msgstr "Supprimer l'adresse de votre Kindle ?"
 msgid "Rename"
 msgstr "Renommer"
 
+#: src/books/optimize/apply/confirmApplyLocalUpdate.tsx
+msgid "Replace the downloaded file on this device with the result."
+msgstr "Remplacer le fichier téléchargé sur cet appareil par le résultat."
+
 #: src/books/optimize/actions/confirmUploadToSource.tsx
 msgid "Replace the version history"
 msgstr "Remplacer l'historique des versions"
@@ -1896,6 +2141,7 @@ msgstr "Remplacer l'historique des versions"
 msgid "Reports"
 msgstr "Rapports"
 
+#: src/books/optimize/metadata/identifiers/schemes.ts
 #: src/common/forms/errorToHelperText.ts
 msgid "Required"
 msgstr "Obligatoire"
@@ -1903,6 +2149,22 @@ msgstr "Obligatoire"
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Reset account"
 msgstr "Réinitialiser le compte"
+
+#: src/books/optimize/content/ImageCompressionOption.tsx
+msgid "Resize dimensions"
+msgstr "Dimensions de redimensionnement"
+
+#: src/books/optimize/apply/confirmApplyLocalUpdate.tsx
+msgid "Resize eligible <0/> images to a maximum height of <1/>."
+msgstr "Redimensionner les images <0/> concernées à une hauteur maximale de <1/>."
+
+#: src/books/optimize/apply/confirmApplyLocalUpdate.tsx
+msgid "Resize eligible <0/> images to a maximum width of <1/>."
+msgstr "Redimensionner les images <0/> concernées à une largeur maximale de <1/>."
+
+#: src/books/optimize/apply/confirmApplyLocalUpdate.tsx
+msgid "Resize eligible <0/> images to fit within <1/>."
+msgstr "Redimensionner les images <0/> concernées pour tenir dans <1/>."
 
 #: src/errors/ErrorMessage.tsx
 msgid "Resource is not reachable. Make sure it is accessible and allows external access (CORS)."
@@ -1919,6 +2181,10 @@ msgstr "Annuler les modifications locales"
 #: src/books/optimize/actions/BookOptimizeActionBar.tsx
 msgid "Reverting…"
 msgstr "Annulation…"
+
+#: src/books/optimize/apply/confirmApplyLocalUpdate.tsx
+msgid "Review the updates that will be made before continuing."
+msgstr "Vérifiez les mises à jour qui seront faites avant de continuer."
 
 #: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Rights"
@@ -1940,6 +2206,10 @@ msgstr "Enregistrez d'abord votre adresse Envoyer vers Kindle, dans Intégration
 #: src/books/optimize/actions/BookOptimizeActionBar.tsx
 msgid "Saving locally…"
 msgstr "Enregistrement local…"
+
+#: src/books/optimize/metadata/identifiers/IdentifierField.tsx
+msgid "Scheme"
+msgstr "Schéma"
 
 #: src/navigation/TopBarNavigation.tsx
 #: src/pages/SearchScreen.tsx
@@ -2044,6 +2314,14 @@ msgstr "Fichiers du serveur"
 #: src/auth/NotifyExpiredSession.tsx
 msgid "Session expired"
 msgstr "Session expirée"
+
+#: src/books/optimize/apply/confirmApplyLocalUpdate.tsx
+msgid "Set <0/> to <1/> in <2/>."
+msgstr "Définir <0/> sur <1/> dans <2/>."
+
+#: src/books/optimize/content/ImageCompressionOption.tsx
+msgid "Set a maximum width or height when keeping the original format."
+msgstr "Fixez une largeur ou une hauteur maximale si vous gardez le format d'origine."
 
 #: src/integrations/plugins/common/ItemDirectivesDialog.tsx
 msgid "Set in the name"
@@ -2433,6 +2711,10 @@ msgstr "La synchronisation ignore le dossier et tout son contenu"
 msgid "Theming"
 msgstr "Apparence"
 
+#: src/books/optimize/metadata/MetadataWarnings.tsx
+msgid "There is no writable {opfLabel} in this book, and {comicInfoLabel} has no field left for {droppedIdentifierList}. {droppedIdentifierCount, plural, one {Saving will drop it.} other {Saving will drop them.}}"
+msgstr "Ce livre n'a pas de {opfLabel} modifiable, et {comicInfoLabel} n'a plus de champ pour {droppedIdentifierList}. {droppedIdentifierCount, plural, one {L'enregistrement l'abandonnera.} other {L'enregistrement les abandonnera.}}"
+
 #: src/auth/AuthorizeActionDialog.tsx
 msgid "This action requires explicit authorization. Please enter your Master Password to continue."
 msgstr "Cette action demande une autorisation explicite. Saisissez votre mot de passe principal pour continuer."
@@ -2445,9 +2727,21 @@ msgstr "Impossible de lire le fichier de ce livre. Il est peut-être endommagé 
 msgid "This book has DRM"
 msgstr "Ce livre est protégé par DRM"
 
+#: src/books/optimize/metadata/MetadataForm.tsx
+msgid "This book has nowhere to store identifiers, so they cannot be edited."
+msgstr "Ce livre n'a aucun endroit où stocker des identifiants, ils ne peuvent donc pas être modifiés."
+
 #: src/errors/ErrorMessage.tsx
 msgid "This book is too large to send by email. Integrations > Send to Kindle shows the limit."
 msgstr "Ce livre est trop volumineux pour être envoyé par e-mail. Intégrations > Envoyer vers Kindle indique la limite."
+
+#: src/books/optimize/metadata/MetadataWarnings.tsx
+msgid "This book's {comicInfoLabel} could not be read, so nothing can be saved back to it. Replacing it would lose whatever else it contained."
+msgstr "Impossible de lire le {comicInfoLabel} de ce livre, rien ne peut donc y être enregistré. Le remplacer ferait perdre tout ce qu'il contenait d'autre."
+
+#: src/books/optimize/metadata/MetadataWarnings.tsx
+msgid "This book's {opfLabel} could not be read, so none of its own identifiers could be recovered and nothing can be saved back to it. Editing it anyway would mean replacing it, which would cost the book everything the document holds beyond what oboku understands."
+msgstr "Impossible de lire le {opfLabel} de ce livre : aucun de ses identifiants n'a pu être récupéré, et rien ne peut y être enregistré. Le modifier quand même voudrait dire le remplacer, et le livre perdrait tout ce que ce document contient au-delà de ce qu'oboku comprend."
 
 #: src/errors/ErrorMessage.tsx
 msgid "This connector or its password has not reached oboku's server yet. Try again once your settings have synced."
@@ -2457,9 +2751,17 @@ msgstr "Ce connecteur ou son mot de passe n'a pas encore atteint le serveur d'ob
 msgid "This content is protected"
 msgstr "Ce contenu est protégé"
 
+#: src/books/optimize/content/ImageCompressionOption.tsx
+msgid "This device's screen has {screenResolution} physical pixels. Images larger than this won't look any sharper here."
+msgstr "L'écran de cet appareil a {screenResolution} pixels physiques. Les images plus grandes ne seront pas plus nettes ici."
+
 #: src/errors/ErrorMessage.tsx
 msgid "This download would pass your monthly download quota, or the quota of all users. Downloads through oboku's server start again next month. Profile > Quotas shows your usage."
 msgstr "Ce téléchargement dépasserait votre quota mensuel de téléchargement, ou le quota de tous les utilisateurs. Les téléchargements via le serveur d'oboku reprennent le mois prochain. Profil > Quotas indique votre utilisation."
+
+#: src/books/optimize/metadata/identifiers/IdentifierField.tsx
+msgid "This is the book's unique identifier and cannot be removed"
+msgstr "C'est l'identifiant unique du livre, il ne peut pas être supprimé"
 
 #: src/errors/ErrorMessage.tsx
 msgid "This magic link is invalid, expired, or no longer applicable to this account."
@@ -2634,6 +2936,14 @@ msgstr "Désélectionner ce livre"
 msgid "Up to {maxFileSize} for a book"
 msgstr "Jusqu'à {maxFileSize} par livre"
 
+#: src/books/optimize/apply/confirmApplyLocalUpdate.tsx
+msgid "Update book"
+msgstr "Mettre à jour le livre"
+
+#: src/books/optimize/apply/confirmApplyLocalUpdate.tsx
+msgid "Update references to converted images."
+msgstr "Mettre à jour les références aux images converties."
+
 #: src/books/optimize/actions/useUploadToSource.tsx
 msgid "Upload complete"
 msgstr "Envoi terminé"
@@ -2649,6 +2959,14 @@ msgstr "Envoi…"
 #: src/books/optimize/actions/BookOptimizeActionBar.tsx
 msgid "Uploading… {uploadPercent}%"
 msgstr "Envoi… {uploadPercent} %"
+
+#: src/books/optimize/metadata/identifiers/schemes.ts
+msgid "URL"
+msgstr "URL"
+
+#: src/books/optimize/metadata/identifiers/schemes.ts
+msgid "URN"
+msgstr "URN"
 
 #: src/connectors/ConnectorForm.tsx
 #: src/integrations/plugins/uri/WebAddressDialog.tsx
@@ -2671,6 +2989,14 @@ msgstr "Utilisateur"
 #: src/connectors/ConnectorForm.tsx
 msgid "Username"
 msgstr "Nom d'utilisateur"
+
+#: src/books/optimize/metadata/identifiers/schemes.ts
+msgid "UUID"
+msgstr "UUID"
+
+#: src/books/optimize/metadata/identifiers/IdentifierField.tsx
+msgid "Value"
+msgstr "Valeur"
 
 #: src/common/forms/errorToHelperText.ts
 msgid "Value too short"

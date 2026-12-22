@@ -9,7 +9,7 @@ type Props = {
 
 /** One row per identifier a provider states, labelled with its scheme. */
 export const MetadataIdentifierRows = ({ identifiers }: Props) => {
-  const { t } = useLingui()
+  const { i18n, t } = useLingui()
 
   if (identifiers.length === 0) {
     return <MetadataFieldRow label={t`Identifiers`} value={undefined} />
@@ -22,7 +22,7 @@ export const MetadataIdentifierRows = ({ identifiers }: Props) => {
     return (
       <MetadataFieldRow
         key={index}
-        label={identifierSchemeLabel(scheme)}
+        label={identifierSchemeLabel(scheme, i18n)}
         value={value}
       />
     )

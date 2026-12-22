@@ -1,5 +1,8 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../../i18n/activateLocale"
 import { cleanup, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { useForm } from "react-hook-form"
 import {
   EMPTY_BOOK_OPTIMIZE_FORM_VALUES,
@@ -34,7 +37,11 @@ function MetadataWarningsHarness({
     inspection: inspectionWithoutOpf,
   })
 
-  return <MetadataWarnings />
+  return (
+    <I18nProvider i18n={i18n}>
+      <MetadataWarnings />
+    </I18nProvider>
+  )
 }
 
 const identifier = (
@@ -43,6 +50,10 @@ const identifier = (
 ): MetadataIdentifierFormValue => ({ scheme, value, unique: false })
 
 describe("MetadataWarnings", function testMetadataWarnings() {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   afterEach(function cleanUpMetadataWarnings() {
     cleanup()
     vi.clearAllMocks()
