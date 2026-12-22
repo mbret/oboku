@@ -1,3 +1,4 @@
+import { msg } from "@lingui/core/macro"
 import { SvgIcon } from "@mui/material"
 import { PLUGIN_KOOFR_TYPE } from "@oboku/shared"
 import KoofrIconAsset from "../../../assets/koofr.svg?react"
@@ -20,11 +21,11 @@ const KoofrIcon = (props: React.ComponentProps<typeof SvgIcon>) => (
 
 export const plugin: SourcePlugin<"koofr"> = {
   type: PLUGIN_KOOFR_TYPE,
-  name: "Koofr",
+  name: msg`Koofr`,
   canSynchronize: true,
   Icon: KoofrIcon,
   integration: {
-    description: "Manage contents from Koofr",
+    description: msg`Manage contents from Koofr`,
     Screen: function KoofrIntegrationScreen() {
       return <ConnectorIntegrationScreen title="Koofr" connectorType="koofr" />
     },

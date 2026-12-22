@@ -1,3 +1,4 @@
+import { msg } from "@lingui/core/macro"
 import { SvgIcon } from "@mui/material"
 import { PLUGIN_SYNOLOGY_FILE_STATION_TYPE } from "@oboku/shared"
 import type { SourcePlugin } from "../../../plugins/types"
@@ -22,12 +23,11 @@ const SynologyFileStationIcon = (
 
 export const plugin: SourcePlugin<"synology-file-station"> = {
   type: PLUGIN_SYNOLOGY_FILE_STATION_TYPE,
-  name: "Synology File Station",
+  name: msg`Synology File Station`,
   canSynchronize: true,
   Icon: SynologyFileStationIcon,
   integration: {
-    description:
-      "Browse the shared folders of a Synology NAS and add books by path",
+    description: msg`Browse the shared folders of a Synology NAS and add books by path`,
     Screen: SynologyFileStationIntegrationScreen,
   },
   UploadBookComponent: UploadBook,

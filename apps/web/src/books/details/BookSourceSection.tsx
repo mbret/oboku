@@ -8,7 +8,7 @@ import {
   styled,
 } from "@mui/material"
 import { MoreVertRounded } from "@mui/icons-material"
-import { Trans } from "@lingui/react/macro"
+import { Trans, useLingui } from "@lingui/react/macro"
 import { memo, useState } from "react"
 import { useSourcePlugin } from "../../integrations/plugins/useSourcePlugin"
 import { PluginSelectItem } from "../../integrations/plugins/PluginSelectItem"
@@ -36,6 +36,7 @@ export const BookSourceSection = memo(function BookSourceSection({
   const { data: book } = useBook({ id: bookId })
   const { data: link } = useLink({ id: book?.links[0] })
   const { data: linkInfo } = useLinkInfo(bookId)
+  const { i18n } = useLingui()
   const sourcePlugin = useSourcePlugin(link?.type)
   const [isSelectItemOpened, setIsSelectItemOpened] = useState(false)
   const createRequestPopupDialog = useCreateRequestPopupDialog()
@@ -72,7 +73,7 @@ export const BookSourceSection = memo(function BookSourceSection({
               <sourcePlugin.Icon />
             </ListItemIcon>
             <ListItemText
-              primary={`${sourcePlugin?.name}`}
+              primary={i18n._(sourcePlugin.name)}
               secondary={linkInfo?.label}
               slotProps={{
                 primary: {
@@ -96,7 +97,7 @@ export const BookSourceSection = memo(function BookSourceSection({
           link={link}
           open={isSelectItemOpened}
           requestPopup={createRequestPopupDialog({
-            name: sourcePlugin.name,
+            name: i18n._(sourcePlugin.name),
           })}
           onClose={(error, item) => {
             setIsSelectItemOpened(false)

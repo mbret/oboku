@@ -1,3 +1,4 @@
+import { msg } from "@lingui/core/macro"
 import type { SourcePlugin } from "../../plugins/types"
 import { ConnectorIntegrationScreen } from "../../../connectors/ConnectorIntegrationScreen"
 import { TYPE } from "./constants"
@@ -20,11 +21,11 @@ const WebDAVIcon = (props: React.ComponentProps<typeof SvgIcon>) => (
 
 const plugin: SourcePlugin<"webdav"> = {
   type: TYPE,
-  name: "WebDAV",
+  name: msg`WebDAV`,
   canSynchronize: true,
   Icon: WebDAVIcon,
   integration: {
-    description: "Manage contents from WebDAV",
+    description: msg`Manage contents from WebDAV`,
     Screen: function WebdavIntegrationScreen() {
       return (
         <ConnectorIntegrationScreen title="WebDAV" connectorType="webdav" />

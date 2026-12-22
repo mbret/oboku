@@ -535,6 +535,14 @@ msgstr "Books your reading apps download from your <0>OPDS servers</0> pass thro
 msgid "Both quotas start over on {resetDate}."
 msgstr "Both quotas start over on {resetDate}."
 
+#: src/integrations/synology/drive/synologyDrivePlugin/index.tsx
+msgid "Browse a Synology Drive library and add books by stable file id"
+msgstr "Browse a Synology Drive library and add books by stable file id"
+
+#: src/integrations/synology/file-station/synologyFileStationPlugin/index.tsx
+msgid "Browse the shared folders of a Synology NAS and add books by path"
+msgstr "Browse the shared folders of a Synology NAS and add books by path"
+
 #: src/books/details/BookDetailsScreen.tsx
 msgid "By {authorNames}"
 msgstr "By {authorNames}"
@@ -1137,6 +1145,10 @@ msgstr "Drag 'n' drop some files here, or click to select files"
 msgid "Drop <0/> <1/>: no container in this book can carry it."
 msgstr "Drop <0/> <1/>: no container in this book can carry it."
 
+#: src/integrations/dropbox/dropboxPlugin/index.tsx
+msgid "Dropbox"
+msgstr "Dropbox"
+
 #: src/theme/themeOptions.ts
 msgid "E-ink"
 msgstr "E-ink"
@@ -1362,6 +1374,10 @@ msgstr "Google account disconnected"
 msgid "Google Books id"
 msgstr "Google Books id"
 
+#: src/integrations/google/googleDrivePlugin/index.tsx
+msgid "Google Drive"
+msgstr "Google Drive"
+
 #: src/books/details/metadataProvider/LinkProviderContent.tsx
 msgid "Google volume ID"
 msgstr "Google volume ID"
@@ -1574,6 +1590,7 @@ msgid "Keep your library up to date with the books of a source, such as a shared
 msgstr "Keep your library up to date with the books of a source, such as a shared Google Drive folder. <0>Learn more</0>"
 
 #: src/connectors/connectorDetails.ts
+#: src/integrations/koofr/koofrPlugin/index.tsx
 msgid "Koofr"
 msgstr "Koofr"
 
@@ -1678,6 +1695,10 @@ msgstr "Loading the sources set up…"
 msgid "Local books will not be deleted"
 msgstr "Local books will not be deleted"
 
+#: src/integrations/plugins/local/index.ts
+msgid "Local file"
+msgstr "Local file"
+
 #: src/integrations/plugins/common/LibrarySyncLocationsSection.tsx
 msgid "Locations to sync"
 msgstr "Locations to sync"
@@ -1710,6 +1731,30 @@ msgstr "Manage books"
 #: src/connectors/ConnectorManagementButtons.tsx
 msgid "Manage connectors"
 msgstr "Manage connectors"
+
+#: src/integrations/dropbox/dropboxPlugin/index.tsx
+msgid "Manage contents from Dropbox"
+msgstr "Manage contents from Dropbox"
+
+#: src/integrations/google/googleDrivePlugin/index.tsx
+msgid "Manage contents from Google Drive"
+msgstr "Manage contents from Google Drive"
+
+#: src/integrations/koofr/koofrPlugin/index.tsx
+msgid "Manage contents from Koofr"
+msgstr "Manage contents from Koofr"
+
+#: src/integrations/one-drive/oneDrivePlugin/index.tsx
+msgid "Manage contents from Microsoft OneDrive"
+msgstr "Manage contents from Microsoft OneDrive"
+
+#: src/integrations/webdav/webdavPlugin/index.tsx
+msgid "Manage contents from WebDAV"
+msgstr "Manage contents from WebDAV"
+
+#: src/integrations/server/serverPlugin/index.tsx
+msgid "Manage contents from your oboku server"
+msgstr "Manage contents from your oboku server"
 
 #: src/books/drawer/BookActionsDrawer.tsx
 #: src/pages/books/$id/shelves/BookShelvesScreen.tsx
@@ -2135,6 +2180,10 @@ msgstr "On Amazon's website, open \"Manage Your Content and Devices\", then \"Pr
 msgid "One or several required Google scripts has not been loaded yet. If the problem persist visit the Google Drive integration page to try reloading them."
 msgstr "One or several required Google scripts has not been loaded yet. If the problem persist visit the Google Drive integration page to try reloading them."
 
+#: src/integrations/one-drive/oneDrivePlugin/index.tsx
+msgid "OneDrive"
+msgstr "OneDrive"
+
 #: src/integrations/one-drive/oneDrivePlugin/picker/PickerFrame.tsx
 msgid "OneDrive picker"
 msgstr "OneDrive picker"
@@ -2167,6 +2216,10 @@ msgstr "OPDS 1.2 catalog URL"
 #: src/integrations/opds/servers/OpdsServersScreen.tsx
 msgid "OPDS 2.0 catalog URL"
 msgstr "OPDS 2.0 catalog URL"
+
+#: src/integrations/opds/opdsPlugin/index.tsx
+msgid "OPDS catalog"
+msgstr "OPDS catalog"
 
 #: src/integrations/opds/opdsPlugin/index.tsx
 msgid "OPDS catalogs"
@@ -3026,6 +3079,10 @@ msgstr "Sync now"
 msgid "Sync oboku's reading position through a KOReader sync server"
 msgstr "Sync oboku's reading position through a KOReader sync server"
 
+#: src/integrations/opds/opdsPlugin/index.tsx
+msgid "Sync the free books of an OPDS catalog, like Komga or Calibre-Web"
+msgstr "Sync the free books of an OPDS catalog, like Komga or Calibre-Web"
+
 #: src/pages/sync/LibrarySyncDetailsScreen.tsx
 msgid "Synchronizing. Wait for the sync to finish before you add books from this source. If you add one now, the sync can add it a second time."
 msgstr "Synchronizing. Wait for the sync to finish before you add books from this source. If you add one now, the sync can add it a second time."
@@ -3051,10 +3108,12 @@ msgid "Synology connectors store your NAS URL, username, and a reference to a se
 msgstr "Synology connectors store your NAS URL, username, and a reference to a secret containing the password. Use an account that can open {appName}."
 
 #: src/connectors/connectorDetails.ts
+#: src/integrations/synology/drive/synologyDrivePlugin/index.tsx
 msgid "Synology Drive"
 msgstr "Synology Drive"
 
 #: src/connectors/connectorDetails.ts
+#: src/integrations/synology/file-station/synologyFileStationPlugin/index.tsx
 msgid "Synology File Station"
 msgstr "Synology File Station"
 
@@ -3601,11 +3660,13 @@ msgstr "We could not connect to the source. If the problem persists, try to relo
 msgid "We recommend you add books with a library sync, or from a source such as Google Drive or Dropbox"
 msgstr "We recommend you add books with a library sync, or from a source such as Google Drive or Dropbox"
 
+#: src/integrations/plugins/uri/index.ts
 #: src/integrations/plugins/uri/SelectItem.tsx
 msgid "Web address"
 msgstr "Web address"
 
 #: src/connectors/connectorDetails.ts
+#: src/integrations/webdav/webdavPlugin/index.tsx
 msgid "WebDAV"
 msgstr "WebDAV"
 

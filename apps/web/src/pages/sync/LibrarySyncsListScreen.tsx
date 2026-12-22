@@ -80,7 +80,7 @@ export const LibrarySyncsListScreen = memo(function LibrarySyncsListScreen() {
               const lastSyncErrorMessage = librarySync.lastSyncErrorCode
                 ? errorToMessage(librarySync.lastSyncErrorCode, {
                     i18n,
-                    sourceName: plugin?.name,
+                    sourceName: plugin && i18n._(plugin.name),
                   })
                 : undefined
               const lastSyncedDate = librarySync.lastSyncedAt

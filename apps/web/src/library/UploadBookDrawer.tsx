@@ -20,7 +20,7 @@ export const UploadBookDrawer = memo(function UploadBookDrawer({
   open: boolean
   onClose: (type?: string | undefined) => void
 }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const isPluginVisible = useGetIsPluginVisible()
   const isPluginEnabled = useGetIsPluginEnabled()
 
@@ -34,7 +34,7 @@ export const UploadBookDrawer = memo(function UploadBookDrawer({
                 !!plugin.UploadBookComponent && isPluginVisible(plugin),
             )
             .map(function toUploadSourceItem(plugin) {
-              const sourceName = plugin.name
+              const sourceName = i18n._(plugin.name)
 
               return (
                 <ListItemButton

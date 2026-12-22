@@ -1,3 +1,4 @@
+import { msg } from "@lingui/core/macro"
 import { HttpRounded } from "@mui/icons-material"
 import { TYPE } from "./constants"
 import type { SourcePlugin } from "../types"
@@ -11,7 +12,7 @@ import { useLibrarySyncInfo } from "./useLibrarySyncInfo"
 
 const plugin: SourcePlugin<"URI"> = {
   type: TYPE,
-  name: "Web address",
+  name: msg`Web address`,
   canSynchronize: false,
   Icon: HttpRounded,
   UploadBookComponent,
