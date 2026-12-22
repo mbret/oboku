@@ -5,8 +5,10 @@ import {
 } from "@oboku/shared"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { cleanup, render } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { HttpClientApiContext, type HttpApiClientWeb } from "../../../http"
+import { HttpClientNetworkError } from "../../../http/httpClient.web"
+import { activateLocale } from "../../../i18n/activateLocale"
 
 const mocks = vi.hoisted(function createDownloadMocks() {
   return {
@@ -99,6 +101,10 @@ const renderDownloadBook = (api: typeof fetch) => {
 }
 
 describe("DownloadBook (OPDS)", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   afterEach(() => {
     cleanup()
     vi.clearAllMocks()
@@ -170,5 +176,21 @@ describe("DownloadBook (OPDS)", () => {
       expect.objectContaining({ url: DUNE_FILE_URL }),
     )
     expect(api).not.toHaveBeenCalled()
+  })
+
+  it("names the address to allow and Komga's setting when the browser cannot download from the catalog", async () => {
+    mocks.extractConnectorData.mockResolvedValue({
+      data: { ...komgaConnector, password: PASSWORD },
+    })
+    mocks.download.mockRejectedValue(new HttpClientNetworkError())
+
+    const { onError } = renderDownloadBook(vi.fn<typeof fetch>())
+
+    await expect.poll(() => onError.mock.calls).toHaveLength(1)
+    expect(onError.mock.lastCall?.[0]).toEqual(
+      new Error(
+        `The browser could not reach the OPDS catalog, or its CORS settings do not allow ${window.location.origin}. On Komga, that setting is KOMGA_CORS_ALLOWEDORIGINS.`,
+      ),
+    )
   })
 })
