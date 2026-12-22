@@ -140,10 +140,15 @@ export type StoredDirectives = {
  */
 export type ShelfFolders = "every-folder" | "top-folders"
 
+/** Why a sync that succeeded can have left out items of its source. */
+export type LibrarySyncWarningCode = "crawl-limit-reached"
+
 export type BaseLibrarySyncDocType = CommonBase & {
   lastSyncedAt: number | null
   syncStatus: null | "fetching"
   lastSyncErrorCode?: string | null
+  /** The warning of the sync that `lastSyncedAt` dates, if it has one. */
+  lastSyncWarningCode?: LibrarySyncWarningCode | null
   rx_model: "datasource"
   modifiedAt: string | null
   createdAt: string

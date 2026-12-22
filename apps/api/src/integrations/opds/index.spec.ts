@@ -14,6 +14,7 @@ import {
   createUserDbWithConnector,
   feed,
   forgetAllowedServers,
+  nextPageLink,
   password,
   startServer,
 } from "./catalog.fixture.js"
@@ -120,15 +121,38 @@ describe("OPDS source plugin", () => {
     })
     allowServers(catalog)
 
-    const { items } = await syncLibrarySync({
+    const { items, warningCode } = await syncLibrarySync({
       data_v2: { connectorId: "connector", feedUrl: `${catalog.origin}/opds` },
       connectorUrl: catalog.origin,
     })
 
     expect(items.map(({ name }) => name)).toEqual(["Book 1"])
+    expect(warningCode).toBeUndefined()
     expect(catalog.onRequest.mock.calls).toEqual([
       [{ path: "/opds", authorization: basicAuthorization }],
     ])
+  })
+
+  it("warns about a sync that stopped at a limit of the crawl", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    onTestFinished(function restoreClock() {
+      vi.useRealTimers()
+    })
+
+    const catalog = await startServer({
+      "/opds": { body: feed(nextPageLink("/opds?page=2")) },
+    })
+    catalog.onRequest.mockImplementation(function passHalfAnHour() {
+      vi.setSystemTime(Date.now() + 31 * 60_000)
+    })
+    allowServers(catalog)
+
+    const { warningCode } = await syncLibrarySync({
+      data_v2: { connectorId: "connector", feedUrl: `${catalog.origin}/opds` },
+      connectorUrl: catalog.origin,
+    })
+
+    expect(warningCode).toBe("crawl-limit-reached")
   })
 
   it("refuses a library sync without a feed URL", async () => {

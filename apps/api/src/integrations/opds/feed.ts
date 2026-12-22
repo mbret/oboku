@@ -298,6 +298,13 @@ type Crawl = {
   feedEntries: Map<string, FeedEntry[]>
   pageCount: number
   entryCount: number
+  /** Whether the crawl went over budget with a feed, or a page of one, unread. */
+  isCutShort: boolean
+  /**
+   * The feeds that the deepest feeds lead to, each with the `followedFeeds` it
+   * joins when a shorter path leads to it too.
+   */
+  feedsTooDeep: { feedUrl: string; followedFeeds: ReadonlySet<string> }[]
 }
 
 const withoutFragment = (url: URL) => url.href.replace(/#.*$/, "")
@@ -332,11 +339,20 @@ async function readFeedPages(crawl: Crawl, url: URL) {
     pageUrl = page.nextUrl
   }
 
+  const hasUnreadPage =
+    pageUrl !== undefined && !pageUrls.has(withoutFragment(pageUrl))
+
+  if (hasUnreadPage) crawl.isCutShort = true
+
   return withoutRepeatedEntries(pages.flat())
 }
 
 async function readFeed(crawl: Crawl, url: URL) {
-  if (isOverBudget(crawl)) return []
+  if (isOverBudget(crawl)) {
+    crawl.isCutShort = true
+
+    return []
+  }
 
   const feedUrl = withoutFragment(url)
   const cachedEntries = crawl.feedEntries.get(feedUrl)
@@ -430,10 +446,13 @@ async function crawlFeed(
   )
   const isDeepestFeed = depth >= MAX_FEED_DEPTH
 
-  if (isDeepestFeed && folderEntries.length > 0) {
-    logger.warn(
-      `Not following the navigation of a feed of ${url.origin}: deeper than ${MAX_FEED_DEPTH} feeds`,
-    )
+  if (isDeepestFeed) {
+    for (const { feedUrl } of folderEntries) {
+      crawl.feedsTooDeep.push({
+        feedUrl: withoutFragment(feedUrl),
+        followedFeeds,
+      })
+    }
   }
 
   const followedEntries = isDeepestFeed
@@ -472,6 +491,8 @@ export async function crawlOpdsFeed(connector: OpdsConnector, feedUrl: URL) {
     feedEntries: new Map(),
     pageCount: 0,
     entryCount: 0,
+    isCutShort: false,
+    feedsTooDeep: [],
   }
   const items = await crawlFeed(
     crawl,
@@ -480,11 +501,14 @@ export async function crawlOpdsFeed(connector: OpdsConnector, feedUrl: URL) {
     new Set([withoutFragment(feedUrl)]),
   )
 
-  const isPartial = isOverBudget(crawl)
+  const hasUnfollowedFeed = crawl.feedsTooDeep.some(
+    ({ feedUrl, followedFeeds }) => !followedFeeds.has(feedUrl),
+  )
+  const isPartial = crawl.isCutShort || hasUnfollowedFeed
 
   if (isPartial) {
     logger.warn(
-      `Stopped crawling ${feedUrl.origin} early: a crawl reads up to ${MAX_FEED_PAGES} pages and ${MAX_FEED_ENTRIES} entries, for ${MAX_CRAWL_MINUTES} minutes`,
+      `Stopped crawling ${feedUrl.origin} early: a crawl reads up to ${MAX_FEED_DEPTH} feeds deep, ${MAX_FEED_PAGES} pages and ${MAX_FEED_ENTRIES} entries, for ${MAX_CRAWL_MINUTES} minutes`,
     )
   }
 
