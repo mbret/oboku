@@ -13,7 +13,7 @@ export type SyncFinishedNotificationData = z.infer<
 >
 
 export const connectionLostNotificationDataSchema = z.union([
-  z.object({ source: z.literal("google") }),
+  z.object({ source: z.literal("DRIVE") }),
   z.object({
     source: z.enum(CONNECTABLE_CONNECTOR_TYPES),
     connectorId: z.string(),

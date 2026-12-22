@@ -1,9 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro"
-import type {
-  ConnectableConnectorType,
-  ConnectionLostNotificationDto,
-} from "@oboku/shared"
+import type { ConnectableConnectorType } from "@oboku/shared"
 import { generatePath } from "react-router"
+import type { ConnectionLostNotificationCardProps } from "../../integrations/plugins/types"
 import { ROUTES } from "../../navigation/routes"
 import { NotificationCardBase } from "../../notifications/inbox/cards/NotificationCardBase"
 import { NotificationLinkButton } from "../../notifications/inbox/cards/NotificationLinkButton"
@@ -13,8 +11,7 @@ import { useConnector } from "../useConnector"
 export function ConnectorConnectionLostNotificationCard({
   notification,
   connectorType,
-}: {
-  notification: ConnectionLostNotificationDto
+}: ConnectionLostNotificationCardProps & {
   connectorType: ConnectableConnectorType
 }) {
   const { t } = useLingui()

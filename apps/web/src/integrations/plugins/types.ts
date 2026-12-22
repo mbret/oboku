@@ -1,4 +1,5 @@
 import type {
+  ConnectionLostNotificationDto,
   LibrarySyncDocType,
   LinkMetadata,
   LibrarySyncDocTypeFor,
@@ -187,6 +188,10 @@ export type SourceIntegration = {
   Screen: ComponentType
 }
 
+export type ConnectionLostNotificationCardProps = {
+  notification: ConnectionLostNotificationDto
+}
+
 type ObokuPluginBase<T extends SourceType = SourceType> = {
   name: string
   canSynchronize?: boolean
@@ -204,6 +209,8 @@ type ObokuPluginBase<T extends SourceType = SourceType> = {
   Provider?: ComponentType<{ children: ReactNode }>
   /** The source's entry in the Integrations list, and its screen at `ROUTES.INTEGRATION`. */
   integration?: SourceIntegration
+  /** The notification that oboku's server lost its connection to the source. */
+  ConnectionLostNotificationCard?: ComponentType<ConnectionLostNotificationCardProps>
   // The members below are hooks on purpose, even when no plugin calls a React
   // hook in them and they return a plain value: a hook can use any React
   // context, so the plugin API stays open to a future plugin. Never turn one

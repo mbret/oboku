@@ -103,7 +103,7 @@ describe("ConnectionLostNotificationCard", () => {
       path: "/integrations/koofr/connectors/koofr",
     },
     {
-      data: { source: "google" },
+      data: { source: "DRIVE" },
       names: "Google account",
       path: "/integrations/drive",
     },

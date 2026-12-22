@@ -418,7 +418,7 @@ export const zSyncFinishedNotificationDto = z.object({
 
 export const zConnectionLostNotificationDataDto = z.object({
     source: z.enum([
-        'google',
+        'DRIVE',
         'webdav',
         'koofr'
     ]),

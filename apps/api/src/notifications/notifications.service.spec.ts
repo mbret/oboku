@@ -86,7 +86,7 @@ describe("NotificationsService", () => {
     await expect(
       notificationsService.sendConnectionLostNotification({
         userId: READER_ID,
-        source: "google",
+        source: "DRIVE",
       }),
     ).resolves.toBeUndefined()
 
@@ -118,7 +118,7 @@ describe("NotificationsService", () => {
       kind: "connection_lost",
       data: { source: "webdav", connectorId: "nas-connector" },
     },
-    { kind: "connection_lost", data: { source: "google" } },
+    { kind: "connection_lost", data: { source: "DRIVE" } },
     {
       kind: "sync_finished",
       data: { datasourceId: "drive-sync", state: "success" },

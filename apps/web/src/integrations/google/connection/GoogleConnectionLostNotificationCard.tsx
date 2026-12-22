@@ -1,15 +1,12 @@
 import { Trans, useLingui } from "@lingui/react/macro"
-import type { ConnectionLostNotificationDto } from "@oboku/shared"
 import { NotificationCardBase } from "../../../notifications/inbox/cards/NotificationCardBase"
 import { NotificationLinkButton } from "../../../notifications/inbox/cards/NotificationLinkButton"
 import { getSourceIntegrationPath } from "../../plugins/sourceUrlSegment"
-import { plugin } from "../googleDrivePlugin"
+import type { ConnectionLostNotificationCardProps } from "../../plugins/types"
 
 export function GoogleConnectionLostNotificationCard({
   notification,
-}: {
-  notification: ConnectionLostNotificationDto
-}) {
+}: ConnectionLostNotificationCardProps) {
   const { t } = useLingui()
 
   return (
@@ -20,7 +17,7 @@ export function GoogleConnectionLostNotificationCard({
       cta={
         <NotificationLinkButton
           notification={notification}
-          to={getSourceIntegrationPath(plugin.type)}
+          to={getSourceIntegrationPath(notification.data.source)}
         >
           <Trans>Connect again</Trans>
         </NotificationLinkButton>

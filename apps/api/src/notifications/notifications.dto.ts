@@ -13,7 +13,7 @@ export class SyncFinishedNotificationDataDto {
 }
 
 export class ConnectionLostNotificationDataDto {
-  @ApiProperty({ enum: ["google", ...CONNECTABLE_CONNECTOR_TYPES] })
+  @ApiProperty({ enum: ["DRIVE", ...CONNECTABLE_CONNECTOR_TYPES] })
   source!: ConnectionLostNotificationData["source"]
 
   /** The connector that was disconnected. None for a Google account. */

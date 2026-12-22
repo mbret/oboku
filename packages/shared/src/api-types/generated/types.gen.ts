@@ -397,7 +397,7 @@ export type SyncFinishedNotificationDto = {
 };
 
 export type ConnectionLostNotificationDataDto = {
-    source: 'google' | 'webdav' | 'koofr';
+    source: 'DRIVE' | 'webdav' | 'koofr';
     /**
      * The connector that was disconnected. None for a Google account.
      */

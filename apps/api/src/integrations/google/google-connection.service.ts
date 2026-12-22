@@ -420,7 +420,7 @@ export class GoogleConnectionService {
         if (isRefusedByGoogle) {
           await this.notificationsService.sendConnectionLostNotification({
             userId,
-            source: GOOGLE_PROVIDER,
+            source: "DRIVE",
           })
         }
 

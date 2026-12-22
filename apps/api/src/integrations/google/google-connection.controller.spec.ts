@@ -634,7 +634,7 @@ describe("GoogleConnectionController", () => {
       ])
       expect(rows.size).toBe(0)
       expect(sendConnectionLostNotification.mock.calls).toEqual([
-        [{ userId: READER_ID, source: "google" }],
+        [{ userId: READER_ID, source: "DRIVE" }],
       ])
     })
 

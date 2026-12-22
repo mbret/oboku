@@ -1,20 +1,13 @@
-import type { ConnectionLostNotificationDto } from "@oboku/shared"
-import { ConnectorConnectionLostNotificationCard } from "../../../connectors/connection/ConnectorConnectionLostNotificationCard"
-import { GoogleConnectionLostNotificationCard } from "../../../integrations/google/connection/GoogleConnectionLostNotificationCard"
+import type { ConnectionLostNotificationCardProps } from "../../../integrations/plugins/types"
+import { getPluginByType } from "../../../integrations/plugins/configure"
 
 export function ConnectionLostNotificationCard({
   notification,
-}: {
-  notification: ConnectionLostNotificationDto
-}) {
-  const { source } = notification.data
+}: ConnectionLostNotificationCardProps) {
+  const { ConnectionLostNotificationCard: SourceNotificationCard } =
+    getPluginByType(notification.data.source)
 
-  return source === "google" ? (
-    <GoogleConnectionLostNotificationCard notification={notification} />
-  ) : (
-    <ConnectorConnectionLostNotificationCard
-      notification={notification}
-      connectorType={source}
-    />
-  )
+  if (!SourceNotificationCard) return null
+
+  return <SourceNotificationCard notification={notification} />
 }
