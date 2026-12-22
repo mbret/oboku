@@ -1,3 +1,4 @@
+import { Plural, Trans } from "@lingui/react/macro"
 import { ArrowBackRounded } from "@mui/icons-material"
 import {
   Button,
@@ -45,7 +46,11 @@ function DefaultHeader({
       }}
     >
       <Typography variant="subtitle2">
-        {selectedCount} file{selectedCount !== 1 ? "s" : ""} selected
+        <Plural
+          value={selectedCount}
+          one="# file selected"
+          other="# files selected"
+        />
       </Typography>
       {subtitle && (
         <Typography
@@ -83,6 +88,7 @@ export const AddBookFileBrowseStep = memo(function AddBookFileBrowseStep({
       ),
     [tree.items, selectedIds],
   )
+  const selectedFileCount = selectedFiles.length
 
   return (
     <>
@@ -121,7 +127,7 @@ export const AddBookFileBrowseStep = memo(function AddBookFileBrowseStep({
             startIcon={<ArrowBackRounded />}
             variant="outlined"
           >
-            Go back
+            <Trans>Go back</Trans>
           </Button>
         ) : null}
         <Button
@@ -129,8 +135,12 @@ export const AddBookFileBrowseStep = memo(function AddBookFileBrowseStep({
           onClick={() => onAddBooks(selectedFiles)}
           variant="contained"
         >
-          Add {selectedFiles.length > 0 ? selectedFiles.length : ""} book
-          {selectedFiles.length > 1 ? "s" : ""}
+          <Plural
+            value={selectedFileCount}
+            _0="Add book"
+            one="Add # book"
+            other="Add # books"
+          />
         </Button>
       </DialogActions>
     </>

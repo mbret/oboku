@@ -1,3 +1,6 @@
+import type { I18n } from "@lingui/core"
+import { msg } from "@lingui/core/macro"
+import { useLingui } from "@lingui/react/macro"
 import { CloudSyncRounded, DnsRounded, SyncRounded } from "@mui/icons-material"
 import type {
   KoreaderSyncConnectionGetResponse,
@@ -11,53 +14,57 @@ import { SendToKindleListItem } from "../kindle/SendToKindleListItem"
 import { useKoreaderSyncConnection } from "../koreader/client/useKoreaderSyncConnection"
 import { useKoreaderSyncServer } from "../koreader/server/useKoreaderSyncServer"
 
-const KOREADER_SYNC_SERVER_PURPOSE =
-  "Let KOReader, Readest, CrossPoint… sync their reading position through oboku"
-
 const describeKoreaderSyncServer = (
+  i18n: I18n,
   koreaderSyncServer?: KoreaderSyncServerGetResponse,
 ) => {
-  if (!koreaderSyncServer) return KOREADER_SYNC_SERVER_PURPOSE
+  const purpose = i18n._(
+    msg`Let KOReader, Readest, CrossPoint… sync their reading position through oboku`,
+  )
+
+  if (!koreaderSyncServer) return purpose
 
   return koreaderSyncServer.passwordCreatedAt
-    ? "On"
-    : `Off · ${KOREADER_SYNC_SERVER_PURPOSE}`
+    ? i18n._(msg({ message: "On", context: "KOReader sync server state" }))
+    : i18n._(msg`Off · ${purpose}`)
 }
 
-const KOREADER_PROGRESS_SYNC_PURPOSE =
-  "Sync oboku's reading position through a KOReader sync server"
-
 const describeKoreaderSyncConnection = (
+  i18n: I18n,
   response?: KoreaderSyncConnectionGetResponse,
-) =>
-  response?.connection
-    ? `Syncing with ${response.connection.serverUrl}`
-    : KOREADER_PROGRESS_SYNC_PURPOSE
+) => {
+  const serverUrl = response?.connection?.serverUrl
+
+  return serverUrl
+    ? i18n._(msg`Syncing with ${serverUrl}`)
+    : i18n._(msg`Sync oboku's reading position through a KOReader sync server`)
+}
 
 export function ReadingAppsSection() {
+  const { t, i18n } = useLingui()
   const { data: koreaderSyncServer } = useKoreaderSyncServer()
   const { data: koreaderSyncConnection } = useKoreaderSyncConnection()
   const { data: config } = useConfig()
 
   return (
-    <PageSection title="Reading apps">
+    <PageSection title={t`Reading apps`}>
       <ListItemLink
         to={ROUTES.OPDS_SERVERS}
         icon={<DnsRounded />}
-        primary="OPDS servers"
-        secondary="Let KOReader and other reading apps browse your library"
+        primary={t`OPDS servers`}
+        secondary={t`Let KOReader and other reading apps browse your library`}
       />
       <ListItemLink
         to={ROUTES.KOREADER_SYNC_SERVER}
         icon={<SyncRounded />}
-        primary="KOReader sync server"
-        secondary={describeKoreaderSyncServer(koreaderSyncServer)}
+        primary={t`KOReader sync server`}
+        secondary={describeKoreaderSyncServer(i18n, koreaderSyncServer)}
       />
       <ListItemLink
         to={ROUTES.KOREADER_PROGRESS_SYNC}
         icon={<CloudSyncRounded />}
-        primary="KOReader progress sync"
-        secondary={describeKoreaderSyncConnection(koreaderSyncConnection)}
+        primary={t`KOReader progress sync`}
+        secondary={describeKoreaderSyncConnection(i18n, koreaderSyncConnection)}
       />
       {config?.FEATURE_SEND_TO_KINDLE_ENABLED && <SendToKindleListItem />}
     </PageSection>
