@@ -801,6 +801,10 @@ msgstr "Documentation"
 msgid "Does not hide shelves which contain only not interested books"
 msgstr "Ne masque pas les étagères qui ne contiennent que des livres non intéressants"
 
+#: src/books/drawer/BookActionsDrawer.tsx
+msgid "Does not save your progress"
+msgstr "N'enregistre pas votre progression"
+
 #: src/shelves/RemoveShelfDialog.tsx
 msgid "Don't let library syncs add it back"
 msgstr "Empêcher les synchronisations de bibliothèque de la rajouter"
@@ -1562,6 +1566,10 @@ msgstr "Les connecteurs OPDS stockent l'adresse de votre serveur de catalogue, v
 #: src/books/details/metadataProvider/CatalogProviderContent.tsx
 msgid "Open image"
 msgstr "Ouvrir l'image"
+
+#: src/books/drawer/BookActionsDrawer.tsx
+msgid "Open incognito"
+msgstr "Ouvrir incognito"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Open the actions of a book, then tap \"Send to Kindle\"."

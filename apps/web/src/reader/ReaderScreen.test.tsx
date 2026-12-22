@@ -4,13 +4,14 @@ import { SIGNAL_RESET } from "reactjrx"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ROUTES } from "../navigation/routes"
 import { bookBeingReadStateSignal } from "../reading/states"
-import { getReaderPreviewRoute } from "./mode"
+import { getReaderIncognitoRoute, getReaderPreviewRoute } from "./mode"
 
 const mocks = vi.hoisted(function createReaderScreenMocks() {
   return {
     Reader: vi.fn(function RecordedReader(_props: {
       bookId: string
       usesReadingData: boolean
+      opensAtBookmark: boolean
     }) {
       return null
     }),
@@ -57,7 +58,11 @@ describe("ReaderScreen", () => {
   it("opens a reading session, which records the book as being read", () => {
     renderReaderScreen(`/reader/${BOOK_ID}`)
 
-    expect(getReaderProps()).toEqual({ bookId: BOOK_ID, usesReadingData: true })
+    expect(getReaderProps()).toEqual({
+      bookId: BOOK_ID,
+      usesReadingData: true,
+      opensAtBookmark: true,
+    })
     expect(bookBeingReadStateSignal.getValue()).toBe(BOOK_ID)
   })
 
@@ -67,6 +72,18 @@ describe("ReaderScreen", () => {
     expect(getReaderProps()).toEqual({
       bookId: BOOK_ID,
       usesReadingData: false,
+      opensAtBookmark: false,
+    })
+    expect(bookBeingReadStateSignal.getValue()).toBeUndefined()
+  })
+
+  it("opens a book incognito at its bookmark, and records no book as being read", () => {
+    renderReaderScreen(getReaderIncognitoRoute(BOOK_ID))
+
+    expect(getReaderProps()).toEqual({
+      bookId: BOOK_ID,
+      usesReadingData: false,
+      opensAtBookmark: true,
     })
     expect(bookBeingReadStateSignal.getValue()).toBeUndefined()
   })

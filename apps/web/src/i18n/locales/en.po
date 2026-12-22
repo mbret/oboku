@@ -801,6 +801,10 @@ msgstr "Documentation"
 msgid "Does not hide shelves which contain only not interested books"
 msgstr "Does not hide shelves which contain only not interested books"
 
+#: src/books/drawer/BookActionsDrawer.tsx
+msgid "Does not save your progress"
+msgstr "Does not save your progress"
+
 #: src/shelves/RemoveShelfDialog.tsx
 msgid "Don't let library syncs add it back"
 msgstr "Don't let library syncs add it back"
@@ -1562,6 +1566,10 @@ msgstr "OPDS connectors store the address of your catalog server, your username,
 #: src/books/details/metadataProvider/CatalogProviderContent.tsx
 msgid "Open image"
 msgstr "Open image"
+
+#: src/books/drawer/BookActionsDrawer.tsx
+msgid "Open incognito"
+msgstr "Open incognito"
 
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Open the actions of a book, then tap \"Send to Kindle\"."
