@@ -103,8 +103,8 @@ export type CatalogMetadata = {
   type: "catalog"
   version: number
   /**
-   * When the catalogs last answered with this match (ISO 8601). Entries stored
-   * before December 2026 have none.
+   * When a refresh last stored this match (ISO 8601). Entries stored before
+   * December 2026 have none.
    */
   checkedAt?: string
 } & Omit<MetadataMatch, "raw">
