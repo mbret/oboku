@@ -26,7 +26,7 @@ oboku emails the book to your Kindle address. Amazon then converts it and delive
 
 ## Limits
 
-- **EPUB, PDF and text files only.** Amazon accepts no comic archive (`.cbz`, `.cbr`) by email, and oboku converts nothing.
+- **EPUB, PDF and text files only.** Amazon accepts no comic archive (`.cbz`, `.cbr`) and no Kindle file (`.mobi`, `.azw3`) by email, and oboku converts nothing.
 - **25 MB for a book**, unless the instance sets another limit.
 - **10 books a day** for each account. The count starts again at midnight, UTC.
 - **Not for a book added from a device.** oboku's server cannot reach a file that is only on your device.

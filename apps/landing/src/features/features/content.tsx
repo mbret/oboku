@@ -139,7 +139,7 @@ export const featureGroups: FeatureGroup[] = [
         Icon: AutoStoriesRounded,
         title: "Ebooks, comics, PDF and more",
         description:
-          "EPUB, CBZ, CBR, PDF, plain text, and ZIP or RAR archives of images or audio.",
+          "EPUB, Kindle books (MOBI, AZW3), CBZ, CBR, PDF, plain text, and ZIP or RAR archives of images or audio.",
       },
       {
         Icon: SwapHorizRounded,

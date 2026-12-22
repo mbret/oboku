@@ -8,23 +8,23 @@ catalogs:
   # react-reader declares reactjrx as a peer, and enhancer-gestures gesturx, so
   # both move with the prose-reader packages.
   prose-reader:
-    "@prose-reader/archive-reader": ^50.0.0
-    "@prose-reader/cbz": ^50.0.0
-    "@prose-reader/core": ^50.0.0
-    "@prose-reader/enhancer-annotations": ^50.0.0
-    "@prose-reader/enhancer-audio": ^50.0.0
-    "@prose-reader/enhancer-gallery": ^50.0.0
-    "@prose-reader/enhancer-gestures": ^50.0.0
-    "@prose-reader/enhancer-koreader": ^50.0.0
-    "@prose-reader/enhancer-narration": ^50.0.0
-    "@prose-reader/enhancer-pdf": ^50.0.0
-    "@prose-reader/enhancer-refit": ^50.0.0
-    "@prose-reader/enhancer-search": ^50.0.0
-    "@prose-reader/koreader": ^50.0.0
-    "@prose-reader/metadata-fetcher": ^50.0.0
-    "@prose-reader/react-reader": ^50.0.0
-    "@prose-reader/shared": ^50.0.0
-    "@prose-reader/streamer": ^50.0.0
+    "@prose-reader/archive-reader": ^53.0.0
+    "@prose-reader/cbz": ^53.0.0
+    "@prose-reader/core": ^53.0.0
+    "@prose-reader/enhancer-annotations": ^53.0.0
+    "@prose-reader/enhancer-audio": ^53.0.0
+    "@prose-reader/enhancer-gallery": ^53.0.0
+    "@prose-reader/enhancer-gestures": ^53.0.0
+    "@prose-reader/enhancer-koreader": ^53.0.0
+    "@prose-reader/enhancer-narration": ^53.0.0
+    "@prose-reader/enhancer-pdf": ^53.0.0
+    "@prose-reader/enhancer-refit": ^53.0.0
+    "@prose-reader/enhancer-search": ^53.0.0
+    "@prose-reader/koreader": ^53.0.0
+    "@prose-reader/metadata-fetcher": ^53.0.0
+    "@prose-reader/react-reader": ^53.0.0
+    "@prose-reader/shared": ^53.0.0
+    "@prose-reader/streamer": ^53.0.0
     gesturx: ^14.0.0
     reactjrx: ^7.1.0
 # apps/web/tsconfig.json redirects @internationalized/* to
