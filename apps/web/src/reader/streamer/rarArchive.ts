@@ -14,7 +14,6 @@ export const getArchiveForRarFile = async (
   const archive = await LibArchive.open(file.data)
 
   return createArchiveFromLibArchive(archive, {
-    orderByAlpha: true,
     name: file.data.name,
     encodingFormat: getEncodingFormat(file),
   })

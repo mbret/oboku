@@ -79,6 +79,21 @@ describe("isMaybeExtractableFile", () => {
     ).toBe(true)
   })
 
+  it("extracts a Kindle book by its extension or its type", () => {
+    expect(
+      isMaybeExtractableFile({
+        contentType: "application/x-unknown",
+        name: "Dune.AZW3",
+      }),
+    ).toBe(true)
+    expect(
+      isMaybeExtractableFile({
+        contentType: "application/x-mobi8-ebook",
+        name: undefined,
+      }),
+    ).toBe(true)
+  })
+
   it("does not extract a type that holds no archive", () => {
     expect(
       isMaybeExtractableFile({
