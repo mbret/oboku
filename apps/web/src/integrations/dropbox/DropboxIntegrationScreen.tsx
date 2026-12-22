@@ -8,9 +8,10 @@ import { Page } from "../../common/Page"
 import { PageContainer } from "../../common/PageContainer"
 import { PageSection } from "../../common/PageSection"
 import { TopBarNavigation } from "../../navigation/TopBarNavigation"
+import { shortDateTimeFormat } from "../../common/date/dateTimeFormat"
 
 export function DropboxIntegrationScreen() {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const dropboxAuth = useSignalValue(dropboxAuthSignal)
   const [accessToken, setAccessToken] = useState<string | undefined>(undefined)
   const [accessTokenExpiresAt, setAccessTokenExpiresAt] = useState<
@@ -35,7 +36,8 @@ export function DropboxIntegrationScreen() {
     [dropboxAuth],
   )
 
-  const expiresAt = accessTokenExpiresAt?.toLocaleString()
+  const expiresAt =
+    accessTokenExpiresAt && i18n.date(accessTokenExpiresAt, shortDateTimeFormat)
 
   return (
     <Page bottomGutter={false}>

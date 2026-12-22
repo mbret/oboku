@@ -84,7 +84,9 @@ export const LibrarySyncsListScreen = memo(function LibrarySyncsListScreen() {
                   })
                 : undefined
               const lastSyncedDate = librarySync.lastSyncedAt
-                ? new Date(librarySync.lastSyncedAt).toLocaleDateString()
+                ? i18n.date(librarySync.lastSyncedAt, {
+                    dateStyle: "short",
+                  })
                 : undefined
 
               return (

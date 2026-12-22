@@ -11,6 +11,7 @@ import { PageSection } from "../common/PageSection"
 import { showConfirmDialog } from "../common/dialogs/presets"
 import { ErrorAlert } from "../errors/ErrorMessage"
 import { CancelError } from "../errors/errors.shared"
+import { shortDateTimeFormat } from "../common/date/dateTimeFormat"
 
 /**
  * What connecting does, then the last attempt's error and **Connect**. A
@@ -71,7 +72,7 @@ export function ConnectionDetailsSection({
   accountName?: string
   connectedAt: string
 }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
 
   return (
     <PageSection title={title}>
@@ -86,7 +87,7 @@ export function ConnectionDetailsSection({
             message: "Connected",
             context: "when oboku's server got access",
           })}
-          secondary={new Date(connectedAt).toLocaleString()}
+          secondary={i18n.date(connectedAt, shortDateTimeFormat)}
         />
       </ListItem>
     </PageSection>

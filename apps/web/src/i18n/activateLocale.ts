@@ -1,5 +1,5 @@
 import { i18n, type Messages } from "@lingui/core"
-import type { SupportedLocale } from "./supportedLocales"
+import { pickFormattingLocales, type SupportedLocale } from "./supportedLocales"
 
 const catalogLoaders = {
   en: function loadEnglishCatalog() {
@@ -20,7 +20,11 @@ export function activateLocaleCatalog(
   locale: SupportedLocale,
   messages: Messages,
 ) {
-  i18n.loadAndActivate({ locale, messages })
+  i18n.loadAndActivate({
+    locale,
+    locales: pickFormattingLocales(locale, navigator.languages),
+    messages,
+  })
   document.documentElement.lang = locale
 }
 

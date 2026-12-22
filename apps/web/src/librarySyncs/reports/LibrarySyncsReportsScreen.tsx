@@ -17,7 +17,8 @@ import { UnavailableAlert } from "../../common/alerts/UnavailableAlert"
 import { VirtuosoList } from "../../common/lists/VirtuosoList"
 import { Page } from "../../common/Page"
 import { ErrorAlert } from "../../errors/ErrorMessage"
-import { formatReportDateTime, getRxModelIconFromValue } from "./helpers"
+import { shortDateTimeFormat } from "../../common/date/dateTimeFormat"
+import { getRxModelIconFromValue } from "./helpers"
 import { type SyncReport, useSyncReports } from "./useSyncReports"
 import { SkeletonLoader } from "./SkeletonLoader"
 import { ReportSummary } from "./ReportSummary"
@@ -281,7 +282,7 @@ function ReportHeaderRow({
   isExpanded: boolean
   onToggleDetails: () => void
 }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
 
   return (
     <Stack sx={{ pt: isFirst ? 0 : 2, pb: isExpanded ? 1 : 0 }}>
@@ -292,7 +293,7 @@ function ReportHeaderRow({
           variant="filled"
         />
         <ReportDateTypography variant="body1" component="h2">
-          {formatReportDateTime(entry.createdAt)}
+          {i18n.date(entry.createdAt, shortDateTimeFormat)}
         </ReportDateTypography>
         <Box>
           {entry.report.state === "error" && (

@@ -21,10 +21,10 @@ import { TopBarNavigation } from "../navigation/TopBarNavigation"
 import { isQueryUnavailable } from "../queries/isQueryUnavailable"
 import { useProxiedDownloadQuota } from "./useProxiedDownloadQuota"
 
-const resetDateFormatter = new Intl.DateTimeFormat(undefined, {
+const resetDateFormat: Intl.DateTimeFormatOptions = {
   dateStyle: "long",
   timeZone: "UTC",
-})
+}
 
 function QuotaUsageListItem({
   icon,
@@ -61,11 +61,11 @@ function QuotaUsageListItem({
 }
 
 export function QuotasScreen() {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const quotaQuery = useProxiedDownloadQuota()
   const { data: quota, isLoading, isError } = quotaQuery
   const isUnavailable = isQueryUnavailable(quotaQuery)
-  const resetDate = quota && resetDateFormatter.format(new Date(quota.resetsAt))
+  const resetDate = quota && i18n.date(quota.resetsAt, resetDateFormat)
 
   return (
     <Page>
