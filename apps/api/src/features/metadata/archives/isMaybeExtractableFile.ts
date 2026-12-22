@@ -4,6 +4,7 @@ import {
   ZIP_EXTENSIONS,
   ZIP_MIME_TYPES,
   getMimeTypeEssence,
+  isKindleFile,
 } from "@oboku/shared"
 import { isUntypedContentType } from "@prose-reader/shared"
 
@@ -16,8 +17,8 @@ const isArchiveContentType = (contentType: string | undefined) =>
 
 /**
  * Whether a file may be an archive to read metadata from: its type is an
- * archive's, its source states no type, or its name ends in an archive's
- * extension whatever type its source gives.
+ * archive's, its source states no type, its name ends in an archive's
+ * extension whatever type its source gives, or it is a Kindle book.
  */
 export const isMaybeExtractableFile = ({
   contentType,
@@ -35,6 +36,7 @@ export const isMaybeExtractableFile = ({
   return (
     isArchiveContentType(contentType) ||
     isContentTypeUnstated ||
-    hasArchiveExtension
+    hasArchiveExtension ||
+    isKindleFile({ name, mimeType: contentType })
   )
 }
