@@ -28,8 +28,6 @@ import { MigrationService } from "../migrations/migration.service.js"
 import {
   BookListsMigrationResponseDto,
   ShelfCoverKeysMigrationResponseDto,
-  ConnectorUrlSchemesMigrationResponseDto,
-  KoofrDirectivesMigrationResponseDto,
   RefreshTokenCreatedAtResetResponseDto,
   ResourceIdMigrationResponseDto,
   WebdavConnectorsMigrationResponseDto,
@@ -178,16 +176,6 @@ export class AdminController {
   @Post("migrate-webdav-connectors")
   async migrateWebdavConnectors(): Promise<WebdavConnectorsMigrationResponseDto> {
     return this.migrationService.migrateWebdavConnectorsToConnectors()
-  }
-
-  @Post("migrate-connector-url-schemes")
-  async migrateConnectorUrlSchemes(): Promise<ConnectorUrlSchemesMigrationResponseDto> {
-    return this.migrationService.migrateConnectorUrlSchemes()
-  }
-
-  @Post("migrate-koofr-directives")
-  async migrateKoofrDirectives(): Promise<KoofrDirectivesMigrationResponseDto> {
-    return this.migrationService.migrateKoofrDirectives()
   }
 
   @Post("migrate-book-lists")

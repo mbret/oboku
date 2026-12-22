@@ -2,16 +2,12 @@ import { Stack } from "@mantine/core"
 import {
   adminMigrateBookLists,
   adminMigrateShelfCoverKeys,
-  adminMigrateConnectorUrlSchemes,
-  adminMigrateKoofrDirectives,
   adminMigrateResourceIdToLinkData,
   adminMigrateWebdavConnectors,
   adminMigrateWebdavResourceIds,
   adminResetRefreshTokenCreatedAt,
   type BookListsMigrationResponseDto,
   type ShelfCoverKeysMigrationResponseDto,
-  type ConnectorUrlSchemesMigrationResponseDto,
-  type KoofrDirectivesMigrationResponseDto,
   type RefreshTokenCreatedAtResetResponseDto,
   type ResourceIdMigrationResponseDto,
   type WebdavConnectorsMigrationResponseDto,
@@ -28,16 +24,6 @@ const describeWebdavConnectorsMigration = (
   result: WebdavConnectorsMigrationResponseDto,
 ) =>
   `${result.usersMigrated} user(s) migrated, ${result.connectorsCreated} connector(s) created`
-
-const describeConnectorUrlSchemesMigration = (
-  result: ConnectorUrlSchemesMigrationResponseDto,
-) =>
-  `${result.usersMigrated} user(s) migrated, ${result.connectorsUpdated} connector URL(s) updated`
-
-const describeKoofrDirectivesMigration = (
-  result: KoofrDirectivesMigrationResponseDto,
-) =>
-  `${result.usersMigrated} user(s) migrated, ${result.librarySyncsUpdated} library sync(s) updated`
 
 const describeBookListsMigration = (result: BookListsMigrationResponseDto) =>
   `${result.usersMigrated} user(s) migrated, ${result.booksUpdated} book(s) updated, ${result.listsUpdated} shelf/shelves and tag(s) updated, ${result.refusedWrites} document(s) refused (run it again if not 0)`
@@ -83,20 +69,6 @@ export const AdminMigrationSection = () => (
       confirmMessage={DANGEROUS_ACTION_CONFIRMATION_MESSAGE}
       run={adminMigrateShelfCoverKeys}
       describeResult={describeShelfCoverKeysMigration}
-    />
-    <MigrationPanel
-      title="Connector URL scheme migration"
-      label="add https:// to connector URLs without a scheme"
-      confirmMessage={DANGEROUS_ACTION_CONFIRMATION_MESSAGE}
-      run={adminMigrateConnectorUrlSchemes}
-      describeResult={describeConnectorUrlSchemesMigration}
-    />
-    <MigrationPanel
-      title="Koofr directives migration"
-      label="move Koofr directives to the library sync"
-      confirmMessage={DANGEROUS_ACTION_CONFIRMATION_MESSAGE}
-      run={adminMigrateKoofrDirectives}
-      describeResult={describeKoofrDirectivesMigration}
     />
     <MigrationPanel
       title="Shelf and tag book lists migration"

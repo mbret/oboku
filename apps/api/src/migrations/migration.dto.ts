@@ -3,16 +3,6 @@ export class WebdavConnectorsMigrationResponseDto {
   connectorsCreated!: number
 }
 
-export class ConnectorUrlSchemesMigrationResponseDto {
-  usersMigrated!: number
-  connectorsUpdated!: number
-}
-
-export class KoofrDirectivesMigrationResponseDto {
-  usersMigrated!: number
-  librarySyncsUpdated!: number
-}
-
 export class BookListsMigrationResponseDto {
   usersMigrated!: number
   booksUpdated!: number
