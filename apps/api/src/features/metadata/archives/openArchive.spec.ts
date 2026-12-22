@@ -1,6 +1,8 @@
 import path from "node:path"
 import { describe, expect, it } from "vitest"
 import { getBookMetadataFields } from "@oboku/shared"
+import { getArchiveFileRecordByUri } from "@prose-reader/archive-reader"
+import sharp from "sharp"
 import { getMetadataFromArchive } from "./getMetadataFromArchive.js"
 import { openArchive } from "./openArchive.js"
 
@@ -21,6 +23,11 @@ const NESTED_ZIP_AND_COMMENT_ZIP = path.join(
   import.meta.dirname,
   "fixtures",
   "nested-zip-and-comment.zip",
+)
+const KINDLE_BOOK = path.join(
+  import.meta.dirname,
+  "fixtures",
+  "kindle-book.mobi",
 )
 
 describe("openArchive", () => {
@@ -94,5 +101,36 @@ describe("openArchive", () => {
       filename: "comic.cbz",
       encodingFormat: "application/x-cbz",
     })
+  })
+
+  it.each([
+    ["its name", { name: "Book.AZW3", encodingFormat: undefined }],
+    [
+      "its type",
+      { name: "Book", encodingFormat: "application/x-mobipocket-ebook" },
+    ],
+  ])("opens a Kindle book by %s", async (_, options) => {
+    const archive = await openArchive(KINDLE_BOOK, options)
+
+    expect(archive.filename).toBe(options.name)
+    expect(archive.records.map((record) => record.uri)).toContain(
+      "OEBPS/content.opf",
+    )
+  })
+
+  it("reads the title, the author and the cover of a Kindle book", async () => {
+    const archive = await openArchive(KINDLE_BOOK, { name: "book.mobi" })
+
+    const { title, authors, coverLink } = getBookMetadataFields(
+      await getMetadataFromArchive(archive),
+    )
+    const cover = await getArchiveFileRecordByUri(
+      archive,
+      coverLink ?? "",
+    )?.arrayBuffer()
+
+    expect(title).toBe("Le voyage d’Éloïse")
+    expect(authors).toEqual(["Zoé Martin"])
+    expect(cover && (await sharp(cover).metadata()).format).toBe("gif")
   })
 })

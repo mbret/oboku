@@ -1,5 +1,7 @@
 import fs from "node:fs"
+import { isKindleFile } from "@oboku/shared"
 import type { Archive } from "@prose-reader/archive-reader"
+import { createArchiveFromMobi } from "@prose-reader/archive-reader/archives/createArchiveFromMobi"
 import { getZipArchive } from "./zipArchive.js"
 import { getRarArchive } from "./getRarArchive.js"
 
@@ -27,7 +29,14 @@ const startsWithRarSignature = async (filePath: string) => {
 export const openArchive = async (
   filePath: string,
   options: { name?: string; encodingFormat?: string } = {},
-): Promise<Archive> =>
-  (await startsWithRarSignature(filePath))
+): Promise<Archive> => {
+  if (isKindleFile({ name: options.name, mimeType: options.encodingFormat })) {
+    return createArchiveFromMobi(await fs.openAsBlob(filePath), {
+      name: options.name,
+    })
+  }
+
+  return (await startsWithRarSignature(filePath))
     ? getRarArchive(filePath, options)
     : getZipArchive(filePath, options)
+}

@@ -2929,6 +2929,10 @@ msgstr "The source took too long to answer oboku's server."
 msgid "The sources set up can't be loaded right now."
 msgstr "The sources set up can't be loaded right now."
 
+#: src/reader/BookError.tsx
+msgid "The store that sold <0>{bookTitle}</0> locked it to its own apps with DRM, so oboku cannot open it. <1>Learn more</1>"
+msgstr "The store that sold <0>{bookTitle}</0> locked it to its own apps with DRM, so oboku cannot open it. <1>Learn more</1>"
+
 #: src/errors/ErrorMessage.tsx
 msgid "The sync server could not be reached, or did not answer like a KOReader sync server. Check the address."
 msgstr "The sync server could not be reached, or did not answer like a KOReader sync server. Check the address."
@@ -2964,6 +2968,10 @@ msgstr "This action will remove all of your content (except library syncs). Here
 #: src/books/optimize/OptimizeStep.tsx
 msgid "This book file could not be read. It may be corrupted or in an unsupported format."
 msgstr "This book file could not be read. It may be corrupted or in an unsupported format."
+
+#: src/reader/BookError.tsx
+msgid "This book has DRM"
+msgstr "This book has DRM"
 
 #: src/books/optimize/metadata/MetadataForm.tsx
 msgid "This book has nowhere to store identifiers, so they cannot be edited."
