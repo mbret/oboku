@@ -37,21 +37,8 @@ import {
 const mocks = vi.hoisted(function createLibrarySyncFormMocks() {
   return {
     extractConnectorData: vi.fn(),
-    isMasterKeyRemembered: vi.fn(() => false),
   }
 })
-
-vi.mock(
-  "../../../../auth/AuthorizeActionDialog",
-  async function mockAuthorizeActionDialog(importOriginal) {
-    return {
-      ...(await importOriginal<
-        typeof import("../../../../auth/AuthorizeActionDialog")
-      >()),
-      isMasterKeyRemembered: mocks.isMasterKeyRemembered,
-    }
-  },
-)
 
 vi.mock(
   "../../../../connectors/useExtractConnectorData",
@@ -623,25 +610,6 @@ describe("LibrarySyncForm (Synology Drive)", () => {
     ).toBeTruthy()
   })
 
-  it("shows a location stored twice once, and removes both", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true)
-    const books = getSynologyDriveItemFileId(BOOKS)
-    renderForm([books, books])
-
-    await connectWithSynologyDrive()
-    const booksItem = await findTreeViewItem(/^Books/)
-
-    expect(screen.getAllByRole("treeitem", { name: /^Books/ })).toHaveLength(1)
-    expect(screen.getByText("You picked 1 location")).toBeTruthy()
-
-    fireEvent.click(within(booksItem).getByRole("checkbox", { hidden: true }))
-    fireEvent.click(
-      screen.getByRole("button", { name: "Remove the selected locations" }),
-    )
-
-    expect(await screen.findByText("You picked 0 locations")).toBeTruthy()
-  })
-
   it("shows a pick inside another pick only at the root when Synology Drive refuses to read it", async () => {
     const sciFi = getSynologyDriveItemFileId(SCI_FI)
     renderForm([getSynologyDriveItemFileId(BOOKS), sciFi])
@@ -707,53 +675,19 @@ describe("LibrarySyncForm (Synology Drive)", () => {
     expect(await findTreeViewItem(/^Sci-Fi/)).toBeTruthy()
   })
 
-  it("closes the picker and shows Connect when the NAS ends the session while it is open", async () => {
-    renderForm()
-    await connectWithSynologyDrive()
-
-    serveSynologyDrive()
-    fireEvent.click(
-      screen.getByRole("button", { name: "Pick folders and files" }),
-    )
-    const dialog = await screen.findByRole("dialog")
-    fireEvent.click(await within(dialog).findByText("My Drive"))
-    fireEvent.click(await screen.findByRole("button", { name: "Connect" }))
-    await screen.findByRole("tree")
-
-    expect(screen.queryByRole("dialog")).toBeNull()
-  })
-
-  it("leaves the picker closed when the connector changes while Pick connects", async () => {
-    const heldConnection = Promise.withResolvers<{
-      data: SynologyDriveConnectorDocType & { password: string }
-    }>()
-    mocks.extractConnectorData.mockReturnValueOnce(heldConnection.promise)
-    serveSynologyDrive()
-    renderForm()
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "Pick folders and files" }),
-    )
-    fireEvent.click(
-      screen.getByRole("button", { name: "Select another connector" }),
-    )
-    heldConnection.resolve({
-      data: { ...synologyDriveConnector, password: "nas-password" },
-    })
-    await connectWithSynologyDrive()
-
-    expect(screen.queryByRole("dialog")).toBeNull()
-  })
-
-  it("clears the picks and the directives when the connector changes", async () => {
+  it("clears the session, the picks and the directives when the connector changes", async () => {
     const { onSubmit } = renderForm(
       [getSynologyDriveItemFileId(BOOKS)],
       [storedFor(toTargetOf(BOOKS), ["not-shelf"])],
     )
 
+    await connectWithSynologyDrive()
     fireEvent.click(
       screen.getByRole("button", { name: "Select another connector" }),
     )
+
+    expect(screen.queryByRole("tree")).toBeNull()
+
     fireEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
     await save(onSubmit)
 
@@ -767,16 +701,6 @@ describe("LibrarySyncForm (Synology Drive)", () => {
         directives: [],
       }),
     )
-  })
-
-  it("connects without a click when the master key is remembered", async () => {
-    mocks.isMasterKeyRemembered.mockReturnValueOnce(true)
-    answerConnectorData()
-    serveSynologyDrive()
-    renderForm([getSynologyDriveItemFileId(BOOKS)])
-
-    expect(await findTreeViewItem(/^Books/)).toBeTruthy()
-    expect(mocks.extractConnectorData).toHaveBeenCalledTimes(1)
   })
 
   it("stores a directive under the identity that the API's Synology Drive plugin gives the item", async () => {

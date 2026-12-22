@@ -32,21 +32,8 @@ import {
 const mocks = vi.hoisted(function createLibrarySyncFormMocks() {
   return {
     extractConnectorData: vi.fn(),
-    isMasterKeyRemembered: vi.fn(() => false),
   }
 })
-
-vi.mock(
-  "../../../auth/AuthorizeActionDialog",
-  async function mockAuthorizeActionDialog(importOriginal) {
-    return {
-      ...(await importOriginal<
-        typeof import("../../../auth/AuthorizeActionDialog")
-      >()),
-      isMasterKeyRemembered: mocks.isMasterKeyRemembered,
-    }
-  },
-)
 
 vi.mock(
   "../../../connectors/useExtractConnectorData",
@@ -268,7 +255,7 @@ describe("LibrarySyncForm (Koofr)", () => {
     ])
   })
 
-  it("asks to connect before it shows the tree view", async () => {
+  it("asks to connect before it shows the tree view, and again when the connector changes", async () => {
     renderForm()
 
     expect(mocks.extractConnectorData).not.toHaveBeenCalled()
@@ -286,6 +273,12 @@ describe("LibrarySyncForm (Koofr)", () => {
         "Connect to see the tree of what this sync covers, and to pick folders and files.",
       ),
     ).toBeNull()
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Select another connector" }),
+    )
+
+    expect(screen.queryByRole("tree")).toBeNull()
   })
 
   it("asks to check the app password when Koofr refuses it", async () => {
@@ -304,40 +297,6 @@ describe("LibrarySyncForm (Koofr)", () => {
         "Koofr refused the app password. Check the email and app password of the connector.",
       ),
     ).toBeTruthy()
-  })
-
-  it("leaves the picker closed when the connector changes while Pick connects", async () => {
-    const heldConnection = Promise.withResolvers<{
-      data: KoofrConnectorDocType & { password: string }
-    }>()
-    mocks.extractConnectorData.mockReturnValueOnce(heldConnection.promise)
-    serveKoofr()
-    renderForm()
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "Pick folders and files" }),
-    )
-    fireEvent.click(
-      screen.getByRole("button", { name: "Select another connector" }),
-    )
-    heldConnection.resolve({
-      data: { ...koofrConnector, password: "koofr-app-password" },
-    })
-    await connectWithKoofr()
-
-    expect(screen.queryByRole("dialog")).toBeNull()
-  })
-
-  it("connects without a click when the app password is remembered", async () => {
-    mocks.isMasterKeyRemembered.mockReturnValueOnce(true)
-    mocks.extractConnectorData.mockResolvedValue({
-      data: { ...koofrConnector, password: "koofr-app-password" },
-    })
-    serveKoofr()
-    renderForm([{ mountId: MOUNT_ID, path: "/Books", type: "folder" }])
-
-    expect(await findTreeViewItem(/^Books/)).toBeTruthy()
-    expect(mocks.extractConnectorData).toHaveBeenCalledTimes(1)
   })
 
   it("asks for a pick or Everything only once the user saves", async () => {

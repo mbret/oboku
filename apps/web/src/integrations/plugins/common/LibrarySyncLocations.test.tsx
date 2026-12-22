@@ -26,6 +26,7 @@ import type { TreeNode } from "../../../common/FileTreeView"
 import { CancelError } from "../../../errors/errors.shared"
 import { activateLocale } from "../../../i18n/activateLocale"
 import { type AppToast, toastsSubject } from "../../../notifications/toasts"
+import { toConnectorConnection } from "./connectorConnection"
 import { LibrarySyncLocations } from "./LibrarySyncLocations"
 import type { LocationsTreePlugin } from "./locationsTreePlugin"
 import { findTreeViewItem } from "./testing/testLibrarySyncForm"
@@ -37,8 +38,21 @@ const mocks = vi.hoisted(function createLibrarySyncLocationsMocks() {
     loadFolder: vi.fn(),
     pick: vi.fn(),
     grantAccess: vi.fn(),
+    isMasterKeyRemembered: vi.fn(() => false),
   }
 })
+
+vi.mock(
+  "../../../auth/AuthorizeActionDialog",
+  async function mockAuthorizeActionDialog(importOriginal) {
+    return {
+      ...(await importOriginal<
+        typeof import("../../../auth/AuthorizeActionDialog")
+      >()),
+      isMasterKeyRemembered: mocks.isMasterKeyRemembered,
+    }
+  },
+)
 
 type FakeSession = { name: string }
 
@@ -65,7 +79,7 @@ const toFolderNode = (id: string): TreeNode => ({
 const fakePlugin: LocationsTreePlugin<FakeSession, string, FakeItem> = {
   browsing: {
     type: "tree",
-    toPickerRoots: () => [],
+    toPickerRoots: () => [toFolderNode("books")],
     loadFolder: mocks.loadFolder,
     toPickedLocation: (id) => ({ id, type: "folder" }),
     toLocations: (picks) => picks.map((pick) => pick.id),
@@ -95,20 +109,16 @@ const fakeSourcePickerPlugin: LocationsTreePlugin<
   },
 }
 
-const createConnection = ({
-  canConnectWithoutUser = false,
-}: {
-  canConnectWithoutUser?: boolean
-} = {}): LibrarySyncConnection<FakeSession> => ({
+const defaultConnection: LibrarySyncConnection<FakeSession> = {
   connect: async () => ({ name: "session" }),
-  canConnectWithoutUser: () => canConnectWithoutUser,
-})
+  canConnectWithoutUser: () => false,
+}
 
 const renderLocations = (
   locations: string[],
   {
     plugin = fakePlugin,
-    connection = createConnection(),
+    connection = defaultConnection,
   }: {
     plugin?: LocationsTreePlugin<FakeSession, string, FakeItem>
     connection?: LibrarySyncConnection<FakeSession>
@@ -118,10 +128,11 @@ const renderLocations = (
     defaultOptions: { queries: { retryDelay: 0 } },
   })
   const onLocationsChange = vi.fn<(locations: string[]) => void>()
-  const toElement = (locations: string[]) => (
+  const toElement = (locations: string[], connectionId = "connection") => (
     <I18nProvider i18n={i18n}>
       <QueryClientProvider client={queryClient}>
         <LibrarySyncLocations
+          key={connectionId}
           plugin={plugin}
           connection={connection}
           locations={locations}
@@ -137,6 +148,7 @@ const renderLocations = (
     queryClient,
     onLocationsChange,
     setLocations: (locations: string[]) => rerender(toElement(locations)),
+    changeConnection: () => rerender(toElement(locations, "other-connection")),
   }
 }
 
@@ -160,6 +172,7 @@ describe("LibrarySyncLocations", () => {
   afterEach(function resetLocationsTestState() {
     cleanup()
     vi.clearAllMocks()
+    vi.restoreAllMocks()
     focusManager.setFocused(undefined)
   })
 
@@ -176,13 +189,24 @@ describe("LibrarySyncLocations", () => {
     ).toEqual(["books", "emma"])
   })
 
-  it("shows a location stored twice once, and counts it once", async () => {
-    renderLocations(["books", "books"])
+  it("shows a location stored twice once, counts it once, and removes both copies", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true)
+    const { onLocationsChange } = renderLocations(["books", "books"])
 
     await connectToSource()
+    const booksItem = await findTreeViewItem(/^Books/)
 
-    expect(await screen.findAllByRole("treeitem")).toHaveLength(1)
+    expect(screen.getAllByRole("treeitem")).toHaveLength(1)
     expect(screen.getByText("You picked 1 location")).toBeTruthy()
+
+    fireEvent.click(within(booksItem).getByRole("checkbox", { hidden: true }))
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove the selected locations" }),
+    )
+
+    await waitFor(function expectBothCopiesRemoved() {
+      expect(onLocationsChange).toHaveBeenCalledWith([])
+    })
   })
 
   it("shows a location that the source does not find, so that the user can remove it", async () => {
@@ -330,12 +354,47 @@ describe("LibrarySyncLocations", () => {
     subscription.unsubscribe()
   })
 
-  it("connects on its own when the connection needs nothing from the user", async () => {
+  it("closes the picker and shows Connect when the source ends the session while it is open", async () => {
+    mocks.loadFolder.mockRejectedValue(new SessionEndedError())
+    renderLocations([])
+
+    await connectToSource()
+    fireEvent.click(
+      screen.getByRole("button", { name: "Pick folders and files" }),
+    )
+    const dialog = await screen.findByRole("dialog")
+    fireEvent.click(await within(dialog).findByText("Books"))
+    fireEvent.click(await screen.findByRole("button", { name: "Connect" }))
+    await screen.findByRole("tree")
+
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("leaves the picker closed when the connection changes while Pick connects", async () => {
+    const heldSession = Promise.withResolvers<FakeSession>()
+    const { changeConnection } = renderLocations([], {
+      connection: { ...defaultConnection, connect: () => heldSession.promise },
+    })
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Pick folders and files" }),
+    )
+    changeConnection()
+    heldSession.resolve({ name: "session" })
+    await connectToSource()
+
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("connects without a click when the master key is remembered", async () => {
+    mocks.isMasterKeyRemembered.mockReturnValueOnce(true)
+    const connect = vi.fn(async () => ({ name: "session" }))
     renderLocations(["books"], {
-      connection: createConnection({ canConnectWithoutUser: true }),
+      connection: toConnectorConnection("connector", connect),
     })
 
     expect(await findTreeViewItem(/^Books/)).toBeTruthy()
+    expect(connect.mock.calls).toEqual([["connector"]])
   })
 
   describe("with the picker of the source", () => {
