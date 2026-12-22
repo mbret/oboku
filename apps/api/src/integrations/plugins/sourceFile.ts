@@ -1,10 +1,13 @@
-import { pipeline, type Readable, Transform } from "node:stream"
+import { pipeline, Readable, Transform } from "node:stream"
 import { toByteCount } from "../../http/contentLength.js"
 import {
   type AnswerHeaders,
   toHeaderText,
 } from "../../http/userAddressRequest.js"
 import type { FileHeaders } from "../../quotas/proxied-download-quota.service.js"
+
+export const toReadable = (stream: NodeJS.ReadableStream) =>
+  stream instanceof Readable ? stream : Readable.from(stream)
 
 export class FileDownloadSizeLimitExceededError extends Error {
   constructor(maxSizeBytes: number) {
