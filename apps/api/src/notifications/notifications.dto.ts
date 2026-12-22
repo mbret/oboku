@@ -1,4 +1,4 @@
-import { ApiProperty } from "@nestjs/swagger"
+import { ApiExtraModels, ApiProperty, getSchemaPath } from "@nestjs/swagger"
 import type { NotificationSeverity } from "@oboku/shared"
 import { IsIn, IsOptional, IsString, MinLength } from "class-validator"
 import { AudienceDto } from "../admin/audience.dto.js"
@@ -33,6 +33,30 @@ export class SyncFinishedNotificationDto extends BaseUserNotificationDto {
 export type UserNotificationDto =
   | AdminBroadcastNotificationDto
   | SyncFinishedNotificationDto
+
+@ApiExtraModels(AdminBroadcastNotificationDto, SyncFinishedNotificationDto)
+export class UserNotificationsPageResponseDto {
+  @ApiProperty({
+    type: "array",
+    items: {
+      oneOf: [
+        { $ref: getSchemaPath(AdminBroadcastNotificationDto) },
+        { $ref: getSchemaPath(SyncFinishedNotificationDto) },
+      ],
+      discriminator: {
+        propertyName: "kind",
+        mapping: {
+          admin_broadcast: getSchemaPath(AdminBroadcastNotificationDto),
+          sync_finished: getSchemaPath(SyncFinishedNotificationDto),
+        },
+      },
+    },
+  })
+  notifications!: UserNotificationDto[]
+
+  /** The `cursor` that requests the next page, or `null` on the last page. */
+  nextCursor!: number | null
+}
 
 export class UnreadNotificationsCountResponseDto {
   count!: number

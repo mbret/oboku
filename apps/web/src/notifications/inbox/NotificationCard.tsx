@@ -1,12 +1,12 @@
 import { memo } from "react"
-import type { NotificationsListResponse } from "@oboku/shared"
+import type { InboxNotification } from "./queryKeys"
 import { SyncFinishedNotificationCard } from "./cards/SyncFinishedNotificationCard"
 import { AdminBroadcastNotificationCard } from "./cards/AdminBroadcastNotificationCard"
 
 export const NotificationCard = memo(function NotificationCard({
   notification,
 }: {
-  notification: NotificationsListResponse[number]
+  notification: InboxNotification
 }) {
   switch (notification.kind) {
     case "sync_finished":

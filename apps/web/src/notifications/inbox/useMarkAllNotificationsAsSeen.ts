@@ -4,18 +4,13 @@ import {
   type QueryClient,
 } from "@tanstack/react-query"
 import {
-  type NotificationsListResponse,
   type NotificationsUnreadCountResponse,
   notificationsMarkAllAsSeen,
 } from "@oboku/shared"
 import { type HttpApiClientWeb, useHttpClientApi } from "../../http"
 import { useActiveProfileId } from "../../profiles/active/activeProfileId"
 import { createNotificationMutationOptions } from "./createNotificationMutationOptions"
-import {
-  inboxNotificationsQueryKey,
-  markAllSeenMutationKey,
-  unreadCountQueryKey,
-} from "./queryKeys"
+import { markAllSeenMutationKey, unreadCountQueryKey } from "./queryKeys"
 
 export const markAllSeenMutationOptions = (
   queryClient: QueryClient,
@@ -24,20 +19,17 @@ export const markAllSeenMutationOptions = (
 ) =>
   createNotificationMutationOptions({
     queryClient,
+    httpClientApi,
     profileId,
     mutationKey: markAllSeenMutationKey,
     mutationFn: function markAllNotificationsAsSeen() {
       return notificationsMarkAllAsSeen({ client: httpClientApi.sdkClient })
     },
-    applyOptimisticUpdate: (_vars: undefined) => {
-      queryClient.setQueryData<NotificationsListResponse>(
-        inboxNotificationsQueryKey(profileId),
-        (old) =>
-          old?.map((n) =>
-            n.seenAt ? n : { ...n, seenAt: new Date().toISOString() },
-          ),
-      )
-
+    updateNotifications: (notifications, _vars: undefined) =>
+      notifications.map((n) =>
+        n.seenAt ? n : { ...n, seenAt: new Date().toISOString() },
+      ),
+    updateUnreadCount: () => {
       queryClient.setQueryData<NotificationsUnreadCountResponse>(
         unreadCountQueryKey(profileId),
         (old) => (old ? { count: 0 } : old),

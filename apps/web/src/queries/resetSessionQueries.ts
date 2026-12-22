@@ -17,8 +17,9 @@ import { shouldPersistQueryState } from "./queryClient"
  * plain `enabled: isAuthenticated` cannot exclude a query from it — on
  * sign-out that would fire authenticated endpoints without credentials.
  * Queries that require a session must wrap their options in
- * `useQueryOptionsWithAuthentication`, whose `enabled` resolves against the
- * live session at refetch time. On an account switch, an observer rendered for
+ * `useQueryOptionsWithAuthentication`, or take their `enabled` from
+ * `useEnabledWhileAuthenticated`: both resolve `enabled` against the live
+ * session at refetch time. On an account switch, an observer rendered for
  * the previous account skips the refetch, and fetches for the new account once
  * it re-renders.
  *

@@ -1,8 +1,14 @@
-import type { useQueryClient } from "@tanstack/react-query"
-import type {
-  NotificationsListResponse,
-  NotificationsUnreadCountResponse,
+import {
+  infiniteQueryOptions,
+  type useQueryClient,
+} from "@tanstack/react-query"
+import {
+  type NotificationsListData,
+  type NotificationsListResponse,
+  type NotificationsUnreadCountResponse,
+  notificationsList,
 } from "@oboku/shared"
+import type { HttpApiClientWeb } from "../../http"
 import { API_QUERY_KEY_PREFIX } from "../../queries/queryClient"
 
 /**
@@ -32,6 +38,39 @@ export const archiveMutationKey = [
   "archive",
 ] as const
 
+export type InboxNotification =
+  NotificationsListResponse["notifications"][number]
+
+const NEWEST_NOTIFICATIONS: NonNullable<NotificationsListData["query"]> = {}
+
+export const createInboxNotificationsQueryOptions = ({
+  httpClientApi,
+  profileId,
+}: {
+  httpClientApi: HttpApiClientWeb
+  profileId: string | undefined
+}) =>
+  infiniteQueryOptions({
+    queryKey: inboxNotificationsQueryKey(profileId),
+    queryFn: async function fetchInboxNotificationsPage({ pageParam, signal }) {
+      const { data } = await notificationsList({
+        client: httpClientApi.sdkClient,
+        query: pageParam,
+        signal,
+      })
+
+      return data
+    },
+    initialPageParam: NEWEST_NOTIFICATIONS,
+    getNextPageParam: ({ nextCursor }) =>
+      nextCursor === null ? null : { cursor: nextCursor },
+    select: ({ pages }) => pages.flatMap(({ notifications }) => notifications),
+    staleTime: 15 * 1000,
+    gcTime: Infinity,
+    refetchInterval: 30 * 1000,
+    meta: { persist: true },
+  })
+
 type QueryClient = ReturnType<typeof useQueryClient>
 
 export const invalidateNotificationQueries = async (
@@ -48,6 +87,7 @@ export const invalidateNotificationQueries = async (
 
 export const cancelAndSnapshotNotificationQueries = async (
   queryClient: QueryClient,
+  httpClientApi: HttpApiClientWeb,
   profileId: string | undefined,
 ) => {
   await Promise.all([
@@ -58,8 +98,9 @@ export const cancelAndSnapshotNotificationQueries = async (
   ])
 
   return {
-    previousNotifications: queryClient.getQueryData<NotificationsListResponse>(
-      inboxNotificationsQueryKey(profileId),
+    previousNotifications: queryClient.getQueryData(
+      createInboxNotificationsQueryOptions({ httpClientApi, profileId })
+        .queryKey,
     ),
     previousCount: queryClient.getQueryData<NotificationsUnreadCountResponse>(
       unreadCountQueryKey(profileId),
@@ -71,14 +112,43 @@ export type NotificationCacheSnapshot = Awaited<
   ReturnType<typeof cancelAndSnapshotNotificationQueries>
 >
 
+export const findPreviousNotification = (
+  { previousNotifications }: NotificationCacheSnapshot,
+  id: number,
+) =>
+  previousNotifications?.pages
+    .flatMap(({ notifications }) => notifications)
+    .find((notification) => notification.id === id)
+
+export const updateInboxNotifications = (
+  queryClient: QueryClient,
+  httpClientApi: HttpApiClientWeb,
+  profileId: string | undefined,
+  update: (notifications: InboxNotification[]) => InboxNotification[],
+) => {
+  queryClient.setQueryData(
+    createInboxNotificationsQueryOptions({ httpClientApi, profileId }).queryKey,
+    (inbox) =>
+      inbox && {
+        ...inbox,
+        pages: inbox.pages.map((page) => ({
+          ...page,
+          notifications: update(page.notifications),
+        })),
+      },
+  )
+}
+
 export const rollbackNotificationCaches = (
   queryClient: QueryClient,
+  httpClientApi: HttpApiClientWeb,
   profileId: string | undefined,
   context?: NotificationCacheSnapshot,
 ) => {
   if (context?.previousNotifications) {
     queryClient.setQueryData(
-      inboxNotificationsQueryKey(profileId),
+      createInboxNotificationsQueryOptions({ httpClientApi, profileId })
+        .queryKey,
       context.previousNotifications,
     )
   }

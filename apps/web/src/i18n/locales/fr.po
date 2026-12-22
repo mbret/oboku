@@ -1185,6 +1185,7 @@ msgid "Loading download quotas…"
 msgstr "Chargement des quotas de téléchargement…"
 
 #: src/notifications/inbox/NotificationsScreen.tsx
+#: src/notifications/inbox/OlderNotificationsLoader.tsx
 msgid "Loading notifications…"
 msgstr "Chargement des notifications…"
 
@@ -2100,6 +2101,7 @@ msgid "Something went wrong while loading the download quotas. Please try again 
 msgstr "Une erreur s'est produite lors du chargement des quotas de téléchargement. Veuillez réessayer plus tard."
 
 #: src/notifications/inbox/NotificationsScreen.tsx
+#: src/notifications/inbox/OlderNotificationsLoader.tsx
 msgid "Something went wrong while loading your notifications. Please try again later."
 msgstr "Une erreur s'est produite lors du chargement de vos notifications. Veuillez réessayer plus tard."
 
@@ -2676,6 +2678,7 @@ msgid "Your local account needs email verification before password sign-in. Use 
 msgstr "Votre compte local doit être vérifié par e-mail avant la connexion par mot de passe. Utilisez le lien magique ci-dessous pour vérifier ce compte une fois."
 
 #: src/notifications/inbox/NotificationsScreen.tsx
+#: src/notifications/inbox/OlderNotificationsLoader.tsx
 msgid "Your notifications can't be loaded right now."
 msgstr "Vos notifications ne peuvent pas être chargées pour le moment."
 

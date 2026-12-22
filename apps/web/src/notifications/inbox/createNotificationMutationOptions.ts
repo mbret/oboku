@@ -1,23 +1,33 @@
 import type { MutationKey, QueryClient } from "@tanstack/react-query"
+import type { HttpApiClientWeb } from "../../http"
 import {
+  type InboxNotification,
   type NotificationCacheSnapshot,
   cancelAndSnapshotNotificationQueries,
   invalidateNotificationQueries,
   rollbackNotificationCaches,
+  updateInboxNotifications,
 } from "./queryKeys"
 
 export const createNotificationMutationOptions = <TVariables, TData>({
   queryClient,
+  httpClientApi,
   profileId,
   mutationKey,
   mutationFn,
-  applyOptimisticUpdate,
+  updateNotifications,
+  updateUnreadCount,
 }: {
   queryClient: QueryClient
+  httpClientApi: HttpApiClientWeb
   profileId: string | undefined
   mutationKey: MutationKey
   mutationFn: (variables: TVariables) => Promise<TData>
-  applyOptimisticUpdate: (
+  updateNotifications: (
+    notifications: InboxNotification[],
+    variables: TVariables,
+  ) => InboxNotification[]
+  updateUnreadCount: (
     variables: TVariables,
     snapshot: NotificationCacheSnapshot,
   ) => void
@@ -28,10 +38,17 @@ export const createNotificationMutationOptions = <TVariables, TData>({
   onMutate: async (variables: TVariables) => {
     const snapshot = await cancelAndSnapshotNotificationQueries(
       queryClient,
+      httpClientApi,
       profileId,
     )
 
-    applyOptimisticUpdate(variables, snapshot)
+    updateInboxNotifications(
+      queryClient,
+      httpClientApi,
+      profileId,
+      (notifications) => updateNotifications(notifications, variables),
+    )
+    updateUnreadCount(variables, snapshot)
 
     return snapshot
   },
@@ -39,6 +56,7 @@ export const createNotificationMutationOptions = <TVariables, TData>({
     _err: unknown,
     _vars: TVariables,
     context: NotificationCacheSnapshot | undefined,
-  ) => rollbackNotificationCaches(queryClient, profileId, context),
+  ) =>
+    rollbackNotificationCaches(queryClient, httpClientApi, profileId, context),
   onSettled: () => invalidateNotificationQueries(queryClient, profileId),
 })

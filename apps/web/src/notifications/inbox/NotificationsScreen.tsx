@@ -13,6 +13,7 @@ import { useInboxNotifications } from "./useInboxNotifications"
 import { useMarkAllNotificationsAsSeen } from "./useMarkAllNotificationsAsSeen"
 import { useUnreadNotificationsCount } from "./useUnreadNotificationsCount"
 import { NotificationCard } from "./NotificationCard"
+import { OlderNotificationsLoader } from "./OlderNotificationsLoader"
 import { PageContainer } from "../../common/PageContainer"
 import { isQueryUnavailable } from "../../queries/isQueryUnavailable"
 
@@ -22,8 +23,11 @@ export const NotificationsScreen = memo(function NotificationsScreen() {
   const {
     data: notifications,
     isLoading: isInitialLoading,
-    isError: hasError,
+    isError,
+    isFetchNextPageError,
+    hasNextPage,
   } = notificationsQuery
+  const hasError = isError && !isFetchNextPageError
   const { serverUnreadCount } = useUnreadNotificationsCount()
   const markAllNotificationsAsSeen = useMarkAllNotificationsAsSeen()
   const localNotifications = useLocalNotifications()
@@ -32,7 +36,10 @@ export const NotificationsScreen = memo(function NotificationsScreen() {
   const canMarkAllRead =
     serverUnreadCount > 0 && !isUnavailable && !hasError && !isInitialLoading
   const isEmpty =
-    notifications?.length === 0 && !isInitialLoading && !hasLocalNotifications
+    notifications?.length === 0 &&
+    !hasNextPage &&
+    !isInitialLoading &&
+    !hasLocalNotifications
 
   return (
     <Page>
@@ -98,6 +105,10 @@ export const NotificationsScreen = memo(function NotificationsScreen() {
               notification={notification}
             />
           ))}
+
+          {hasNextPage && (
+            <OlderNotificationsLoader notificationsQuery={notificationsQuery} />
+          )}
         </Stack>
       </PageContainer>
     </Page>

@@ -21,6 +21,10 @@ const resolveCallerEnabled = <TQueryFnData, TError, TQueryKey extends QueryKey>(
   query: Query<TQueryFnData, TError, TQueryFnData, TQueryKey>,
 ) => (typeof enabled === "function" ? enabled(query) : (enabled ?? true))
 
+const isAuthenticatedProfileActive = (
+  authenticatedProfileId: string | undefined,
+) => !!authenticatedProfileId && authenticatedProfileId === getActiveProfileId()
+
 /**
  * Wraps the options of a query that requires an authenticated session.
  * Pass the account the observer rendered for as `authenticatedProfileId`,
@@ -58,16 +62,19 @@ export const withQueryOptionsAuthentication = <
   return {
     ...options,
     enabled: function enabledWhileAuthenticatedProfileIsActive(query) {
-      const isAuthenticatedProfileActive =
-        !!authenticatedProfileId &&
-        authenticatedProfileId === getActiveProfileId()
-
       return (
-        isAuthenticatedProfileActive &&
+        isAuthenticatedProfileActive(authenticatedProfileId) &&
         resolveCallerEnabled(callerEnabled, query)
       )
     },
   }
+}
+
+const useAuthenticatedProfileId = () => {
+  const isAuthenticated = useIsAuthenticated()
+  const renderedProfileId = useActiveProfileId()
+
+  return isAuthenticated ? renderedProfileId : undefined
 }
 
 /**
@@ -83,11 +90,19 @@ export const useQueryOptionsWithAuthentication = <
 >(
   options: UseQueryOptions<TQueryFnData, TError, TData, TQueryKey>,
 ): UseQueryOptions<TQueryFnData, TError, TData, TQueryKey> => {
-  const isAuthenticated = useIsAuthenticated()
-  const renderedProfileId = useActiveProfileId()
+  const authenticatedProfileId = useAuthenticatedProfileId()
 
-  return withQueryOptionsAuthentication(
-    options,
-    isAuthenticated ? renderedProfileId : undefined,
-  )
+  return withQueryOptionsAuthentication(options, authenticatedProfileId)
+}
+
+/**
+ * The `enabled` of a query that requires an authenticated session and that
+ * `useQueryOptionsWithAuthentication` cannot wrap, such as an infinite query.
+ */
+export const useEnabledWhileAuthenticated = () => {
+  const authenticatedProfileId = useAuthenticatedProfileId()
+
+  return function enabledWhileAuthenticatedProfileIsActive() {
+    return isAuthenticatedProfileActive(authenticatedProfileId)
+  }
 }
