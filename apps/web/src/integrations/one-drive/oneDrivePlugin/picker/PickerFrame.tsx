@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { Dialog, IconButton, Stack } from "@mui/material"
 import { CloseRounded } from "@mui/icons-material"
 import { useMutation } from "@tanstack/react-query"
@@ -42,6 +43,7 @@ export const PickerFrame = memo(function PickerFrame({
     return `one-drive-picker-${crypto.randomUUID()}`
   })
   const [iframe, setIframe] = useState<HTMLIFrameElement | null>(null)
+  const { t } = useLingui()
   const [isPageLoaded, setIsPageLoaded] = useState(false)
 
   function closeWithoutSelection() {
@@ -115,7 +117,7 @@ export const PickerFrame = memo(function PickerFrame({
         }}
       >
         <IconButton
-          aria-label="Close"
+          aria-label={t`Close`}
           onClick={closeWithoutSelection}
           size="small"
           sx={{
@@ -142,7 +144,7 @@ export const PickerFrame = memo(function PickerFrame({
             minHeight: 0,
             width: "100%",
           }}
-          title="OneDrive picker"
+          title={t`OneDrive picker`}
         />
       </Stack>
     </Dialog>

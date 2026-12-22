@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { memo } from "react"
 import {
   Alert,
@@ -53,12 +54,14 @@ const ObokuSyncServerShortcut = memo(function ObokuSyncServerShortcut({
   if (!isObokuSyncServerOn) {
     return (
       <Alert severity="info">
-        To sync with the KOReader devices that use oboku as their server, turn
-        on the{" "}
-        <Link component={RouterLink} to={ROUTES.KOREADER_SYNC_SERVER}>
-          KOReader sync server
-        </Link>{" "}
-        first.
+        <Trans>
+          To sync with the KOReader devices that use oboku as their server, turn
+          on the{" "}
+          <Link component={RouterLink} to={ROUTES.KOREADER_SYNC_SERVER}>
+            KOReader sync server
+          </Link>{" "}
+          first.
+        </Trans>
       </Alert>
     )
   }
@@ -78,12 +81,14 @@ const ObokuSyncServerShortcut = memo(function ObokuSyncServerShortcut({
             })
           }}
         >
-          Use it
+          <Trans>Use it</Trans>
         </Button>
       }
     >
-      oboku's own sync server is on. To sync with the devices that use it, use
-      it here too, with the password you generated for them.
+      <Trans>
+        oboku's own sync server is on. To sync with the devices that use it, use
+        it here too, with the password you generated for them.
+      </Trans>
     </Alert>
   )
 })
@@ -93,6 +98,7 @@ const ConnectionForm = memo(function ConnectionForm() {
   // TODO: drop this opt-out once React Compiler handles react-hook-form, and verify the form still tracks state correctly.
   "use no memo"
 
+  const { t } = useLingui()
   const {
     mutate: connect,
     error,
@@ -115,9 +121,11 @@ const ConnectionForm = memo(function ConnectionForm() {
       <PageContainer>
         <Stack spacing={2} sx={{ pt: 2 }}>
           <Typography>
-            oboku's reader can sync its reading position through a KOReader sync
-            server, like KOReader, Readest or CrossPoint do. Use the server and
-            account your devices use.
+            <Trans>
+              oboku's reader can sync its reading position through a KOReader
+              sync server, like KOReader, Readest or CrossPoint do. Use the
+              server and account your devices use.
+            </Trans>
           </Typography>
           <ObokuSyncServerShortcut
             onUse={function fillInObokuSyncServer({ serverUrl, username }) {
@@ -137,7 +145,7 @@ const ConnectionForm = memo(function ConnectionForm() {
             <ControlledTextField
               control={control}
               name="serverUrl"
-              label="Server"
+              label={t`Server`}
               placeholder="https://sync.koreader.rocks"
               fullWidth
               rules={{
@@ -145,7 +153,7 @@ const ConnectionForm = memo(function ConnectionForm() {
                 validate: function validateServerUrl(value) {
                   return (
                     isHttpUrl(value) ||
-                    "Enter an address starting with http:// or https://"
+                    t`Enter an address starting with http:// or https://`
                   )
                 },
               }}
@@ -153,7 +161,7 @@ const ConnectionForm = memo(function ConnectionForm() {
             <ControlledTextField
               control={control}
               name="username"
-              label="Username"
+              label={t`Username`}
               autoComplete="username"
               fullWidth
               rules={{ required: true }}
@@ -161,7 +169,7 @@ const ConnectionForm = memo(function ConnectionForm() {
             <ControlledTextField
               control={control}
               name="password"
-              label="Password"
+              label={t`Password`}
               type="password"
               autoComplete="current-password"
               fullWidth
@@ -176,7 +184,7 @@ const ConnectionForm = memo(function ConnectionForm() {
               loading={isPending}
               disabled={!isValid}
             >
-              Turn on
+              <Trans>Turn on</Trans>
             </Button>
           </SubmitButtonStack>
         </form>
@@ -190,14 +198,14 @@ const ConnectionDetails = memo(function ConnectionDetails({
 }: {
   connection: KoreaderSyncConnectionDto
 }) {
+  const { t } = useLingui()
   const { mutate: disconnect } = useDisconnectKoreaderSyncServer()
 
   const confirmThenDisconnect = async () => {
     const confirmed = await showConfirmDialog({
-      title: "Turn off progress sync?",
-      message:
-        "oboku's reader stops syncing with this server. The reading positions already on it stay there.",
-      actions: [{ title: "Turn off" }],
+      title: t`Turn off progress sync?`,
+      message: t`oboku's reader stops syncing with this server. The reading positions already on it stay there.`,
+      actions: [{ title: t`Turn off` }],
     })
 
     if (!confirmed) return
@@ -207,25 +215,25 @@ const ConnectionDetails = memo(function ConnectionDetails({
 
   return (
     <PageContainer disableGutters>
-      <PageSection title="Syncing with">
+      <PageSection title={t`Syncing with`}>
         <ListItem>
-          <ListItemText primary="Server" secondary={connection.serverUrl} />
+          <ListItemText primary={t`Server`} secondary={connection.serverUrl} />
         </ListItem>
         <ListItem>
-          <ListItemText primary="Username" secondary={connection.username} />
+          <ListItemText primary={t`Username`} secondary={connection.username} />
         </ListItem>
         <ListItem>
           <ListItemText
-            primary="Turned on"
+            primary={t`Turned on`}
             secondary={new Date(connection.connectedAt).toLocaleString()}
           />
         </ListItem>
       </PageSection>
-      <PageSection title="Danger zone" tone="danger">
+      <PageSection title={t`Danger zone`} tone="danger">
         <ListItemButton onClick={confirmThenDisconnect}>
           <ListItemText
-            primary="Turn off progress sync"
-            secondary="oboku's reader stops syncing with this server"
+            primary={t`Turn off progress sync`}
+            secondary={t`oboku's reader stops syncing with this server`}
           />
         </ListItemButton>
       </PageSection>
@@ -235,12 +243,13 @@ const ConnectionDetails = memo(function ConnectionDetails({
 
 export const KoreaderProgressSyncScreen = memo(
   function KoreaderProgressSyncScreen() {
+    const { t } = useLingui()
     const { data, isPending } = useKoreaderSyncConnection()
     const connection = data?.connection
 
     return (
       <Page>
-        <TopBarNavigation title="KOReader progress sync" />
+        <TopBarNavigation title={t`KOReader progress sync`} />
         {!isPending &&
           (connection ? (
             <ConnectionDetails connection={connection} />
