@@ -20,6 +20,14 @@ const { readSource, findMovedFiles } = vi.hoisted(function createPluginSpies() {
   }
 })
 
+const { captureException } = vi.hoisted(function createSentrySpies() {
+  return { captureException: vi.fn() }
+})
+
+vi.mock("@sentry/nestjs", function mockSentry() {
+  return { captureException }
+})
+
 vi.mock(
   "../integrations/plugins/plugins.js",
   async function mockPlugins(importOriginal) {
@@ -40,7 +48,10 @@ vi.mock(
 )
 
 import { LibrarySyncService } from "./library-sync.service.js"
-import { createStatusFailure } from "../http/remoteRequestError.js"
+import {
+  createStatusFailure,
+  RemoteRequestError,
+} from "../http/remoteRequestError.js"
 
 const READER: AuthUser = {
   name: "reader@example.com",
@@ -137,6 +148,7 @@ describe("LibrarySyncService", () => {
     findMovedFiles.mockReset()
     saveDocument.mockClear()
     findDocuments.mockClear()
+    captureException.mockClear()
     readSource.mockImplementation(async function listOneBook({
       dataSourceId,
     }: {
@@ -338,4 +350,49 @@ describe("LibrarySyncService", () => {
       }),
     )
   })
+
+  it("reports an unexpected failure to Sentry, with the id of the library sync", async () => {
+    const unexpectedFailure = new TypeError("items is not iterable")
+    readSource.mockRejectedValue(unexpectedFailure)
+    const service = await createService()
+
+    await expect(
+      service.sync({
+        dataSourceId: "library-sync-a",
+        providerCredentials: {},
+        user: READER,
+      }),
+    ).rejects.toBe(unexpectedFailure)
+
+    expect(captureException.mock.calls).toEqual([
+      [unexpectedFailure, { tags: { dataSourceId: "library-sync-a" } }],
+    ])
+  })
+
+  it.each([
+    [
+      "refuses the password",
+      createStatusFailure("Invalid response: 401 Unauthorized", 401),
+    ],
+    [
+      "does not answer",
+      new RemoteRequestError("no-answer", "The server did not answer"),
+    ],
+  ])(
+    "reports nothing to Sentry when the source %s",
+    async (_case, sourceFailure) => {
+      readSource.mockRejectedValue(sourceFailure)
+      const service = await createService()
+
+      await expect(
+        service.sync({
+          dataSourceId: "library-sync-a",
+          providerCredentials: {},
+          user: READER,
+        }),
+      ).rejects.toMatchObject({ cause: sourceFailure })
+
+      expect(captureException).not.toHaveBeenCalled()
+    },
+  )
 })
