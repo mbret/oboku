@@ -40,7 +40,7 @@ pnpm extract:messages
 
 The command adds each new string to every catalog. The English catalog holds the source text as the translation, and the other catalogs get an empty translation. The command also removes the strings that the code no longer uses.
 
-Write the translations in the PO file of each other language. Commit the catalogs with the code. CI runs `pnpm check:messages`, which fails when the catalogs differ from what `pnpm extract:messages` writes.
+Write the translations in the PO file of each other language. Commit the catalogs with the code. CI runs `pnpm check:messages`, which fails when the catalogs differ from what `pnpm extract:messages` writes, or when a translation is empty.
 
 If a translation is empty, the app shows the English text.
 
@@ -49,7 +49,7 @@ If a translation is empty, the app shows the English text.
 1. Add the language to `supportedLocales` in `apps/web/src/i18n/supportedLocales.ts`.
 2. Run `pnpm extract:messages` to create its PO file.
 3. Add its catalog to `catalogLoaders` in `apps/web/src/i18n/activateLocale.ts`. Until you do, the type check fails.
-4. Write the translations in the new PO file.
+4. Write all the translations in the new PO file. CI fails while one is empty.
 
 ## Choosing the language
 
