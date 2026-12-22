@@ -26,6 +26,10 @@ Sentry.init({
   dsn: process.env.SENTRY_DSN,
   integrations,
 
+  // Request bodies hold passwords and access tokens, and Sentry collects them
+  // by default.
+  dataCollection: { httpBodies: [] },
+
   // Add Tracing by setting tracesSampleRate
   // We recommend adjusting this value in production
   tracesSampleRate: 1.0,
