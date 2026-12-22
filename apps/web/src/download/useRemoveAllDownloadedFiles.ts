@@ -8,13 +8,13 @@ export const useRemoveAllDownloadedFiles = () => {
   const { mutateAsync: removeDownloadFile } = useRemoveDownloadFile()
 
   return useMutation$({
-    mutationFn: () =>
+    mutationFn: ({ fileIdsWithoutBook }: { fileIdsWithoutBook: string[] }) =>
       getLatestDatabase().pipe(
         switchMap((db) => from(partitionDownloadedBooks(db))),
         switchMap(({ removable }) =>
           combineLatest(
-            removable.map((book) =>
-              from(removeDownloadFile({ bookId: book._id })),
+            [...removable.map(({ _id }) => _id), ...fileIdsWithoutBook].map(
+              (bookId) => from(removeDownloadFile({ bookId })),
             ),
           ),
         ),
