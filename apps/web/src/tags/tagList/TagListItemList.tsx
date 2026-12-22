@@ -8,7 +8,7 @@ import {
 import { Trans } from "@lingui/react/macro"
 import { useSignalValue } from "reactjrx"
 import { useTag } from "../helpers"
-import { selectHeldIds, useBookIds } from "../../books/states"
+import { useTagBookIds } from "../useTagBookIds"
 import { BookCount } from "../../books/BookCount"
 import {
   libraryStateSignal,
@@ -30,9 +30,7 @@ export const TagListItemList = memo(function TagListItemList({
   )
 
   const isHidden = !!tag?.isProtected && !isLibraryUnlocked
-  const { data: heldBookIds } = useBookIds({
-    select: selectHeldIds(tag?.books),
-  })
+  const { data: bookIds } = useTagBookIds(id)
 
   return (
     <ListItemButton onClick={() => tag && onItemClick?.(tag)} {...rest}>
@@ -45,7 +43,7 @@ export const TagListItemList = memo(function TagListItemList({
           isHidden ? (
             <Trans>? books</Trans>
           ) : (
-            <BookCount count={heldBookIds?.length} />
+            <BookCount count={bookIds?.length} />
           )
         }
       />

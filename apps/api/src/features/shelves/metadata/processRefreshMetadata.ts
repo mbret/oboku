@@ -140,7 +140,7 @@ export const processRefreshMetadata = async (
    * `metadataFetchEnabled`). Metadata from the shelf's source (link metadata
    * above) is still read, as it is the user's own data.
    */
-  const shelfIsProtected = await isShelfProtected(db, shelf)
+  const shelfIsProtected = await isShelfProtected(db, shelf._id)
   const externalFetchEnabled = resolveMetadataFetchEnabled(
     shelf.metadataFetchEnabled,
     shelfIsProtected,

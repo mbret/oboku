@@ -1,4 +1,4 @@
-import { repairShelfBooks } from "./repairShelfBooks.js"
+import { fetchByIds } from "../../../couch/dbHelpers.js"
 import type { Context } from "../types.js"
 import { addNewShelf } from "./addNewShelf.js"
 import { updateShelf } from "./updateShelf.js"
@@ -54,12 +54,9 @@ export const syncShelf = async ({
       linkType: ctx.sourceType,
     }))
 
-  const repairedShelf = await repairShelfBooks({
-    shelfId,
-    ctx,
-  })
+  const [syncedShelf] = await fetchByIds(ctx.db, "obokucollection", [shelfId])
 
-  if (repairedShelf) candidates.setShelf(repairedShelf)
+  if (syncedShelf) candidates.setShelf(syncedShelf)
 
   const usesSameCredentials = shelfMatch?.isUsingSameSourceCredentials ?? true
 

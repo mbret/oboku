@@ -13,6 +13,14 @@ export class KoofrDirectivesMigrationResponseDto {
   librarySyncsUpdated!: number
 }
 
+export class BookListsMigrationResponseDto {
+  usersMigrated!: number
+  booksUpdated!: number
+  listsUpdated!: number
+  /** The documents that CouchDB refused, left for the next run. */
+  refusedWrites!: number
+}
+
 export class ResourceIdMigrationResponseDto {
   usersMigrated!: number
   linksUpdated!: number

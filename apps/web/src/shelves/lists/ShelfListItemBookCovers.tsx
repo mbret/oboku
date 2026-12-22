@@ -1,8 +1,7 @@
 import { memo } from "react"
 import { Box, useTheme } from "@mui/material"
 import { Cover } from "../../books/Cover"
-import { useShelf } from "../useShelf"
-import { selectHeldIds, useBookIds } from "../../books/states"
+import { useShelfBookIds } from "../useShelfBookIds"
 
 export const ShelfListItemBookCovers = memo(function ShelfListItemBookCovers({
   id,
@@ -10,13 +9,8 @@ export const ShelfListItemBookCovers = memo(function ShelfListItemBookCovers({
   id: string
 }) {
   const theme = useTheme()
-  const { data: item } = useShelf({
-    id,
-  })
-  const { data: heldBookIds } = useBookIds({
-    select: selectHeldIds(item?.books),
-  })
-  const items = heldBookIds?.slice(0, 3)
+  const { data: bookIds } = useShelfBookIds(id)
+  const items = bookIds?.slice(0, 3)
   const size = items?.length || 0
 
   return (

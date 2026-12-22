@@ -50,22 +50,24 @@ async function openShelfWithDuneAndEmma() {
   await activateLocale("en")
   const appTestDatabase = await openAppTestDatabase()
   const { database } = appTestDatabase
+  const shelf = await database.obokucollection.post({
+    books: [],
+    createdAt: new Date().toISOString(),
+    modifiedAt: null,
+  })
   const dune = await database.book.post({
     ...createBookDefaults(),
+    collections: [shelf._id],
     metadata: [{ type: "link", title: "Dune" }],
   })
   const emma = await database.book.post({
     ...createBookDefaults(),
+    collections: [shelf._id],
     metadata: [{ type: "link", title: "Emma" }],
   })
   const ulysses = await database.book.post({
     ...createBookDefaults(),
     metadata: [{ type: "link", title: "Ulysses" }],
-  })
-  const shelf = await database.obokucollection.post({
-    books: [dune._id, emma._id],
-    createdAt: new Date().toISOString(),
-    modifiedAt: null,
   })
 
   window.history.replaceState(null, "", pageBeforeShelf)
@@ -192,17 +194,12 @@ describe("ShelfDetailsScreen", () => {
 
   it("takes the selected books off the shelf and keeps them in the library", async () => {
     const { database, dune, shelf } = await renderShelfWithDuneSelected()
-    await dune.incrementalUpdate({ $set: { collections: [shelf._id] } })
 
     fireEvent.click(screen.getByRole("button", { name: "Remove from shelf" }))
 
     await vi.waitFor(async function expectDuneOffTheShelf() {
-      const shelfState = await database.obokucollection
-        .findOne(shelf._id)
-        .exec()
       const duneState = await database.book.findOne(dune._id).exec()
 
-      expect(shelfState?.books).not.toContain(dune._id)
       expect(duneState?.collections).not.toContain(shelf._id)
     })
     await vi.waitFor(function expectDuneLeftTheList() {
@@ -237,7 +234,7 @@ describe("ShelfDetailsScreen", () => {
 
     expect(screen.queryByText("Ulysses")).toBeNull()
 
-    await shelf.incrementalUpdate({ $push: { books: ulysses._id } })
+    await ulysses.incrementalPatch({ collections: [shelf._id] })
 
     await screen.findByText("Ulysses")
   })
@@ -299,10 +296,10 @@ describe("ShelfDetailsScreen", () => {
   })
 
   it("keeps the list and the selection when another book leaves the shelf", async () => {
-    const { emma, shelf } = await renderShelfWithDuneSelected()
+    const { emma } = await renderShelfWithDuneSelected()
     const duneTitle = screen.getByText("Dune")
 
-    await shelf.incrementalUpdate({ $pullAll: { books: [emma._id] } })
+    await emma.incrementalPatch({ collections: [] })
 
     await vi.waitFor(function expectEmmaGone() {
       expect(screen.queryByText("Emma")).toBeNull()
@@ -312,9 +309,9 @@ describe("ShelfDetailsScreen", () => {
   })
 
   it("ends the selection when the selected book leaves the shelf", async () => {
-    const { dune, shelf } = await renderShelfWithDuneSelected()
+    const { dune } = await renderShelfWithDuneSelected()
 
-    await shelf.incrementalUpdate({ $pullAll: { books: [dune._id] } })
+    await dune.incrementalPatch({ collections: [] })
 
     await vi.waitFor(function expectSelectionEnded() {
       expect(screen.queryByText("1 selected")).toBeNull()

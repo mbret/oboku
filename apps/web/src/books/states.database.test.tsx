@@ -1,16 +1,21 @@
 import { createBookDefaults } from "@oboku/shared"
 import { renderHook } from "@testing-library/react"
-import type { DeepReadonlyArray } from "rxdb"
 import { describe, expect, it, onTestFinished, vi } from "vitest"
 import { openAppTestDatabase } from "../rxdb/appDatabase.fixture"
 import type { Database } from "../rxdb"
 import { useDatabase, useReCreateDb } from "../rxdb/RxDbProvider"
-import { selectHeldIds, useBookIds } from "./states"
+import { useBookIdsByList } from "./states"
 
-describe("useBookIds", () => {
+const bookOnShelves = (collections: string[], createdAt = 0) => ({
+  ...createBookDefaults(),
+  collections,
+  createdAt,
+})
+
+describe("useBookIdsByList", () => {
   it("shows no book of the previous database once the database is created again", async () => {
     const { database: staleDatabase, wrapper } = await openAppTestDatabase()
-    const staleBook = await staleDatabase.book.post(createBookDefaults())
+    const staleBook = await staleDatabase.book.post(bookOnShelves(["shelf"]))
     const recordRender =
       vi.fn<
         (render: {
@@ -21,8 +26,12 @@ describe("useBookIds", () => {
     const { result, unmount } = renderHook(
       function renderBookIdsOfDatabase() {
         const { db } = useDatabase()
+        const { data: bookIds } = useBookIdsByList({
+          field: "collections",
+          id: "shelf",
+        })
 
-        recordRender({ database: db, bookIds: useBookIds().data })
+        recordRender({ database: db, bookIds })
 
         return useReCreateDb()
       },
@@ -50,25 +59,33 @@ describe("useBookIds", () => {
       .map(({ bookIds }) => bookIds)
     expect(bookIdsOfNewDatabase).not.toContainEqual([staleBook._id])
   })
-})
 
-describe("useBookIds with selectHeldIds", () => {
-  it("returns the ids of the books the device holds, in the order of the ids, and leaves out the id of a missing book", async () => {
+  it("lists the books that list the shelf, oldest first, and follows a book that joins or leaves it", async () => {
     const { database, wrapper } = await openAppTestDatabase()
-    const firstBook = await database.book.post(createBookDefaults())
-    const secondBook = await database.book.post(createBookDefaults())
-    const ids = [secondBook._id, "deleted-book", firstBook._id]
+    const recentBook = await database.book.post(bookOnShelves(["shelf"], 2))
+    const oldBook = await database.book.post(
+      bookOnShelves(["other-shelf", "shelf"], 1),
+    )
+    const joiningBook = await database.book.post(
+      bookOnShelves(["other-shelf"], 3),
+    )
 
     const { result, unmount } = renderHook(
-      function renderUseBookIds() {
-        return useBookIds({ select: selectHeldIds(ids) }).data
+      function renderBookIdsOfShelf() {
+        return useBookIdsByList({ field: "collections", id: "shelf" }).data
       },
       { wrapper },
     )
     onTestFinished(unmount)
+    await vi.waitFor(function expectBooksOfShelf() {
+      expect(result.current).toEqual([oldBook._id, recentBook._id])
+    })
 
-    await vi.waitFor(function expectHeldBookIds() {
-      expect(result.current).toEqual([secondBook._id, firstBook._id])
+    await joiningBook.incrementalPatch({ collections: ["shelf"] })
+    await oldBook.incrementalPatch({ collections: ["other-shelf"] })
+
+    await vi.waitFor(function expectMovedBooks() {
+      expect(result.current).toEqual([recentBook._id, joiningBook._id])
     })
   })
 
@@ -85,11 +102,10 @@ describe("useBookIds with selectHeldIds", () => {
       ...createBookDefaults(),
       tags: [protectedTag._id],
     })
-    const ids = [protectedBook._id]
 
     const { result, unmount } = renderHook(
-      function renderUseBookIds() {
-        return useBookIds({ select: selectHeldIds(ids) }).data
+      function renderBookIdsOfTag() {
+        return useBookIdsByList({ field: "tags", id: protectedTag._id }).data
       },
       { wrapper },
     )
@@ -100,29 +116,29 @@ describe("useBookIds with selectHeldIds", () => {
     })
   })
 
-  it("follows new ids in the same render, without the books of the previous ids", async () => {
+  it("follows a new id in the same render, without the books of the previous id", async () => {
     const { database, wrapper } = await openAppTestDatabase()
-    const firstBook = await database.book.post(createBookDefaults())
-    const secondBook = await database.book.post(createBookDefaults())
+    const firstBook = await database.book.post(bookOnShelves(["first-shelf"]))
+    const secondBook = await database.book.post(bookOnShelves(["second-shelf"]))
 
     const { result, rerender, unmount } = renderHook<
       string[] | undefined,
-      { ids: DeepReadonlyArray<string> | undefined }
+      { id: string | undefined }
     >(
-      function renderUseBookIds({ ids }) {
-        return useBookIds({ select: selectHeldIds(ids) }).data
+      function renderBookIdsOfShelf({ id }) {
+        return useBookIdsByList({ field: "collections", id }).data
       },
-      { wrapper, initialProps: { ids: [firstBook._id] } },
+      { wrapper, initialProps: { id: "first-shelf" } },
     )
     onTestFinished(unmount)
     await vi.waitFor(function expectFirstBookId() {
       expect(result.current).toEqual([firstBook._id])
     })
 
-    rerender({ ids: [secondBook._id, "deleted-book"] })
+    rerender({ id: "second-shelf" })
     expect(result.current).toEqual([secondBook._id])
 
-    rerender({ ids: undefined })
+    rerender({ id: undefined })
     expect(result.current).toBeUndefined()
   })
 })

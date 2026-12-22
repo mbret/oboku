@@ -16,31 +16,9 @@ export const useUpdateShelfBooks = () => {
       getLatestDatabase().pipe(
         mergeMap((database) =>
           from(
-            database.obokucollection
-              .findOne({
-                selector: {
-                  _id: {
-                    $eq: id,
-                  },
-                },
-              })
-              .exec(),
-          ).pipe(
-            mergeMap((shelf) => {
-              if (!shelf) throw new Error("no item")
-
-              return from(
-                database.book
-                  .find({
-                    selector: {
-                      _id: {
-                        $in: shelf.books,
-                      },
-                    },
-                  })
-                  .update(updateObj),
-              )
-            }),
+            database.book
+              .find({ selector: { collections: { $in: [id] } } })
+              .update(updateObj),
           ),
         ),
       ),

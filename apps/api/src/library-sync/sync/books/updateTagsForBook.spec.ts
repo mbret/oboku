@@ -25,16 +25,14 @@ import { updateTagsForBook } from "./updateTagsForBook.js"
 const db = {} as unknown as Parameters<typeof updateTagsForBook>[2]["db"]
 
 const syncTags = (tagNames: string[], { tags }: { tags: string[] }) => {
-  const bookLists = { add: vi.fn() }
   const syncReport = new SyncReport("library-sync", "reader@example.com")
   const addOrUpdateTagsToBook = vi.spyOn(syncReport, "addOrUpdateTagsToBook")
   const syncing = updateTagsForBook({ _id: "book-dune", tags }, tagNames, {
     db,
     syncReport,
-    bookLists,
   })
 
-  return { syncing, bookLists, addOrUpdateTagsToBook }
+  return { syncing, addOrUpdateTagsToBook }
 }
 
 describe("updateTagsForBook", () => {
@@ -53,59 +51,54 @@ describe("updateTagsForBook", () => {
     )
   })
 
-  it("joins the book to the tags it has already, without writing the book", async () => {
+  it("writes nothing for a book that has every tag already", async () => {
     mocks.find.mockResolvedValue([
       { _id: "tag-classic" },
       { _id: "tag-secret" },
     ])
 
-    const { syncing, bookLists } = syncTags(["classic", "secret"], {
+    await syncTags(["classic", "secret"], {
       tags: ["tag-classic", "tag-secret"],
-    })
-    await syncing
+    }).syncing
 
     expect(mocks.addTagsToBookIfNotExist).not.toHaveBeenCalled()
-    expect(bookLists.add.mock.calls).toEqual([
-      [{ rx_model: "tag", listId: "tag-classic", bookId: "book-dune" }],
-      [{ rx_model: "tag", listId: "tag-secret", bookId: "book-dune" }],
-    ])
   })
 
-  it("joins the book to its tags when another write gave the book its tags first", async () => {
+  it("reports no tag when another write gave the book its tags first", async () => {
     mocks.find.mockResolvedValue([{ _id: "tag-classic" }])
     mocks.addTagsToBookIfNotExist.mockResolvedValue({
       appliedTagIds: ["tag-classic"],
       bookUpdated: null,
     })
 
-    const { syncing, bookLists, addOrUpdateTagsToBook } = syncTags(
-      ["classic"],
-      { tags: [] },
-    )
+    const { syncing, addOrUpdateTagsToBook } = syncTags(["classic"], {
+      tags: [],
+    })
     await syncing
 
     expect(addOrUpdateTagsToBook).not.toHaveBeenCalled()
-    expect(bookLists.add).toHaveBeenCalledExactlyOnceWith({
-      rx_model: "tag",
-      listId: "tag-classic",
-      bookId: "book-dune",
-    })
   })
 
-  it("joins the book only to the live tags it gets", async () => {
-    mocks.find.mockResolvedValue([{ _id: "tag-classic" }, { _id: "tag-gone" }])
+  it("reports only the live tags that the book did not have", async () => {
+    mocks.find.mockResolvedValue([
+      { _id: "tag-classic" },
+      { _id: "tag-secret" },
+      { _id: "tag-gone" },
+    ])
     mocks.addTagsToBookIfNotExist.mockResolvedValue({
-      appliedTagIds: ["tag-classic"],
+      appliedTagIds: ["tag-classic", "tag-secret"],
       bookUpdated: { ok: true, id: "book-dune", rev: "2-a" },
     })
 
-    const { syncing, bookLists } = syncTags(["classic", "gone"], { tags: [] })
+    const { syncing, addOrUpdateTagsToBook } = syncTags(
+      ["classic", "secret", "gone"],
+      { tags: ["tag-secret"] },
+    )
     await syncing
 
-    expect(bookLists.add).toHaveBeenCalledExactlyOnceWith({
-      rx_model: "tag",
-      listId: "tag-classic",
-      bookId: "book-dune",
+    expect(addOrUpdateTagsToBook).toHaveBeenCalledExactlyOnceWith({
+      book: { _id: "book-dune", tags: ["tag-secret"] },
+      tags: [{ _id: "tag-classic" }],
     })
   })
 })

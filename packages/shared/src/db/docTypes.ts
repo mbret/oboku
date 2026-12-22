@@ -232,6 +232,10 @@ export type TagsDocType = CommonBase & {
   name: null | string
   isProtected: boolean
   isBlurEnabled?: boolean
+  /**
+   * Kept, and empty on a new tag, only because older versions of the app read
+   * it. A book lists its tags in `tags`.
+   */
   books: string[]
   rx_model: "tag"
   modifiedAt: string | null
@@ -291,6 +295,10 @@ export type SecretDocType = CommonBase & {
 }
 
 export type ShelfDocType<T extends SourceType = SourceType> = CommonBase & {
+  /**
+   * Kept, and empty on a new shelf, only because older versions of the app read
+   * it. A book lists its shelves in `collections`.
+   */
   books: string[]
   linkType?: T
   linkData?: LinkDataForSource<T>

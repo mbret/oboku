@@ -156,7 +156,6 @@ const syncDune = async ({
     shelfParents: [],
     coversService,
     movedLinkIds,
-    bookLists: { add: vi.fn() },
     candidates,
   })
 

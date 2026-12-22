@@ -9,6 +9,7 @@ import {
   useRemoveTagFromBook,
 } from "../../../../../books/helpers"
 import { useTag } from "../../../../../tags/helpers"
+import { useTagBookIds } from "../../../../../tags/useTagBookIds"
 import { notify } from "../../../../../notifications/toasts"
 import { NotFoundPage } from "../../../../../common/NotFoundPage"
 import { Page } from "../../../../../common/Page"
@@ -26,6 +27,7 @@ export const TagBooksScreen = memo(function TagBooksScreen() {
   const { t } = useLingui()
   const { id: tagId } = useParams<PathParam<typeof ROUTES.TAG_BOOKS>>()
   const { data: tag } = useTag(tagId)
+  const { data: bookIds } = useTagBookIds(tagId)
   const isLibraryUnlocked = useSignalValue(
     libraryStateSignal,
     selectIsLibraryUnlocked,
@@ -59,7 +61,7 @@ export const TagBooksScreen = memo(function TagBooksScreen() {
   /**
    * Managing a protected tag while the library is locked is a footgun:
    * `useBooks()` filters protected books out, so the persisted selection
-   * (which comes from `tag.books` and includes protected ids) ends up
+   * (which comes from `useTagBookIds` and includes protected ids) ends up
    * partially invisible — counters, "select all", and saves all operate
    * on the visible slice only. Gate the screen behind a global unlock
    * so the user manages the full set or nothing.
@@ -77,7 +79,7 @@ export const TagBooksScreen = memo(function TagBooksScreen() {
         />
       ) : (
         <BookSelectionView
-          persistedBookIds={tag?.books}
+          persistedBookIds={bookIds}
           entityKey={tagId}
           isSaving={isSaving}
           onSave={save}

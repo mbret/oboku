@@ -38,8 +38,6 @@ describe("SyncReport", () => {
       book: { _id: "book-dune" },
       tags: [classic],
     })
-    report.addOrUpdateBookToTag({ tag: classic, book: { _id: "book-dune" } })
-    report.addOrUpdateBookToTag({ tag: classic, book: { _id: "book-dune" } })
 
     expect(report.prepare().report).toEqual([
       {
@@ -59,42 +57,40 @@ describe("SyncReport", () => {
         added: true,
         linkedTo: [{ id: "book-dune", label: "Dune.epub", rx_model: "book" }],
       },
-    ])
-  })
-
-  it("marks a tag that gains a book as updated", () => {
-    const report = new SyncReport("data-source-1", "reader@example.com")
-
-    report.upsertReference("book-dune", "Dune.epub")
-    report.addOrUpdateBookToTag({
-      tag: { _id: "tag-classic", name: "classic" },
-      book: { _id: "book-dune" },
-    })
-
-    expect(report.prepare().report).toEqual([
       {
-        id: "tag-classic",
+        id: "tag-scifi",
         rx_model: "tag",
-        label: "classic",
+        label: "sci-fi",
         updated: true,
         linkedTo: [{ id: "book-dune", label: "Dune.epub", rx_model: "book" }],
       },
     ])
   })
 
-  it("marks a shelf that gains a book as updated", () => {
+  it("marks a shelf that a book joins, and the book, as updated", () => {
     const report = new SyncReport("data-source-1", "reader@example.com")
 
     report.upsertReference("book-dune", "Dune.epub")
-    report.addBooksToShelf({
-      shelf: {
-        _id: "shelf-scifi",
-        metadata: [{ type: "link", title: "Sci-fi" }],
-      },
-      books: [{ _id: "book-dune" }],
+    report.addShelvesToBook({
+      book: { _id: "book-dune" },
+      shelves: [
+        {
+          _id: "shelf-scifi",
+          metadata: [{ type: "link", title: "Sci-fi" }],
+        },
+      ],
     })
 
     expect(report.prepare().report).toEqual([
+      {
+        id: "book-dune",
+        rx_model: "book",
+        label: "Dune.epub",
+        updated: true,
+        linkedTo: [
+          { id: "shelf-scifi", label: "Sci-fi", rx_model: "obokucollection" },
+        ],
+      },
       {
         id: "shelf-scifi",
         rx_model: "obokucollection",
@@ -105,7 +101,7 @@ describe("SyncReport", () => {
     ])
   })
 
-  it("keeps a shelf that the sync added as added when it gains a book", () => {
+  it("keeps a shelf that the sync added as added when a book joins it", () => {
     const report = new SyncReport("data-source-1", "reader@example.com")
     const scifi = {
       _id: "shelf-scifi",
@@ -114,17 +110,15 @@ describe("SyncReport", () => {
 
     report.upsertReference("book-dune", "Dune.epub")
     report.addShelf(scifi)
-    report.addBooksToShelf({ shelf: scifi, books: [{ _id: "book-dune" }] })
+    report.addShelvesToBook({ book: { _id: "book-dune" }, shelves: [scifi] })
 
-    expect(report.prepare().report).toEqual([
-      {
-        id: "shelf-scifi",
-        rx_model: "obokucollection",
-        label: "Sci-fi",
-        added: true,
-        linkedTo: [{ id: "book-dune", label: "Dune.epub", rx_model: "book" }],
-      },
-    ])
+    expect(report.prepare().report).toContainEqual({
+      id: "shelf-scifi",
+      rx_model: "obokucollection",
+      label: "Sci-fi",
+      added: true,
+      linkedTo: [{ id: "book-dune", label: "Dune.epub", rx_model: "book" }],
+    })
   })
 
   it("gives an empty linkedTo to an entry linked to no item", () => {
@@ -134,23 +128,6 @@ describe("SyncReport", () => {
 
     expect(report.prepare().report).toEqual([
       { id: "book-dune", rx_model: "book", label: "book-dune", linkedTo: [] },
-    ])
-  })
-
-  it("labels a linked book with the name the sync recorded for it", () => {
-    const report = new SyncReport("data-source-1", "reader@example.com")
-
-    report.upsertReference("book-dune", "Dune.epub")
-    report.addOrUpdateBookToTag({
-      tag: { _id: "tag-classic", name: "classic" },
-      book: { _id: "book-dune" },
-    })
-
-    expect(report.prepare().report).toEqual([
-      expect.objectContaining({
-        id: "tag-classic",
-        linkedTo: [{ id: "book-dune", label: "Dune.epub", rx_model: "book" }],
-      }),
     ])
   })
 })

@@ -21,10 +21,7 @@ export const shelfNamed = (
   ...shelf,
 })
 
-export const createShelvesDb = (
-  shelves: ShelfDocType[],
-  { beforeWrite }: { beforeWrite?: (doc: ShelfDocType) => Promise<void> } = {},
-) => {
+export const createShelvesDb = (shelves: ShelfDocType[]) => {
   const docsById = new Map<string, ShelfDocType>(
     shelves.map((shelf) => [shelf._id, shelf]),
   )
@@ -53,6 +50,19 @@ export const createShelvesDb = (
         }),
       }
     },
+    fetch: async function readShelves({ keys }: { keys: string[] }) {
+      return {
+        offset: 0,
+        total_rows: keys.length,
+        rows: keys.map(function toFetchedRow(key) {
+          const doc = structuredClone(docsById.get(key))
+
+          return doc
+            ? { id: key, key, value: { rev: doc._rev }, doc }
+            : { key, error: "not_found" }
+        }),
+      }
+    },
     get: async function readShelf(id: string) {
       const doc = docsById.get(id)
 
@@ -63,8 +73,6 @@ export const createShelvesDb = (
       return structuredClone(doc)
     },
     insert: async function writeShelf(doc: ShelfDocType) {
-      await beforeWrite?.(doc)
-
       const _id = doc._id ?? `created-${docsById.size}`
 
       docsById.set(_id, structuredClone({ ...doc, _id }))
