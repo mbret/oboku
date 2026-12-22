@@ -420,6 +420,7 @@ describe("BooksMetadataService.refreshMetadata", () => {
         {
           type: "catalog",
           version: FETCHED_METADATA_VERSION,
+          checkedAt: expect.any(String),
           ...acceptedMatch,
         },
       ])
