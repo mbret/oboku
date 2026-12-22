@@ -124,7 +124,7 @@ describe("GoogleSignInButton", () => {
     expect(showToast).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         severity: "error",
-        description: GSI_NOT_LOADED_MESSAGE,
+        description: i18n._(GSI_NOT_LOADED_MESSAGE),
       }),
     )
     toastsSubscription.unsubscribe()

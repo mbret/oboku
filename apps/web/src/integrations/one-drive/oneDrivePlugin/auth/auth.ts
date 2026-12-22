@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import {
   type AccountInfo,
   BrowserAuthErrorCodes,
@@ -92,7 +93,7 @@ async function getOneDriveClient() {
 
   if (!oneDriveClientConfig) {
     throw new Error(
-      "OneDrive is not configured. Register the application client ID in admin first.",
+      t`OneDrive is not configured. Register the application client ID in admin first.`,
     )
   }
 
@@ -248,7 +249,7 @@ export async function requestMicrosoftAccessToken({
       })
     ) {
       throw new Error(
-        "OneDrive did not return an access token with enough time left.",
+        t`OneDrive did not return an access token with enough time left.`,
       )
     }
 

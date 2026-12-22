@@ -148,6 +148,10 @@ msgstr "{locationsCount, plural, one {You picked # location} other {You picked #
 msgid "{maxSendsPerDay} books a day"
 msgstr "{maxSendsPerDay} books a day"
 
+#: src/integrations/synology/common/SynologyDownloadBook.tsx
+msgid "{name} denied the download. The selected connector may need to be updated."
+msgstr "{name} denied the download. The selected connector may need to be updated."
+
 #: src/integrations/plugins/useCreateRequestPopupDialog.ts
 msgid "{name} requires some actions"
 msgstr "{name} requires some actions"
@@ -1180,6 +1184,14 @@ msgstr "Drop <0/> <1/>: no container in this book can carry it."
 msgid "Dropbox"
 msgstr "Dropbox"
 
+#: src/integrations/dropbox/dropboxPlugin/lib/errors.ts
+msgid "Dropbox answered with the status {status}."
+msgstr "Dropbox answered with the status {status}."
+
+#: src/integrations/dropbox/dropboxPlugin/lib/errors.ts
+msgid "Dropbox ended the session. Connect again."
+msgstr "Dropbox ended the session. Connect again."
+
 #: src/integrations/dropbox/DropboxIntegrationScreen.tsx
 msgid "Due to Dropbox API limitations, the picker authentication will not be reset when switching accounts."
 msgstr "Due to Dropbox API limitations, the picker authentication will not be reset when switching accounts."
@@ -1421,6 +1433,10 @@ msgstr "Google Books id"
 msgid "Google Drive"
 msgstr "Google Drive"
 
+#: src/integrations/google/googleDrivePlugin/lib/errors.ts
+msgid "Google Drive answered with the status {status}."
+msgstr "Google Drive answered with the status {status}."
+
 #: src/integrations/google/GoogleIntegrationScreen.tsx
 msgid "Google scripts"
 msgstr "Google scripts"
@@ -1428,6 +1444,10 @@ msgstr "Google scripts"
 #: src/books/details/metadataProvider/LinkProviderContent.tsx
 msgid "Google volume ID"
 msgstr "Google volume ID"
+
+#: src/integrations/google/gsi.ts
+msgid "Google's sign-in script has not loaded. Make sure nothing blocks accounts.google.com, then try again."
+msgstr "Google's sign-in script has not loaded. Make sure nothing blocks accounts.google.com, then try again."
 
 #: src/integrations/plugins/common/ResolveLocationsAccessAlert.tsx
 msgid "Grant"
@@ -1640,6 +1660,14 @@ msgstr "Keep your library up to date with the books of a source, such as a share
 #: src/integrations/koofr/koofrPlugin/index.tsx
 msgid "Koofr"
 msgstr "Koofr"
+
+#: src/integrations/koofr/koofrPlugin/errors.ts
+msgid "Koofr could not answer. Try again later."
+msgstr "Koofr could not answer. Try again later."
+
+#: src/integrations/koofr/koofrPlugin/errors.ts
+msgid "Koofr refused the app password. Check the email and app password of the connector."
+msgstr "Koofr refused the app password. Check the email and app password of the connector."
 
 #: src/integrations/koreader/client/KoreaderProgressSyncScreen.tsx
 #: src/integrations/reading-apps/ReadingAppsSection.tsx
@@ -2257,6 +2285,26 @@ msgstr "One or several required Google scripts has not been loaded yet. If the p
 #: src/integrations/one-drive/oneDrivePlugin/index.tsx
 msgid "OneDrive"
 msgstr "OneDrive"
+
+#: src/integrations/one-drive/oneDrivePlugin/graph/index.ts
+msgid "OneDrive did not return a download URL."
+msgstr "OneDrive did not return a download URL."
+
+#: src/integrations/one-drive/oneDrivePlugin/graph/index.ts
+msgid "OneDrive did not return a supported picker base URL."
+msgstr "OneDrive did not return a supported picker base URL."
+
+#: src/integrations/one-drive/oneDrivePlugin/auth/auth.ts
+msgid "OneDrive did not return an access token with enough time left."
+msgstr "OneDrive did not return an access token with enough time left."
+
+#: src/integrations/one-drive/oneDrivePlugin/auth/acquireOneDriveTokenInteractive.ts
+msgid "OneDrive did not return an account."
+msgstr "OneDrive did not return an account."
+
+#: src/integrations/one-drive/oneDrivePlugin/auth/auth.ts
+msgid "OneDrive is not configured. Register the application client ID in admin first."
+msgstr "OneDrive is not configured. Register the application client ID in admin first."
 
 #: src/integrations/one-drive/oneDrivePlugin/picker/PickerFrame.tsx
 msgid "OneDrive picker"
@@ -3243,6 +3291,14 @@ msgstr "The book is on its way. Amazon delivers it to your Kindle in a few minut
 msgid "The book's file is invalid. Check it on the book details screen."
 msgstr "The book's file is invalid. Check it on the book details screen."
 
+#: src/integrations/webdav/webdavPlugin/errors.ts
+msgid "The browser could not reach the server. Check the address of the connector. If the server refuses requests from the browser (CORS), use oboku's server as a proxy in the connector."
+msgstr "The browser could not reach the server. Check the address of the connector. If the server refuses requests from the browser (CORS), use oboku's server as a proxy in the connector."
+
+#: src/integrations/synology/common/client.ts
+msgid "The browser could not reach your Synology NAS directly. Check the NAS URL, HTTPS certificate trust, and CORS configuration."
+msgstr "The browser could not reach your Synology NAS directly. Check the NAS URL, HTTPS certificate trust, and CORS configuration."
+
 #: src/notifications/inbox/useLocalNotifications.ts
 msgid "The browser may delete your library and uploaded books to reclaim space."
 msgstr "The browser may delete your library and uploaded books to reclaim space."
@@ -3254,6 +3310,14 @@ msgstr "The browser may delete your library and uploaded books to reclaim space.
 #: src/errors/ErrorMessage.tsx
 msgid "The connector's server refused this username and password, or denied them access. Check the connector."
 msgstr "The connector's server refused this username and password, or denied them access. Check the connector."
+
+#: src/integrations/synology/common/download.ts
+msgid "The download from the Synology NAS failed ({failureCode})."
+msgstr "The download from the Synology NAS failed ({failureCode})."
+
+#: src/integrations/synology/common/download.ts
+msgid "The download from the Synology NAS failed."
+msgstr "The download from the Synology NAS failed."
 
 #: src/quotas/QuotasScreen.tsx
 msgid "The download quotas can't be loaded right now."
@@ -3295,6 +3359,10 @@ msgstr "The folders under it are shelves by default"
 msgid "The oboku server does not connect to this address: it is on a private network or belongs to the server itself. On a self-hosted instance, an admin can allow it."
 msgstr "The oboku server does not connect to this address: it is on a private network or belongs to the server itself. On a self-hosted instance, an admin can allow it."
 
+#: src/integrations/opds/opdsPlugin/DownloadBook.tsx
+msgid "The OPDS catalog refused the download. Check the username and password of its connector."
+msgstr "The OPDS catalog refused the download. Check the username and password of its connector."
+
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "The same Amazon page shows the address of each Kindle, under \"Send-to-Kindle E-Mail Settings\"."
 msgstr "The same Amazon page shows the address of each Kindle, under \"Send-to-Kindle E-Mail Settings\"."
@@ -3302,6 +3370,10 @@ msgstr "The same Amazon page shows the address of each Kindle, under \"Send-to-K
 #: src/errors/ErrorMessage.tsx
 msgid "The server does not state the size of this file, so oboku's server cannot download it for you."
 msgstr "The server does not state the size of this file, so oboku's server cannot download it for you."
+
+#: src/integrations/webdav/webdavPlugin/errors.ts
+msgid "The server refused the username and password of the connector. Check the connector."
+msgstr "The server refused the username and password of the connector. Check the connector."
 
 #: src/connectors/connection/ConnectorConnectionSection.tsx
 msgid "The server sends the password only to this connector's server. If you edit the connector or its password, the server stops using it until you connect again."
@@ -3342,6 +3414,26 @@ msgstr "The sync skips the file"
 #: src/integrations/plugins/common/ItemDirectivesDialog.tsx
 msgid "The sync skips the folder and everything under it"
 msgstr "The sync skips the folder and everything under it"
+
+#: src/integrations/synology/common/errors.ts
+msgid "The Synology NAS answered with an error."
+msgstr "The Synology NAS answered with an error."
+
+#: src/integrations/synology/common/errors.ts
+msgid "The Synology NAS answered with error code {errorCode}."
+msgstr "The Synology NAS answered with error code {errorCode}."
+
+#: src/integrations/synology/common/errors.ts
+msgid "The Synology NAS refused the session, for example because the NAS restarted. Connect again."
+msgstr "The Synology NAS refused the session, for example because the NAS restarted. Connect again."
+
+#: src/integrations/synology/common/download.ts
+msgid "The Synology NAS returned JSON instead of file data."
+msgstr "The Synology NAS returned JSON instead of file data."
+
+#: src/integrations/webdav/webdavPlugin/auth/connect.ts
+msgid "The WebDAV address has to start with http:// or https://"
+msgstr "The WebDAV address has to start with http:// or https://"
 
 #: src/pages/SettingsScreen.tsx
 msgid "Theming"

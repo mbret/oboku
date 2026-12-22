@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import { isDriveResponseError } from "./useDriveFilesGet"
 
 export class GapiNotAvailableError extends Error {
@@ -32,10 +33,13 @@ export const isTemporaryGoogleDriveError = (error: unknown) => {
   return isRateLimited || isServerError
 }
 
-export const toGoogleDriveUserError = (error: unknown) =>
-  isDriveResponseError(error)
-    ? new Error(
-        error.result?.error?.message ??
-          `Google Drive answered with the status ${error.status}.`,
-      )
-    : error
+export const toGoogleDriveUserError = (error: unknown) => {
+  if (!isDriveResponseError(error)) return error
+
+  const status = String(error.status)
+
+  return new Error(
+    error.result?.error?.message ??
+      t`Google Drive answered with the status ${status}.`,
+  )
+}

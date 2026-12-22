@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import type { AccountInfo, PublicClientApplication } from "@azure/msal-browser"
 import { CancelError } from "../../../../errors/errors.shared"
 import { resolveOneDriveAccount } from "./auth"
@@ -46,7 +47,7 @@ export async function acquireOneDriveTokenInteractive({
     const nextAccount = loginResult.account ?? resolveOneDriveAccount(client)
 
     if (!nextAccount) {
-      throw new Error("OneDrive did not return an account.")
+      throw new Error(t`OneDrive did not return an account.`)
     }
 
     if (loginResult.accessToken) {
