@@ -44,7 +44,7 @@ describe("NotificationsController", () => {
 
   const listPage = async (cursor?: number) => {
     const response = await request(app.getHttpServer())
-      .get("/notifications")
+      .get("/notifications/inbox")
       .query({ cursor })
       .expect(200)
     const page: UserNotificationsPageResponseDto = response.body

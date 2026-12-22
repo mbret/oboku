@@ -23,7 +23,7 @@ export class NotificationsController {
     private readonly notificationPostgresService: NotificationPostgresService,
   ) {}
 
-  @Get("/")
+  @Get("inbox")
   @ApiQuery({
     name: "cursor",
     required: false,

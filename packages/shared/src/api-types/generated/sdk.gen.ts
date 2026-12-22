@@ -240,7 +240,7 @@ export const adminUpdateServerSource = <ThrowOnError extends boolean = true>(opt
 
 export const adminGetSession = <ThrowOnError extends boolean = true>(options: Options<AdminGetSessionData, ThrowOnError>): RequestResult<AdminGetSessionResponses, AdminGetSessionErrors, ThrowOnError> => options.client.get<AdminGetSessionResponses, AdminGetSessionErrors, ThrowOnError>({ url: '/admin/session', ...options });
 
-export const notificationsList = <ThrowOnError extends boolean = true>(options: Options<NotificationsListData, ThrowOnError>): RequestResult<NotificationsListResponses, NotificationsListErrors, ThrowOnError> => options.client.get<NotificationsListResponses, NotificationsListErrors, ThrowOnError>({ url: '/notifications', ...options });
+export const notificationsList = <ThrowOnError extends boolean = true>(options: Options<NotificationsListData, ThrowOnError>): RequestResult<NotificationsListResponses, NotificationsListErrors, ThrowOnError> => options.client.get<NotificationsListResponses, NotificationsListErrors, ThrowOnError>({ url: '/notifications/inbox', ...options });
 
 export const notificationsUnreadCount = <ThrowOnError extends boolean = true>(options: Options<NotificationsUnreadCountData, ThrowOnError>): RequestResult<NotificationsUnreadCountResponses, NotificationsUnreadCountErrors, ThrowOnError> => options.client.get<NotificationsUnreadCountResponses, NotificationsUnreadCountErrors, ThrowOnError>({ url: '/notifications/unread-count', ...options });
 

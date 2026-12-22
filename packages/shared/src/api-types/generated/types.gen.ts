@@ -1799,7 +1799,7 @@ export type NotificationsListData = {
          */
         cursor?: number;
     };
-    url: '/notifications';
+    url: '/notifications/inbox';
 };
 
 export type NotificationsListErrors = {

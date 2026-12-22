@@ -102,7 +102,7 @@ const renderScreen = ({
         url,
         query = {},
       }: Pick<NotificationsListData, "query"> & { url: string }) =>
-        url === "/notifications"
+        url === "/notifications/inbox"
           ? { data: await requestPage(query) }
           : { data: { count: NEWEST_ID } },
       post,
