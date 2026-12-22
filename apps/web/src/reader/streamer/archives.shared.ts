@@ -2,14 +2,22 @@ import {
   type Archive,
   createArchiveFromText,
 } from "@prose-reader/archive-reader"
+import {
+  createArchiveFromMobi,
+  MobiError,
+} from "@prose-reader/archive-reader/archives/createArchiveFromMobi"
 import { createArchiveFromZipJs } from "@prose-reader/archive-reader/archives/createArchiveFromZipJs"
 import { BlobReader, ZipReader } from "@zip.js/zip.js"
 import { Logger } from "../../debug/logger.shared"
 import type { getBookFile } from "../../download/getBookFile.shared"
-import { StreamerFileNotSupportedError } from "../../errors/errors.shared"
+import {
+  StreamerFileDrmError,
+  StreamerFileNotSupportedError,
+} from "../../errors/errors.shared"
 import {
   RAR_MIME_TYPES,
   getMimeTypeEssence,
+  isKindleFile,
   isPotentialZipFile,
 } from "@oboku/shared"
 
@@ -40,7 +48,7 @@ export const getEncodingFormat = (
   file: NonNullable<Awaited<ReturnType<typeof getBookFile>>>,
 ) => (file.data.type.length > 0 ? file.data.type : undefined)
 
-export const getArchiveForZipFile = async (
+export const getArchiveForFile = async (
   file: NonNullable<Awaited<ReturnType<typeof getBookFile>>>,
 ): Promise<Archive> => {
   try {
@@ -54,7 +62,6 @@ export const getArchiveForZipFile = async (
         const zipReader = new ZipReader(new BlobReader(file.data))
 
         return await createArchiveFromZipJs(zipReader, {
-          orderByAlpha: true,
           name: file.data.name,
           encodingFormat,
         })
@@ -68,10 +75,20 @@ export const getArchiveForZipFile = async (
       }
     }
 
-    if (normalizedName.endsWith(`.txt`)) {
-      return createArchiveFromText(file.data, {
-        mimeType: encodingFormat ?? "text/plain",
+    if (isKindleFile({ name: file.data.name, mimeType: file.data.type })) {
+      return await createArchiveFromMobi(file.data, {
+        name: file.data.name,
+      }).catch(function toStreamerFileDrmError(error: unknown) {
+        const isEncrypted = error instanceof MobiError && error.reason === "drm"
+
+        throw isEncrypted
+          ? new StreamerFileDrmError(error.message, { cause: error })
+          : error
       })
+    }
+
+    if (normalizedName.endsWith(`.txt`)) {
+      return createArchiveFromText(file.data, { mimeType: encodingFormat })
     }
 
     throw new StreamerFileNotSupportedError(`FileNotSupportedError`)
