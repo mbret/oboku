@@ -108,7 +108,7 @@ function anyServerLibraryBookTitle(page: Page) {
 
 async function showLibrarySyncs(page: Page) {
   await page.goto("/sync/library-syncs")
-  await expect(page.getByText(/^Last synced at /)).toBeVisible()
+  await expect(page.getByText(/^Last synced on /)).toBeVisible()
 }
 
 /**
