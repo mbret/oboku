@@ -5,7 +5,8 @@ import { toAxiosRequestFailure } from "./requestFailure.js"
 import { RemoteRequestError } from "./remoteRequestError.js"
 import { getUserAddressRequestOptions } from "./userAddressAgents.js"
 
-const RESPONSE_TIMEOUT_MS = 60_000
+/** How long a server may take to start its answer. */
+export const RESPONSE_TIMEOUT_MS = 60_000
 
 const acceptEveryStatus = () => true
 

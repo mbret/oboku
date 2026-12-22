@@ -2,6 +2,7 @@ import { Readable } from "node:stream"
 import { Logger } from "@nestjs/common"
 import { Test } from "@nestjs/testing"
 import { InstanceConfigService } from "../admin/instance-config/instance-config.service.js"
+import { AppConfigService } from "../config/AppConfigService.js"
 import { ProxiedDownloadUsagePostgresService } from "../features/postgres/proxied-download-usage-postgres.service.js"
 import { ProxiedDownloadQuotaService } from "./proxied-download-quota.service.js"
 
@@ -26,6 +27,7 @@ describe("ProxiedDownloadQuotaService", () => {
     const module = await Test.createTestingModule({
       providers: [
         ProxiedDownloadQuotaService,
+        { provide: AppConfigService, useValue: {} },
         {
           provide: ProxiedDownloadUsagePostgresService,
           useValue: { reserveWithinQuotas, adjust },

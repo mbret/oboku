@@ -1,5 +1,4 @@
 import { extname } from "node:path"
-import { Readable } from "node:stream"
 import { pipeline } from "node:stream/promises"
 import {
   BadRequestException,
@@ -30,12 +29,15 @@ import {
   isDeadlineReason,
   RemoteRequestError,
 } from "../http/remoteRequestError.js"
+import { settleUnlessAborted } from "../http/settleUnlessAborted.js"
 import { toServedFile } from "../opds/opds-books.js"
-import { failOnceSourceStalls } from "../integrations/plugins/failOnceSourceStalls.js"
+import { limitDownloadTime } from "../integrations/plugins/limitDownloadTime.js"
+import { openDownloadBeforeDeadline } from "../integrations/plugins/openDownloadBeforeDeadline.js"
 import { PluginsService } from "../integrations/plugins/plugins.service.js"
 import {
   createByteLimitTransform,
   FileDownloadSizeLimitExceededError,
+  toReadable,
 } from "../integrations/plugins/sourceFile.js"
 import { throwSourceError } from "../integrations/plugins/throwSourceError.js"
 import { InMemoryTaskQueueService } from "../queue/in-memory-task-queue.service.js"
@@ -71,51 +73,17 @@ const areSourceCredentialsValid = (
   }
 }
 
-const toReadable = (stream: NodeJS.ReadableStream) =>
-  stream instanceof Readable ? stream : Readable.from(stream)
-
-/**
- * Settles as the request to a source `pending` does, unless `signal` aborts
- * first: it then rejects with a `timed-out` once its deadline passed, and a
- * `no-answer` otherwise. It stops listening to the signal once `pending`
- * settles, so the signal does not keep what `pending` resolved with.
- */
-const settleUnlessAborted = <TValue>(
-  pending: Promise<TValue>,
-  signal: AbortSignal,
-) =>
-  new Promise<TValue>(function raceWithAbort(resolve, reject) {
-    const rejectWithAbortReason = () =>
-      reject(
-        new RemoteRequestError(
-          isDeadlineReason(signal.reason) ? "timed-out" : "no-answer",
-          "The source did not answer before the deadline",
-          { cause: signal.reason },
-        ),
-      )
-
-    signal.addEventListener("abort", rejectWithAbortReason, { once: true })
-    pending.then(resolve, reject).finally(function stopListeningToAbort() {
-      signal.removeEventListener("abort", rejectWithAbortReason)
-    })
-  })
-
 /**
  * The failure of a file that streams from its source: a deadline, a stall or
  * an error of its stream. The file comes from the source, so its failure is
- * the source's. `pipeline` ends the file that `deadline` aborts with an
- * `AbortError`.
+ * the source's.
  */
-const toFileFailure = (error: Error, deadline: AbortSignal) => {
-  const isPastDeadline =
-    error.name === "AbortError" && isDeadlineReason(deadline.reason)
-
-  return new RemoteRequestError(
-    isPastDeadline ? "timed-out" : "no-answer",
+const toFileFailure = (error: Error) =>
+  new RemoteRequestError(
+    isDeadlineReason(error) ? "timed-out" : "no-answer",
     `The source's file failed: ${error.message}`,
     { cause: error },
   )
-}
 
 /** nodemailer's message repeats the SMTP server's reply, which can hold the recipient. */
 const toSmtpFailureSummary = (error: unknown) =>
@@ -281,17 +249,14 @@ export class KindleService implements OnModuleInit {
       )
     }
 
-    const maxSourceIdleMs =
-      this.appConfigService.QUEUE_KINDLE_SENDS_MAX_SOURCE_IDLE_MS
     const attachment = createByteLimitTransform(maxFileSizeBytes)
 
     pipeline(
-      meteredFile.stream,
-      function failOnceStalled(metered: AsyncIterable<Buffer>) {
-        return failOnceSourceStalls(metered, maxSourceIdleMs)
-      },
+      limitDownloadTime(meteredFile.stream, {
+        maxIdleMs: this.appConfigService.QUEUE_KINDLE_SENDS_MAX_SOURCE_IDLE_MS,
+        deadline,
+      }),
       attachment,
-      { signal: deadline },
     ).catch(function readFileFailureFromAttachment() {})
 
     try {
@@ -322,7 +287,7 @@ export class KindleService implements OnModuleInit {
       }
 
       if (fileError) {
-        return throwSourceError(link.type)(toFileFailure(fileError, deadline))
+        return throwSourceError(link.type)(toFileFailure(fileError))
       }
 
       throw new ObokuSharedError(
@@ -363,23 +328,10 @@ export class KindleService implements OnModuleInit {
         ObokuErrorCode.ERROR_SEND_TO_KINDLE_FILE_TOO_LARGE,
       )
 
-    const pendingDownload = this.pluginsService.download({
-      link,
-      providerCredentials,
-      db,
-    })
-    const download = await settleUnlessAborted(pendingDownload, deadline).catch(
-      function endLateDownload(error: unknown) {
-        pendingDownload.then(
-          function endDownloadOpenedPastDeadline({ stream }) {
-            toReadable(stream).destroy()
-          },
-          function ignoreFailedDownload() {},
-        )
-
-        return throwSourceFailure(error)
-      },
-    )
+    const download = await openDownloadBeforeDeadline(
+      this.pluginsService.download({ link, providerCredentials, db }),
+      deadline,
+    ).catch(throwSourceFailure)
     const stream = toReadable(download.stream)
     const isDownloadSizeOverLimit =
       download.size !== undefined && download.size > maxFileSizeBytes

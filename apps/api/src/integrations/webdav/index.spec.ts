@@ -19,6 +19,7 @@ import {
 import type createNano from "nano"
 import { isNonPublicAddressError } from "../../http/publicAddress.js"
 import { setPrivateNetworkAllowedHosts } from "../../http/userAddressAgents.js"
+import { RESPONSE_TIMEOUT_MS } from "../../http/userAddressRequest.js"
 import { SyncReport } from "../../library-sync/sync/SyncReport.js"
 import {
   buildMultiStatusXml,
@@ -683,6 +684,68 @@ describe("WebDAV source plugin", () => {
     bookResponse.socket.destroy()
 
     await expect(streamFinished).rejects.toThrow()
+  })
+
+  it("ends the request of a download that the server refuses with an answer it keeps open", async () => {
+    const { server, host } = await startServer(
+      function refuseWithOpenAnswer(_request, response) {
+        response.writeHead(404)
+        response.write("Not found")
+      },
+    )
+    setPrivateNetworkAllowedHosts([host])
+    const bookRequested = once(server, "request")
+
+    const failure = readSourceErrorCode("webdav", downloadBookFrom(host))
+    const [, bookResponse] = await bookRequested
+    const answerEnded = once(bookResponse, "close")
+
+    await expect(failure).resolves.toBe(ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND)
+    await answerEnded
+  })
+
+  describe("once a server takes longer than it may take to answer", () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it("fails a download that the server did not answer as server unreachable, ending the request", async () => {
+      const { server, host } = await startServer(neverAnswer)
+      setPrivateNetworkAllowedHosts([host])
+      const bookRequested = once(server, "request")
+
+      const failure = readSourceErrorCode("webdav", downloadBookFrom(host))
+      const [, bookResponse] = await bookRequested
+      const requestEnded = once(bookResponse, "close")
+      vi.advanceTimersByTime(RESPONSE_TIMEOUT_MS)
+
+      await expect(failure).resolves.toBe(
+        ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SERVER_UNREACHABLE,
+      )
+      await requestEnded
+    })
+
+    it("keeps a download that the server answered", async () => {
+      const { server, host } = await startServer(
+        function startBook(_request, response) {
+          response.writeHead(200, { "content-type": "application/epub+zip" })
+          response.write("epub")
+        },
+      )
+      setPrivateNetworkAllowedHosts([host])
+      const bookRequested = once(server, "request")
+      const stream = await downloadBookFrom(host)
+      const [, bookResponse] = await bookRequested
+      vi.advanceTimersByTime(RESPONSE_TIMEOUT_MS)
+
+      bookResponse.end(" bytes")
+
+      expect((await buffer(stream)).toString()).toBe(BOOK_BYTES)
+    })
   })
 
   it("streams a proxied book in one request when the server's download states its length, whatever size its metadata states", async () => {

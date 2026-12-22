@@ -6,6 +6,7 @@ import request from "supertest"
 import type { App } from "supertest/types.js"
 import { InstanceConfigService } from "../admin/instance-config/instance-config.service.js"
 import { AuthGuard, type TokenPayload } from "../auth/auth.guard.js"
+import { AppConfigService } from "../config/AppConfigService.js"
 import { SecretsService } from "../config/SecretsService.js"
 import { ProxiedDownloadUsagePostgresService } from "../features/postgres/proxied-download-usage-postgres.service.js"
 import { ProxiedDownloadQuotaService } from "./proxied-download-quota.service.js"
@@ -39,6 +40,7 @@ describe("QuotasController", () => {
       controllers: [QuotasController],
       providers: [
         ProxiedDownloadQuotaService,
+        { provide: AppConfigService, useValue: {} },
         {
           provide: ProxiedDownloadUsagePostgresService,
           useValue: { findBytes, findUserBytes },

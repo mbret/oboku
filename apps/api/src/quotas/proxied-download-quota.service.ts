@@ -1,13 +1,15 @@
 import {
   pipeline,
-  Readable,
+  type Readable,
   Transform,
   type TransformCallback,
 } from "node:stream"
 import { HttpStatus, Injectable, Logger, StreamableFile } from "@nestjs/common"
 import { ObokuErrorCode, ObokuSharedError } from "@oboku/shared"
 import type { Response } from "express"
+import { AppConfigService } from "../config/AppConfigService.js"
 import { toObokuErrorBody } from "../http/obokuErrorFilter.js"
+import { limitDownloadTime } from "../integrations/plugins/limitDownloadTime.js"
 import {
   type InstanceConfig,
   InstanceConfigService,
@@ -92,6 +94,7 @@ export class ProxiedDownloadQuotaService {
   constructor(
     private readonly instanceConfigService: InstanceConfigService,
     private readonly proxiedDownloadUsagePostgresService: ProxiedDownloadUsagePostgresService,
+    private readonly appConfigService: AppConfigService,
   ) {}
 
   getInstanceUsage(): Promise<ProxiedDownloadQuotaResponseDto> {
@@ -220,7 +223,8 @@ export class ProxiedDownloadQuotaService {
   }
 
   /**
-   * Answers a route with `file`, metered by {@link meter}.
+   * Answers a route with `file`, metered by {@link meter}, and ends it past
+   * `DOWNLOAD_MAX_SOURCE_IDLE_MS` or `DOWNLOAD_MAX_DURATION_MS`.
    *
    * @throws an `ObokuSharedError` with `ERROR_PROXIED_DOWNLOAD_QUOTA_REACHED`,
    * after it sets `Retry-After` to the start of the next month, UTC, when the
@@ -243,10 +247,12 @@ export class ProxiedDownloadQuotaService {
   }): Promise<StreamableFile> {
     const meteredFile = await this.meter({
       userId,
-      stream:
-        file.stream instanceof Readable
-          ? file.stream
-          : Readable.from(file.stream),
+      stream: limitDownloadTime(file.stream, {
+        maxIdleMs: this.appConfigService.DOWNLOAD_MAX_SOURCE_IDLE_MS,
+        deadline: AbortSignal.timeout(
+          this.appConfigService.DOWNLOAD_MAX_DURATION_MS,
+        ),
+      }),
       expectedBytes: file.expectedSize,
       isBodySent,
     })

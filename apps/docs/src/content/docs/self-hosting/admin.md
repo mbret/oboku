@@ -46,6 +46,8 @@ Months follow UTC. A download that would pass the instance's quota or the user's
 
 Files the API downloads to read their metadata do not count: most hosts bill outbound traffic only.
 
+The API ends each of these downloads after 2 hours, or once its source sends nothing for a minute. A send to a Kindle has 5 minutes.
+
 To set the quota, start from the outbound traffic your host includes each month, then keep a margin for the server's other traffic: CouchDB replication, the API's answers and covers. Your host's bandwidth graphs show that traffic. The quota is in GB: if your host states its allowance in GiB, as DigitalOcean does, 1 GiB is about 1.07 GB.
 
 ## Security

@@ -12,6 +12,8 @@ import {
   parseSourceApiCredentials,
 } from "@oboku/shared"
 import { AppConfigService } from "../../config/AppConfigService.js"
+import { limitDownloadTime } from "./limitDownloadTime.js"
+import { openDownloadBeforeDeadline } from "./openDownloadBeforeDeadline.js"
 import { getPlugin } from "./plugins.js"
 import { createByteLimitTransform } from "./sourceFile.js"
 import type { PluginMetadataParams } from "./types.js"
@@ -36,7 +38,12 @@ const getRequiredPlugin = <T extends SourceType>(type: T) => {
 export class PluginsService {
   constructor(
     @Inject(AppConfigService)
-    private readonly appConfigService: Pick<AppConfigService, "TMP_DIR_BOOKS">,
+    private readonly appConfigService: Pick<
+      AppConfigService,
+      | "TMP_DIR_BOOKS"
+      | "DOWNLOAD_MAX_DURATION_MS"
+      | "DOWNLOAD_MAX_SOURCE_IDLE_MS"
+    >,
   ) {}
 
   getFolderMetadata<T extends SourceType>(params: PluginMetadataParams<T>) {
@@ -80,8 +87,15 @@ export class PluginsService {
     db?: createNano.DocumentScope<unknown>
     maxSizeBytes: number
   }) {
+    const deadline = AbortSignal.timeout(
+      this.appConfigService.DOWNLOAD_MAX_DURATION_MS,
+    )
+
     return new Promise<{ filepath: string }>((resolve, reject) => {
-      this.download({ link, providerCredentials, db })
+      openDownloadBeforeDeadline(
+        this.download({ link, providerCredentials, db }),
+        deadline,
+      )
         .then(({ stream }) => {
           const filepath = path.join(
             this.appConfigService.TMP_DIR_BOOKS,
@@ -90,7 +104,10 @@ export class PluginsService {
           const fileWriteStream = fs.createWriteStream(filepath, { flags: "w" })
 
           pipeline(
-            stream,
+            limitDownloadTime(stream, {
+              maxIdleMs: this.appConfigService.DOWNLOAD_MAX_SOURCE_IDLE_MS,
+              deadline,
+            }),
             createByteLimitTransform(maxSizeBytes),
             fileWriteStream,
             (error) => {

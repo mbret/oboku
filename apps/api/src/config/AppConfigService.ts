@@ -215,6 +215,20 @@ export class AppConfigService {
   }
 
   /**
+   * How long a proxied or a metadata download may take in total. Sends to a
+   * Kindle have their own limit. A 500 MB file passes at 70 KB/s, the speed of
+   * a slow home connection.
+   */
+  get DOWNLOAD_MAX_DURATION_MS() {
+    return 2 * 60 * 60 * 1000
+  }
+
+  /** How long a source may take to send the next part of a proxied or a metadata download. */
+  get DOWNLOAD_MAX_SOURCE_IDLE_MS() {
+    return 60_000
+  }
+
+  /**
    * ------------------------------------------------------------
    * QUEUES
    * ------------------------------------------------------------
