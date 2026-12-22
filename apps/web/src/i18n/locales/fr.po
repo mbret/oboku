@@ -494,7 +494,9 @@ msgctxt "give oboku's server access"
 msgid "Connect"
 msgstr "Connecter"
 
+#: src/connectors/connection/ConnectorConnectionLostNotificationCard.tsx
 #: src/connectors/connection/ConnectorConnectionSection.tsx
+#: src/integrations/google/connection/GoogleConnectionLostNotificationCard.tsx
 msgid "Connect again"
 msgstr "Connecter à nouveau"
 
@@ -547,6 +549,11 @@ msgstr "La connexion à un serveur WebDAV a plusieurs exigences. <0>Lisez ceci</
 #: src/connectors/connection/ConnectorConnectionSection.tsx
 msgid "Connection"
 msgstr "Connexion"
+
+#: src/connectors/connection/ConnectorConnectionLostNotificationCard.tsx
+#: src/integrations/google/connection/GoogleConnectionLostNotificationCard.tsx
+msgid "Connection lost"
+msgstr "Connexion perdue"
 
 #: src/connectors/TestConnection.tsx
 msgid "Connection successful"
@@ -1533,6 +1540,10 @@ msgstr "OK"
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "On Amazon's website, open \"Manage Your Content and Devices\", then \"Preferences\", then \"Personal Document Settings\". Add this address to the \"Approved Personal Document E-mail List\". Amazon ignores the emails of any other sender."
 msgstr "Sur le site d'Amazon, ouvrez « Gérer votre contenu et vos appareils », puis « Préférences », puis « Paramètres des documents personnels ». Ajoutez cette adresse à la « Liste d'adresses e-mail approuvées pour les documents personnels ». Amazon ignore les e-mails de tout autre expéditeur."
+
+#: src/connectors/connection/ConnectorConnectionLostNotificationCard.tsx
+msgid "One of your {label} connectors was disconnected because its password was refused."
+msgstr "Un de vos connecteurs {label} a été déconnecté, car son mot de passe a été refusé."
 
 #: src/library/shelves/filters/ReadingStateFilterDialog.tsx
 msgid "Ongoing"
@@ -2643,6 +2654,10 @@ msgstr "Vous avez terminé ce livre."
 msgid "You sent as many books as this oboku server allows in one day. Send again tomorrow."
 msgstr "Vous avez envoyé autant de livres que ce serveur oboku le permet en une journée. Réessayez demain."
 
+#: src/connectors/connection/ConnectorConnectionLostNotificationCard.tsx
+msgid "Your {label} connector {connectorName} was disconnected because its password was refused. Your OPDS servers do not serve its books until you connect it again."
+msgstr "Votre connecteur {label} {connectorName} a été déconnecté, car son mot de passe a été refusé. Vos serveurs OPDS ne serviront pas ses livres tant que vous ne l'aurez pas connecté à nouveau."
+
 #: src/errors/ErrorMessage.tsx
 msgid "Your book has no file to download. Add one before you continue."
 msgstr "Votre livre n'a pas de fichier à télécharger. Ajoutez-en un avant de continuer."
@@ -2662,6 +2677,10 @@ msgstr "Votre navigateur télécharge le livre depuis cette adresse : son serveu
 #: src/integrations/plugins/uri/WebAddressDialog.tsx
 msgid "Your file url"
 msgstr "URL de votre fichier"
+
+#: src/integrations/google/connection/GoogleConnectionLostNotificationCard.tsx
+msgid "Your Google account was disconnected because Google refused oboku's access. oboku's server cannot reach your Google Drive books until you connect your account again."
+msgstr "Votre compte Google a été déconnecté, car Google a refusé l'accès à oboku. Le serveur d'oboku ne pourra pas accéder à vos livres Google Drive tant que vous n'aurez pas connecté votre compte à nouveau."
 
 #: src/integrations/kindle/useSendBookToKindle.ts
 msgid "Your Kindle address has not reached oboku's server yet. Check your connection, then send again."

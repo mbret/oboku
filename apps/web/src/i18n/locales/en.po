@@ -494,7 +494,9 @@ msgctxt "give oboku's server access"
 msgid "Connect"
 msgstr "Connect"
 
+#: src/connectors/connection/ConnectorConnectionLostNotificationCard.tsx
 #: src/connectors/connection/ConnectorConnectionSection.tsx
+#: src/integrations/google/connection/GoogleConnectionLostNotificationCard.tsx
 msgid "Connect again"
 msgstr "Connect again"
 
@@ -547,6 +549,11 @@ msgstr "Connecting to WebDAV server involves several requirements, make sure to 
 #: src/connectors/connection/ConnectorConnectionSection.tsx
 msgid "Connection"
 msgstr "Connection"
+
+#: src/connectors/connection/ConnectorConnectionLostNotificationCard.tsx
+#: src/integrations/google/connection/GoogleConnectionLostNotificationCard.tsx
+msgid "Connection lost"
+msgstr "Connection lost"
 
 #: src/connectors/TestConnection.tsx
 msgid "Connection successful"
@@ -1533,6 +1540,10 @@ msgstr "Ok"
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "On Amazon's website, open \"Manage Your Content and Devices\", then \"Preferences\", then \"Personal Document Settings\". Add this address to the \"Approved Personal Document E-mail List\". Amazon ignores the emails of any other sender."
 msgstr "On Amazon's website, open \"Manage Your Content and Devices\", then \"Preferences\", then \"Personal Document Settings\". Add this address to the \"Approved Personal Document E-mail List\". Amazon ignores the emails of any other sender."
+
+#: src/connectors/connection/ConnectorConnectionLostNotificationCard.tsx
+msgid "One of your {label} connectors was disconnected because its password was refused."
+msgstr "One of your {label} connectors was disconnected because its password was refused."
 
 #: src/library/shelves/filters/ReadingStateFilterDialog.tsx
 msgid "Ongoing"
@@ -2643,6 +2654,10 @@ msgstr "You reached the end of this book."
 msgid "You sent as many books as this oboku server allows in one day. Send again tomorrow."
 msgstr "You sent as many books as this oboku server allows in one day. Send again tomorrow."
 
+#: src/connectors/connection/ConnectorConnectionLostNotificationCard.tsx
+msgid "Your {label} connector {connectorName} was disconnected because its password was refused. Your OPDS servers do not serve its books until you connect it again."
+msgstr "Your {label} connector {connectorName} was disconnected because its password was refused. Your OPDS servers do not serve its books until you connect it again."
+
 #: src/errors/ErrorMessage.tsx
 msgid "Your book has no file to download. Add one before you continue."
 msgstr "Your book has no file to download. Add one before you continue."
@@ -2662,6 +2677,10 @@ msgstr "Your browser downloads the book from this address, so its server has to 
 #: src/integrations/plugins/uri/WebAddressDialog.tsx
 msgid "Your file url"
 msgstr "Your file url"
+
+#: src/integrations/google/connection/GoogleConnectionLostNotificationCard.tsx
+msgid "Your Google account was disconnected because Google refused oboku's access. oboku's server cannot reach your Google Drive books until you connect your account again."
+msgstr "Your Google account was disconnected because Google refused oboku's access. oboku's server cannot reach your Google Drive books until you connect your account again."
 
 #: src/integrations/kindle/useSendBookToKindle.ts
 msgid "Your Kindle address has not reached oboku's server yet. Check your connection, then send again."
