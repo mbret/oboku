@@ -6,7 +6,6 @@ import {
   ListItemText,
   ListItemIcon,
   Typography,
-  useTheme,
   Box,
   ListItemButton,
   IconButton,
@@ -19,6 +18,7 @@ import {
   Error as ErrorIcon,
   LockRounded,
   MoreVertOutlined,
+  Warning as WarningIcon,
 } from "@mui/icons-material"
 import { type LibrarySyncDocType, links } from "@oboku/shared"
 import { plugins } from "../../integrations/plugins/configure"
@@ -28,6 +28,7 @@ import { useLibrarySyncs } from "../../librarySyncs/useLibrarySyncs"
 import { generatePath, useNavigate, Link as RouterLink } from "react-router"
 import { ROUTES } from "../../navigation/routes"
 import type { DeepReadonly } from "rxdb"
+import { librarySyncWarningToMessage } from "../../librarySyncs/librarySyncWarningToMessage"
 import { useLibrarySyncLabel } from "../../librarySyncs/useLibrarySyncLabel"
 import { PageContainer } from "../../common/PageContainer"
 import { PageSection } from "../../common/PageSection"
@@ -40,7 +41,6 @@ export const LibrarySyncsListScreen = memo(function LibrarySyncsListScreen() {
     string | undefined
   >(undefined)
   const { data: librarySyncs } = useLibrarySyncs()
-  const theme = useTheme()
   const navigate = useNavigate()
 
   return (
@@ -83,6 +83,11 @@ export const LibrarySyncsListScreen = memo(function LibrarySyncsListScreen() {
                     sourceName: plugin?.name,
                   })
                 : undefined
+              const lastSyncWarningMessage = librarySync.lastSyncWarningCode
+                ? librarySyncWarningToMessage(librarySync.lastSyncWarningCode, {
+                    i18n,
+                  })
+                : undefined
               const lastSyncedDate = librarySync.lastSyncedAt
                 ? new Date(librarySync.lastSyncedAt).toLocaleDateString()
                 : undefined
@@ -106,18 +111,13 @@ export const LibrarySyncsListScreen = memo(function LibrarySyncsListScreen() {
                       librarySync?.syncStatus === "fetching" ? (
                         t`Syncing... Wait for the sync to finish before you add books from this source.`
                       ) : lastSyncErrorMessage ? (
-                        <Box
-                          component="span"
-                          style={{ flexDirection: "row", display: "flex" }}
-                        >
-                          <ErrorIcon
-                            fontSize="small"
-                            style={{ marginRight: theme.spacing(1) }}
-                          />
-                          <Typography variant="body2" component="span">
-                            {t`Sync did not succeed. ${lastSyncErrorMessage}`}
-                          </Typography>
-                        </Box>
+                        <LastSyncProblem Icon={ErrorIcon}>
+                          {t`Sync did not succeed. ${lastSyncErrorMessage}`}
+                        </LastSyncProblem>
+                      ) : lastSyncWarningMessage ? (
+                        <LastSyncProblem Icon={WarningIcon}>
+                          {t`Last synced on ${lastSyncedDate}. ${lastSyncWarningMessage}`}
+                        </LastSyncProblem>
                       ) : lastSyncedDate ? (
                         t`Last synced on ${lastSyncedDate}`
                       ) : (
@@ -176,6 +176,21 @@ export const LibrarySyncsListScreen = memo(function LibrarySyncsListScreen() {
     </>
   )
 })
+
+const LastSyncProblem = ({
+  Icon,
+  children,
+}: {
+  Icon: typeof ErrorIcon
+  children: string
+}) => (
+  <Box component="span" sx={{ display: "flex", gap: 1 }}>
+    <Icon fontSize="small" />
+    <Typography variant="body2" component="span">
+      {children}
+    </Typography>
+  </Box>
+)
 
 const LibrarySyncLabel = ({
   librarySync,

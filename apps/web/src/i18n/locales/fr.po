@@ -1155,6 +1155,11 @@ msgstr "La dernière synchronisation a échoué. {lastSyncErrorMessage}"
 msgid "Last synced on {lastSyncedDate}"
 msgstr "Dernière synchronisation le {lastSyncedDate}"
 
+#: src/pages/sync/LibrarySyncDetailsScreen.tsx
+#: src/pages/sync/LibrarySyncsListScreen.tsx
+msgid "Last synced on {lastSyncedDate}. {lastSyncWarningMessage}"
+msgstr "Dernière synchronisation le {lastSyncedDate}. {lastSyncWarningMessage}"
+
 #: src/connectors/ConnectorInfoSection.tsx
 msgid "Learn more about connectors <0>here</0>"
 msgstr "En savoir plus sur les connecteurs <0>ici</0>"
@@ -2245,6 +2250,10 @@ msgstr "Le fichier du livre n'est pas valide. Vérifiez-le sur l'écran de déta
 #: src/pages/profile/manage-storage/StoragePersistenceListItem.tsx
 msgid "The browser may delete your library and uploaded books to reclaim space. Tap to protect."
 msgstr "Le navigateur peut supprimer votre bibliothèque et les livres importés pour libérer de l'espace. Touchez pour protéger."
+
+#: src/librarySyncs/librarySyncWarningToMessage.ts
+msgid "The catalog is larger than one sync can read, so some books may be missing. Add several syncs that each read a smaller feed."
+msgstr "Le catalogue est trop grand pour une seule synchronisation : des livres peuvent manquer. Ajoutez plusieurs synchronisations qui lisent chacune un flux plus petit."
 
 #: src/errors/ErrorMessage.tsx
 msgid "The connector's server refused this username and password, or denied them access. Check the connector."

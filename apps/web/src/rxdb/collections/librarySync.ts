@@ -28,7 +28,7 @@ export const librarySyncSchema: RxJsonSchema<
   }
 > = {
   title: "dataSourceSchema",
-  version: 3,
+  version: 4,
   type: "object",
   primaryKey: `_id`,
   properties: {
@@ -37,6 +37,7 @@ export const librarySyncSchema: RxJsonSchema<
     lastSyncedAt: { type: ["number", "null"] },
     syncStatus: { type: ["string", "null"] },
     lastSyncErrorCode: { type: ["string", "null"] },
+    lastSyncWarningCode: { type: ["string", "null"] },
     data: { type: "string" },
     data_v2: { type: "object" },
     credentials: { type: ["object", "null"] },
@@ -57,6 +58,7 @@ export const migrationStrategies: MigrationStrategies = {
   1: (oldDoc: Record<string, unknown>) => oldDoc,
   2: (oldDoc: Record<string, unknown>) => oldDoc,
   3: (oldDoc: Record<string, unknown>) => oldDoc,
+  4: (oldDoc: Record<string, unknown>) => oldDoc,
 }
 
 export const librarySyncCollectionMethods: LibrarySyncCollectionMethods = {
