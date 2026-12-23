@@ -11,9 +11,9 @@ import { refitEnhancer } from "@prose-reader/enhancer-refit"
 import { searchEnhancer } from "@prose-reader/enhancer-search"
 
 /**
- * Creates the reader of a preview, with the enhancers that every reader of
- * the app has. Its type is the one that every reader of the app shares, which
- * `Register` declares.
+ * Creates the reader of preview and incognito, with the enhancers that every
+ * reader of the app has. Its type is the one that every reader of the app
+ * shares, which `Register` declares.
  */
 export const createAppReader = narrationEnhancer(
   koreaderEnhancer(
@@ -30,8 +30,8 @@ export const createAppReader = narrationEnhancer(
 )
 
 /**
- * Creates the reader of a reading session: the reader of a preview, with the
- * enhancers that hold reading data or show a control for it, as
+ * Creates the reader of a reading session: the reader of `createAppReader`,
+ * with the enhancers that hold reading data or show a control for it, as
  * `getUsesReadingData` in `./mode` defines that data.
  */
 export const createReadingSessionReader = annotationsEnhancer(createAppReader)
