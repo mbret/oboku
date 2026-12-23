@@ -10,12 +10,13 @@ import {
 } from "@prose-reader/archive-reader"
 import axios from "axios"
 import { defer, firstValueFrom, from, map, switchMap, tap } from "rxjs"
-import sharp from "sharp"
+import sharp, { type SharpOptions } from "sharp"
 import { AppConfigService } from "../config/AppConfigService.js"
 import fs from "node:fs"
 import path from "node:path"
 import { CoversFsService } from "./covers-fs.service.js"
 import { CoversS3Service } from "./covers-s3.service.js"
+import { limitArchiveFileSize } from "../features/metadata/archives/limitArchiveFileSize.js"
 import { getUserAddressRequestOptions } from "../http/userAddressAgents.js"
 import { InMemoryTaskQueueService } from "../queue/in-memory-task-queue.service.js"
 
@@ -29,6 +30,13 @@ export const IMMUTABLE_COVER_CACHE_CONTROL =
   "private, max-age=31536000, immutable"
 
 const COVER_DELIVERY_QUEUE_NAME = "covers.findOne"
+
+const COVER_FILE_MAX_SIZE_BYTES = 50 * 1024 * 1024
+
+const COVER_DECODING_LIMITS: SharpOptions = {
+  limitInputPixels: 100_000_000,
+  failOn: "warning",
+}
 
 type DeliveryFormat = typeof WEBP_MIME_TYPE | typeof JPEG_MIME_TYPE
 
@@ -111,7 +119,7 @@ export class CoversService implements OnModuleInit {
     if (format !== WEBP_MIME_TYPE) return false
 
     const maximumSize = this.appConfig.COVERS_MAXIMUM_SIZE_FOR_DELIVERY
-    const metadata = await sharp(cover).metadata()
+    const metadata = await sharp(cover, COVER_DECODING_LIMITS).metadata()
 
     return (
       metadata.format === "webp" &&
@@ -215,6 +223,7 @@ export class CoversService implements OnModuleInit {
     try {
       const response = await axios.get<ArrayBuffer>(url, {
         responseType: "arraybuffer",
+        maxContentLength: COVER_FILE_MAX_SIZE_BYTES,
         ...getUserAddressRequestOptions(),
       })
 
@@ -240,18 +249,20 @@ export class CoversService implements OnModuleInit {
     this.logger.log(`prepare to save cover ${objectKey}`)
 
     try {
-      const cover = await getArchiveFileRecordByUri(
-        archive,
-        coverLink,
-      )?.arrayBuffer()
+      const coverFile = getArchiveFileRecordByUri(archive, coverLink)
 
-      if (!cover) {
+      if (!coverFile) {
         this.logger.warn(
           `archive has no file at ${coverLink} for cover ${objectKey}`,
         )
 
         return false
       }
+
+      const cover = await limitArchiveFileSize(
+        coverFile,
+        COVER_FILE_MAX_SIZE_BYTES,
+      ).arrayBuffer()
 
       await firstValueFrom(this.saveCover(Buffer.from(cover), objectKey))
 
@@ -298,7 +309,7 @@ export class CoversService implements OnModuleInit {
       format,
     }: { width: number; height: number; format: DeliveryFormat },
   ) {
-    const resized = sharp(cover).resize({
+    const resized = sharp(cover, COVER_DECODING_LIMITS).resize({
       width,
       height,
       fit: "inside",

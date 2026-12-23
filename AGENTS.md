@@ -112,6 +112,12 @@ Use one word for each concept, in code, in the UI and in the docs. Stored names 
 - Several of its parts keep state in that process's memory: the key that encrypts a refresh token's successor (`RefreshTokensService`), the refresh proofs already seen (`RefreshProofService`), and the task queues (`InMemoryTaskQueueService`).
 - Design for one process. Keep in memory the state that a restart may lose, with no shared store, and put the state that must survive a restart in Postgres or CouchDB. Never list "another API process" as a gap, a risk or a case to handle.
 
+### API: files from users
+
+- The API never runs code from a user's file. Whatever opens or downloads such a file sets a limit on the size it reads.
+- Read a file of an archive through `limitArchiveFileSize`: a small archive can expand to gigabytes.
+- Give sharp an explicit `limitInputPixels` and `failOn` for every image, as `apps/api/src/covers/covers.service.ts` does.
+
 ### Web app routes
 
 - `ROUTES` in `apps/web/src/navigation/routes.ts` holds the pattern of every route the web app defines. A new route gets its entry there.

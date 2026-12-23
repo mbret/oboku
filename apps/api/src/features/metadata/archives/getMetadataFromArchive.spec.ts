@@ -110,6 +110,15 @@ describe("getMetadataFromArchive", () => {
     expect(metadata.googleVolumeId).toBeUndefined()
   })
 
+  it("reads nothing from a metadata file over 10 MB", async () => {
+    const tenMegabytes = 10 * 1024 * 1024
+    const archive = archiveWith(opfWith(`<!--${"x".repeat(tenMegabytes)}-->`))
+
+    const metadata = await extractFields(archive)
+
+    expect(metadata.title).toBeUndefined()
+  })
+
   it("reports the media type of the file the archive came from", async () => {
     const metadata = await getMetadataFromArchive(
       archiveOf("book.cbz", { "page-001.jpg": "binary" }),
