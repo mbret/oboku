@@ -107,6 +107,10 @@ msgstr "{count, plural, one {# livre} other {# livres}}"
 msgid "{count, plural, one {# property} other {# properties}}"
 msgstr "{count, plural, one {# propriété} other {# propriétés}}"
 
+#: src/settings/useRemoveAllDownloads.ts
+msgid "{fileCount, plural, one {This includes # file not linked to your current library.} other {This includes # files not linked to your current library.}}"
+msgstr "{fileCount, plural, one {Cela inclut # fichier qui n'est lié à aucun livre de votre bibliothèque.} other {Cela inclut # fichiers qui ne sont liés à aucun livre de votre bibliothèque.}}"
+
 #: src/common/forms/TextField.tsx
 msgid "{label} copied to the clipboard"
 msgstr "Copié dans le presse-papiers : {label}"
@@ -294,6 +298,10 @@ msgstr "Appliquer"
 #: src/tags/TagActionsDrawer.tsx
 msgid "Apply a blur filter on book covers. Useful for sensitive content"
 msgstr "Applique un flou sur les couvertures des livres. Utile pour le contenu sensible"
+
+#: src/settings/useRemoveAllDownloads.ts
+msgid "Are you sure you want to delete all downloads at once?"
+msgstr "Voulez-vous vraiment supprimer tous les téléchargements d'un coup ?"
 
 #: src/common/dialogs/presets.ts
 msgid "Are you sure you want to proceed with this action?"
@@ -930,6 +938,11 @@ msgstr "Téléchargement du fichier des nouveaux livres"
 #: src/books/details/MetadataPane.tsx
 msgid "File size"
 msgstr "Taille du fichier"
+
+#: src/pages/profile/manage-storage/ManageStorageScreen.tsx
+#: src/settings/useRemoveAllDownloads.ts
+msgid "Files that another account added from this device cannot be downloaded again."
+msgstr "Les fichiers ajoutés depuis cet appareil par un autre compte ne pourront pas être téléchargés à nouveau."
 
 #: src/library/helpers.ts
 #: src/library/shelves/filters/ReadingStateFilterDialog.tsx

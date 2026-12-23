@@ -21,7 +21,7 @@ import { useStorageUse } from "../../../settings/useStorageUse"
 import { BookList } from "../../../books/lists"
 import { bookActionsDrawerOverlay } from "../../../books/drawer/BookActionsDrawer"
 import { useHistoryOverlay } from "../../../navigation/historyOverlays"
-import { useStoredDownloads } from "../../../download/useStoredDownloads"
+import { useStoredFilesWithoutBook } from "../../../download/useStoredFilesWithoutBook"
 import { useRemoveDownloadFile } from "../../../download/useRemoveDownloadFile"
 import { formatBytes } from "@oboku/shared"
 import Alert from "@mui/material/Alert"
@@ -50,22 +50,20 @@ export const ManageStorageScreen = () => {
     useStorageUse()
   const { mutate: removeCoversInCache } = useRemoveCoversInCache()
   const { mutateAsync: removeDownloadFile } = useRemoveDownloadFile()
-  const { data: downloadedBooks = [] } = useStoredDownloads()
-  const downloadedBookIds = downloadedBooks.map(({ id }) => id)
-  const extraDownloadFilesIds = [
-    ...new Set(downloadedBookIds).difference(new Set(bookIds)),
-  ]
+  const { data: fileIdsWithoutBook = [] } = useStoredFilesWithoutBook()
   const theme = useTheme()
   const bookIdsToDisplay = useMemo(
     () => bookIds.filter((id) => visibleBookIds?.includes(id)),
     [bookIds, visibleBookIds],
   )
+  const hasDownloadToDelete =
+    bookIdsToDisplay.length > 0 || fileIdsWithoutBook.length > 0
   const { mutate: removeAllDownloads } = useRemoveAllDownloads()
   const [scrollerEl, setScrollerEl] = useState<HTMLDivElement | null>(null)
 
-  function removeExtraBooks() {
+  function removeFilesWithoutBook() {
     Promise.all(
-      extraDownloadFilesIds.map((id) => removeDownloadFile({ bookId: id })),
+      fileIdsWithoutBook.map((id) => removeDownloadFile({ bookId: id })),
     ).catch(Logger.error)
   }
 
@@ -111,8 +109,10 @@ export const ManageStorageScreen = () => {
               secondary={t`${plural(cachedCoverCount, { one: "# cover is cached", other: "# covers are cached" })} for a total of ${coversWeight}`}
             />
           </ListItemButton>
-          {bookIdsToDisplay.length > 0 && (
-            <ListItemButton onClick={() => removeAllDownloads()}>
+          {hasDownloadToDelete && (
+            <ListItemButton
+              onClick={() => removeAllDownloads({ fileIdsWithoutBook })}
+            >
               <ListItemIcon>
                 <DeleteRounded />
               </ListItemIcon>
@@ -124,19 +124,23 @@ export const ManageStorageScreen = () => {
           )}
         </PageSection>
       </PageContainer>
-      {extraDownloadFilesIds.length > 0 && (
+      {fileIdsWithoutBook.length > 0 && (
         <PageContainer>
           <Alert severity="warning" style={{ marginBottom: theme.spacing(0) }}>
             <div style={{ marginBottom: theme.spacing(1) }}>
               <Trans>
                 It seems that you have some extra downloaded files not linked to
                 your current library.
+              </Trans>{" "}
+              <Trans>
+                Files that another account added from this device cannot be
+                downloaded again.
               </Trans>
             </div>
             <Button
               variant="outlined"
               color="secondary"
-              onClick={removeExtraBooks}
+              onClick={removeFilesWithoutBook}
             >
               <Trans>Remove to free up space</Trans>
             </Button>
