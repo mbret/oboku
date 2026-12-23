@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { DownloadOutlined, MoreVertOutlined } from "@mui/icons-material"
 import {
   IconButton,
@@ -15,6 +16,7 @@ type Props = {
 }
 
 export function BookOptimizeActionsMenu({ bookId }: Props) {
+  const { t } = useLingui()
   const [anchorElement, setAnchorElement] = useState<HTMLElement | null>(null)
   const isApplyingLocally = useIsApplyingLocally(bookId)
   const { exportBookFileToDevice, isExportingToDevice } =
@@ -28,7 +30,7 @@ export function BookOptimizeActionsMenu({ bookId }: Props) {
     <>
       <IconButton
         color="inherit"
-        aria-label="More actions"
+        aria-label={t`More actions`}
         onClick={function openMenu(event: MouseEvent<HTMLButtonElement>) {
           setAnchorElement(event.currentTarget)
         }}
@@ -46,7 +48,7 @@ export function BookOptimizeActionsMenu({ bookId }: Props) {
           <ListItemIcon>
             <DownloadOutlined />
           </ListItemIcon>
-          <ListItemText primary="Download to device" />
+          <ListItemText primary={t`Download to device`} />
         </MenuItem>
       </Menu>
     </>

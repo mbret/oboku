@@ -1,3 +1,6 @@
+import type { I18n } from "@lingui/core"
+import { msg } from "@lingui/core/macro"
+import { Trans, useLingui } from "@lingui/react/macro"
 import {
   CloudUploadOutlined,
   RestoreOutlined,
@@ -42,22 +45,27 @@ const toPercent = (value: number): number =>
 
 const getApplyLocallyProgressLabel = (
   progress: ApplyLocallyProgress,
+  i18n: I18n,
 ): string => {
-  if (progress.phase === "preparing") return "Preparing book…"
+  if (progress.phase === "preparing") return i18n._(msg`Preparing book…`)
 
   if (progress.phase === "optimizing-images") {
-    return progress.progress === undefined
-      ? "Optimizing images…"
-      : `Optimizing images… ${toPercent(progress.progress)}%`
+    if (progress.progress === undefined) {
+      return i18n._(msg`Optimizing images…`)
+    }
+
+    const percent = toPercent(progress.progress)
+
+    return i18n._(msg`Optimizing images… ${percent}%`)
   }
 
   if (progress.phase === "rebuilding-book-file") {
-    return "Rebuilding book file…"
+    return i18n._(msg`Rebuilding book file…`)
   }
 
-  if (progress.phase === "saving-locally") return "Saving locally…"
+  if (progress.phase === "saving-locally") return i18n._(msg`Saving locally…`)
 
-  return "Refreshing report…"
+  return i18n._(msg`Refreshing report…`)
 }
 
 const getApplyCurrentValuesLocallyMutationKey = (bookId: string) => [
@@ -94,6 +102,7 @@ function useApplyCurrentValuesLocally() {
 }
 
 export function BookOptimizeActionBar() {
+  const { i18n, t } = useLingui()
   const {
     canUpload: canUploadCurrentFile,
     bookId,
@@ -129,8 +138,10 @@ export function BookOptimizeActionBar() {
     applyLocallyProgress.progress !== undefined
       ? toPercent(applyLocallyProgress.progress)
       : undefined
-  const applyLocallyProgressLabel =
-    getApplyLocallyProgressLabel(applyLocallyProgress)
+  const applyLocallyProgressLabel = getApplyLocallyProgressLabel(
+    applyLocallyProgress,
+    i18n,
+  )
   const uploadPercent = toPercent(uploadProgress)
 
   return (
@@ -150,7 +161,9 @@ export function BookOptimizeActionBar() {
       )}
       {isUploading && (
         <Stack spacing={1}>
-          <Typography variant="body2">Uploading… {uploadPercent}%</Typography>
+          <Typography variant="body2">
+            <Trans>Uploading… {uploadPercent}%</Trans>
+          </Typography>
           <LinearProgress
             variant={uploadPercent > 0 ? "determinate" : "indeterminate"}
             value={uploadPercent}
@@ -166,7 +179,7 @@ export function BookOptimizeActionBar() {
           applyCurrentValuesLocally()
         }}
       >
-        {isApplyingLocally ? "Applying locally…" : "Apply locally"}
+        {isApplyingLocally ? t`Applying locally…` : t`Apply locally`}
       </Button>
       <Button
         variant={uploadVariant}
@@ -177,7 +190,7 @@ export function BookOptimizeActionBar() {
           void uploadToSource()
         }}
       >
-        {isUploading ? "Uploading…" : "Upload to its source"}
+        {isUploading ? t`Uploading…` : t`Upload to its source`}
       </Button>
       {canRevert && (
         <Button
@@ -190,7 +203,7 @@ export function BookOptimizeActionBar() {
             void revertLocalChanges()
           }}
         >
-          {isReverting ? "Reverting…" : "Revert local changes"}
+          {isReverting ? t`Reverting…` : t`Revert local changes`}
         </Button>
       )}
     </ActionBarStack>

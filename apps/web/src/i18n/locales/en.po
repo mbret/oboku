@@ -132,6 +132,10 @@ msgstr "{locationsCount, plural, one {You picked # location} other {You picked #
 msgid "{maxSendsPerDay} books a day"
 msgstr "{maxSendsPerDay} books a day"
 
+#: src/books/optimize/actions/confirmUploadToSource.tsx
+msgid "{providerName} keeps every previous version of a file, which still uses up your storage. They will be deleted so only the uploaded file remains."
+msgstr "{providerName} keeps every previous version of a file, which still uses up your storage. They will be deleted so only the uploaded file remains."
+
 #: src/common/selection/SelectionToolbar.tsx
 msgid "{selectionCount, plural, one {# selected} other {# selected}}"
 msgstr "{selectionCount, plural, one {# selected} other {# selected}}"
@@ -295,6 +299,14 @@ msgstr "Apply"
 msgid "Apply a blur filter on book covers. Useful for sensitive content"
 msgstr "Apply a blur filter on book covers. Useful for sensitive content"
 
+#: src/books/optimize/actions/BookOptimizeActionBar.tsx
+msgid "Apply locally"
+msgstr "Apply locally"
+
+#: src/books/optimize/actions/BookOptimizeActionBar.tsx
+msgid "Applying locally…"
+msgstr "Applying locally…"
+
 #: src/common/dialogs/presets.ts
 msgid "Are you sure you want to proceed with this action?"
 msgstr "Are you sure you want to proceed with this action?"
@@ -373,6 +385,10 @@ msgstr "Book file {label} created"
 msgid "Book finished"
 msgstr "Book finished"
 
+#: src/books/optimize/apply/useApplyLocally.ts
+msgid "Book optimized"
+msgstr "Book optimized"
+
 #: src/search/SearchScreenExpanded.tsx
 msgid "Book results for \"{truncatedSearch}\""
 msgstr "Book results for \"{truncatedSearch}\""
@@ -430,6 +446,10 @@ msgstr "Change Master Password"
 msgctxt "status of a connector"
 msgid "Changed"
 msgstr "Changed"
+
+#: src/books/optimize/apply/useApplyLocally.ts
+msgid "Changes were saved to the downloaded file on this device."
+msgstr "Changes were saved to the downloaded file on this device."
 
 #: src/pages/SignUpScreen.tsx
 msgid "Check your inbox for a link to finish creating your account."
@@ -559,6 +579,10 @@ msgstr "Connector"
 #: src/connectors/ConnectorInfoSection.tsx
 msgid "Connectors"
 msgstr "Connectors"
+
+#: src/books/optimize/BookOptimizeTabs.tsx
+msgid "Content"
+msgstr "Content"
 
 #: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Content type"
@@ -809,6 +833,10 @@ msgstr "Don't let library syncs add it back"
 msgid "Download"
 msgstr "Download"
 
+#: src/books/optimize/DownloadBookStep.tsx
+msgid "Download book"
+msgstr "Download book"
+
 #: src/quotas/QuotasScreen.tsx
 msgid "Download quotas"
 msgstr "Download quotas"
@@ -816,6 +844,14 @@ msgstr "Download quotas"
 #: src/download/DownloadStateFilter.tsx
 msgid "Download state"
 msgstr "Download state"
+
+#: src/books/optimize/DownloadBookStep.tsx
+msgid "Download the book first"
+msgstr "Download the book first"
+
+#: src/books/optimize/actions/BookOptimizeActionsMenu.tsx
+msgid "Download to device"
+msgstr "Download to device"
 
 #: src/download/DownloadStateFilter.tsx
 msgctxt "download state of books"
@@ -825,6 +861,10 @@ msgstr "Downloaded"
 #: src/books/details/BookDetailsScreen.tsx
 msgid "Downloading..."
 msgstr "Downloading..."
+
+#: src/books/optimize/DownloadBookStep.tsx
+msgid "Downloading… {downloadProgress}%"
+msgstr "Downloading… {downloadProgress}%"
 
 #: src/pages/profile/ProfileScreen.tsx
 msgid "Downloads: {usedDownloads} used of {downloadQuota} this month"
@@ -990,6 +1030,10 @@ msgstr "Google volume ID"
 msgid "Grant"
 msgstr "Grant"
 
+#: src/books/optimize/BookOptimizeTabs.tsx
+msgid "Has errors"
+msgstr "Has errors"
+
 #: src/integrations/plugins/uri/WebAddressDialog.tsx
 msgid "Here are some examples of valid URIs:"
 msgstr "Here are some examples of valid URIs:"
@@ -1065,6 +1109,10 @@ msgstr "Information you entered manually."
 #: src/pages/profile/SecurityScreen.tsx
 msgid "Initialize my Master Password"
 msgstr "Initialize my Master Password"
+
+#: src/books/optimize/OptimizeStep.tsx
+msgid "Inspecting the book…"
+msgstr "Inspecting the book…"
 
 #: src/pages/profile/InstallAppListItem.tsx
 msgid "Install the app"
@@ -1180,6 +1228,10 @@ msgstr "Light"
 msgid "Limits"
 msgstr "Limits"
 
+#: src/pages/books/$id/optimize/BookOptimizeScreen.tsx
+msgid "Loading book…"
+msgstr "Loading book…"
+
 #: src/quotas/QuotasScreen.tsx
 msgid "Loading download quotas…"
 msgstr "Loading download quotas…"
@@ -1284,8 +1336,13 @@ msgid "metadata"
 msgstr "metadata"
 
 #: src/books/details/BookDetailsScreen.tsx
+#: src/books/optimize/BookOptimizeTabs.tsx
 msgid "Metadata"
 msgstr "Metadata"
+
+#: src/books/optimize/DownloadBookStep.tsx
+msgid "Metadata and content optimization work on the downloaded file."
+msgstr "Metadata and content optimization work on the downloaded file."
 
 #: src/books/metadata/BookMetadataPolicyPane.tsx
 #: src/librarySyncs/metadata/LibrarySyncMetadataPolicyPane.tsx
@@ -1316,6 +1373,7 @@ msgstr "More"
 
 #: src/books/details/BookDetailsScreen.tsx
 #: src/books/lists/BookListItemHorizontal.tsx
+#: src/books/optimize/actions/BookOptimizeActionsMenu.tsx
 #: src/navigation/TopBarNavigation.tsx
 #: src/pages/sync/LibrarySyncsListScreen.tsx
 #: src/shelves/lists/ShelfListItem.tsx
@@ -1567,9 +1625,21 @@ msgstr "Open image"
 msgid "Open the actions of a book, then tap \"Send to Kindle\"."
 msgstr "Open the actions of a book, then tap \"Send to Kindle\"."
 
+#: src/pages/books/$id/optimize/BookOptimizeScreen.tsx
+msgid "Optimize book"
+msgstr "Optimize book"
+
 #: src/books/details/BookDetailsTabPane.tsx
 msgid "Optimize your book"
 msgstr "Optimize your book"
+
+#: src/books/optimize/actions/BookOptimizeActionBar.tsx
+msgid "Optimizing images…"
+msgstr "Optimizing images…"
+
+#: src/books/optimize/actions/BookOptimizeActionBar.tsx
+msgid "Optimizing images… {percent}%"
+msgstr "Optimizing images… {percent}%"
 
 #: src/common/OrDivider.tsx
 msgid "or"
@@ -1630,6 +1700,10 @@ msgstr "Pick folders and files"
 #: src/errors/ErrorMessage.tsx
 msgid "Please make your email address accessible with this provider"
 msgstr "Please make your email address accessible with this provider"
+
+#: src/books/optimize/actions/BookOptimizeActionBar.tsx
+msgid "Preparing book…"
+msgstr "Preparing book…"
 
 #: src/settings/ReadingSettings.tsx
 msgid "Prevent the device screen from turning off while reading"
@@ -1711,6 +1785,10 @@ msgstr "Reading"
 msgid "Reading state"
 msgstr "Reading state"
 
+#: src/books/optimize/actions/BookOptimizeActionBar.tsx
+msgid "Rebuilding book file…"
+msgstr "Rebuilding book file…"
+
 #: src/books/lists/SortByDialog.tsx
 #: src/common/lists/ListActionsToolbar.tsx
 #: src/library/books/Toolbar.tsx
@@ -1729,6 +1807,10 @@ msgstr "Refresh metadata"
 #: src/shelves/ShelfActionsDrawer/ShelfActionsDrawer.tsx
 msgid "Refreshing metadata..."
 msgstr "Refreshing metadata..."
+
+#: src/books/optimize/actions/BookOptimizeActionBar.tsx
+msgid "Refreshing report…"
+msgstr "Refreshing report…"
 
 #: src/pages/profile/manage-storage/StoragePersistenceListItem.tsx
 msgid "Refused by the browser. Installing oboku as an app usually helps."
@@ -1806,6 +1888,10 @@ msgstr "Remove your Kindle address?"
 msgid "Rename"
 msgstr "Rename"
 
+#: src/books/optimize/actions/confirmUploadToSource.tsx
+msgid "Replace the version history"
+msgstr "Replace the version history"
+
 #: src/librarySyncs/LibrarySyncsTabNavigator.tsx
 msgid "Reports"
 msgstr "Reports"
@@ -1826,6 +1912,14 @@ msgstr "Resource is not reachable. Make sure it is accessible and allows externa
 msgid "Retrieving metadata information..."
 msgstr "Retrieving metadata information..."
 
+#: src/books/optimize/actions/BookOptimizeActionBar.tsx
+msgid "Revert local changes"
+msgstr "Revert local changes"
+
+#: src/books/optimize/actions/BookOptimizeActionBar.tsx
+msgid "Reverting…"
+msgstr "Reverting…"
+
 #: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Rights"
 msgstr "Rights"
@@ -1842,6 +1936,10 @@ msgstr "Save"
 #: src/errors/ErrorMessage.tsx
 msgid "Save your Send to Kindle address first, in Integrations > Send to Kindle. It ends with @kindle.com."
 msgstr "Save your Send to Kindle address first, in Integrations > Send to Kindle. It ends with @kindle.com."
+
+#: src/books/optimize/actions/BookOptimizeActionBar.tsx
+msgid "Saving locally…"
+msgstr "Saving locally…"
 
 #: src/navigation/TopBarNavigation.tsx
 #: src/pages/SearchScreen.tsx
@@ -2226,6 +2324,11 @@ msgstr "Tags"
 msgid "Tags selection"
 msgstr "Tags selection"
 
+#: src/books/optimize/actions/TestBookButton.tsx
+msgctxt "try the book in the reader"
+msgid "Test"
+msgstr "Test"
+
 #: src/connectors/TestConnection.tsx
 msgid "Test connection"
 msgstr "Test connection"
@@ -2265,6 +2368,10 @@ msgstr "The file goes through oboku's server, so it counts on your download quot
 #: src/errors/ErrorMessage.tsx
 msgid "The file or folder does not seem to exist. Check it at its source, then try again."
 msgstr "The file or folder does not seem to exist. Check it at its source, then try again."
+
+#: src/books/optimize/actions/useUploadToSource.tsx
+msgid "The file was uploaded to its source. Its metadata is being refreshed."
+msgstr "The file was uploaded to its source. Its metadata is being refreshed."
 
 #: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
 msgid "The folders that become shelves"
@@ -2330,6 +2437,10 @@ msgstr "Theming"
 msgid "This action requires explicit authorization. Please enter your Master Password to continue."
 msgstr "This action requires explicit authorization. Please enter your Master Password to continue."
 
+#: src/books/optimize/OptimizeStep.tsx
+msgid "This book file could not be read. It may be corrupted or in an unsupported format."
+msgstr "This book file could not be read. It may be corrupted or in an unsupported format."
+
 #: src/reader/BookError.tsx
 msgid "This book has DRM"
 msgstr "This book has DRM"
@@ -2387,9 +2498,17 @@ msgstr "This sign up link is invalid or expired. Please request a new one."
 msgid "This sign up link is missing a token. Please request a new one."
 msgstr "This sign up link is missing a token. Please request a new one."
 
+#: src/pages/books/$id/optimize/BookOptimizeScreen.tsx
+msgid "This source can't upload files back yet. Changes can only be applied locally."
+msgstr "This source can't upload files back yet. Changes can only be applied locally."
+
 #: src/pages/library/tags/$id/books/TagBooksScreen.tsx
 msgid "This tag is protected"
 msgstr "This tag is protected"
+
+#: src/books/optimize/actions/useRevertLocalChanges.ts
+msgid "This will discard your local changes and re-download the original file from its source."
+msgstr "This will discard your local changes and re-download the original file from its source."
 
 #: src/tags/TagActionsDrawer.tsx
 msgid "This will lock and hide books behind it. Use unlock features to display them"
@@ -2399,6 +2518,10 @@ msgstr "This will lock and hide books behind it. Use unlock features to display 
 msgctxt "library sync"
 msgid "This will lock and hide books behind it. Use unlock features to display them"
 msgstr "This will lock and hide books behind it. Use unlock features to display them"
+
+#: src/books/optimize/actions/confirmUploadToSource.tsx
+msgid "This will overwrite the file at its source with the current local file."
+msgstr "This will overwrite the file at its source with the current local file."
 
 #: src/auth/DeleteAccountDialog.tsx
 msgid "This will permanently delete your account ({email}) and all associated data including books, shelves, tags, reading progress, and library syncs. This action cannot be undone."
@@ -2510,6 +2633,22 @@ msgstr "Unselect this book"
 #: src/integrations/kindle/SendToKindleScreen.tsx
 msgid "Up to {maxFileSize} for a book"
 msgstr "Up to {maxFileSize} for a book"
+
+#: src/books/optimize/actions/useUploadToSource.tsx
+msgid "Upload complete"
+msgstr "Upload complete"
+
+#: src/books/optimize/actions/BookOptimizeActionBar.tsx
+msgid "Upload to its source"
+msgstr "Upload to its source"
+
+#: src/books/optimize/actions/BookOptimizeActionBar.tsx
+msgid "Uploading…"
+msgstr "Uploading…"
+
+#: src/books/optimize/actions/BookOptimizeActionBar.tsx
+msgid "Uploading… {uploadPercent}%"
+msgstr "Uploading… {uploadPercent}%"
 
 #: src/connectors/ConnectorForm.tsx
 #: src/integrations/plugins/uri/WebAddressDialog.tsx

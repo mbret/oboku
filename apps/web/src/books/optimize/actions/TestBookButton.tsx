@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import { MenuBookOutlined } from "@mui/icons-material"
 import { Button } from "@mui/material"
 import { Link } from "react-router"
@@ -19,7 +20,7 @@ export function TestBookButton({ bookId }: Props) {
       disabled={isApplyingLocally}
       startIcon={<MenuBookOutlined />}
     >
-      Test
+      <Trans context="try the book in the reader">Test</Trans>
     </Button>
   )
 }

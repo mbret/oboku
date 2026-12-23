@@ -1,3 +1,4 @@
+import { activateLocale } from "../../../i18n/activateLocale"
 import {
   MutationCache,
   QueryClient,
@@ -5,7 +6,7 @@ import {
 } from "@tanstack/react-query"
 import { act, renderHook, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 const {
   getBookFile,
@@ -118,6 +119,10 @@ function createWrapper(onMutationError: (error: Error) => void) {
 }
 
 describe("useUploadToSource", function testUseUploadToSource() {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   beforeEach(function resetMocks() {
     vi.clearAllMocks()
     getBookFile.mockResolvedValue({

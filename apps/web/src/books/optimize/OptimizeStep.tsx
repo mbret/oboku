@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import { Alert, Typography } from "@mui/material"
 import type { BookDocType, LinkDocType } from "@oboku/shared"
 import type { DeepReadonlyObject } from "rxdb"
@@ -26,12 +27,14 @@ export function OptimizeStep({ book, link, canUploadToSource }: Props) {
       <OptimizePageContainer>
         {isError ? (
           <Alert severity="error">
-            This book file could not be read. It may be corrupted or in an
-            unsupported format.
+            <Trans>
+              This book file could not be read. It may be corrupted or in an
+              unsupported format.
+            </Trans>
           </Alert>
         ) : (
           <Typography variant="body2" color="text.secondary">
-            Inspecting the book…
+            <Trans>Inspecting the book…</Trans>
           </Typography>
         )}
       </OptimizePageContainer>

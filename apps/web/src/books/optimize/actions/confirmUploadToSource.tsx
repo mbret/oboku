@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import {
   Checkbox,
   FormControlLabel,
@@ -19,11 +20,15 @@ function VersionHistoryOption({ providerName }: { providerName: string }) {
       control={<Checkbox checked disabled size="small" />}
       label={
         <Stack>
-          <Typography variant="body2">Replace the version history</Typography>
+          <Typography variant="body2">
+            <Trans>Replace the version history</Trans>
+          </Typography>
           <Typography variant="caption" color="text.secondary">
-            {providerName} keeps every previous version of a file, which still
-            uses up your storage. They will be deleted so only the uploaded file
-            remains.
+            <Trans>
+              {providerName} keeps every previous version of a file, which still
+              uses up your storage. They will be deleted so only the uploaded
+              file remains.
+            </Trans>
           </Typography>
         </Stack>
       }
@@ -41,7 +46,10 @@ function UploadMessage({
   return (
     <Stack spacing={2}>
       <Typography variant="body2" color="text.secondary">
-        This will overwrite the file at its source with the current local file.
+        <Trans>
+          This will overwrite the file at its source with the current local
+          file.
+        </Trans>
       </Typography>
       {prunesVersionHistory && (
         <VersionHistoryOption providerName={providerName} />
