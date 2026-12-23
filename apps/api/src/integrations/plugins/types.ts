@@ -44,13 +44,12 @@ export type SyncContext<T extends SourceType = SourceType> = {
  * holds the identity fields only. A shelf holds them as `linkType` and
  * `linkData`.
  *
- * Distributive over `T`, so each source's identity is checked against its
- * own link data.
+ * One member for each source in `T`, so each source's identity is checked
+ * against its own link data.
  */
-export type LinkIdentity<T extends SourceType = SourceType> =
-  T extends SourceType
-    ? { type: T; data: Partial<LinkDataForSource<T>> }
-    : never
+export type LinkIdentity<T extends SourceType = SourceType> = {
+  [K in T]: { type: K; data: Partial<LinkDataForSource<K>> }
+}[T]
 
 /** A sync item's identity, with whether the library sync's credentials reach its resource. */
 export type SyncItemIdentity<T extends SourceType = SourceType> =

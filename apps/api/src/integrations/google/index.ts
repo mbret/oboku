@@ -4,10 +4,10 @@
  */
 import { authorize } from "./helpers.js"
 import { google } from "googleapis"
-import { getDataFromLibrarySync, itemIdentityFields } from "@oboku/shared"
+import { getDataFromLibrarySync } from "@oboku/shared"
 import type { SourcePlugin } from "../plugins/types.js"
 import { ACCOUNT_SOURCE_ERROR_CODES } from "../plugins/sourceErrorCodes.js"
-import { findNoMovedLinks, toSourceIdentity } from "../plugins/helpers.js"
+import { findNoMovedLinks, sourceItemIdentity } from "../plugins/helpers.js"
 import { getSynchronizeAbleLibrarySyncFromItems } from "./sync.js"
 import { GoogleIntegrationModule } from "./google-integration.module.js"
 import { downloadDriveFile, readDriveFileMetadata } from "./driveFiles.js"
@@ -19,16 +19,7 @@ export const sourcePlugin: SourcePlugin<"DRIVE"> = {
   type: DRIVE_TYPE,
   errorCodes: ACCOUNT_SOURCE_ERROR_CODES,
   integrationModule: GoogleIntegrationModule,
-  toLinkIdentity: (item) =>
-    toSourceIdentity({
-      type: DRIVE_TYPE,
-      data: itemIdentityFields.DRIVE(item.linkData),
-    }),
-  toShelfIdentity: (item) =>
-    toSourceIdentity({
-      type: DRIVE_TYPE,
-      data: itemIdentityFields.DRIVE(item.linkData),
-    }),
+  ...sourceItemIdentity(DRIVE_TYPE),
   getFolderMetadata: async ({ link, providerCredentials }) => {
     const auth = await authorize({ credentials: providerCredentials })
     const drive = google.drive({

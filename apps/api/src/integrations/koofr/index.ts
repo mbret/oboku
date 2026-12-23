@@ -13,7 +13,6 @@ import {
   toKoofrLinkLocation,
   toKoofrModifiedAt,
   toKoofrPickedTree,
-  itemIdentityFields,
 } from "@oboku/shared"
 import { fetchKoofrFile, getKoofrFileInfo, listKoofrPlaces } from "./client.js"
 import type createNano from "nano"
@@ -21,7 +20,7 @@ import { toDecodedContentLength } from "../../http/contentLength.js"
 import { isRecord } from "../../http/isRecord.js"
 import { RemoteRequestError } from "../../http/remoteRequestError.js"
 import { findConnector } from "../plugins/connectorHelpers.js"
-import { toConnectorIdentity } from "../plugins/helpers.js"
+import { connectorItemIdentity } from "../plugins/helpers.js"
 import type {
   ConnectableConnectorPlugin,
   SourcePlugin,
@@ -139,16 +138,7 @@ export const sourcePlugin: SourcePlugin<"koofr"> &
   ConnectableConnectorPlugin<"koofr"> = {
   type: PLUGIN_KOOFR_TYPE,
   errorCodes: KOOFR_ERROR_CODES,
-  toLinkIdentity: (item, ctx) =>
-    toConnectorIdentity(ctx, {
-      type: PLUGIN_KOOFR_TYPE,
-      data: itemIdentityFields.koofr(item.linkData),
-    }),
-  toShelfIdentity: (item, ctx) =>
-    toConnectorIdentity(ctx, {
-      type: PLUGIN_KOOFR_TYPE,
-      data: itemIdentityFields.koofr(item.linkData),
-    }),
+  ...connectorItemIdentity(PLUGIN_KOOFR_TYPE),
   getFileMetadata: async ({ link, providerCredentials, db }) => {
     const { credentials } = await resolveConnection({
       connectorId: link.data.connectorId,
