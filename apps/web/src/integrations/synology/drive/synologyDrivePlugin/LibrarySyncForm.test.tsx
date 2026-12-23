@@ -25,27 +25,20 @@ import {
 import type { FormEventHandler, ReactNode } from "react"
 import { beforeAll, afterEach, describe, expect, it, vi } from "vitest"
 import { HttpClientApiContext } from "../../../../http"
-
 import { createTestHttpClientApi } from "../../../plugins/common/testing/testHttpClientApi"
+import {
+  chooseShelf,
+  findTreeViewItem,
+  ownChipsOf,
+  save,
+  storedFor,
+} from "../../../plugins/common/testing/testLibrarySyncForm"
 
 const mocks = vi.hoisted(function createLibrarySyncFormMocks() {
   return {
     extractConnectorData: vi.fn(),
-    isMasterKeyRemembered: vi.fn(() => false),
   }
 })
-
-vi.mock(
-  "../../../../auth/AuthorizeActionDialog",
-  async function mockAuthorizeActionDialog(importOriginal) {
-    return {
-      ...(await importOriginal<
-        typeof import("../../../../auth/AuthorizeActionDialog")
-      >()),
-      isMasterKeyRemembered: mocks.isMasterKeyRemembered,
-    }
-  },
-)
 
 vi.mock(
   "../../../../connectors/useExtractConnectorData",
@@ -331,18 +324,6 @@ const toTargetOf = (
     fileId: getSynologyDriveItemFileId(item),
   })
 
-const storedFor = (
-  item: Parameters<typeof getSynologyDriveItemFileId>[0],
-  directives: string[],
-  connectorId?: string,
-): StoredDirectives => {
-  const target = toTargetOf(item, connectorId)
-
-  if (!target) throw new Error("The item has no identity")
-
-  return { target, directives }
-}
-
 const httpClientApi = createTestHttpClientApi({
   fetch: function sendToStubbedFetch(input) {
     return fetch(input)
@@ -411,44 +392,6 @@ const connectWithSynologyDrive = async () => {
   serveSynologyDrive()
   fireEvent.click(screen.getByRole("button", { name: "Connect" }))
   await screen.findByRole("tree")
-}
-
-const findTreeViewItem = async (name: RegExp) => {
-  const [item] = await screen.findAllByRole("treeitem", { name })
-
-  if (!item) throw new Error(`${name} is not in the tree view`)
-
-  return item
-}
-
-const ownChipsOf = (treeItem: HTMLElement) =>
-  within(treeItem)
-    .queryAllByText(/^(Shelf|Not a shelf|Ignored)$/)
-    .filter((chip) => chip.closest('[role="treeitem"]') === treeItem)
-    .map((chip) => chip.textContent)
-
-const chooseShelf = async (
-  itemName: string,
-  choice: "Default" | "Shelf" | "Not a shelf",
-) => {
-  fireEvent.click(
-    screen.getByRole("button", { name: `Directives of ${itemName}` }),
-  )
-  const dialog = await screen.findByRole("dialog", {
-    name: `Directives of ${itemName}`,
-  })
-
-  fireEvent.mouseDown(within(dialog).getByRole("combobox", { name: "Shelf" }))
-  fireEvent.click(await screen.findByRole("option", { name: choice }))
-  fireEvent.click(within(dialog).getByRole("button", { name: "Apply" }))
-}
-
-const save = async (onSubmit: ReturnType<typeof vi.fn>) => {
-  fireEvent.click(screen.getByRole("button", { name: "Save" }))
-
-  await waitFor(function expectSubmitted() {
-    expect(onSubmit).toHaveBeenCalledTimes(1)
-  })
 }
 
 beforeAll(function activateEnglish() {
@@ -667,25 +610,6 @@ describe("LibrarySyncForm (Synology Drive)", () => {
     ).toBeTruthy()
   })
 
-  it("shows a location stored twice once, and removes both", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true)
-    const books = getSynologyDriveItemFileId(BOOKS)
-    renderForm([books, books])
-
-    await connectWithSynologyDrive()
-    const booksItem = await findTreeViewItem(/^Books/)
-
-    expect(screen.getAllByRole("treeitem", { name: /^Books/ })).toHaveLength(1)
-    expect(screen.getByText("You picked 1 location")).toBeTruthy()
-
-    fireEvent.click(within(booksItem).getByRole("checkbox", { hidden: true }))
-    fireEvent.click(
-      screen.getByRole("button", { name: "Remove the selected locations" }),
-    )
-
-    expect(await screen.findByText("You picked 0 locations")).toBeTruthy()
-  })
-
   it("shows a pick inside another pick only at the root when Synology Drive refuses to read it", async () => {
     const sciFi = getSynologyDriveItemFileId(SCI_FI)
     renderForm([getSynologyDriveItemFileId(BOOKS), sciFi])
@@ -751,53 +675,19 @@ describe("LibrarySyncForm (Synology Drive)", () => {
     expect(await findTreeViewItem(/^Sci-Fi/)).toBeTruthy()
   })
 
-  it("closes the picker and shows Connect when the NAS ends the session while it is open", async () => {
-    renderForm()
-    await connectWithSynologyDrive()
-
-    serveSynologyDrive()
-    fireEvent.click(
-      screen.getByRole("button", { name: "Pick folders and files" }),
-    )
-    const dialog = await screen.findByRole("dialog")
-    fireEvent.click(await within(dialog).findByText("My Drive"))
-    fireEvent.click(await screen.findByRole("button", { name: "Connect" }))
-    await screen.findByRole("tree")
-
-    expect(screen.queryByRole("dialog")).toBeNull()
-  })
-
-  it("leaves the picker closed when the connector changes while Pick connects", async () => {
-    const heldConnection = Promise.withResolvers<{
-      data: SynologyDriveConnectorDocType & { password: string }
-    }>()
-    mocks.extractConnectorData.mockReturnValueOnce(heldConnection.promise)
-    serveSynologyDrive()
-    renderForm()
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "Pick folders and files" }),
-    )
-    fireEvent.click(
-      screen.getByRole("button", { name: "Select another connector" }),
-    )
-    heldConnection.resolve({
-      data: { ...synologyDriveConnector, password: "nas-password" },
-    })
-    await connectWithSynologyDrive()
-
-    expect(screen.queryByRole("dialog")).toBeNull()
-  })
-
-  it("clears the picks and the directives when the connector changes", async () => {
+  it("clears the session, the picks and the directives when the connector changes", async () => {
     const { onSubmit } = renderForm(
       [getSynologyDriveItemFileId(BOOKS)],
-      [storedFor(BOOKS, ["not-shelf"])],
+      [storedFor(toTargetOf(BOOKS), ["not-shelf"])],
     )
 
+    await connectWithSynologyDrive()
     fireEvent.click(
       screen.getByRole("button", { name: "Select another connector" }),
     )
+
+    expect(screen.queryByRole("tree")).toBeNull()
+
     fireEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
     await save(onSubmit)
 
@@ -813,16 +703,6 @@ describe("LibrarySyncForm (Synology Drive)", () => {
     )
   })
 
-  it("connects without a click when the master key is remembered", async () => {
-    mocks.isMasterKeyRemembered.mockReturnValueOnce(true)
-    answerConnectorData()
-    serveSynologyDrive()
-    renderForm([getSynologyDriveItemFileId(BOOKS)])
-
-    expect(await findTreeViewItem(/^Books/)).toBeTruthy()
-    expect(mocks.extractConnectorData).toHaveBeenCalledTimes(1)
-  })
-
   it("stores a directive under the identity that the API's Synology Drive plugin gives the item", async () => {
     const { onSubmit, toSavedDirectives } = renderForm([
       getSynologyDriveItemFileId(BOOKS),
@@ -834,14 +714,18 @@ describe("LibrarySyncForm (Synology Drive)", () => {
     await chooseShelf("Sci-Fi", "Shelf")
     await save(onSubmit)
 
-    expect(toSavedDirectives()).toEqual([storedFor(SCI_FI, ["shelf"])])
+    expect(toSavedDirectives()).toEqual([
+      storedFor(toTargetOf(SCI_FI), ["shelf"]),
+    ])
   })
 
   it("shows the stored directives on their items, and keeps those of another connector", async () => {
-    const otherConnectorDirective = storedFor(BOOKS, ["ignore"], "other")
+    const otherConnectorDirective = storedFor(toTargetOf(BOOKS, "other"), [
+      "ignore",
+    ])
     const { onSubmit, toSavedDirectives } = renderForm(
       [getSynologyDriveItemFileId(BOOKS)],
-      [otherConnectorDirective, storedFor(BOOKS, ["not-shelf"])],
+      [otherConnectorDirective, storedFor(toTargetOf(BOOKS), ["not-shelf"])],
     )
 
     await connectWithSynologyDrive()

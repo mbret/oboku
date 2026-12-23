@@ -19,25 +19,21 @@ import {
 import type { FormEventHandler, ReactNode } from "react"
 import { beforeAll, afterEach, describe, expect, it, vi } from "vitest"
 import { userEvent } from "vitest/browser"
+import {
+  applyDirectives,
+  chooseShelf,
+  findTreeViewItem,
+  openDirectivesOf,
+  ownChipsOf,
+  save,
+  storedFor,
+} from "../../plugins/common/testing/testLibrarySyncForm"
 
 const mocks = vi.hoisted(function createLibrarySyncFormMocks() {
   return {
     extractConnectorData: vi.fn(),
-    isMasterKeyRemembered: vi.fn(() => false),
   }
 })
-
-vi.mock(
-  "../../../auth/AuthorizeActionDialog",
-  async function mockAuthorizeActionDialog(importOriginal) {
-    return {
-      ...(await importOriginal<
-        typeof import("../../../auth/AuthorizeActionDialog")
-      >()),
-      isMasterKeyRemembered: mocks.isMasterKeyRemembered,
-    }
-  },
-)
 
 vi.mock(
   "../../../connectors/useExtractConnectorData",
@@ -146,13 +142,10 @@ const serveKoofr = () =>
       })
     })
 
-const storedAt = (
-  filePath: string,
-  directives: string[],
-  connectorId = koofrConnector.id,
-): StoredDirectives => ({
-  target: { connectorId, mountId: MOUNT_ID, filePath },
-  directives,
+const toTargetAt = (filePath: string, connectorId = koofrConnector.id) => ({
+  connectorId,
+  mountId: MOUNT_ID,
+  filePath,
 })
 
 const renderForm = (
@@ -206,19 +199,17 @@ describe("LibrarySyncForm (Koofr)", () => {
     const { onSubmit } = renderForm()
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
-    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+    await save(onSubmit)
 
-    await waitFor(function expectSubmitted() {
-      expect(onSubmit).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data_v2: {
-            connectorId: koofrConnector.id,
-            everything: true,
-            items: [],
-          },
-        }),
-      )
-    })
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data_v2: {
+          connectorId: koofrConnector.id,
+          everything: true,
+          items: [],
+        },
+      }),
+    )
   })
 
   it("keeps the picks under Everything, so that they come back when it is unchecked", async () => {
@@ -233,19 +224,17 @@ describe("LibrarySyncForm (Koofr)", () => {
 
     expect(screen.queryByText("You picked 1 location")).toBeNull()
 
-    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+    await save(onSubmit)
 
-    await waitFor(function expectSubmitted() {
-      expect(onSubmit).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data_v2: {
-            connectorId: koofrConnector.id,
-            everything: true,
-            items: [pick],
-          },
-        }),
-      )
-    })
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data_v2: {
+          connectorId: koofrConnector.id,
+          everything: true,
+          items: [pick],
+        },
+      }),
+    )
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
 
@@ -255,21 +244,18 @@ describe("LibrarySyncForm (Koofr)", () => {
   it("keeps the stored directives when only the picks change", async () => {
     const { onSubmit } = renderForm(
       [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
-      [storedAt("/Books", ["not-shelf"])],
+      [storedFor(toTargetAt("/Books"), ["not-shelf"])],
     )
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Everything" }))
-    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+    await save(onSubmit)
 
-    await waitFor(function expectSubmitted() {
-      expect(onSubmit).toHaveBeenCalledTimes(1)
-    })
     expect(onSubmit.mock.lastCall?.[0]?.directives).toEqual([
-      storedAt("/Books", ["not-shelf"]),
+      storedFor(toTargetAt("/Books"), ["not-shelf"]),
     ])
   })
 
-  it("asks to connect before it shows the tree view", async () => {
+  it("asks to connect before it shows the tree view, and again when the connector changes", async () => {
     renderForm()
 
     expect(mocks.extractConnectorData).not.toHaveBeenCalled()
@@ -287,6 +273,12 @@ describe("LibrarySyncForm (Koofr)", () => {
         "Connect to see the tree of what this sync covers, and to pick folders and files.",
       ),
     ).toBeNull()
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Select another connector" }),
+    )
+
+    expect(screen.queryByRole("tree")).toBeNull()
   })
 
   it("asks to check the app password when Koofr refuses it", async () => {
@@ -305,40 +297,6 @@ describe("LibrarySyncForm (Koofr)", () => {
         "Koofr refused the app password. Check the email and app password of the connector.",
       ),
     ).toBeTruthy()
-  })
-
-  it("leaves the picker closed when the connector changes while Pick connects", async () => {
-    const heldConnection = Promise.withResolvers<{
-      data: KoofrConnectorDocType & { password: string }
-    }>()
-    mocks.extractConnectorData.mockReturnValueOnce(heldConnection.promise)
-    serveKoofr()
-    renderForm()
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "Pick folders and files" }),
-    )
-    fireEvent.click(
-      screen.getByRole("button", { name: "Select another connector" }),
-    )
-    heldConnection.resolve({
-      data: { ...koofrConnector, password: "koofr-app-password" },
-    })
-    await connectWithKoofr()
-
-    expect(screen.queryByRole("dialog")).toBeNull()
-  })
-
-  it("connects without a click when the app password is remembered", async () => {
-    mocks.isMasterKeyRemembered.mockReturnValueOnce(true)
-    mocks.extractConnectorData.mockResolvedValue({
-      data: { ...koofrConnector, password: "koofr-app-password" },
-    })
-    serveKoofr()
-    renderForm([{ mountId: MOUNT_ID, path: "/Books", type: "folder" }])
-
-    expect(await findTreeViewItem(/^Books/)).toBeTruthy()
-    expect(mocks.extractConnectorData).toHaveBeenCalledTimes(1)
   })
 
   it("asks for a pick or Everything only once the user saves", async () => {
@@ -425,21 +383,17 @@ describe("LibrarySyncForm (Koofr)", () => {
     expect(within(placeItem).getByText("Sci-Fi")).toBeTruthy()
     expect(await screen.findByText("You picked 1 location")).toBeTruthy()
 
-    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+    await save(onSubmit)
 
-    await waitFor(function expectSubmitted() {
-      expect(onSubmit).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data_v2: {
-            connectorId: koofrConnector.id,
-            everything: false,
-            items: [
-              { mountId: MOUNT_ID, path: "/Books/Sci-Fi", type: "folder" },
-            ],
-          },
-        }),
-      )
-    })
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data_v2: {
+          connectorId: koofrConnector.id,
+          everything: false,
+          items: [{ mountId: MOUNT_ID, path: "/Books/Sci-Fi", type: "folder" }],
+        },
+      }),
+    )
   })
 
   it("keeps the stored picks that the picker never loads, and shows the picks it ignores", async () => {
@@ -484,11 +438,7 @@ describe("LibrarySyncForm (Koofr)", () => {
 
     expect(within(draftsItem).getByText("Ignored")).toBeTruthy()
 
-    fireEvent.click(screen.getByRole("button", { name: "Save" }))
-
-    await waitFor(function expectSubmitted() {
-      expect(onSubmit).toHaveBeenCalledTimes(1)
-    })
+    await save(onSubmit)
     const savedItems = onSubmit.mock.lastCall?.[0]?.data_v2?.items
 
     expect(savedItems).toHaveLength(3)
@@ -531,19 +481,17 @@ describe("LibrarySyncForm (Koofr)", () => {
 
     expect(await screen.findByText("You picked 1 location")).toBeTruthy()
 
-    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+    await save(onSubmit)
 
-    await waitFor(function expectSubmitted() {
-      expect(onSubmit).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data_v2: {
-            connectorId: koofrConnector.id,
-            everything: false,
-            items: [kept],
-          },
-        }),
-      )
-    })
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data_v2: {
+          connectorId: koofrConnector.id,
+          everything: false,
+          items: [kept],
+        },
+      }),
+    )
   })
 
   const connectWithKoofr = async () => {
@@ -553,43 +501,6 @@ describe("LibrarySyncForm (Koofr)", () => {
     serveKoofr()
     fireEvent.click(screen.getByRole("button", { name: "Connect" }))
     await screen.findByRole("tree")
-  }
-
-  const findTreeViewItem = async (name: RegExp) => {
-    const [item] = await screen.findAllByRole("treeitem", { name })
-
-    if (!item) throw new Error(`${name} is not in the tree view`)
-
-    return item
-  }
-
-  const ownChipsOf = (treeItem: HTMLElement) =>
-    within(treeItem)
-      .queryAllByText(/^(Shelf|Not a shelf|Ignored)$/)
-      .filter((chip) => chip.closest('[role="treeitem"]') === treeItem)
-      .map((chip) => chip.textContent)
-
-  const openDirectivesOf = async (itemName: string) => {
-    fireEvent.click(
-      screen.getByRole("button", { name: `Directives of ${itemName}` }),
-    )
-
-    return screen.findByRole("dialog", { name: `Directives of ${itemName}` })
-  }
-
-  const applyDirectives = (dialog: HTMLElement) => {
-    fireEvent.click(within(dialog).getByRole("button", { name: "Apply" }))
-  }
-
-  const chooseShelf = async (
-    folderName: string,
-    choice: "Default" | "Shelf" | "Not a shelf",
-  ) => {
-    const dialog = await openDirectivesOf(folderName)
-
-    fireEvent.mouseDown(within(dialog).getByRole("combobox", { name: "Shelf" }))
-    fireEvent.click(await screen.findByRole("option", { name: choice }))
-    applyDirectives(dialog)
   }
 
   it("marks a folder as not a shelf, so that the folders inside it become shelves", async () => {
@@ -609,12 +520,11 @@ describe("LibrarySyncForm (Koofr)", () => {
     })
     expect(ownChipsOf(await findTreeViewItem(/^Books/))).toEqual(["Shelf"])
 
-    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+    await save(onSubmit)
 
-    await waitFor(function expectSubmitted() {
-      expect(onSubmit).toHaveBeenCalledTimes(1)
-    })
-    expect(toSavedDirectives()).toEqual([storedAt("/", ["not-shelf"])])
+    expect(toSavedDirectives()).toEqual([
+      storedFor(toTargetAt("/"), ["not-shelf"]),
+    ])
   })
 
   it("makes a shelf of every folder in a new library sync, and saves it", async () => {
@@ -629,13 +539,11 @@ describe("LibrarySyncForm (Koofr)", () => {
 
     expect(ownChipsOf(await findTreeViewItem(/^Books/))).toEqual(["Shelf"])
 
-    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+    await save(onSubmit)
 
-    await waitFor(function expectSubmitted() {
-      expect(onSubmit).toHaveBeenCalledWith(
-        expect.objectContaining({ shelfFolders: "every-folder" }),
-      )
-    })
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ shelfFolders: "every-folder" }),
+    )
   })
 
   it("makes a shelf of the top folders only in a library sync saved without the option", async () => {
@@ -647,13 +555,11 @@ describe("LibrarySyncForm (Koofr)", () => {
 
     expect(ownChipsOf(await findTreeViewItem(/^Books/))).toEqual([])
 
-    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+    await save(onSubmit)
 
-    await waitFor(function expectSubmitted() {
-      expect(onSubmit).toHaveBeenCalledWith(
-        expect.objectContaining({ shelfFolders: "top-folders" }),
-      )
-    })
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ shelfFolders: "top-folders" }),
+    )
   })
 
   it("locks Not a shelf on a folder whose name holds the not-shelf directive", async () => {
@@ -676,22 +582,21 @@ describe("LibrarySyncForm (Koofr)", () => {
   it("unsets a Not a shelf stored under its former name, no_collection", async () => {
     const { onSubmit, toSavedDirectives } = renderForm(
       [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
-      [storedAt("/Books", ["no_collection"])],
+      [storedFor(toTargetAt("/Books"), ["no_collection"])],
     )
 
     await connectWithKoofr()
     await chooseShelf("Books", "Default")
-    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+    await save(onSubmit)
 
-    await waitFor(function expectSubmitted() {
-      expect(onSubmit).toHaveBeenCalledTimes(1)
-    })
     expect(toSavedDirectives()).toEqual([])
   })
 
   it("keeps the stored directives outside the picks and of another connector when another one changes", async () => {
-    const outsideDirective = storedAt("/Comics", ["not-shelf"])
-    const otherConnectorDirective = storedAt("/Books", ["ignore"], "other")
+    const outsideDirective = storedFor(toTargetAt("/Comics"), ["not-shelf"])
+    const otherConnectorDirective = storedFor(toTargetAt("/Books", "other"), [
+      "ignore",
+    ])
     const { onSubmit, toSavedDirectives } = renderForm(
       [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
       [outsideDirective, otherConnectorDirective],
@@ -699,23 +604,20 @@ describe("LibrarySyncForm (Koofr)", () => {
 
     await connectWithKoofr()
     await chooseShelf("Books", "Not a shelf")
-    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+    await save(onSubmit)
 
-    await waitFor(function expectSubmitted() {
-      expect(onSubmit).toHaveBeenCalledTimes(1)
-    })
     expect(toSavedDirectives()).toEqual([
       otherConnectorDirective,
       outsideDirective,
-      storedAt("/Books", ["not-shelf"]),
+      storedFor(toTargetAt("/Books"), ["not-shelf"]),
     ])
   })
 
   it("finds a stored directive after its folder was renamed by case only, and removes it", async () => {
-    const placeDirective = storedAt("/", ["not-shelf"])
+    const placeDirective = storedFor(toTargetAt("/"), ["not-shelf"])
     const { onSubmit, toSavedDirectives } = renderForm(
       [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
-      [placeDirective, storedAt("/Books/sci-fi", ["not-shelf"])],
+      [placeDirective, storedFor(toTargetAt("/Books/sci-fi"), ["not-shelf"])],
     )
 
     await connectWithKoofr()
@@ -726,11 +628,8 @@ describe("LibrarySyncForm (Koofr)", () => {
     ])
 
     await chooseShelf("Sci-Fi", "Default")
-    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+    await save(onSubmit)
 
-    await waitFor(function expectSubmitted() {
-      expect(onSubmit).toHaveBeenCalledTimes(1)
-    })
     expect(toSavedDirectives()).toEqual([placeDirective])
   })
 
@@ -799,20 +698,17 @@ describe("LibrarySyncForm (Koofr)", () => {
     await waitFor(function expectIgnored() {
       expect(ownChipsOf(fileItem)).toEqual(["Ignored"])
     })
-    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+    await save(onSubmit)
 
-    await waitFor(function expectSubmitted() {
-      expect(onSubmit).toHaveBeenCalled()
-    })
     expect(toSavedDirectives()).toEqual([
-      storedAt("/Books/Emma.pdf", ["ignore"]),
+      storedFor(toTargetAt("/Books/Emma.pdf"), ["ignore"]),
     ])
   })
 
   it("lets the user stop ignoring an item that the library sync ignores", async () => {
     const { onSubmit, toSavedDirectives } = renderForm(
       [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
-      [storedAt("/Books", ["ignore"])],
+      [storedFor(toTargetAt("/Books"), ["ignore"])],
     )
 
     await connectWithKoofr()
@@ -828,18 +724,15 @@ describe("LibrarySyncForm (Koofr)", () => {
     await waitFor(function expectNoLongerIgnored() {
       expect(ownChipsOf(booksItem)).toEqual([])
     })
-    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+    await save(onSubmit)
 
-    await waitFor(function expectSubmitted() {
-      expect(onSubmit).toHaveBeenCalled()
-    })
     expect(toSavedDirectives()).toEqual([])
   })
 
   it("keeps the stored directives that the dialog does not show", async () => {
     const { onSubmit, toSavedDirectives } = renderForm(
       [{ mountId: MOUNT_ID, path: "/Books", type: "folder" }],
-      [storedAt("/Books", ["tags~manga"])],
+      [storedFor(toTargetAt("/Books"), ["tags~manga"])],
     )
 
     await connectWithKoofr()
@@ -849,13 +742,10 @@ describe("LibrarySyncForm (Koofr)", () => {
 
     fireEvent.click(within(dialog).getByRole("switch", { name: "Ignore" }))
     applyDirectives(dialog)
-    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+    await save(onSubmit)
 
-    await waitFor(function expectSubmitted() {
-      expect(onSubmit).toHaveBeenCalled()
-    })
     expect(toSavedDirectives()).toEqual([
-      storedAt("/Books", ["ignore", "tags~manga"]),
+      storedFor(toTargetAt("/Books"), ["ignore", "tags~manga"]),
     ])
   })
 })

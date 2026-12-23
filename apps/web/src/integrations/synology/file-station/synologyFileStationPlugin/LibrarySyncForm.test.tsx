@@ -15,7 +15,6 @@ import {
   fireEvent,
   render,
   screen,
-  waitFor,
   within,
 } from "@testing-library/react"
 import type { FormEventHandler, ReactNode } from "react"
@@ -23,6 +22,11 @@ import { beforeAll, afterEach, describe, expect, it, vi } from "vitest"
 import { HttpClientApiContext } from "../../../../http"
 
 import { createTestHttpClientApi } from "../../../plugins/common/testing/testHttpClientApi"
+import {
+  chooseShelf,
+  findTreeViewItem,
+  save,
+} from "../../../plugins/common/testing/testLibrarySyncForm"
 
 const mocks = vi.hoisted(function createLibrarySyncFormMocks() {
   return { extractConnectorData: vi.fn() }
@@ -244,35 +248,6 @@ const answerConnectorData = (proxyThroughServer = false) => {
   })
 }
 
-const findTreeViewItem = async (name: RegExp) => {
-  const [item] = await screen.findAllByRole("treeitem", { name })
-
-  if (!item) throw new Error(`${name} is not in the tree view`)
-
-  return item
-}
-
-const chooseShelf = async (itemName: string) => {
-  fireEvent.click(
-    screen.getByRole("button", { name: `Directives of ${itemName}` }),
-  )
-  const dialog = await screen.findByRole("dialog", {
-    name: `Directives of ${itemName}`,
-  })
-
-  fireEvent.mouseDown(within(dialog).getByRole("combobox", { name: "Shelf" }))
-  fireEvent.click(await screen.findByRole("option", { name: "Shelf" }))
-  fireEvent.click(within(dialog).getByRole("button", { name: "Apply" }))
-}
-
-const save = async (onSubmit: ReturnType<typeof vi.fn>) => {
-  fireEvent.click(screen.getByRole("button", { name: "Save" }))
-
-  await waitFor(function expectSubmitted() {
-    expect(onSubmit).toHaveBeenCalledTimes(1)
-  })
-}
-
 beforeAll(function activateEnglish() {
   return activateLocale("en")
 })
@@ -352,7 +327,7 @@ describe("LibrarySyncForm (Synology File Station)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Connect" }))
     fireEvent.click(within(await findTreeViewItem(/^books/)).getByText("books"))
     await findTreeViewItem(/^Sci-Fi/)
-    await chooseShelf("Sci-Fi")
+    await chooseShelf("Sci-Fi", "Shelf")
     await save(onSubmit)
 
     expect(onSubmit.mock.lastCall?.[0]?.directives).toEqual([
