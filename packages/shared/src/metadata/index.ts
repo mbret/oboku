@@ -99,10 +99,15 @@ export type FileMetadata = {
  * provider's raw record. `version` is the schema version of the fetch that
  * produced it.
  */
-export type CatalogMetadata = { type: "catalog"; version: number } & Omit<
-  MetadataMatch,
-  "raw"
->
+export type CatalogMetadata = {
+  type: "catalog"
+  version: number
+  /**
+   * When a refresh last stored this match (ISO 8601). Entries stored before
+   * December 2026 have none.
+   */
+  checkedAt?: string
+} & Omit<MetadataMatch, "raw">
 
 /**
  * Metadata exposed by the storage provider for the link, before/without
