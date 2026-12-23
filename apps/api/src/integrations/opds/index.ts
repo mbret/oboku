@@ -120,7 +120,16 @@ export const sourcePlugin: SourcePlugin<"opds"> = {
       db,
     })
 
-    return crawlOpdsFeed(connector, new URL(feedUrl))
+    const { items, isPartial } = await crawlOpdsFeed(
+      connector,
+      new URL(feedUrl),
+    )
+
+    return {
+      items,
+      isPartial,
+      warningCode: isPartial ? "crawl-limit-reached" : undefined,
+    }
   },
   streamProxiedFile: async ({ link, providerCredentials, db }) => {
     if (!isOpdsBookLinkData(link.data)) throw new BadRequestException()

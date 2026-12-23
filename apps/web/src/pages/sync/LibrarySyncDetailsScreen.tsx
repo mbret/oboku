@@ -15,6 +15,7 @@ import { type PathParam, useParams } from "react-router"
 import { useLibrarySync } from "../../librarySyncs/useLibrarySync"
 import { notify } from "../../notifications/toasts"
 import { useLibrarySyncIncrementalModify } from "../../librarySyncs/useLibrarySyncIncrementalModify"
+import { librarySyncWarningToMessage } from "../../librarySyncs/librarySyncWarningToMessage"
 import { useLibrarySyncLabel } from "../../librarySyncs/useLibrarySyncLabel"
 import type {
   LibrarySyncFormInternalProps,
@@ -71,6 +72,10 @@ export const LibrarySyncDetailsScreen = memo(
           sourceName: getPluginByType(librarySync.type).name,
         })
       : undefined
+    const lastSyncWarningMessage = librarySync?.lastSyncWarningCode
+      ? librarySyncWarningToMessage(librarySync.lastSyncWarningCode, { i18n })
+      : undefined
+    const isSyncing = librarySync?.syncStatus === "fetching"
     const lastSyncedDate = new Date(
       librarySync?.lastSyncedAt ?? 0,
     ).toLocaleString()
@@ -103,15 +108,23 @@ export const LibrarySyncDetailsScreen = memo(
       <Page>
         <TopBarNavigation title={`${label}`} />
         <PageContainer>
-          <SyncStatusAlert
-            severity={librarySync?.lastSyncErrorCode ? "error" : "info"}
-          >
-            {librarySync?.syncStatus === "fetching"
-              ? t`Synchronizing. Wait for the sync to finish before you add books from this source. If you add one now, the sync can add it a second time.`
-              : lastSyncErrorMessage
-                ? t`Last sync did not succeed. ${lastSyncErrorMessage}`
-                : t`Last synced on ${lastSyncedDate}`}
-          </SyncStatusAlert>
+          {isSyncing ? (
+            <SyncStatusAlert severity="info">
+              {t`Synchronizing. Wait for the sync to finish before you add books from this source. If you add one now, the sync can add it a second time.`}
+            </SyncStatusAlert>
+          ) : lastSyncErrorMessage ? (
+            <SyncStatusAlert severity="error">
+              {t`Last sync did not succeed. ${lastSyncErrorMessage}`}
+            </SyncStatusAlert>
+          ) : lastSyncWarningMessage ? (
+            <SyncStatusAlert severity="warning">
+              {t`Last synced on ${lastSyncedDate}. ${lastSyncWarningMessage}`}
+            </SyncStatusAlert>
+          ) : (
+            <SyncStatusAlert severity="info">
+              {t`Last synced on ${lastSyncedDate}`}
+            </SyncStatusAlert>
+          )}
         </PageContainer>
         <PageContainer disableGutters>
           {librarySync &&

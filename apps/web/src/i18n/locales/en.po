@@ -1155,6 +1155,11 @@ msgstr "Last sync did not succeed. {lastSyncErrorMessage}"
 msgid "Last synced on {lastSyncedDate}"
 msgstr "Last synced on {lastSyncedDate}"
 
+#: src/pages/sync/LibrarySyncDetailsScreen.tsx
+#: src/pages/sync/LibrarySyncsListScreen.tsx
+msgid "Last synced on {lastSyncedDate}. {lastSyncWarningMessage}"
+msgstr "Last synced on {lastSyncedDate}. {lastSyncWarningMessage}"
+
 #: src/connectors/ConnectorInfoSection.tsx
 msgid "Learn more about connectors <0>here</0>"
 msgstr "Learn more about connectors <0>here</0>"
@@ -2245,6 +2250,10 @@ msgstr "The book's file is invalid. Check it on the book details screen."
 #: src/pages/profile/manage-storage/StoragePersistenceListItem.tsx
 msgid "The browser may delete your library and uploaded books to reclaim space. Tap to protect."
 msgstr "The browser may delete your library and uploaded books to reclaim space. Tap to protect."
+
+#: src/librarySyncs/librarySyncWarningToMessage.ts
+msgid "The catalog is larger than one sync can read, so some books may be missing. Add several syncs that each read a smaller feed."
+msgstr "The catalog is larger than one sync can read, so some books may be missing. Add several syncs that each read a smaller feed."
 
 #: src/errors/ErrorMessage.tsx
 msgid "The connector's server refused this username and password, or denied them access. Check the connector."

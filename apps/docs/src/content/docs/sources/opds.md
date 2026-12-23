@@ -37,7 +37,7 @@ Enter a list such as the catalog's series rather than its root, or entries like 
 
 To find a feed, open the catalog in an OPDS reader, or its root in your browser, which shows the XML, and follow the entries to the list you want.
 
-A sync stops ten feeds down from the one you enter, and after reading 5,000 pages or 200,000 entries, or after 30 minutes. A sync that stops early keeps what it read.
+A sync stops ten feeds down from the one you enter, and after reading 5,000 pages or 200,000 entries, or after 30 minutes. A sync that stops early keeps what it read. The next one stops at about the same place: to get the missing books, add several library syncs that each read a smaller feed.
 
 ## CORS
 
@@ -72,7 +72,6 @@ oboku's server reads your catalog during syncs, and downloads your books when th
 - oboku recognizes a book by the id the catalog gives its entry. A server that changes these ids, when it rebuilds or re-imports its library for instance, makes every book come back as a new one, without its reading progress.
 - oboku recognizes a shelf by the address of its feed. When that address changes, because your server moves or you get a new Kavita key for instance, the next sync creates new shelves and leaves the old ones in place. The old shelves become your own, and you can remove them.
 - A sync refreshes the metadata of a Kavita book only when the book is new or has no cover.
-- A sync that stops early, at one of the limits above, shows no warning in the app yet, and the books it did not reach are missing. A warning is tracked in [#899](https://github.com/mbret/oboku/issues/899).
 - oboku sends your password to the connector's address only. If a sync or a download reports a refused login although your password is right, check that the connector has the address your server uses in its links and redirects: `https://` rather than `http://`, or its public address rather than a local one.
 - A catalog without a login cannot be synced yet.
 - The catalog's own authors, ISBN, cover and summary are not used yet.

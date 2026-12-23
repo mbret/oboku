@@ -73,7 +73,13 @@ const saveDocument = vi.fn(async function saveDocument(doc: { _id: string }) {
 const findDocuments = vi.fn(async function findLibrarySync(
   query: createNano.MangoQuery,
 ) {
-  return { docs: [librarySyncNamed(String(query.selector._id))] }
+  const isLibrarySyncQuery = query.selector.rx_model === "datasource"
+
+  return {
+    docs: isLibrarySyncQuery
+      ? [librarySyncNamed(String(query.selector._id))]
+      : [],
+  }
 })
 
 const getDocument = vi.fn(async function getLibrarySync(id: string) {
@@ -265,6 +271,43 @@ describe("LibrarySyncService", () => {
         query.selector.librarySyncIds !== undefined,
     )
     expect(librarySyncRemovals).toEqual([])
+  })
+
+  it("records the warning of a sync that succeeds, until a sync succeeds without one", async () => {
+    readSource
+      .mockResolvedValueOnce({
+        items: [],
+        isPartial: true,
+        warningCode: "crawl-limit-reached",
+      })
+      .mockResolvedValueOnce({ items: [] })
+    const service = await createService()
+    const syncLibrary = () =>
+      service.sync({
+        dataSourceId: "library-sync-a",
+        providerCredentials: {},
+        user: READER,
+      })
+
+    await syncLibrary()
+
+    expect(saveDocument).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        _id: "library-sync-a",
+        lastSyncErrorCode: null,
+        lastSyncWarningCode: "crawl-limit-reached",
+      }),
+    )
+
+    await syncLibrary()
+
+    expect(saveDocument).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        _id: "library-sync-a",
+        lastSyncErrorCode: null,
+        lastSyncWarningCode: null,
+      }),
+    )
   })
 
   it("records why the source of a library sync failed, with the source's error as the cause", async () => {

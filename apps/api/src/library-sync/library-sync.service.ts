@@ -208,6 +208,7 @@ export class LibrarySyncService implements OnModuleInit {
         ...old,
         lastSyncedAt,
         lastSyncErrorCode: null,
+        lastSyncWarningCode: synchronizeAbleLibrarySync.warningCode ?? null,
         syncStatus: null,
       }))
 

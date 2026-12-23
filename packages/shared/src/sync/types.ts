@@ -1,4 +1,8 @@
-import type { SourceType, LinkDataForSource } from "../db/docTypes"
+import type {
+  SourceType,
+  LibrarySyncWarningCode,
+  LinkDataForSource,
+} from "../db/docTypes"
 
 type NameWithMetadata = string
 type ISOString = string
@@ -28,4 +32,6 @@ export type SynchronizeAbleLibrarySync<
    * that the source holds can be missing.
    */
   isPartial?: boolean
+  /** What to tell the user about a listing that is partial. */
+  warningCode?: LibrarySyncWarningCode
 }

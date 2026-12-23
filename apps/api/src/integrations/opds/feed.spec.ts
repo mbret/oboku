@@ -898,11 +898,12 @@ describe("OPDS crawl", () => {
     )
     allowServers(catalog)
 
-    await crawlCatalog({
+    const { isPartial } = await crawlCatalogTree({
       feedUrl: `${catalog.origin}/opds/0`,
       connectorUrl: catalog.origin,
     })
 
+    expect(isPartial).toBe(true)
     expect(catalog.onRequest).toHaveBeenCalledTimes(11)
     expect(catalog.onRequest).toHaveBeenLastCalledWith(
       expect.objectContaining({ path: "/opds/10" }),
@@ -969,11 +970,12 @@ describe("OPDS crawl", () => {
     )
     allowServers(catalog)
 
-    await crawlCatalog({
+    const { isPartial } = await crawlCatalogTree({
       feedUrl: `${catalog.origin}/opds?page=0`,
       connectorUrl: catalog.origin,
     })
 
+    expect(isPartial).toBe(true)
     expect(catalog.onRequest).toHaveBeenCalledTimes(10)
   }, 60_000)
 
@@ -1020,11 +1022,107 @@ describe("OPDS crawl", () => {
     ).toEqual(["/opds", "/opds/a"])
   })
 
-  it("reports a catalog it read to the end as complete", async () => {
+  it("reports a catalog it read to the end as complete, even when the last page took it past a limit", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    onTestFinished(function restoreClock() {
+      vi.useRealTimers()
+    })
+
     const catalog = await startServer({
       "/opds": {
         body: feed(
           bookEntry({ id: "urn:book:a", title: "Book A", href: "/a" }),
+        ),
+      },
+    })
+    catalog.onRequest.mockImplementation(function passHalfAnHour() {
+      vi.setSystemTime(Date.now() + 31 * 60_000)
+    })
+    allowServers(catalog)
+
+    const tree = await crawlCatalogTree({
+      feedUrl: `${catalog.origin}/opds`,
+      connectorUrl: catalog.origin,
+    })
+
+    expect(tree.isPartial).toBe(false)
+  })
+
+  it("reports a catalog as complete when its deepest feed only leads back to feeds it follows", async () => {
+    const depths = Array.from({ length: 11 }, (_, depth) => depth)
+    const catalog = await startServer(
+      Object.fromEntries(
+        depths.map(function toFeedLinkingDeeperOrBack(depth) {
+          const nextDepth = (depth + 1) % depths.length
+
+          return [
+            `/opds/${depth}`,
+            {
+              body: feed(
+                navigationEntry({
+                  id: `urn:level:${nextDepth}`,
+                  title: `Level ${nextDepth}`,
+                  href: `/opds/${nextDepth}`,
+                }),
+              ),
+            },
+          ]
+        }),
+      ),
+    )
+    allowServers(catalog)
+
+    const tree = await crawlCatalogTree({
+      feedUrl: `${catalog.origin}/opds/0`,
+      connectorUrl: catalog.origin,
+    })
+
+    expect(catalog.onRequest).toHaveBeenCalledTimes(11)
+    expect(tree.isPartial).toBe(false)
+  })
+
+  it("reports a catalog as complete when a shorter path leads to the feed that is too deep", async () => {
+    const chainedDepths = Array.from({ length: 9 }, (_, index) => index + 2)
+    const catalog = await startServer({
+      "/opds": {
+        body: feed(
+          navigationEntry({ id: "urn:all", title: "All", href: "/opds/all" }),
+        ),
+      },
+      "/opds/all": {
+        body: feed(
+          navigationEntry({ id: "urn:2", title: "Long path", href: "/opds/2" }),
+          navigationEntry({
+            id: "urn:s",
+            title: "Short path",
+            href: "/opds/s",
+          }),
+        ),
+      },
+      "/opds/s": {
+        body: feed(
+          navigationEntry({ id: "urn:x", title: "X", href: "/opds/11" }),
+        ),
+      },
+      ...Object.fromEntries(
+        chainedDepths.map(function toFeedLinkingDeeper(depth) {
+          return [
+            `/opds/${depth}`,
+            {
+              body: feed(
+                navigationEntry({
+                  id: `urn:level:${depth + 1}`,
+                  title: `Level ${depth + 1}`,
+                  href: `/opds/${depth + 1}`,
+                }),
+              ),
+            },
+          ]
+        }),
+      ),
+      "/opds/11": {
+        body: feed(
+          bookEntry({ id: "urn:book:x", title: "Book X", href: "/x" }),
         ),
       },
     })
@@ -1035,6 +1133,7 @@ describe("OPDS crawl", () => {
       connectorUrl: catalog.origin,
     })
 
+    expect(catalog.onRequest).toHaveBeenCalledTimes(13)
     expect(tree.isPartial).toBe(false)
   })
 })
