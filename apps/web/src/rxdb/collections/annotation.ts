@@ -5,6 +5,7 @@ import type {
   RxCollectionCreator,
   RxJsonSchema,
 } from "rxdb"
+import { createMergingConflictHandler } from "../replication/createMergingConflictHandler"
 import { getReplicationProperties } from "../replication/getReplicationProperties"
 
 export type RxdbAnnotationDocType = Omit<AnnotationDocType, `_rev` | `rxdbMeta`>
@@ -41,4 +42,5 @@ export const annotationCollection: RxCollectionCreator<RxdbAnnotationDocType> =
   {
     schema,
     migrationStrategies,
+    conflictHandler: createMergingConflictHandler<RxdbAnnotationDocType>(),
   }
