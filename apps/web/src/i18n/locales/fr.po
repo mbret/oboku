@@ -387,6 +387,10 @@ msgstr "Livres"
 msgid "Books ({bookCount})"
 msgstr "Livres ({bookCount})"
 
+#: src/integrations/opds/opdsPlugin/CatalogDownloadRequirements.tsx
+msgid "Books download from your browser, straight from your catalog. Unless the connector uses oboku's server as a proxy, the catalog's CORS settings have to allow oboku's address, <0>{obokuAddress}</0>. On Komga, that setting is KOMGA_CORS_ALLOWEDORIGINS. <1>Learn more</1>"
+msgstr "Les livres se téléchargent depuis votre navigateur, directement depuis votre catalogue. Sauf si le connecteur utilise le serveur d'oboku comme proxy, les paramètres CORS du catalogue doivent autoriser l'adresse d'oboku, <0>{obokuAddress}</0>. Sur Komga, ce paramètre est KOMGA_CORS_ALLOWEDORIGINS. <1>En savoir plus</1>"
+
 #: src/quotas/QuotasScreen.tsx
 msgid "Books your reading apps download from your <0>OPDS servers</0> pass through oboku's server, and so do books from connectors and web addresses that use it as a proxy. They count towards your monthly quota and towards the quota of all users."
 msgstr "Les livres que vos applications de lecture téléchargent depuis vos <0>serveurs OPDS</0> passent par le serveur d'oboku, tout comme les livres des connecteurs et des adresses web qui l'utilisent comme proxy. Ils comptent dans votre quota mensuel et dans le quota de tous les utilisateurs."
@@ -1556,8 +1560,8 @@ msgid "OPDS catalogs"
 msgstr "Catalogues OPDS"
 
 #: src/integrations/opds/opdsPlugin/connectors/ConnectorForm.tsx
-msgid "OPDS connectors store the address of your catalog server, your username, and a reference to a secret containing your password. Books download from your browser, so your catalog has to allow it, unless the connector uses oboku's server as a proxy. Make sure to <0>read this</0> before proceeding."
-msgstr "Les connecteurs OPDS stockent l'adresse de votre serveur de catalogue, votre nom d'utilisateur et une référence à un secret qui contient votre mot de passe. Les livres se téléchargent depuis votre navigateur, votre catalogue doit donc l'autoriser, sauf si le connecteur utilise le serveur d'oboku comme proxy. <0>Lisez ceci</0> avant de continuer."
+msgid "OPDS connectors store the address of your catalog server, your username, and a reference to a secret containing your password."
+msgstr "Les connecteurs OPDS stockent l'adresse de votre serveur de catalogue, votre nom d'utilisateur et une référence à un secret qui contient votre mot de passe."
 
 #: src/books/details/metadataProvider/CatalogProviderContent.tsx
 msgid "Open image"
@@ -2241,6 +2245,10 @@ msgstr "Le livre est en route. Amazon le livre sur votre Kindle en quelques minu
 #: src/errors/ErrorMessage.tsx
 msgid "The book's file is invalid. Check it on the book details screen."
 msgstr "Le fichier du livre n'est pas valide. Vérifiez-le sur l'écran de détails du livre."
+
+#: src/integrations/opds/opdsPlugin/DownloadBook.tsx
+msgid "The browser could not reach the OPDS catalog, or its CORS settings do not allow {obokuAddress}. On Komga, that setting is KOMGA_CORS_ALLOWEDORIGINS."
+msgstr "Le navigateur n'a pas pu joindre le catalogue OPDS, ou les paramètres CORS du catalogue n'autorisent pas {obokuAddress}. Sur Komga, ce paramètre est KOMGA_CORS_ALLOWEDORIGINS."
 
 #: src/pages/profile/manage-storage/StoragePersistenceListItem.tsx
 msgid "The browser may delete your library and uploaded books to reclaim space. Tap to protect."

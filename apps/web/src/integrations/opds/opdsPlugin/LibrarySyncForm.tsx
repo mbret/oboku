@@ -1,11 +1,10 @@
 import { memo } from "react"
-import { Alert, Link } from "@mui/material"
+import { Alert } from "@mui/material"
 import { useForm } from "react-hook-form"
 import {
   getOpdsUrlOrigin,
   isHttpUrl,
   isOpdsConnectorOrigin,
-  links,
   type OpdsLibrarySyncDocType,
 } from "@oboku/shared"
 import { ControlledConnectorSelector } from "../../../common/forms/ControlledConnectorSelector"
@@ -20,6 +19,7 @@ import type {
   LibrarySyncFormData,
   LibrarySyncFormInternalProps,
 } from "../../plugins/types"
+import { CatalogDownloadRequirements } from "./CatalogDownloadRequirements"
 
 type OpdsFormData = LibrarySyncFormData<{
   connectorId: string
@@ -78,13 +78,7 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
       submitLabel={submitLabel}
     >
       <Alert severity="warning">
-        Books download from your browser, straight from your catalog, which has
-        to allow it, unless its connector uses oboku's server as a proxy. Make
-        sure to{" "}
-        <Link href={links.documentationOpds} target="_blank">
-          read this
-        </Link>{" "}
-        before proceeding.
+        <CatalogDownloadRequirements />
       </Alert>
       <ControlledConnectorSelector
         control={control}

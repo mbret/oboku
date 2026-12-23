@@ -1,8 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro"
-import { Alert, Link } from "@mui/material"
-import { links } from "@oboku/shared"
+import { Alert } from "@mui/material"
 import { memo, type ReactNode } from "react"
 import { ConnectorForm as GenericConnectorForm } from "../../../../connectors/ConnectorForm"
+import { CatalogDownloadRequirements } from "../CatalogDownloadRequirements"
 
 export const ConnectorForm = memo(function ConnectorForm({
   onSubmitSuccess,
@@ -26,13 +26,8 @@ export const ConnectorForm = memo(function ConnectorForm({
           <Trans>
             OPDS connectors store the address of your catalog server, your
             username, and a reference to a secret containing your password.
-            Books download from your browser, so your catalog has to allow it,
-            unless the connector uses oboku's server as a proxy. Make sure to{" "}
-            <Link href={links.documentationOpds} target="_blank">
-              read this
-            </Link>{" "}
-            before proceeding.
-          </Trans>
+          </Trans>{" "}
+          <CatalogDownloadRequirements />
         </Alert>
       }
     >
