@@ -396,6 +396,14 @@ export type SyncFinishedNotificationDto = {
     archivedAt: string | null;
 };
 
+export type UserNotificationsPageResponseDto = {
+    notifications: Array<AdminBroadcastNotificationDto | SyncFinishedNotificationDto>;
+    /**
+     * The `cursor` that requests the next page, or `null` on the last page.
+     */
+    nextCursor: number | null;
+};
+
 export type UnreadNotificationsCountResponseDto = {
     count: number;
 };
@@ -1785,8 +1793,13 @@ export type AdminGetSessionResponse = AdminGetSessionResponses[keyof AdminGetSes
 export type NotificationsListData = {
     body?: never;
     path?: never;
-    query?: never;
-    url: '/notifications';
+    query?: {
+        /**
+         * The `nextCursor` of the previous page. Without it, the route returns the newest notifications.
+         */
+        cursor?: number;
+    };
+    url: '/notifications/inbox';
 };
 
 export type NotificationsListErrors = {
@@ -1799,7 +1812,7 @@ export type NotificationsListErrors = {
 export type NotificationsListError = NotificationsListErrors[keyof NotificationsListErrors];
 
 export type NotificationsListResponses = {
-    200: Array<AdminBroadcastNotificationDto | SyncFinishedNotificationDto>;
+    200: UserNotificationsPageResponseDto;
 };
 
 export type NotificationsListResponse = NotificationsListResponses[keyof NotificationsListResponses];

@@ -5,7 +5,6 @@ import {
 } from "@tanstack/react-query"
 import {
   type NotificationsArchiveData,
-  type NotificationsListResponse,
   type NotificationsUnreadCountResponse,
   notificationsArchive,
 } from "@oboku/shared"
@@ -14,7 +13,7 @@ import { useActiveProfileId } from "../../profiles/active/activeProfileId"
 import { createNotificationMutationOptions } from "./createNotificationMutationOptions"
 import {
   archiveMutationKey,
-  inboxNotificationsQueryKey,
+  findPreviousNotification,
   unreadCountQueryKey,
 } from "./queryKeys"
 
@@ -25,6 +24,7 @@ export const archiveMutationOptions = (
 ) =>
   createNotificationMutationOptions({
     queryClient,
+    httpClientApi,
     profileId,
     mutationKey: archiveMutationKey,
     mutationFn: function archiveNotification({
@@ -35,13 +35,10 @@ export const archiveMutationOptions = (
         path: { id },
       })
     },
-    applyOptimisticUpdate: ({ id }: { id: number }, snapshot) => {
-      const removed = snapshot.previousNotifications?.find((n) => n.id === id)
-
-      queryClient.setQueryData<NotificationsListResponse>(
-        inboxNotificationsQueryKey(profileId),
-        (old) => old?.filter((n) => n.id !== id),
-      )
+    updateNotifications: (notifications, { id }) =>
+      notifications.filter((n) => n.id !== id),
+    updateUnreadCount: ({ id }, snapshot) => {
+      const removed = findPreviousNotification(snapshot, id)
 
       if (removed && !removed.seenAt) {
         queryClient.setQueryData<NotificationsUnreadCountResponse>(

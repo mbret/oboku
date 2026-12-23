@@ -8,8 +8,8 @@ import {
   Stack,
   Typography,
 } from "@mui/material"
-import type { NotificationsListResponse } from "@oboku/shared"
 import { MarkAsReadIcon } from "../../../common/icon"
+import type { InboxNotification } from "../queryKeys"
 import { useMarkNotificationAsSeen } from "../useMarkNotificationAsSeen"
 import { useArchiveNotification } from "../useArchiveNotification"
 
@@ -17,7 +17,7 @@ export const NotificationCardBase = memo(function NotificationCardBase({
   notification,
   cta,
 }: {
-  notification: NotificationsListResponse[number]
+  notification: InboxNotification
   cta?: ReactNode
 }) {
   const markAsSeen = useMarkNotificationAsSeen()

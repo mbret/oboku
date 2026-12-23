@@ -13,7 +13,10 @@ import type {
   AdminNotificationSummaryDto,
   CreateAdminNotificationDto,
   UserNotificationDto,
+  UserNotificationsPageResponseDto,
 } from "./notifications.dto.js"
+
+const NOTIFICATIONS_PAGE_SIZE = 50
 
 export const toIsoString = (value: Date | string | null) => {
   if (!value) {
@@ -93,22 +96,23 @@ export class NotificationsService {
 
   async getNotificationsForUser({
     userId,
+    cursor,
   }: {
     userId: number
-  }): Promise<UserNotificationDto[]> {
+    cursor?: number
+  }): Promise<UserNotificationsPageResponseDto> {
     const rows = await this.notificationPostgresService.getUserNotificationRows(
-      { userId },
+      { userId, beforeId: cursor, limit: NOTIFICATIONS_PAGE_SIZE + 1 },
     )
+    const pageRows = rows.slice(0, NOTIFICATIONS_PAGE_SIZE)
+    const lastPageRow = pageRows.at(-1)
+    const hasNextPage = rows.length > pageRows.length
 
-    return rows.reduce<UserNotificationDto[]>((acc, row) => {
-      const notification = mapUserNotification(row)
-
-      if (notification) {
-        acc.push(notification)
-      }
-
-      return acc
-    }, [])
+    return {
+      notifications: pageRows.flatMap((row) => mapUserNotification(row) ?? []),
+      nextCursor:
+        hasNextPage && lastPageRow ? lastPageRow.notification_id : null,
+    }
   }
 
   async getUnreadCountForUser({ userId }: { userId: number }): Promise<number> {

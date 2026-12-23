@@ -46,23 +46,19 @@ export class NotificationPostgresService {
   }
 
   /**
-   * Returns the most recent notifications for a user, capped at {@link limit}.
-   *
-   * This is an intentional hard cap rather than paginated access. Older
-   * notifications beyond the limit are not reachable from the UI, and the
-   * client-side unread badge is derived from this same slice so it may
-   * under-report once the cap is exceeded.
-   *
-   * @todo Add cursor-based pagination so the full history is accessible.
+   * Returns the user's notifications that are not archived, newest first. With
+   * `beforeId`, only those older than that notification.
    */
   async getUserNotificationRows({
     userId,
-    limit = 50,
+    beforeId,
+    limit,
   }: {
     userId: number
-    limit?: number
+    beforeId?: number
+    limit: number
   }): Promise<UserNotificationRow[]> {
-    return this.notificationDeliveryRepository
+    const query = this.notificationDeliveryRepository
       .createQueryBuilder("delivery")
       .innerJoin(
         NotificationPostgresEntity,
@@ -82,9 +78,14 @@ export class NotificationPostgresService {
       ])
       .where("delivery.user_id = :userId", { userId })
       .andWhere("delivery.archived_at IS NULL")
-      .orderBy("notification.created_at", "DESC")
+      .orderBy("notification.id", "DESC")
       .limit(limit)
-      .getRawMany<UserNotificationRow>()
+
+    if (beforeId !== undefined) {
+      query.andWhere("notification.id < :beforeId", { beforeId })
+    }
+
+    return query.getRawMany<UserNotificationRow>()
   }
 
   async getUnreadCount({ userId }: { userId: number }): Promise<number> {

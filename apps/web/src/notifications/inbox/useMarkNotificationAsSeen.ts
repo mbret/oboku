@@ -4,7 +4,6 @@ import {
   type QueryClient,
 } from "@tanstack/react-query"
 import {
-  type NotificationsListResponse,
   type NotificationsMarkAsSeenData,
   type NotificationsUnreadCountResponse,
   notificationsMarkAsSeen,
@@ -13,7 +12,7 @@ import { type HttpApiClientWeb, useHttpClientApi } from "../../http"
 import { useActiveProfileId } from "../../profiles/active/activeProfileId"
 import { createNotificationMutationOptions } from "./createNotificationMutationOptions"
 import {
-  inboxNotificationsQueryKey,
+  findPreviousNotification,
   markSeenMutationKey,
   unreadCountQueryKey,
 } from "./queryKeys"
@@ -25,6 +24,7 @@ export const markSeenMutationOptions = (
 ) =>
   createNotificationMutationOptions({
     queryClient,
+    httpClientApi,
     profileId,
     mutationKey: markSeenMutationKey,
     mutationFn: function markNotificationAsSeen({
@@ -35,16 +35,12 @@ export const markSeenMutationOptions = (
         path: { id },
       })
     },
-    applyOptimisticUpdate: ({ id }: { id: number }, snapshot) => {
-      const target = snapshot.previousNotifications?.find((n) => n.id === id)
-
-      queryClient.setQueryData<NotificationsListResponse>(
-        inboxNotificationsQueryKey(profileId),
-        (old) =>
-          old?.map((n) =>
-            n.id === id ? { ...n, seenAt: new Date().toISOString() } : n,
-          ),
-      )
+    updateNotifications: (notifications, { id }) =>
+      notifications.map((n) =>
+        n.id === id ? { ...n, seenAt: new Date().toISOString() } : n,
+      ),
+    updateUnreadCount: ({ id }, snapshot) => {
+      const target = findPreviousNotification(snapshot, id)
 
       if (target && !target.seenAt) {
         queryClient.setQueryData<NotificationsUnreadCountResponse>(

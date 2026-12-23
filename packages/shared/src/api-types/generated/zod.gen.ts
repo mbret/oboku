@@ -416,6 +416,11 @@ export const zSyncFinishedNotificationDto = z.object({
     archivedAt: z.string().nullable()
 });
 
+export const zUserNotificationsPageResponseDto = z.object({
+    notifications: z.array(z.union([zAdminBroadcastNotificationDto, zSyncFinishedNotificationDto])),
+    nextCursor: z.number().nullable()
+});
+
 export const zUnreadNotificationsCountResponseDto = z.object({
     count: z.number()
 });
@@ -874,7 +879,11 @@ export const zAdminUpdateServerSourceResponse = zServerSourceDto;
 
 export const zAdminGetSessionResponse = zOkResponseDto;
 
-export const zNotificationsListResponse = z.array(z.union([zAdminBroadcastNotificationDto, zSyncFinishedNotificationDto]));
+export const zNotificationsListQuery = z.object({
+    cursor: z.number().optional()
+});
+
+export const zNotificationsListResponse = zUserNotificationsPageResponseDto;
 
 export const zNotificationsUnreadCountResponse = zUnreadNotificationsCountResponseDto;
 
