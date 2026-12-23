@@ -1,4 +1,4 @@
-import { Collapse, CircularProgress, Typography } from "@mui/material"
+import { Collapse, CircularProgress, styled, Typography } from "@mui/material"
 import {
   FolderRounded,
   InsertDriveFileRounded,
@@ -30,6 +30,14 @@ import type { TreeItem, TreeNode } from "./types"
 type RenderItemEnd = (item: TreeItem) => ReactNode
 
 const RenderItemEndContext = createContext<RenderItemEnd | undefined>(undefined)
+
+const ItemNameTypography = styled(Typography)({
+  display: "-webkit-box",
+  WebkitBoxOrient: "vertical",
+  WebkitLineClamp: 3,
+  overflow: "hidden",
+  overflowWrap: "anywhere",
+})
 
 function getIconFromFileType(fileType?: string) {
   switch (fileType) {
@@ -108,7 +116,7 @@ const CustomTreeItem = React.forwardRef(function CustomTreeItem(
             {!!LabelIcon && (
               <LabelIcon fontSize="small" color="inherit" sx={{ mr: 1 }} />
             )}
-            <Typography variant="body2">{label}</Typography>
+            <ItemNameTypography variant="body2">{label}</ItemNameTypography>
             {item && renderItemEnd?.(item)}
           </TreeItemLabel>
           <TreeItemDragAndDropOverlay {...getDragAndDropOverlayProps()} />
