@@ -407,7 +407,6 @@ export class BooksMetadataService {
         !exceedsFileDownloadSizeLimit
           ? await this.pluginsService
               .downloadLinkToTmp({
-                book: ctx.book,
                 link: ctx.link,
                 providerCredentials: ctx.providerCredentials,
                 db: ctx.db,
