@@ -116,9 +116,32 @@ describe("errorToMessage", () => {
     )
   })
 
-  it("ignores a code oboku does not define", () => {
+  it("says the server failed when an error carries a code oboku does not define", () => {
     const error = createApiError(400, { errors: [{ code: "not-a-code" }] })
 
-    expect(errorToMessage(error, { i18n })).toBe(error.message)
+    expect(errorToMessage(error, { i18n })).toBe(
+      "Something went wrong. The server answered with status 400.",
+    )
+  })
+
+  it("says the server failed when an error carries no code", () => {
+    const error = createApiError(500, {
+      statusCode: 500,
+      message: "Internal server error",
+    })
+
+    expect(errorToMessage(error, { i18n })).toBe(
+      "Something went wrong. The server answered with status 500.",
+    )
+  })
+
+  it("says the server could not send the email of a sign-up or a magic link", () => {
+    const error = createApiError(500, {
+      errors: [{ code: ObokuErrorCode.ERROR_AUTH_EMAIL_NOT_SENT }],
+    })
+
+    expect(errorToMessage(error, { i18n })).toBe(
+      "oboku's server could not send the email. Try again later.",
+    )
   })
 })

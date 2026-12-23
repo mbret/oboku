@@ -1330,6 +1330,10 @@ msgstr "Move {providerLabel} down"
 msgid "Move {providerLabel} up"
 msgstr "Move {providerLabel} up"
 
+#: src/integrations/synology/drive/synologyDrivePlugin/browsing/locations.ts
+msgid "My Drive"
+msgstr "My Drive"
+
 #: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
 #: src/shelves/AddShelfDialog.tsx
 #: src/shelves/ShelfActionsDrawer/RenameShelfDialog.tsx
@@ -1491,6 +1495,10 @@ msgstr "oboku's server could not finish the sync. The source did not cause the p
 #: src/errors/ErrorMessage.tsx
 msgid "oboku's server could not reach the server, or the server answered with an error. Check the address. On oboku's cloud version, the server must be reachable from the internet."
 msgstr "oboku's server could not reach the server, or the server answered with an error. Check the address. On oboku's cloud version, the server must be reachable from the internet."
+
+#: src/errors/ErrorMessage.tsx
+msgid "oboku's server could not send the email. Try again later."
+msgstr "oboku's server could not send the email. Try again later."
 
 #: src/integrations/google/connection/GoogleConnectionSection.tsx
 msgid "oboku's server forgets its access to your Drive"
@@ -2111,6 +2119,10 @@ msgstr "Something went wrong while loading your reports. Please try again later.
 msgid "Something went wrong. Error code: {error}"
 msgstr "Something went wrong. Error code: {error}"
 
+#: src/errors/ErrorMessage.tsx
+msgid "Something went wrong. The server answered with status {status}."
+msgstr "Something went wrong. The server answered with status {status}."
+
 #: src/reader/BookError.tsx
 msgid "Sorry it looks like we are unable to load the book. If the problem persist try to restart the app. If it still does not work, <0>contact us</0>"
 msgstr "Sorry it looks like we are unable to load the book. If the problem persist try to restart the app. If it still does not work, <0>contact us</0>"
@@ -2175,6 +2187,10 @@ msgstr "Sync"
 msgid "Sync did not succeed. {lastSyncErrorMessage}"
 msgstr "Sync did not succeed. {lastSyncErrorMessage}"
 
+#: src/notifications/inbox/cards/SyncFinishedNotificationCard.tsx
+msgid "Sync finished"
+msgstr "Sync finished"
+
 #: src/library/LibraryTopTabNavigator.tsx
 msgid "Sync library"
 msgstr "Sync library"
@@ -2225,6 +2241,10 @@ msgstr "Tags"
 #: src/tags/TagsSelectionDialog.tsx
 msgid "Tags selection"
 msgstr "Tags selection"
+
+#: src/integrations/synology/drive/synologyDrivePlugin/browsing/locations.ts
+msgid "Team Folders"
+msgstr "Team Folders"
 
 #: src/connectors/TestConnection.tsx
 msgid "Test connection"

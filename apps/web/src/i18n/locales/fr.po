@@ -1330,6 +1330,10 @@ msgstr "Descendre {providerLabel}"
 msgid "Move {providerLabel} up"
 msgstr "Monter {providerLabel}"
 
+#: src/integrations/synology/drive/synologyDrivePlugin/browsing/locations.ts
+msgid "My Drive"
+msgstr "Mon Drive"
+
 #: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
 #: src/shelves/AddShelfDialog.tsx
 #: src/shelves/ShelfActionsDrawer/RenameShelfDialog.tsx
@@ -1491,6 +1495,10 @@ msgstr "Le serveur d'oboku n'a pas pu terminer la synchronisation. Le problème 
 #: src/errors/ErrorMessage.tsx
 msgid "oboku's server could not reach the server, or the server answered with an error. Check the address. On oboku's cloud version, the server must be reachable from the internet."
 msgstr "Le serveur d'oboku n'a pas pu joindre le serveur, ou le serveur a répondu par une erreur. Vérifiez l'adresse. Sur la version cloud d'oboku, le serveur doit être accessible depuis Internet."
+
+#: src/errors/ErrorMessage.tsx
+msgid "oboku's server could not send the email. Try again later."
+msgstr "Le serveur d'oboku n'a pas pu envoyer l'e-mail. Réessayez plus tard."
 
 #: src/integrations/google/connection/GoogleConnectionSection.tsx
 msgid "oboku's server forgets its access to your Drive"
@@ -2111,6 +2119,10 @@ msgstr "Une erreur s'est produite lors du chargement de vos rapports. Veuillez r
 msgid "Something went wrong. Error code: {error}"
 msgstr "Une erreur s'est produite. Code d'erreur : {error}"
 
+#: src/errors/ErrorMessage.tsx
+msgid "Something went wrong. The server answered with status {status}."
+msgstr "Une erreur s'est produite. Le serveur a répondu avec le statut {status}."
+
 #: src/reader/BookError.tsx
 msgid "Sorry it looks like we are unable to load the book. If the problem persist try to restart the app. If it still does not work, <0>contact us</0>"
 msgstr "Désolé, impossible de charger le livre. Si le problème persiste, redémarrez l'application. Si cela ne fonctionne toujours pas, <0>contactez-nous</0>"
@@ -2175,6 +2187,10 @@ msgstr "Synchronisation"
 msgid "Sync did not succeed. {lastSyncErrorMessage}"
 msgstr "La synchronisation a échoué. {lastSyncErrorMessage}"
 
+#: src/notifications/inbox/cards/SyncFinishedNotificationCard.tsx
+msgid "Sync finished"
+msgstr "Synchronisation terminée"
+
 #: src/library/LibraryTopTabNavigator.tsx
 msgid "Sync library"
 msgstr "Synchroniser la bibliothèque"
@@ -2225,6 +2241,10 @@ msgstr "Étiquettes"
 #: src/tags/TagsSelectionDialog.tsx
 msgid "Tags selection"
 msgstr "Sélection d'étiquettes"
+
+#: src/integrations/synology/drive/synologyDrivePlugin/browsing/locations.ts
+msgid "Team Folders"
+msgstr "Dossiers d'équipe"
 
 #: src/connectors/TestConnection.tsx
 msgid "Test connection"

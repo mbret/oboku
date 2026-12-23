@@ -1,7 +1,6 @@
 import {
   BadRequestException,
   Injectable,
-  InternalServerErrorException,
   Logger,
   UnauthorizedException,
 } from "@nestjs/common"
@@ -400,12 +399,10 @@ export class AuthService {
     email,
     token,
     send,
-    failureMessage,
   }: {
     email: string
     token: string
     send: "sendSignUpLink" | "sendMagicLink"
-    failureMessage: string
   }) {
     try {
       await this.emailService[send]({
@@ -413,9 +410,10 @@ export class AuthService {
         token,
       })
     } catch (error) {
-      this.logger.error(error)
-
-      throw new InternalServerErrorException(failureMessage)
+      throw new ObokuSharedError(
+        ObokuErrorCode.ERROR_AUTH_EMAIL_NOT_SENT,
+        error,
+      )
     }
   }
 
@@ -430,7 +428,6 @@ export class AuthService {
       email,
       token,
       send: "sendSignUpLink",
-      failureMessage: "Unable to send sign up email",
     })
   }
 
@@ -473,7 +470,6 @@ export class AuthService {
       email,
       token,
       send: "sendMagicLink",
-      failureMessage: "Unable to send magic link email",
     })
   }
 

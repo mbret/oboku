@@ -254,6 +254,37 @@ describe("AuthService", () => {
     })
   })
 
+  it.each([
+    {
+      flow: "sign-up",
+      send: "sendSignUpLink",
+      user: null,
+      request: (authService: AuthService) =>
+        authService.requestSignUp({ email: "reader@example.com" }),
+    },
+    {
+      flow: "magic link",
+      send: "sendMagicLink",
+      user: {
+        email: "reader@example.com",
+        password: "hashed-password",
+        emailVerified: false,
+      },
+      request: (authService: AuthService) =>
+        authService.requestMagicLink({ email: "reader@example.com" }),
+    },
+  ] as const)(
+    "answers with the code of an unsent email when the $flow email cannot be sent",
+    async ({ send, user, request }) => {
+      userPostgresService.findByEmail.mockResolvedValue(user)
+      emailService[send].mockRejectedValue(new Error("SMTP refused the email"))
+
+      await expect(request(service)).rejects.toMatchObject({
+        code: ObokuErrorCode.ERROR_AUTH_EMAIL_NOT_SENT,
+      })
+    },
+  )
+
   describe.each<{
     method: "verifySignUpToken" | "verifyMagicLinkToken"
     type: "signup" | "magic-link"

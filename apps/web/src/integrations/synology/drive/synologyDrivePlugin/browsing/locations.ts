@@ -1,12 +1,17 @@
+import { t } from "@lingui/core/macro"
 import { isFileSupported } from "@oboku/shared"
 import {
   isSynologyDriveRootNodeId,
   type SynologyDriveBrowseItem,
   type SynologyDriveBrowseNodeId,
+  type SynologyDriveRootNodeId,
 } from "@oboku/synology"
 import type { TreeNode } from "../../../../../common/FileTreeView"
 import type { SynologyFolderLoader } from "../../../common/useConnectSynology"
 import { browseSynologyDrive } from "../client"
+
+const toSynologyDriveRootLabel = (rootNodeId: SynologyDriveRootNodeId) =>
+  rootNodeId === "root:my-drive" ? t`My Drive` : t`Team Folders`
 
 /**
  * A node's id is the file id of its item, because a library sync stores its
@@ -26,7 +31,14 @@ export const toSynologyDriveNodes = (
       if (item.fileId) return [{ ...node, id: item.fileId }]
 
       return isSynologyDriveRootNodeId(item.id)
-        ? [{ ...node, id: item.id, isGroup: true }]
+        ? [
+            {
+              ...node,
+              id: item.id,
+              label: toSynologyDriveRootLabel(item.id),
+              isGroup: true,
+            },
+          ]
         : []
     })
 
