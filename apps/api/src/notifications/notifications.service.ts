@@ -1,5 +1,10 @@
 import { BadRequestException, Injectable, Logger } from "@nestjs/common"
-import { syncFinishedNotificationDataSchema } from "@oboku/shared"
+import {
+  type ConnectionLostNotificationData,
+  connectionLostNotificationDataSchema,
+  syncFinishedNotificationDataSchema,
+} from "@oboku/shared"
+import type { NotificationPostgresEntity } from "../features/postgres/entities.js"
 import {
   type AdminNotificationRow,
   NotificationPostgresService,
@@ -35,6 +40,14 @@ export const normalizeOptionalText = (value?: string | null) => {
 
 const logger = new Logger("NotificationService")
 
+const skipInvalidNotification = (row: UserNotificationRow) => {
+  logger.warn(
+    `Skipping notification ${row.notification_id}: invalid ${row.notification_kind} data`,
+  )
+
+  return null
+}
+
 const mapUserNotification = (
   row: UserNotificationRow,
 ): UserNotificationDto | null => {
@@ -57,15 +70,18 @@ const mapUserNotification = (
         row.notification_data,
       )
 
-      if (!parsed.success) {
-        logger.warn(
-          `Skipping notification ${row.notification_id}: invalid sync_finished data`,
-        )
-
-        return null
-      }
+      if (!parsed.success) return skipInvalidNotification(row)
 
       return { ...base, kind: "sync_finished", data: parsed.data }
+    }
+    case "connection_lost": {
+      const parsed = connectionLostNotificationDataSchema.safeParse(
+        row.notification_data,
+      )
+
+      if (!parsed.success) return skipInvalidNotification(row)
+
+      return { ...base, kind: "connection_lost", data: parsed.data }
     }
   }
 }
@@ -181,6 +197,32 @@ export class NotificationsService {
     }
   }
 
+  private async notifyUser(
+    userId: number,
+    notification: Pick<
+      NotificationPostgresEntity,
+      "kind" | "severity" | "title" | "data"
+    >,
+  ) {
+    try {
+      const { id: notificationId } =
+        await this.notificationPostgresService.saveNotification({
+          ...notification,
+          body: null,
+        })
+
+      await this.notificationPostgresService.createDeliveries({
+        notificationId,
+        userIds: [userId],
+      })
+    } catch (error) {
+      logger.error(
+        `Unable to send a ${notification.kind} notification to user ${userId}: ${JSON.stringify(notification.data)}`,
+        error instanceof Error ? error.stack : error,
+      )
+    }
+  }
+
   async sendSyncFinishedNotification({
     userId,
     dataSourceId,
@@ -190,25 +232,23 @@ export class NotificationsService {
     dataSourceId: string
     state: "success" | "error"
   }) {
-    try {
-      const notification =
-        await this.notificationPostgresService.saveNotification({
-          kind: "sync_finished",
-          severity: state === "success" ? "success" : "error",
-          title: "Sync finished",
-          body: null,
-          data: { datasourceId: dataSourceId, state },
-        })
+    await this.notifyUser(userId, {
+      kind: "sync_finished",
+      severity: state === "success" ? "success" : "error",
+      title: "Sync finished",
+      data: { datasourceId: dataSourceId, state },
+    })
+  }
 
-      await this.notificationPostgresService.createDeliveries({
-        notificationId: notification.id,
-        userIds: [userId],
-      })
-    } catch (error) {
-      logger.error(
-        `Unable to create sync notification for ${dataSourceId}`,
-        error instanceof Error ? error.stack : error,
-      )
-    }
+  async sendConnectionLostNotification({
+    userId,
+    ...data
+  }: { userId: number } & ConnectionLostNotificationData) {
+    await this.notifyUser(userId, {
+      kind: "connection_lost",
+      severity: "warning",
+      title: "Connection lost",
+      data,
+    })
   }
 }

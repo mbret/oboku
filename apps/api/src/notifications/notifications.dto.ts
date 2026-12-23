@@ -1,11 +1,23 @@
 import { ApiProperty } from "@nestjs/swagger"
-import type { NotificationSeverity } from "@oboku/shared"
+import {
+  CONNECTABLE_CONNECTOR_TYPES,
+  type ConnectionLostNotificationData,
+  type NotificationSeverity,
+} from "@oboku/shared"
 import { IsIn, IsOptional, IsString, MinLength } from "class-validator"
 import { AudienceDto } from "../admin/audience.dto.js"
 
 export class SyncFinishedNotificationDataDto {
   datasourceId!: string
   state!: "success" | "error"
+}
+
+export class ConnectionLostNotificationDataDto {
+  @ApiProperty({ enum: ["DRIVE", ...CONNECTABLE_CONNECTOR_TYPES] })
+  source!: ConnectionLostNotificationData["source"]
+
+  /** The connector that was disconnected. None for a Google account. */
+  connectorId?: string
 }
 
 class BaseUserNotificationDto {
@@ -30,9 +42,15 @@ export class SyncFinishedNotificationDto extends BaseUserNotificationDto {
   data!: SyncFinishedNotificationDataDto
 }
 
+export class ConnectionLostNotificationDto extends BaseUserNotificationDto {
+  kind!: "connection_lost"
+  data!: ConnectionLostNotificationDataDto
+}
+
 export type UserNotificationDto =
   | AdminBroadcastNotificationDto
   | SyncFinishedNotificationDto
+  | ConnectionLostNotificationDto
 
 export class UnreadNotificationsCountResponseDto {
   count!: number

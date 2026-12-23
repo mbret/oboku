@@ -14,6 +14,7 @@ import { useRefreshMetadata } from "./useRefreshMetadata"
 import { useSynchronize } from "./useSynchronize"
 import type { SourcePlugin } from "../../plugins/types"
 import { GoogleIntegrationScreen } from "../GoogleIntegrationScreen"
+import { GoogleConnectionLostNotificationCard } from "../connection/GoogleConnectionLostNotificationCard"
 import { DownloadBook } from "./DownloadBook"
 import { useFileIdLinkInfo as useLinkInfo } from "../../plugins/common/linkInfo"
 import { UpsertFile } from "./UpsertFile"
@@ -35,6 +36,7 @@ export const plugin: SourcePlugin<"DRIVE"> = {
     description: "Manage contents from Google Drive",
     Screen: GoogleIntegrationScreen,
   },
+  ConnectionLostNotificationCard: GoogleConnectionLostNotificationCard,
   UploadBookComponent: UploadBook,
   canSynchronize: true,
   DownloadBookComponent: DownloadBook,

@@ -15,6 +15,7 @@ import { isPasswordRefused } from "../../http/remoteRequestError.js"
 import { SIGN_IN_DEADLINE_MS } from "../../integrations/plugins/connectorHelpers.js"
 import { getConnectablePlugin } from "../../integrations/plugins/plugins.js"
 import { throwSignInError } from "../../integrations/plugins/throwSourceError.js"
+import { NotificationsService } from "../../notifications/notifications.service.js"
 import {
   type ConnectableConnector,
   type ConnectorCredentials,
@@ -114,6 +115,7 @@ export class ConnectorConnectionService {
   constructor(
     private readonly couchService: CouchService,
     private readonly sourceConnectionsService: SourceConnectionsService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   private async listStoredConnections(userId: number) {
@@ -345,6 +347,11 @@ export class ConnectorConnectionService {
         this.logger.warn(
           `Disconnected connector ${connectorId} of user ${userId}: its server refused the password`,
         )
+        await this.notificationsService.sendConnectionLostNotification({
+          userId,
+          source: connection.storedConnection.provider,
+          connectorId: connection.connectorId,
+        })
       }
 
       throw new ConnectorServerError(error)
