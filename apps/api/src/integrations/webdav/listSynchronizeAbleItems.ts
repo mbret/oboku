@@ -1,8 +1,7 @@
 import { isFileSupported, WEBDAV_ROOT_PATH } from "@oboku/shared"
 import type { FileStat, WebDAVClient } from "webdav"
 import {
-  listPickedSynchronizeAbleItems,
-  listSynchronizeAbleTree,
+  listEverythingOrPickedItems,
   type SyncEntry,
 } from "../plugins/listSynchronizeAbleTree.js"
 import {
@@ -83,28 +82,21 @@ export const listSynchronizeAbleItems = async ({
   connectorId: string
   everything: boolean
   paths: ReadonlyArray<string>
-}) => {
-  function toWebdavSyncEntry(item: FileStat) {
-    return toSyncEntry({ client, connectorId, item })
-  }
-
-  if (everything) {
-    return listSynchronizeAbleTree({
-      items: await listFolder(client, WEBDAV_ROOT_PATH),
-      concurrency: WEBDAV_SYNC_CONCURRENCY,
-      toSyncEntry: toWebdavSyncEntry,
-    })
-  }
-
-  return listPickedSynchronizeAbleItems({
+}) =>
+  listEverythingOrPickedItems({
+    everything,
     picks: paths,
     concurrency: WEBDAV_SYNC_CONCURRENCY,
+    listRoots: async function listRootItems() {
+      return { items: await listFolder(client, WEBDAV_ROOT_PATH) }
+    },
     readPick: function readPickedItem(path) {
       return readItem(client, path)
     },
     toPickPath: function toItemPath(item) {
       return item.filename
     },
-    toSyncEntry: toWebdavSyncEntry,
+    toSyncEntry: function toWebdavSyncEntry(item) {
+      return toSyncEntry({ client, connectorId, item })
+    },
   })
-}

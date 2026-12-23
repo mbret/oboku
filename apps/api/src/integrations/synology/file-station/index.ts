@@ -154,13 +154,11 @@ export const sourcePlugin: SourcePlugin<"synology-file-station"> = {
       `Starting Synology File Station sync for library sync ${ctx.dataSourceId} with ${scope}`,
     )
 
-    return {
-      items: await listSynchronizeAbleItems({
-        connectorId,
-        everything,
-        paths: pickedPaths,
-        session,
-      }),
-    }
+    return listSynchronizeAbleItems({
+      connectorId,
+      everything,
+      paths: pickedPaths,
+      session,
+    })
   },
 }

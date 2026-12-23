@@ -6,8 +6,7 @@ import {
   type SynchronizeAbleLibrarySync,
 } from "@oboku/shared"
 import {
-  listPickedSynchronizeAbleItems,
-  listSynchronizeAbleTree,
+  listEverythingOrPickedItems,
   type SyncEntry,
 } from "../plugins/listSynchronizeAbleTree.js"
 import { RemoteRequestError } from "../../http/remoteRequestError.js"
@@ -77,32 +76,21 @@ export const listDropboxSyncItems = async ({
   dropbox: Dropbox
   everything: boolean
   items: ReadonlyArray<string>
-}): Promise<SynchronizeAbleLibrarySync<"dropbox">> => {
-  function toDropboxSyncEntry(item: DropboxItem) {
-    return toSyncEntry(dropbox, item)
-  }
-
-  if (everything) {
-    return {
-      items: await listSynchronizeAbleTree({
-        items: await listFolder(dropbox, DROPBOX_ROOT_PATH),
-        concurrency: DROPBOX_SYNC_CONCURRENCY,
-        toSyncEntry: toDropboxSyncEntry,
-      }),
-    }
-  }
-
-  return {
-    items: await listPickedSynchronizeAbleItems({
-      picks: items,
-      concurrency: DROPBOX_SYNC_CONCURRENCY,
-      readPick: function readPickedItem(fileId) {
-        return readDropboxItem(dropbox, fileId)
-      },
-      toPickPath: function toItemPath(item) {
-        return item.path_lower
-      },
-      toSyncEntry: toDropboxSyncEntry,
-    }),
-  }
-}
+}): Promise<SynchronizeAbleLibrarySync<"dropbox">> =>
+  listEverythingOrPickedItems({
+    everything,
+    picks: items,
+    concurrency: DROPBOX_SYNC_CONCURRENCY,
+    listRoots: async function listRootItems() {
+      return { items: await listFolder(dropbox, DROPBOX_ROOT_PATH) }
+    },
+    readPick: function readPickedItem(fileId) {
+      return readDropboxItem(dropbox, fileId)
+    },
+    toPickPath: function toItemPath(item) {
+      return item.path_lower
+    },
+    toSyncEntry: function toDropboxSyncEntry(item) {
+      return toSyncEntry(dropbox, item)
+    },
+  })

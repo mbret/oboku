@@ -197,14 +197,12 @@ export const sourcePlugin: SourcePlugin<"webdav"> &
     const { client, connectorId, everything, pickedPaths } =
       await readLibrarySync(ctx)
 
-    return {
-      items: await listSynchronizeAbleItems({
-        client,
-        connectorId,
-        everything,
-        paths: pickedPaths,
-      }),
-    }
+    return listSynchronizeAbleItems({
+      client,
+      connectorId,
+      everything,
+      paths: pickedPaths,
+    })
   },
   streamProxiedFile: async ({ link, providerCredentials, db }) => {
     const password = requireConnectorPassword(providerCredentials)
