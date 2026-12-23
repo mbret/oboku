@@ -13,11 +13,16 @@ export class CoversFsService {
     fs.mkdirSync(this.appConfig.COVERS_DIR, { recursive: true })
   }
 
+  /** A key is not always a valid file name, so its separators are replaced. */
+  private getCoverPath(objectKey: string) {
+    const fileName = `${objectKey.replaceAll(/[/\\]/gu, "_")}.webp`
+
+    return path.join(this.appConfig.COVERS_DIR, fileName)
+  }
+
   async getCover(objectKey: string) {
     try {
-      return await fs.promises.readFile(
-        path.join(this.appConfig.COVERS_DIR, `${objectKey}.webp`),
-      )
+      return await fs.promises.readFile(this.getCoverPath(objectKey))
     } catch (error) {
       if (
         error instanceof Error &&
@@ -32,15 +37,12 @@ export class CoversFsService {
   }
 
   async saveCover(cover: Uint8Array<ArrayBufferLike>, objectKey: string) {
-    await fs.promises.writeFile(
-      path.join(this.appConfig.COVERS_DIR, `${objectKey}.webp`),
-      cover,
-    )
+    await fs.promises.writeFile(this.getCoverPath(objectKey), cover)
   }
 
   async isCoverExist(objectKey: string) {
     return fs.promises
-      .access(path.join(this.appConfig.COVERS_DIR, `${objectKey}.webp`))
+      .access(this.getCoverPath(objectKey))
       .then(() => true)
       .catch(() => false)
   }
@@ -51,9 +53,7 @@ export class CoversFsService {
 
     for (const key of keys) {
       try {
-        await fs.promises.unlink(
-          path.join(this.appConfig.COVERS_DIR, `${key}.webp`),
-        )
+        await fs.promises.unlink(this.getCoverPath(key))
         deletedKeys.push(key)
       } catch (error) {
         if (

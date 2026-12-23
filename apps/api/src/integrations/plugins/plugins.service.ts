@@ -1,10 +1,10 @@
 import { Inject, Injectable } from "@nestjs/common"
+import { randomUUID } from "node:crypto"
 import fs from "node:fs"
 import path from "node:path"
 import { pipeline } from "node:stream"
 import type createNano from "nano"
 import {
-  type BookDocType,
   type SourceType,
   type LinkDocType,
   type LinkDocTypeForSource,
@@ -68,13 +68,11 @@ export class PluginsService {
   }
 
   downloadLinkToTmp({
-    book,
     link,
     providerCredentials,
     db,
     maxSizeBytes,
   }: {
-    book: BookDocType
     link: LinkDocType
     providerCredentials: SourceApiCredentials<SourceType>
     db?: createNano.DocumentScope<unknown>
@@ -85,7 +83,7 @@ export class PluginsService {
         .then(({ stream }) => {
           const filepath = path.join(
             this.appConfigService.TMP_DIR_BOOKS,
-            `${book._id}`,
+            randomUUID(),
           )
           const fileWriteStream = fs.createWriteStream(filepath, { flags: "w" })
 
