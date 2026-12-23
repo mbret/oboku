@@ -998,6 +998,10 @@ msgstr "Here are some examples of valid URIs:"
 msgid "Hide details"
 msgstr "Hide details"
 
+#: src/librarySyncs/LibrarySyncActionsDrawer.tsx
+msgid "Hides this sync from the Sync screen while your library is locked. Its books stay visible"
+msgstr "Hides this sync from the Sync screen while your library is locked. Its books stay visible"
+
 #: src/common/dialogs/presets.ts
 msgid "Hold on a minute!"
 msgstr "Hold on a minute!"
@@ -2392,11 +2396,6 @@ msgid "This tag is protected"
 msgstr "This tag is protected"
 
 #: src/tags/TagActionsDrawer.tsx
-msgid "This will lock and hide books behind it. Use unlock features to display them"
-msgstr "This will lock and hide books behind it. Use unlock features to display them"
-
-#: src/librarySyncs/LibrarySyncActionsDrawer.tsx
-msgctxt "library sync"
 msgid "This will lock and hide books behind it. Use unlock features to display them"
 msgstr "This will lock and hide books behind it. Use unlock features to display them"
 
