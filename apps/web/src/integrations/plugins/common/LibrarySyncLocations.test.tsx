@@ -6,6 +6,7 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query"
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -152,6 +153,29 @@ const findTreeViewItem = async (name: RegExp) => {
   return item
 }
 
+const openFolder = async (name: RegExp, label: string) => {
+  const folderItem = await findTreeViewItem(name)
+  fireEvent.click(within(folderItem).getByText(label))
+
+  return folderItem
+}
+
+const openPicker = async () => {
+  const pickButton = screen.getByRole("button", {
+    name: "Pick folders and files",
+  })
+  await waitFor(function expectPickButtonFree() {
+    expect(pickButton.hasAttribute("disabled")).toBe(false)
+  })
+  fireEvent.click(pickButton)
+  await screen.findByRole("dialog")
+}
+
+const showTabAgain = () => {
+  focusManager.setFocused(false)
+  focusManager.setFocused(true)
+}
+
 const readFromItems = async (_session: FakeSession, location: string) =>
   ITEMS[location]
 
@@ -285,32 +309,104 @@ describe("LibrarySyncLocations", () => {
     expect(within(booksItemAfterPick).getByText("Emma.pdf")).toBeTruthy()
   })
 
-  it("shows the error of a folder that fails to load, and asks to connect again when the source ended the session", async () => {
+  it("shows the error of a folder that fails to load in a toast", async () => {
+    const onToast = vi.fn<(toast: AppToast) => void>()
+    const subscription = toastsSubject.subscribe(onToast)
+    mocks.loadFolder.mockRejectedValue(new Error("The source is down."))
+    renderLocations(["books"])
+    await connectToSource()
+
+    await openFolder(/^Books/, "Books")
+
+    await waitFor(function expectErrorToast() {
+      expect(onToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description: "The source is down.",
+          severity: "error",
+        }),
+      )
+    })
+    expect(screen.getByRole("tree")).toBeTruthy()
+    subscription.unsubscribe()
+  })
+
+  it("asks to connect again when a folder fails to load because the source ended the session", async () => {
     const onToast = vi.fn<(toast: AppToast) => void>()
     const subscription = toastsSubject.subscribe(onToast)
     mocks.loadFolder.mockRejectedValue(
       new SessionEndedError("The source ended the session."),
     )
     renderLocations(["books"])
-
     await connectToSource()
-    const booksItem = await findTreeViewItem(/^Books/)
-    fireEvent.click(within(booksItem).getByText("Books"))
 
-    await waitFor(function expectConnectAgain() {
-      expect(screen.queryByRole("tree")).toBeNull()
-    })
-    expect(onToast).toHaveBeenCalledWith(
-      expect.objectContaining({
-        description: "The source ended the session.",
-        severity: "error",
-      }),
-    )
+    await openFolder(/^Books/, "Books")
+
+    expect(
+      await screen.findByText("The source ended the session."),
+    ).toBeTruthy()
+    expect(screen.queryByRole("tree")).toBeNull()
+    expect(onToast).not.toHaveBeenCalled()
     subscription.unsubscribe()
 
     await connectToSource()
 
     expect(await findTreeViewItem(/^Books/)).toBeTruthy()
+    expect(screen.queryByText("The source ended the session.")).toBeNull()
+  })
+
+  it("closes the picker and asks to connect again when a refresh finds that the source ended the session", async () => {
+    mocks.loadFolder.mockResolvedValue([toFolderNode("emma")])
+    renderLocations(["books"])
+    await connectToSource()
+    await openFolder(/^Books/, "Books")
+    await screen.findByText("Emma.pdf")
+    await openPicker()
+    mocks.loadFolder.mockRejectedValue(
+      new SessionEndedError("The source ended the session."),
+    )
+
+    showTabAgain()
+
+    expect(
+      await screen.findByText("The source ended the session."),
+    ).toBeTruthy()
+    await waitFor(function expectPickerClosed() {
+      expect(screen.queryByRole("dialog")).toBeNull()
+    })
+
+    await connectToSource()
+
+    expect(await findTreeViewItem(/^Books/)).toBeTruthy()
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("keeps a new session and its picker when a load of the last session fails late", async () => {
+    const lateLoad = Promise.withResolvers<TreeNode[]>()
+    mocks.loadFolder
+      .mockReturnValueOnce(lateLoad.promise)
+      .mockRejectedValueOnce(
+        new SessionEndedError("The source ended the session."),
+      )
+    const { queryClient } = renderLocations(["books", "sciFi"])
+    await connectToSource()
+    await openFolder(/^Books/, "Books")
+    await openFolder(/^Sci-Fi/, "Sci-Fi")
+    await screen.findByText("The source ended the session.")
+    await connectToSource()
+    await openPicker()
+
+    await act(async function failLateLoad() {
+      lateLoad.reject(new SessionEndedError("The source ended the session."))
+      await vi.waitFor(function expectLateLoadEnded() {
+        expect(queryClient.isFetching()).toBe(0)
+      })
+      await new Promise(function waitForTimersOfLoadEnd(resolve) {
+        setTimeout(resolve, 0)
+      })
+    })
+
+    expect(screen.getByRole("dialog")).toBeTruthy()
+    expect(screen.queryByText("The source ended the session.")).toBeNull()
   })
 
   it("keeps the children of an open folder and shows no error when they fail to load again", async () => {
@@ -318,15 +414,13 @@ describe("LibrarySyncLocations", () => {
     const subscription = toastsSubject.subscribe(onToast)
     mocks.loadFolder
       .mockResolvedValueOnce([toFolderNode("emma")])
-      .mockRejectedValue(new SessionEndedError("The source ended the session."))
+      .mockRejectedValue(new Error("The source is down."))
     const { queryClient } = renderLocations(["books"])
     await connectToSource()
-    const booksItem = await findTreeViewItem(/^Books/)
-    fireEvent.click(within(booksItem).getByText("Books"))
+    const booksItem = await openFolder(/^Books/, "Books")
     await within(booksItem).findByText("Emma.pdf")
 
-    focusManager.setFocused(false)
-    focusManager.setFocused(true)
+    showTabAgain()
 
     await waitFor(function expectRefreshFailed() {
       expect(mocks.loadFolder).toHaveBeenCalledTimes(2)
