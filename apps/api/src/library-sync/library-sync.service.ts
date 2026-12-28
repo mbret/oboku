@@ -7,6 +7,7 @@ import {
 } from "@oboku/shared"
 import { Injectable, Logger, type OnModuleInit } from "@nestjs/common"
 import { EventEmitter2 } from "@nestjs/event-emitter"
+import * as Sentry from "@sentry/nestjs"
 import { from, lastValueFrom } from "rxjs"
 import type { AuthUser } from "../auth/auth.guard.js"
 import { AppConfigService } from "../config/AppConfigService.js"
@@ -214,6 +215,12 @@ export class LibrarySyncService implements OnModuleInit {
       this.logger.log(`sync for ${dataSourceId} completed successfully`)
     } catch (e) {
       const lastSyncErrorCode = toSyncErrorCode(e)
+      const isUnexpectedFailure =
+        lastSyncErrorCode === ObokuErrorCode.ERROR_LIBRARY_SYNC_INTERNAL
+
+      if (isUnexpectedFailure) {
+        Sentry.captureException(e, { tags: { dataSourceId } })
+      }
 
       syncReport.fail(lastSyncErrorCode)
 

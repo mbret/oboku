@@ -20,6 +20,14 @@ const { readSource, findMovedFiles } = vi.hoisted(function createPluginSpies() {
   }
 })
 
+const { captureException } = vi.hoisted(function createSentrySpies() {
+  return { captureException: vi.fn() }
+})
+
+vi.mock("@sentry/nestjs", function mockSentry() {
+  return { captureException }
+})
+
 vi.mock(
   "../integrations/plugins/plugins.js",
   async function mockPlugins(importOriginal) {
@@ -137,6 +145,7 @@ describe("LibrarySyncService", () => {
     findMovedFiles.mockReset()
     saveDocument.mockClear()
     findDocuments.mockClear()
+    captureException.mockClear()
     readSource.mockImplementation(async function listOneBook({
       dataSourceId,
     }: {
@@ -267,7 +276,7 @@ describe("LibrarySyncService", () => {
     expect(librarySyncRemovals).toEqual([])
   })
 
-  it("records why the source of a library sync failed, with the source's error as the cause", async () => {
+  it("records why the source of a library sync failed, with the source's error as the cause, and reports nothing to Sentry", async () => {
     const refusedPassword = createStatusFailure(
       "Invalid response: 401 Unauthorized",
       401,
@@ -296,6 +305,7 @@ describe("LibrarySyncService", () => {
           ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
       }),
     )
+    expect(captureException).not.toHaveBeenCalled()
   })
 
   it("rejects with the error of the sync, not the error of recording the failure, when the library sync is not in the user's database", async () => {
@@ -337,5 +347,23 @@ describe("LibrarySyncService", () => {
         lastSyncErrorCode: ObokuErrorCode.ERROR_RESOURCE_NOT_FOUND,
       }),
     )
+  })
+
+  it("reports an unexpected failure to Sentry, with the id of the library sync", async () => {
+    const unexpectedFailure = new TypeError("items is not iterable")
+    readSource.mockRejectedValue(unexpectedFailure)
+    const service = await createService()
+
+    await expect(
+      service.sync({
+        dataSourceId: "library-sync-a",
+        providerCredentials: {},
+        user: READER,
+      }),
+    ).rejects.toBe(unexpectedFailure)
+
+    expect(captureException.mock.calls).toEqual([
+      [unexpectedFailure, { tags: { dataSourceId: "library-sync-a" } }],
+    ])
   })
 })
