@@ -10,6 +10,7 @@ import {
   DisconnectListItem,
 } from "../../connections/ConnectionSections"
 import { useActiveProfileId } from "../../profiles/active/activeProfileId"
+import { CONNECTOR_DETAILS } from "../connectorDetails"
 import { useConnectConnector } from "./useConnectConnector"
 import { useConnectorConnection } from "./useConnectorConnection"
 import { useDisconnectConnector } from "./useDisconnectConnector"
@@ -85,6 +86,7 @@ function ConnectConnector({
     <ConnectSection
       title={i18n._(SECTION_TITLE)}
       error={error}
+      sourceName={CONNECTOR_DETAILS[connectorType].label}
       isPending={isPending}
       connectLabel={isConnectorChanged ? t`Connect again` : undefined}
       onConnect={confirmThenConnect}

@@ -504,6 +504,10 @@ msgstr "Consultez votre boîte de réception pour trouver le lien qui termine la
 msgid "Check your inbox for a magic link to verify this account and sign in."
 msgstr "Consultez votre boîte de réception pour trouver le lien magique qui vérifie ce compte et vous connecte."
 
+#: src/books/details/metadataProvider/CatalogProviderContent.tsx
+msgid "Checked on"
+msgstr "Vérifié le"
+
 #: src/reader/BookLoading.tsx
 msgid "Checking your KOReader position..."
 msgstr "Vérification de votre position KOReader..."
@@ -1159,6 +1163,10 @@ msgstr "Voici quelques exemples d'URI valides :"
 #: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
 msgid "Hide details"
 msgstr "Masquer les détails"
+
+#: src/librarySyncs/LibrarySyncActionsDrawer.tsx
+msgid "Hides this sync from the Sync screen while your library is locked. Its books stay visible"
+msgstr "Masque cette synchronisation de l'écran Synchronisation tant que votre bibliothèque est verrouillée. Ses livres restent visibles"
 
 #: src/common/dialogs/presets.ts
 msgid "Hold on a minute!"
@@ -2815,11 +2823,6 @@ msgstr "Vos modifications locales seront abandonnées et le fichier d'origine se
 #: src/tags/TagActionsDrawer.tsx
 msgid "This will lock and hide books behind it. Use unlock features to display them"
 msgstr "Verrouille et masque les livres qui portent cette étiquette. Déverrouillez la bibliothèque pour les afficher"
-
-#: src/librarySyncs/LibrarySyncActionsDrawer.tsx
-msgctxt "library sync"
-msgid "This will lock and hide books behind it. Use unlock features to display them"
-msgstr "Verrouille et masque les livres de cette synchronisation. Déverrouillez la bibliothèque pour les afficher"
 
 #: src/books/optimize/actions/confirmUploadToSource.tsx
 msgid "This will overwrite the file at its source with the current local file."
