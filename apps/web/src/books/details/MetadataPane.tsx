@@ -1,4 +1,4 @@
-import { formatBytes, getSeriesKey } from "@oboku/shared"
+import { formatBytes } from "@oboku/shared"
 import { useLingui } from "@lingui/react/macro"
 import { Box, List, ListItem, ListItemText, Stack } from "@mui/material"
 import { TagsRow } from "./TagsRow"
@@ -6,6 +6,7 @@ import { DescriptionRow } from "./DescriptionRow"
 import { MetadataItemList } from "./MetadataItemList"
 import { useBook } from "../states"
 import { getMetadataFromBook } from "../metadata"
+import { BOOK_METADATA_FIELD_LABELS } from "./metadataProvider/fieldLabels"
 import {
   formatBookMetadataDate,
   formatList,
@@ -13,15 +14,11 @@ import {
 } from "./metadataProvider/formatters"
 
 export const MetadataPane = ({ bookId }: { bookId?: string }) => {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const { data: book } = useBook({ id: bookId })
 
   const metadata = getMetadataFromBook(book)
   const unknownValue = t`unknown`
-  const unnamedSeriesLabel = t`Unnamed series`
-  const seriesValues = metadata.series
-    ?.filter((series) => getSeriesKey(series) !== undefined)
-    .map((series) => ({ label: formatSeries(series, unnamedSeriesLabel) }))
 
   return (
     <Box>
@@ -47,8 +44,13 @@ export const MetadataPane = ({ bookId }: { bookId?: string }) => {
             values={[{ label: metadata.publisher }]}
             label={t`Publisher`}
           />
-          {!!seriesValues?.length && (
-            <MetadataItemList values={seriesValues} label={t`Series`} />
+          {metadata.series && (
+            <MetadataItemList
+              values={metadata.series.map((series) => ({
+                label: formatSeries(series, { i18n }),
+              }))}
+              label={i18n._(BOOK_METADATA_FIELD_LABELS.series)}
+            />
           )}
         </Stack>
         <List

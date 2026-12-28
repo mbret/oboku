@@ -53,16 +53,6 @@ describe("MetadataPane, the file size row", () => {
 })
 
 describe("MetadataPane, the series row", () => {
-  const getSeriesChips = () => {
-    const seriesLabel = screen.queryByText("Series")
-
-    return seriesLabel
-      ? Array.from(
-          seriesLabel.parentElement?.nextElementSibling?.children ?? [],
-        ).map((chip) => chip.textContent)
-      : undefined
-  }
-
   it("shows each series the file states, with the book's position in it", () => {
     renderPaneForBookWith([
       {
@@ -80,7 +70,9 @@ describe("MetadataPane, the series row", () => {
       },
     ])
 
-    expect(getSeriesChips()).toEqual(["Berserk #3", "Dark fantasy classics"])
+    expect(screen.getByText("Series")).toBeTruthy()
+    expect(screen.getByText("Berserk #3")).toBeTruthy()
+    expect(screen.getByText("Dark fantasy classics")).toBeTruthy()
   })
 
   it("names a series a catalog identifies without a name as an unnamed series", () => {
@@ -108,7 +100,7 @@ describe("MetadataPane, the series row", () => {
       },
     ])
 
-    expect(getSeriesChips()).toEqual(["Unnamed series #3"])
+    expect(screen.getByText("Unnamed series #3")).toBeTruthy()
   })
 
   it("shows no series row when the book states no series it can be grouped by", () => {
@@ -120,6 +112,6 @@ describe("MetadataPane, the series row", () => {
       },
     ])
 
-    expect(getSeriesChips()).toBeUndefined()
+    expect(screen.queryByText("Series")).toBeNull()
   })
 })

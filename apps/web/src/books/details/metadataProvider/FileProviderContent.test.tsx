@@ -69,3 +69,31 @@ describe("FileProviderContent, the identifiers of the file", () => {
     ).toBeTruthy()
   })
 })
+
+describe("FileProviderContent, the series of the file", () => {
+  it.each([
+    { position: 1, positionLabel: "1.0", shownSeries: "Berserk #1" },
+    { position: undefined, positionLabel: "II", shownSeries: "Berserk #II" },
+    { position: 98.1, positionLabel: "98.10", shownSeries: "Berserk #98.10" },
+    { position: 3, positionLabel: undefined, shownSeries: "Berserk #3" },
+  ])(
+    "shows $shownSeries for position $position written as $positionLabel",
+    ({ position, positionLabel, shownSeries }) => {
+      renderInEnglish(
+        <FileProviderContent
+          entry={{
+            type: "file",
+            version: 5,
+            metadata: {
+              belongsTo: {
+                series: [{ name: "Berserk", position, positionLabel }],
+              },
+            },
+          }}
+        />,
+      )
+
+      expect(getRowWithText("Series").getByText(shownSeries)).toBeTruthy()
+    },
+  )
+})

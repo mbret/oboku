@@ -21,5 +21,5 @@ export const BOOK_METADATA_FIELD_LABELS = {
   publisher: msg`Publisher`,
   rights: msg`Rights`,
   modifiedAt: msg`Modified at`,
-  series: msg`Series`,
+  series: msg({ message: "Series", context: "series of a book" }),
 } as const

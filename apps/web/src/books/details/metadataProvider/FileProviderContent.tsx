@@ -73,7 +73,7 @@ export const FileProviderContent = ({ entry }: Props) => {
       />
       <MetadataFieldRow
         label={i18n._(L.series)}
-        value={formatSeriesList(fields?.series, t`Unnamed series`)}
+        value={formatSeriesList(fields?.series, { i18n })}
       />
       <MetadataIdentifierRows identifiers={identifiers} />
     </PageSection>

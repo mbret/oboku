@@ -1,4 +1,4 @@
-import type { MessageDescriptor } from "@lingui/core"
+import type { I18n, MessageDescriptor } from "@lingui/core"
 import { msg } from "@lingui/core/macro"
 import {
   type BookMetadataFields,
@@ -32,33 +32,44 @@ export const formatBookMetadataDate = (
   return undefined
 }
 
+const withoutZeroDecimals = (positionLabel: string) =>
+  positionLabel.replace(/^(\d+)\.0+$/, "$1")
+
 /**
- * A series as `Berserk #3`. A series a catalog identifies without a name
- * shows `unnamedSeriesLabel` in place of the name, when one is given.
+ * The label is never read as a number: in an EPUB, `98.10` is issue 10 of
+ * volume 98, and `98.1` is issue 1.
  */
+const getShownSeriesPosition = ({
+  position,
+  positionLabel,
+}: DeepReadonly<ResolvedCollection>) =>
+  positionLabel === undefined ? position : withoutZeroDecimals(positionLabel)
+
 export const formatSeries = (
   series: DeepReadonly<ResolvedCollection>,
-  unnamedSeriesLabel?: string,
+  { i18n }: { i18n: I18n },
 ): string | undefined => {
-  const nameLabel =
-    series.name ?? (isIdentifiedSeries(series) ? unnamedSeriesLabel : undefined)
-  const positionLabel =
-    series.position === undefined ? undefined : `#${series.position}`
-  const label = [nameLabel, positionLabel]
+  const shownName =
+    series.name ??
+    (isIdentifiedSeries(series) ? i18n._(msg`Unnamed series`) : undefined)
+  const shownPosition = getShownSeriesPosition(series)
+  const label = [
+    shownName,
+    shownPosition === undefined ? undefined : `#${shownPosition}`,
+  ]
     .filter((part) => part !== undefined)
     .join(" ")
 
   return label || undefined
 }
 
-/** {@link formatSeries} for each series, as a list. */
 export const formatSeriesList = (
   seriesList: ReadonlyBookMetadataFields["series"],
-  unnamedSeriesLabel?: string,
+  { i18n }: { i18n: I18n },
 ): string | undefined =>
   formatList(
     seriesList
-      ?.map((series) => formatSeries(series, unnamedSeriesLabel))
+      ?.map((series) => formatSeries(series, { i18n }))
       .filter((label) => label !== undefined),
   )
 
@@ -100,6 +111,7 @@ export const coverConfidenceLabels: Record<
 export const formatBookMetadataField = (
   fields: ReadonlyBookMetadataFields | undefined,
   field: BookMetadataFieldKey,
+  { i18n }: { i18n: I18n },
 ): string | undefined => {
   if (!fields) return undefined
 
@@ -111,7 +123,7 @@ export const formatBookMetadataField = (
     case "date":
       return formatBookMetadataDate(fields[field])
     case "series":
-      return formatSeriesList(fields[field])
+      return formatSeriesList(fields[field], { i18n })
     case "size":
       // `LinkMetadata.size` is stored as a string; formatBytes also
       // tolerates numbers in case a future provider widens that.

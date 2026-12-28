@@ -1938,14 +1938,17 @@ msgstr "Envoi du livre à votre Kindle…"
 msgid "Sending to {kindleEmail}"
 msgstr "Envoi vers {kindleEmail}"
 
-#: src/books/details/MetadataPane.tsx
-#: src/books/details/metadataProvider/fieldLabels.ts
 #: src/shelves/lists/ShelfListItemCover.tsx
 msgid "Series"
 msgstr "Série"
 
 #: src/library/LibraryTopTabNavigator.tsx
 msgctxt "library tab"
+msgid "Series"
+msgstr "Séries"
+
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgctxt "series of a book"
 msgid "Series"
 msgstr "Séries"
 
@@ -2503,9 +2506,7 @@ msgctxt "state of the secrets"
 msgid "Unlocked"
 msgstr "Déverrouillés"
 
-#: src/books/details/MetadataPane.tsx
-#: src/books/details/metadataProvider/CatalogProviderContent.tsx
-#: src/books/details/metadataProvider/FileProviderContent.tsx
+#: src/books/details/metadataProvider/formatters.ts
 msgid "Unnamed series"
 msgstr "Série sans nom"
 

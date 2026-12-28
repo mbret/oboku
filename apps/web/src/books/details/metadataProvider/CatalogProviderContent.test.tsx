@@ -195,7 +195,7 @@ describe("CatalogProviderContent, the identifiers of a catalog match", () => {
 })
 
 describe("CatalogProviderContent, the series of a catalog match", () => {
-  it("shows each series the match states, an identified one without a name as an unnamed series", () => {
+  it("shows each series the match states, with the number the catalog shows, and an identified one without a name as an unnamed series", () => {
     renderInEnglish(
       <CatalogProviderContent
         entry={{
@@ -208,7 +208,8 @@ describe("CatalogProviderContent, the series of a catalog match", () => {
                   identifiers: [
                     { scheme: "GoogleBooks", value: "X6qZGgAAABDHsM" },
                   ],
-                  position: 3,
+                  position: 5,
+                  positionLabel: "4.5",
                 },
                 { name: "Berserk", position: 3 },
               ],
@@ -219,7 +220,7 @@ describe("CatalogProviderContent, the series of a catalog match", () => {
     )
 
     expect(
-      getRowWithText("Series").getByText("Unnamed series #3, Berserk #3"),
+      getRowWithText("Series").getByText("Unnamed series #4.5, Berserk #3"),
     ).toBeTruthy()
   })
 })
