@@ -30,7 +30,7 @@ export const settingsSchema: RxJsonSchema<
     contentPassword?: string | null
   }
 > = {
-  version: 6,
+  version: 7,
   type: "object",
   primaryKey: `_id`,
   properties: {
@@ -52,17 +52,7 @@ export const settingsSchema: RxJsonSchema<
         type: "object",
         properties: {
           id: { type: "string" },
-          type: {
-            type: "string",
-            enum: [
-              "webdav",
-              "synology-drive",
-              "synology-file-station",
-              "koofr",
-              "server",
-              "opds",
-            ],
-          },
+          type: { type: "string" },
           url: { type: "string" },
           username: { type: "string" },
           passwordAsSecretId: { type: "string" },
@@ -119,6 +109,7 @@ export const settingsSchemaMigrationStrategies: MigrationStrategies = {
   4: (oldDoc: Record<string, unknown>) => oldDoc,
   5: (oldDoc: Record<string, unknown>) => oldDoc,
   6: (oldDoc: Record<string, unknown>) => oldDoc,
+  7: (oldDoc: Record<string, unknown>) => oldDoc,
 }
 
 export const settingsCollectionMethods: SettingsCollectionMethods = {

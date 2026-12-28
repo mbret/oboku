@@ -378,6 +378,7 @@ export type SettingsDocType = {
     iv: string
     data: string
   } | null
+  /** Can hold a connector whose type only a newer app knows: check its `type` before using it. */
   connectors?: SettingsConnectorDocType[]
   /**
    * @deprecated
