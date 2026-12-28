@@ -1,4 +1,3 @@
-import { t } from "@lingui/core/macro"
 import type { TreeNode } from "../../../common/FileTreeView"
 import type { LocationWithItem, TreeBrowsing } from "./locationsTreePlugin"
 
@@ -27,7 +26,7 @@ export const toItemIdLocationNode = ({
     ? { id: location, label: item.name, type: item.type, children: [] }
     : {
         id: location,
-        label: t`Not found: ${location}`,
+        label: location,
         type: "file",
         isNotFound: true,
         children: [],

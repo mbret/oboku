@@ -1,4 +1,4 @@
-import type { I18n } from "@lingui/core"
+import type { I18n, MessageDescriptor } from "@lingui/core"
 import { msg } from "@lingui/core/macro"
 import { useLingui } from "@lingui/react/macro"
 import { CloudSyncRounded, DnsRounded, SyncRounded } from "@mui/icons-material"
@@ -15,8 +15,8 @@ import { useKoreaderSyncConnection } from "../koreader/client/useKoreaderSyncCon
 import { useKoreaderSyncServer } from "../koreader/server/useKoreaderSyncServer"
 
 const describeKoreaderSyncServer = (
+  koreaderSyncServer: KoreaderSyncServerGetResponse | undefined,
   i18n: I18n,
-  koreaderSyncServer?: KoreaderSyncServerGetResponse,
 ) => {
   const purpose = i18n._(
     msg`Let KOReader, Readest, CrossPoint… sync their reading position through oboku`,
@@ -30,14 +30,13 @@ const describeKoreaderSyncServer = (
 }
 
 const describeKoreaderSyncConnection = (
-  i18n: I18n,
-  response?: KoreaderSyncConnectionGetResponse,
-) => {
+  response: KoreaderSyncConnectionGetResponse | undefined,
+): MessageDescriptor => {
   const serverUrl = response?.connection?.serverUrl
 
   return serverUrl
-    ? i18n._(msg`Syncing with ${serverUrl}`)
-    : i18n._(msg`Sync oboku's reading position through a KOReader sync server`)
+    ? msg`Syncing with ${serverUrl}`
+    : msg`Sync oboku's reading position through a KOReader sync server`
 }
 
 export function ReadingAppsSection() {
@@ -58,13 +57,15 @@ export function ReadingAppsSection() {
         to={ROUTES.KOREADER_SYNC_SERVER}
         icon={<SyncRounded />}
         primary={t`KOReader sync server`}
-        secondary={describeKoreaderSyncServer(i18n, koreaderSyncServer)}
+        secondary={describeKoreaderSyncServer(koreaderSyncServer, i18n)}
       />
       <ListItemLink
         to={ROUTES.KOREADER_PROGRESS_SYNC}
         icon={<CloudSyncRounded />}
         primary={t`KOReader progress sync`}
-        secondary={describeKoreaderSyncConnection(i18n, koreaderSyncConnection)}
+        secondary={i18n._(
+          describeKoreaderSyncConnection(koreaderSyncConnection),
+        )}
       />
       {config?.FEATURE_SEND_TO_KINDLE_ENABLED && <SendToKindleListItem />}
     </PageSection>

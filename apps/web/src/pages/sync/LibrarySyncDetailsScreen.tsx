@@ -30,6 +30,7 @@ import { PageContainer } from "../../common/PageContainer"
 import { PageSection } from "../../common/PageSection"
 import { errorToMessage } from "../../errors/ErrorMessage"
 import { shortDateTimeFormat } from "../../common/date/dateTimeFormat"
+import { formatDate } from "../../i18n/format"
 
 const SyncStatusAlert = styled(Alert)(function styleSyncStatusAlert({ theme }) {
   return {
@@ -72,9 +73,10 @@ export const LibrarySyncDetailsScreen = memo(
           sourceName: i18n._(getPluginByType(librarySync.type).name),
         })
       : undefined
-    const lastSyncedDate = i18n.date(
+    const lastSyncedDate = formatDate(
       librarySync?.lastSyncedAt ?? 0,
       shortDateTimeFormat,
+      i18n,
     )
 
     const handleSubmit = (payload: LibrarySyncSubmitPayload) => {

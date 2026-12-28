@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import { useMutation$ } from "reactjrx"
 import { from, of, switchMap } from "rxjs"
 import { getLatestDatabase } from "../rxdb/RxDbProvider"
@@ -8,7 +9,7 @@ export const useRemoveMasterKey = () => {
   return useMutation$({
     mutationFn: () => {
       const confirmed = confirm(
-        "(Currently no safeguard implemented) This action is irreversible, you will lose access to all your secrets. Once the master password is removed, you can set a new one.",
+        t`This action is irreversible, you will lose access to all your secrets. Once the master password is removed, you can set a new one.`,
       )
 
       if (!confirmed) {
