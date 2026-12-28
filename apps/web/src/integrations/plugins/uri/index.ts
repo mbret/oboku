@@ -1,6 +1,7 @@
 import { HttpRounded } from "@mui/icons-material"
 import { TYPE } from "./constants"
 import type { SourcePlugin } from "../types"
+import { useNoSignOut } from "../common/useNoSignOut"
 import { SelectItem } from "./SelectItem"
 import { UploadBookComponent } from "./UploadBookComponent"
 import { DownloadBook } from "./DownloadBook"
@@ -21,7 +22,7 @@ const plugin: SourcePlugin<"URI"> = {
   useLibrarySyncInfo,
   useRefreshMetadata,
   useSynchronize,
-  useSignOut: () => () => {},
+  useSignOut: useNoSignOut,
 }
 
 export default plugin
