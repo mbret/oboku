@@ -24,8 +24,7 @@ import {
   ListItemButton,
 } from "@mui/material"
 import { useNavigate } from "react-router"
-import { formatBytes, links } from "@oboku/shared"
-import { usagePercentFormat } from "../../common/UsageProgress"
+import { links } from "@oboku/shared"
 import { useStorageUse } from "../../settings/useStorageUse"
 import { useSignOut } from "../../auth/useSignOut"
 import {
@@ -49,6 +48,7 @@ import { PageContainer } from "../../common/PageContainer"
 import { PageSection } from "../../common/PageSection"
 import { useProxiedDownloadQuota } from "../../quotas/useProxiedDownloadQuota"
 import { InstallAppListItem } from "./InstallAppListItem"
+import { formatFileSize, formatPercent } from "../../i18n/format"
 
 export const ProfileScreen = () => {
   const { t, i18n } = useLingui()
@@ -97,17 +97,16 @@ export const ProfileScreen = () => {
     [db, signOut, t],
   )
 
-  const locales = i18n.locales ?? i18n.locale
-  const usedStorage = formatBytes(usage, locales)
-  const usedStoragePercent = i18n.number(quotaUsed, usagePercentFormat)
-  const storageQuota = formatBytes(quota, locales)
-  const usedDownloads = formatBytes(
+  const usedStorage = formatFileSize(usage, i18n)
+  const usedStoragePercent = formatPercent(quotaUsed, i18n)
+  const storageQuota = formatFileSize(quota, i18n)
+  const usedDownloads = formatFileSize(
     proxiedDownloadQuota?.userUsedBytes,
-    locales,
+    i18n,
   )
-  const downloadQuota = formatBytes(
+  const downloadQuota = formatFileSize(
     proxiedDownloadQuota?.userQuotaBytes,
-    locales,
+    i18n,
   )
 
   return (

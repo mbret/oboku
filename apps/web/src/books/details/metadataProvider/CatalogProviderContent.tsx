@@ -15,7 +15,7 @@ import { MetadataFieldRow } from "./MetadataFieldRow"
 import { MetadataIdentifierRows } from "./MetadataIdentifierRows"
 import { BOOK_METADATA_FIELD_LABELS as L } from "./fieldLabels"
 import { formatBookMetadataDate, formatList } from "./formatters"
-import { formatDate } from "../../../i18n/format"
+import { formatDate, formatNumber } from "../../../i18n/format"
 
 const checkedDateFormat: Intl.DateTimeFormatOptions = { dateStyle: "medium" }
 
@@ -74,7 +74,11 @@ export const CatalogProviderContent = ({ entry }: Props) => {
       />
       <MetadataFieldRow
         label={i18n._(L.rating)}
-        value={fields?.rating !== undefined ? `${fields.rating}` : undefined}
+        value={
+          fields?.rating !== undefined
+            ? formatNumber(fields.rating, {}, i18n)
+            : undefined
+        }
       />
       <MetadataFieldRow
         label={i18n._(L.coverLink)}

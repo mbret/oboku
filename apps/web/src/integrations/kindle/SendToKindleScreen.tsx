@@ -8,11 +8,7 @@ import {
   Typography,
 } from "@mui/material"
 import { Trans, useLingui } from "@lingui/react/macro"
-import {
-  formatBytes,
-  isKindleEmail,
-  type SendToKindleConfigDto,
-} from "@oboku/shared"
+import { isKindleEmail, type SendToKindleConfigDto } from "@oboku/shared"
 import { useForm } from "react-hook-form"
 import { Page } from "../../common/Page"
 import { PageContainer } from "../../common/PageContainer"
@@ -24,6 +20,7 @@ import { useConfig } from "../../config/useConfig"
 import { TopBarNavigation } from "../../navigation/TopBarNavigation"
 import { useSettings } from "../../settings/useSettings"
 import { useSetKindleEmail } from "./useSetKindleEmail"
+import { formatFileSize } from "../../i18n/format"
 
 type KindleAddressFormValues = {
   kindleEmail: string
@@ -98,10 +95,7 @@ function SendToKindleSetup({
 }) {
   const { t, i18n } = useLingui()
   const { mutate: saveKindleEmail } = useSetKindleEmail()
-  const maxFileSize = formatBytes(
-    sendToKindle.maxFileSizeBytes,
-    i18n.locales ?? i18n.locale,
-  )
+  const maxFileSize = formatFileSize(sendToKindle.maxFileSizeBytes, i18n)
   const { maxSendsPerDay } = sendToKindle
 
   const confirmThenRemoveAddress = async () => {

@@ -23,7 +23,6 @@ import { bookActionsDrawerOverlay } from "../../../books/drawer/BookActionsDrawe
 import { useHistoryOverlay } from "../../../navigation/historyOverlays"
 import { useStoredDownloads } from "../../../download/useStoredDownloads"
 import { useRemoveDownloadFile } from "../../../download/useRemoveDownloadFile"
-import { formatBytes } from "@oboku/shared"
 import Alert from "@mui/material/Alert"
 import { Logger } from "../../../debug/logger.shared"
 import { useRemoveCoversInCache } from "../../../covers/useRemoveCoversInCache"
@@ -34,6 +33,7 @@ import { StoragePersistenceListItem } from "./StoragePersistenceListItem"
 import { PageContainer } from "../../../common/PageContainer"
 import { PageSection } from "../../../common/PageSection"
 import { UsageProgress } from "../../../common/UsageProgress"
+import { formatFileSize } from "../../../i18n/format"
 
 const bookListStyle = { width: "100%" }
 
@@ -83,10 +83,7 @@ export const ManageStorageScreen = () => {
     refreshStorageEstimate()
   }, [books, refreshStorageEstimate])
 
-  const coversWeight = formatBytes(
-    coversWeightBytes,
-    i18n.locales ?? i18n.locale,
-  )
+  const coversWeight = formatFileSize(coversWeightBytes, i18n)
   const cachedCoverCount = covers ?? 0
 
   return (

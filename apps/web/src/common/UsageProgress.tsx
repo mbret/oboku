@@ -1,12 +1,6 @@
 import { useLingui } from "@lingui/react/macro"
 import { Box, LinearProgress, Typography } from "@mui/material"
-import { formatBytes } from "@oboku/shared"
-
-export const usagePercentFormat: Intl.NumberFormatOptions = {
-  style: "percent",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-}
+import { formatFileSize, formatPercent } from "../i18n/format"
 
 /**
  * A bar and an "X used of Y (Z%)" line. The bar stops at 100% when
@@ -20,11 +14,10 @@ export function UsageProgress({
   totalBytes: number
 }) {
   const { t, i18n } = useLingui()
-  const locales = i18n.locales ?? i18n.locale
   const usedRatio = usedBytes / (totalBytes || 1)
-  const usedSize = formatBytes(usedBytes, locales)
-  const totalSize = formatBytes(totalBytes, locales)
-  const usedPercent = i18n.number(usedRatio, usagePercentFormat)
+  const usedSize = formatFileSize(usedBytes, i18n)
+  const totalSize = formatFileSize(totalBytes, i18n)
+  const usedPercent = formatPercent(usedRatio, i18n)
 
   return (
     <div>

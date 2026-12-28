@@ -1,8 +1,8 @@
 const decimalByteUnits = [
-  { unit: "gigabyte", bytes: 1000 ** 3 },
-  { unit: "megabyte", bytes: 1000 ** 2 },
-  { unit: "kilobyte", bytes: 1000 },
-] satisfies { unit: string; bytes: number }[]
+  { unit: "gigabyte", bytesPerUnit: 1000 ** 3 },
+  { unit: "megabyte", bytesPerUnit: 1000 ** 2 },
+  { unit: "kilobyte", bytesPerUnit: 1000 },
+]
 
 /**
  * Format a byte count as a short human-readable string in `locales`, such as
@@ -23,14 +23,16 @@ const decimalByteUnits = [
  */
 export function formatBytes(
   bytes: number | string | null | undefined,
-  locales: Intl.LocalesArgument,
+  locales: string | string[],
 ): string | undefined {
   if (bytes === null || bytes === undefined || bytes === "") return undefined
 
   const value = typeof bytes === "string" ? Number(bytes) : bytes
   if (!Number.isFinite(value) || value < 0) return undefined
 
-  const largestUnit = decimalByteUnits.find(({ bytes }) => value >= bytes)
+  const largestUnit = decimalByteUnits.find(
+    ({ bytesPerUnit }) => value >= bytesPerUnit,
+  )
 
   if (!largestUnit) {
     return new Intl.NumberFormat(locales, {
@@ -45,5 +47,5 @@ export function formatBytes(
     unit: largestUnit.unit,
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
-  }).format(value / largestUnit.bytes)
+  }).format(value / largestUnit.bytesPerUnit)
 }

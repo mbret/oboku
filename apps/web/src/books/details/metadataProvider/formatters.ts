@@ -5,8 +5,8 @@ import {
   type BOOK_METADATA_FIELDS_BY_PROVIDER,
   type ReadonlyBookMetadataFields,
   assertNever,
-  formatBytes,
 } from "@oboku/shared"
+import { formatDate, formatFileSize } from "../../../i18n/format"
 
 export const formatList = (
   values: readonly string[] | undefined,
@@ -19,13 +19,21 @@ export const formatBookMetadataDate = (
   if (!date) return undefined
   const { year, month, day } = date
   if (year !== undefined && month !== undefined && day !== undefined) {
-    return i18n.date(new Date(year, month - 1, day), { dateStyle: "medium" })
+    return formatDate(
+      new Date(year, month - 1, day),
+      { dateStyle: "medium" },
+      i18n,
+    )
   }
   if (year !== undefined && month !== undefined) {
-    return i18n.date(new Date(year, month - 1), {
-      year: "numeric",
-      month: "long",
-    })
+    return formatDate(
+      new Date(year, month - 1),
+      {
+        year: "numeric",
+        month: "long",
+      },
+      i18n,
+    )
   }
   if (year !== undefined) {
     return `${year}`
@@ -83,9 +91,9 @@ export const formatBookMetadataField = (
     case "date":
       return formatBookMetadataDate(fields[field], i18n)
     case "size":
-      // `LinkMetadata.size` is stored as a string; formatBytes also
+      // `LinkMetadata.size` is stored as a string; formatFileSize also
       // tolerates numbers in case a future provider widens that.
-      return formatBytes(fields[field], i18n.locales ?? i18n.locale)
+      return formatFileSize(fields[field], i18n)
     case "title":
     case "description":
     case "rating":
