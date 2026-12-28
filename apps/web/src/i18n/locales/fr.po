@@ -3079,7 +3079,7 @@ msgstr "Synchroniser la position de lecture d'oboku via un serveur de synchronis
 
 #: src/integrations/opds/opdsPlugin/index.tsx
 msgid "Sync the free books of an OPDS catalog, like Komga or Calibre-Web"
-msgstr "Synchroniser les livres libres d'un catalogue OPDS, comme Komga ou Calibre-Web"
+msgstr "Synchroniser les livres gratuits d'un catalogue OPDS, comme Komga ou Calibre-Web"
 
 #: src/pages/sync/LibrarySyncDetailsScreen.tsx
 msgid "Synchronizing. Wait for the sync to finish before you add books from this source. If you add one now, the sync can add it a second time."
