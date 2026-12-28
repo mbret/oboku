@@ -751,7 +751,7 @@ describe("LibrarySyncForm (Synology Drive)", () => {
     expect(await findTreeViewItem(/^Sci-Fi/)).toBeTruthy()
   })
 
-  it("closes the picker and shows Connect when the NAS ends the session while it is open", async () => {
+  it("connects again in the picker when the NAS ends the session while it is open", async () => {
     renderForm()
     await connectWithSynologyDrive()
 
@@ -761,10 +761,17 @@ describe("LibrarySyncForm (Synology Drive)", () => {
     )
     const dialog = await screen.findByRole("dialog")
     fireEvent.click(await within(dialog).findByText("My Drive"))
-    fireEvent.click(await screen.findByRole("button", { name: "Connect" }))
-    await screen.findByRole("tree")
+    fireEvent.click(
+      await within(dialog).findByRole("button", { name: "Connect" }),
+    )
+    await waitFor(function expectConnected() {
+      expect(
+        within(dialog).queryByRole("button", { name: "Connect" }),
+      ).toBeNull()
+    })
+    fireEvent.click(within(dialog).getByText("My Drive"))
 
-    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(await within(dialog).findByText("Books")).toBeTruthy()
   })
 
   it("leaves the picker closed when the connector changes while Pick connects", async () => {

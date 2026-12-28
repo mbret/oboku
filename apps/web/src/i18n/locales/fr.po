@@ -484,7 +484,7 @@ msgstr "Confirmer"
 msgid "Confirm password"
 msgstr "Confirmer le mot de passe"
 
-#: src/integrations/plugins/common/LibrarySyncLocationsSection.tsx
+#: src/integrations/plugins/common/ConnectPrompt.tsx
 msgid "Connect"
 msgstr "Se connecter"
 
@@ -506,7 +506,7 @@ msgstr "Connectez ce connecteur pour laisser le serveur d'oboku garder son mot d
 msgid "Connect this connector?"
 msgstr "Connecter ce connecteur ?"
 
-#: src/integrations/plugins/common/LibrarySyncLocationsSection.tsx
+#: src/integrations/plugins/common/ConnectPrompt.tsx
 msgid "Connect to see the tree of what this sync covers, and to pick folders and files."
 msgstr "Connectez-vous pour voir l'arborescence de ce que couvre cette synchronisation, et pour choisir des dossiers et des fichiers."
 

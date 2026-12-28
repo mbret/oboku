@@ -15,6 +15,7 @@ import {
   useLazyTree,
 } from "../../../common/FileTreeView"
 import { CancelButton } from "../../../common/forms/CancelButton"
+import { ConnectPrompt, type ConnectPromptProps } from "./ConnectPrompt"
 
 export type PickedLocation = { id: string; type: "file" | "folder" }
 
@@ -45,18 +46,20 @@ const toIdsInsidePicks = (
  * Lets the user pick the folders and files that a library sync covers. A pick
  * that is not in the loaded tree stays picked. A pick inside another pick of
  * the loaded tree is dropped. An item with `canSelect: false`, or a group,
- * cannot be picked.
+ * cannot be picked. Give `connect` only while the source is disconnected.
  */
 export function PickLocationsDialog({
   initialItems,
   childrenLoader,
   picks,
+  connect,
   onClose,
   onConfirm,
 }: {
   initialItems: TreeNode[]
   childrenLoader: ChildrenLoader
   picks: ReadonlyArray<PickedLocation>
+  connect?: ConnectPromptProps
   onClose: () => void
   onConfirm: (picks: PickedLocation[]) => void
 }) {
@@ -90,6 +93,7 @@ export function PickLocationsDialog({
       <DialogTitle>
         <Trans>Pick folders and files</Trans>
       </DialogTitle>
+      {connect ? <ConnectPrompt {...connect} /> : null}
       <DialogContent>
         <LazyTreeView
           tree={tree}
