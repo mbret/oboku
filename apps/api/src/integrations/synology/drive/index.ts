@@ -2,10 +2,12 @@ import { Logger } from "@nestjs/common"
 import {
   getDataFromLibrarySync,
   isEverythingOrPicked,
-  itemIdentityFields,
   PLUGIN_SYNOLOGY_DRIVE_TYPE,
 } from "@oboku/shared"
-import { findNoMovedLinks, toConnectorIdentity } from "../../plugins/helpers.js"
+import {
+  findNoMovedLinks,
+  connectorItemIdentity,
+} from "../../plugins/helpers.js"
 import { CONNECTOR_ERROR_CODES } from "../../plugins/sourceErrorCodes.js"
 import {
   MODIFIED_AT_UNSUPPORTED,
@@ -52,16 +54,7 @@ export const sourcePlugin: SourcePlugin<"synology-drive"> = {
   type: PLUGIN_SYNOLOGY_DRIVE_TYPE,
   errorCodes: CONNECTOR_ERROR_CODES,
   integrationModule: SynologyDriveIntegrationModule,
-  toLinkIdentity: (item, ctx) =>
-    toConnectorIdentity(ctx, {
-      type: PLUGIN_SYNOLOGY_DRIVE_TYPE,
-      data: itemIdentityFields["synology-drive"](item.linkData),
-    }),
-  toShelfIdentity: (item, ctx) =>
-    toConnectorIdentity(ctx, {
-      type: PLUGIN_SYNOLOGY_DRIVE_TYPE,
-      data: itemIdentityFields["synology-drive"](item.linkData),
-    }),
+  ...connectorItemIdentity(PLUGIN_SYNOLOGY_DRIVE_TYPE),
   getFileMetadata: async (params) => {
     const metadata = await getSynologyDriveItemMetadata(
       await openSessionForLink(params),

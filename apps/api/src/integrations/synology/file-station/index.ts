@@ -2,10 +2,9 @@ import { Logger } from "@nestjs/common"
 import {
   getDataFromLibrarySync,
   isEverythingOrPicked,
-  itemIdentityFields,
   PLUGIN_SYNOLOGY_FILE_STATION_TYPE,
 } from "@oboku/shared"
-import { toConnectorIdentity } from "../../plugins/helpers.js"
+import { connectorItemIdentity } from "../../plugins/helpers.js"
 import { CONNECTOR_ERROR_CODES } from "../../plugins/sourceErrorCodes.js"
 import {
   MODIFIED_AT_UNSUPPORTED,
@@ -92,16 +91,7 @@ export const sourcePlugin: SourcePlugin<"synology-file-station"> = {
   type: PLUGIN_SYNOLOGY_FILE_STATION_TYPE,
   errorCodes: CONNECTOR_ERROR_CODES,
   integrationModule: SynologyFileStationIntegrationModule,
-  toLinkIdentity: (item, ctx) =>
-    toConnectorIdentity(ctx, {
-      type: PLUGIN_SYNOLOGY_FILE_STATION_TYPE,
-      data: itemIdentityFields["synology-file-station"](item.linkData),
-    }),
-  toShelfIdentity: (item, ctx) =>
-    toConnectorIdentity(ctx, {
-      type: PLUGIN_SYNOLOGY_FILE_STATION_TYPE,
-      data: itemIdentityFields["synology-file-station"](item.linkData),
-    }),
+  ...connectorItemIdentity(PLUGIN_SYNOLOGY_FILE_STATION_TYPE),
   getFileMetadata: async (params) => {
     const metadata = await getSynologyFileStationItemMetadata(
       await openSessionForLink(params),
