@@ -159,16 +159,6 @@ export const zWebdavConnectorsMigrationResponseDto = z.object({
     connectorsCreated: z.number()
 });
 
-export const zConnectorUrlSchemesMigrationResponseDto = z.object({
-    usersMigrated: z.number(),
-    connectorsUpdated: z.number()
-});
-
-export const zKoofrDirectivesMigrationResponseDto = z.object({
-    usersMigrated: z.number(),
-    librarySyncsUpdated: z.number()
-});
-
 export const zBookListsMigrationResponseDto = z.object({
     usersMigrated: z.number(),
     booksUpdated: z.number(),
@@ -802,10 +792,6 @@ export const zAdminRefreshTokenBody = zAdminRefreshTokenDto;
 export const zAdminRefreshTokenResponse = zAdminTokensResponseDto;
 
 export const zAdminMigrateWebdavConnectorsResponse = zWebdavConnectorsMigrationResponseDto;
-
-export const zAdminMigrateConnectorUrlSchemesResponse = zConnectorUrlSchemesMigrationResponseDto;
-
-export const zAdminMigrateKoofrDirectivesResponse = zKoofrDirectivesMigrationResponseDto;
 
 export const zAdminMigrateBookListsResponse = zBookListsMigrationResponseDto;
 

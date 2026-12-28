@@ -9,7 +9,6 @@ import {
   type LibrarySyncDoc,
   migrateLibrarySyncs,
 } from "./librarySyncMigration.js"
-import type { KoofrDirectivesMigrationResponseDto } from "./migration.dto.js"
 
 const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === "string")
@@ -80,9 +79,7 @@ const toLibrarySyncWithMovedKoofrDirectives = (
  * Moves the directives that the Koofr library syncs store in
  * `data_v2.directives` to `directives`, where the sync reads them.
  */
-export const migrateKoofrDirectives = (
-  db: createNano.ServerScope,
-): Promise<KoofrDirectivesMigrationResponseDto> =>
+export const migrateKoofrDirectives = (db: createNano.ServerScope) =>
   migrateLibrarySyncs(db, {
     name: "Koofr directives to directives",
     type: "koofr",
