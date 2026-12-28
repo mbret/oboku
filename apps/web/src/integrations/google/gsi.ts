@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core"
+import { msg } from "@lingui/core/macro"
 import { signal, useSwitchMutation$ } from "reactjrx"
 import { map } from "rxjs"
 import { retryOnFailure } from "../../common/network/retryOnFailure"
@@ -11,13 +13,12 @@ export const gsiSignal = signal<
   default: { gsi: undefined, state: "loading" },
 })
 
-export const GSI_NOT_LOADED_MESSAGE =
-  "Google's sign-in script has not loaded. Make sure nothing blocks accounts.google.com, then try again."
+export const GSI_NOT_LOADED_MESSAGE = msg`Google's sign-in script has not loaded. Make sure nothing blocks accounts.google.com, then try again.`
 
 export const getGsiOrThrow = () => {
   const { gsi } = gsiSignal.getValue()
 
-  if (!gsi) throw new Error(GSI_NOT_LOADED_MESSAGE)
+  if (!gsi) throw new Error(i18n._(GSI_NOT_LOADED_MESSAGE))
 
   return gsi
 }

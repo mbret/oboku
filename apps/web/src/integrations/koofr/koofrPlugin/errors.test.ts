@@ -1,8 +1,13 @@
+import { activateLocale } from "../../../i18n/activateLocale"
 import { KoofrApiError } from "@oboku/shared"
-import { describe, expect, it } from "vitest"
+import { beforeAll, describe, expect, it } from "vitest"
 import { toKoofrUserError } from "./errors"
 
 describe("toKoofrUserError", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   it("asks to check the connector when Koofr refuses the app password", () => {
     expect(toKoofrUserError(new KoofrApiError(401, ""))).toEqual(
       new Error(

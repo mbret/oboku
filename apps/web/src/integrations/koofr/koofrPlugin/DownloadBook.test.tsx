@@ -1,7 +1,8 @@
+import { activateLocale } from "../../../i18n/activateLocale"
 import type { KoofrConnectorDocType, LinkDocTypeForSource } from "@oboku/shared"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { cleanup, render } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(function createDownloadMocks() {
   return {
@@ -77,6 +78,10 @@ const renderDownloadBook = () => {
 }
 
 describe("DownloadBook (Koofr)", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   afterEach(() => {
     cleanup()
     vi.clearAllMocks()

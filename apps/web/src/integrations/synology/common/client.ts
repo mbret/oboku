@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import { type ConnectorLoginDto, ObokuErrorCode } from "@oboku/shared"
 import {
   buildApiUrls,
@@ -47,6 +48,9 @@ export const isSynologyAuthenticationError = (
   error: unknown,
 ): error is SynologyAuthenticationError =>
   error instanceof SynologyAuthenticationError
+
+const toStatusError = (status: number) =>
+  new Error(t`The Synology NAS answered with the status ${status}.`)
 
 export const isSessionRefusedStatus = (status: number | undefined) =>
   status === 401 || status === 403
@@ -122,7 +126,7 @@ export const requestSynologyJson = async <T>({
         return {
           type: "unreachable",
           error: new Error(
-            "The browser could not reach your Synology NAS directly. Check the NAS URL, HTTPS certificate trust, and CORS configuration.",
+            t`The browser could not reach your Synology NAS directly. Check the NAS URL, HTTPS certificate trust, and CORS configuration.`,
           ),
         }
       }
@@ -137,9 +141,9 @@ export const requestSynologyJson = async <T>({
 
       if (response.status === 404) return { type: "not-found" }
 
-      throw new Error(`Synology request failed with status ${response.status}`)
+      throw toStatusError(response.status)
     },
-    toNotFoundError: () => new Error("Synology request failed with status 404"),
+    toNotFoundError: () => toStatusError(404),
   })
 
 /**

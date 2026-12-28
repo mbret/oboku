@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import { DropboxResponseError } from "dropbox"
 
 const isDropboxResponseError = (
@@ -19,11 +20,13 @@ export const isDropboxSessionError = (error: unknown) =>
 
 export const toDropboxUserError = (error: unknown) => {
   if (isDropboxSessionError(error)) {
-    return new Error("Dropbox ended the session. Connect again.")
+    return new Error(t`Dropbox ended the session. Connect again.`)
   }
 
   if (isDropboxResponseError(error)) {
-    return new Error(`Dropbox answered with the status ${error.status}.`)
+    const status = error.status
+
+    return new Error(t`Dropbox answered with the status ${status}.`)
   }
 
   return error

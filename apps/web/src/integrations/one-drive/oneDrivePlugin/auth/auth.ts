@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import {
   type AccountInfo,
   BrowserAuthErrorCodes,
@@ -29,16 +30,15 @@ type OneDriveClientConfig = { clientId: string; authority?: string }
 let clientPromise: Promise<PublicClientApplication> | undefined
 let oneDriveClientConfig: OneDriveClientConfig | undefined
 
-const MULTIPLE_MICROSOFT_ACCOUNTS_ERROR =
-  "Multiple Microsoft accounts were found. Please clear the OneDrive session from the OneDrive integration page and sign in again."
-
 function hasAmbiguousAccounts(client: PublicClientApplication) {
   return client.getAllAccounts().length > 1
 }
 
 function assertNoAmbiguousAccounts(client: PublicClientApplication) {
   if (hasAmbiguousAccounts(client)) {
-    throw new Error(MULTIPLE_MICROSOFT_ACCOUNTS_ERROR)
+    throw new Error(
+      t`Multiple Microsoft accounts were found. Please clear the OneDrive session from the OneDrive integration page and sign in again.`,
+    )
   }
 }
 
@@ -92,7 +92,7 @@ async function getOneDriveClient() {
 
   if (!oneDriveClientConfig) {
     throw new Error(
-      "OneDrive is not configured. Register the application client ID in admin first.",
+      t`OneDrive is not configured. Register the application client ID in admin first.`,
     )
   }
 
@@ -248,7 +248,7 @@ export async function requestMicrosoftAccessToken({
       })
     ) {
       throw new Error(
-        "OneDrive did not return an access token with enough time left.",
+        t`OneDrive did not return an access token with enough time left.`,
       )
     }
 

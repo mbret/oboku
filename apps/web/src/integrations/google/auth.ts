@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import { SIGNAL_RESET, signal } from "reactjrx"
 import { CancelError } from "../../errors/errors.shared"
 import { addSeconds } from "../../common/date/addSeconds"
@@ -20,8 +21,42 @@ export const consentShownSignal = signal({
   default: false,
 })
 
+/** Google's answer when the user closes its consent screen with "Cancel". */
+const ACCESS_DENIED_ERROR = "access_denied"
+
+const toPopupError = (error: google.accounts.oauth2.ClientConfigError) => {
+  if (error.type === "popup_closed") return new CancelError()
+
+  if (error.type === "popup_failed_to_open") {
+    return new Error(
+      t`Google's window could not open. Allow pop-ups for oboku, then try again.`,
+    )
+  }
+
+  return error
+}
+
+const toResponseError = ({
+  error,
+  error_description,
+}: Pick<
+  google.accounts.oauth2.TokenResponse,
+  "error" | "error_description"
+>) =>
+  error === ACCESS_DENIED_ERROR
+    ? new CancelError()
+    : new Error(error_description || error)
+
+/**
+ * Opens Google's popup token flow. Closing the popup or cancelling the consent
+ * screen rejects with a `CancelError`.
+ */
 export const requestGoogleAccessToken = async (
-  gsi: typeof google,
+  gsi: {
+    accounts: {
+      oauth2: Pick<typeof google.accounts.oauth2, "initTokenClient">
+    }
+  },
   scopes: string[],
   clientId: string,
 ) => {
@@ -38,26 +73,24 @@ export const requestGoogleAccessToken = async (
          */
         prompt: "select_account",
         scope: scopes.join(" "),
-        callback: resolve,
-        error_callback: reject,
+        callback: function receiveTokenResponse(response) {
+          if (response.error) {
+            reject(toResponseError(response))
+
+            return
+          }
+
+          resolve(response)
+        },
+        error_callback: function rejectPopupFailure(error) {
+          reject(toPopupError(error))
+        },
       })
 
       tokenClient.requestAccessToken({})
     },
   )
 }
-
-/** Google's answer when the user closes its consent screen with "Cancel". */
-const ACCESS_DENIED_ERROR = "access_denied"
-
-const POPUP_BLOCKED_MESSAGE =
-  "Google's window could not open. Allow pop-ups for oboku, then try again."
-
-export const isPopupClosedError = (error: unknown) =>
-  typeof error === "object" &&
-  error !== null &&
-  "type" in error &&
-  error.type === "popup_closed"
 
 /**
  * Opens Google's popup code flow, whose code the API exchanges for a refresh
@@ -91,14 +124,8 @@ export const requestGoogleAuthorizationCode = ({
       // app is unverified for them.
       include_granted_scopes: false,
       callback: function receiveCodeResponse(response) {
-        if (response.error === ACCESS_DENIED_ERROR) {
-          reject(new CancelError())
-
-          return
-        }
-
         if (response.error) {
-          reject(new Error(response.error_description || response.error))
+          reject(toResponseError(response))
 
           return
         }
@@ -106,15 +133,7 @@ export const requestGoogleAuthorizationCode = ({
         resolve(response.code)
       },
       error_callback: function rejectPopupFailure(error) {
-        const isPopupBlocked = error.type === "popup_failed_to_open"
-
-        if (isPopupClosedError(error)) {
-          reject(new CancelError())
-
-          return
-        }
-
-        reject(isPopupBlocked ? new Error(POPUP_BLOCKED_MESSAGE) : error)
+        reject(toPopupError(error))
       },
     })
 

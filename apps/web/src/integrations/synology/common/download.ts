@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import {
   isSynologyDownloadErrorContentType,
   parseSynologyDownloadFailure,
@@ -11,12 +12,16 @@ const throwDownloadError = async (blob: Blob) => {
   const failure = parseSynologyDownloadFailure(JSON.parse(await blob.text()))
 
   if (failure) {
+    const failureCode = failure.code
+
     throw new Error(
-      `The download from the Synology NAS failed${failure.code ? ` (${failure.code})` : ""}.`,
+      failureCode
+        ? t`The download from the Synology NAS failed (${failureCode}).`
+        : t`The download from the Synology NAS failed.`,
     )
   }
 
-  throw new Error("The Synology NAS returned JSON instead of file data.")
+  throw new Error(t`The Synology NAS returned JSON instead of file data.`)
 }
 
 const downloadBlobFromUrl = async ({
@@ -95,5 +100,5 @@ export const downloadSynologyBlob = async ({
       }
     },
     toNotFoundError: () =>
-      new Error("The download from the Synology NAS failed."),
+      new Error(t`The download from the Synology NAS failed.`),
   })

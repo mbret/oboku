@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import { ObokuErrorCode } from "@oboku/shared"
 import { hasApiErrorCode } from "../../../errors/errors.shared"
 
@@ -23,13 +24,13 @@ export const isWebdavNotFoundError = (error: unknown) =>
 export const toWebdavUserError = (error: unknown) => {
   if (isCredentialsRefused(error)) {
     return new Error(
-      "The server refused the username and password of the connector. Check the connector.",
+      t`The server refused the username and password of the connector. Check the connector.`,
     )
   }
 
   if (isServerUnreachableFromBrowser(error)) {
     return new Error(
-      "The browser could not reach the server. Check the address of the connector. If the server refuses requests from the browser (CORS), use oboku's server as a proxy in the connector.",
+      t`The browser could not reach the server. Check the address of the connector. If the server refuses requests from the browser (CORS), use oboku's server as a proxy in the connector.`,
     )
   }
 

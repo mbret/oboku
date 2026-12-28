@@ -1,6 +1,7 @@
 import { InteractionRequiredAuthError } from "@azure/msal-browser"
 import { isMicrosoftConsumerAccount } from "@oboku/shared"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { activateLocale } from "../../../../i18n/activateLocale"
 import { CancelError } from "../../../../errors/errors.shared"
 import { ONE_DRIVE_GRAPH_SCOPES } from "../constants"
 
@@ -92,6 +93,10 @@ function initializeConfiguredSession() {
     authority: AUTHORITY,
   })
 }
+
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
 
 describe("OneDrive auth", () => {
   beforeEach(async function startWithoutOneDriveSession() {

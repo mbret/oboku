@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import { ObokuErrorCode } from "@oboku/shared"
 import { isSynologySessionApiError, SynologyApiError } from "@oboku/synology"
 import { hasApiErrorCode } from "../../../errors/errors.shared"
@@ -18,15 +19,17 @@ export const isSynologyItemNotReadableError = (error: unknown) =>
 export const toSynologyUserError = (error: unknown) => {
   if (isSynologySessionError(error)) {
     return new Error(
-      "The Synology NAS refused the session, for example because the NAS restarted. Connect again.",
+      t`The Synology NAS refused the session, for example because the NAS restarted. Connect again.`,
     )
   }
 
   if (error instanceof SynologyApiError) {
+    const errorCode = error.apiErrorCode
+
     return new Error(
-      error.apiErrorCode
-        ? `The Synology NAS answered with error code ${error.apiErrorCode}.`
-        : "The Synology NAS answered with an error.",
+      errorCode
+        ? t`The Synology NAS answered with error code ${errorCode}.`
+        : t`The Synology NAS answered with an error.`,
     )
   }
 

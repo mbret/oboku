@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import {
   from,
   merge,
@@ -119,7 +120,7 @@ export function SynologyDownloadBook<TLinkData extends SynologyLinkData>({
       if (isSynologySessionError(error)) {
         onError(
           new Error(
-            `${name} denied the download. The selected connector may need to be updated.`,
+            t`${name} denied the download. The selected connector may need to be updated.`,
           ),
         )
 

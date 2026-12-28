@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest"
+import { activateLocale } from "../../../../i18n/activateLocale"
+import { beforeAll, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(function stubFetchBeforeWebdavBindsIt() {
   const fetch = vi.fn<typeof globalThis.fetch>()
@@ -88,6 +89,10 @@ const answerAsServerThatRefusesThePassword = (server: FakeServer) =>
   })
 
 describe("WebDAV client", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   it("refuses an address without http:// or https://", () => {
     expect(() =>
       createWebdavClient({

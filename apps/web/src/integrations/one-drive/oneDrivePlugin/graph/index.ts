@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import {
   buildDriveItemUrl,
   fetchMicrosoftGraphJson,
@@ -101,7 +102,7 @@ export async function getOneDrivePickerBaseUrl(accessToken: string) {
     }
   }
 
-  throw new Error("OneDrive did not return a supported picker base URL.")
+  throw new Error(t`OneDrive did not return a supported picker base URL.`)
 }
 
 export function getOneDriveDownloadInfo$({
@@ -121,7 +122,7 @@ export function getOneDriveDownloadInfo$({
       const downloadUrl = item["@microsoft.graph.downloadUrl"]
 
       if (!downloadUrl) {
-        throw new Error("OneDrive did not return a download URL.")
+        throw new Error(t`OneDrive did not return a download URL.`)
       }
 
       return {

@@ -1,9 +1,14 @@
+import { activateLocale } from "../../../i18n/activateLocale"
 import { SynologyApiError } from "@oboku/synology"
-import { describe, expect, it } from "vitest"
+import { beforeAll, describe, expect, it } from "vitest"
 import { SynologyAuthenticationError } from "./client"
 import { toSynologyUserError } from "./errors"
 
 describe("toSynologyUserError", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   it.each([
     {
       apiErrorCode: 119,

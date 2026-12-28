@@ -1,3 +1,4 @@
+import { activateLocale } from "../../../../i18n/activateLocale"
 import {
   type LinkDocTypeForSource,
   ObokuErrorCode,
@@ -5,7 +6,7 @@ import {
 } from "@oboku/shared"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { cleanup, render } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { CancelError } from "../../../../errors/errors.shared"
 import { HttpClientApiContext } from "../../../../http"
 
@@ -150,6 +151,10 @@ const renderDownloadBook = (
 }
 
 describe("DownloadBook (Synology Drive)", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   afterEach(() => {
     cleanup()
     vi.unstubAllGlobals()

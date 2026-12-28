@@ -1,11 +1,11 @@
+import { ObokuErrorCode, ObokuSharedError } from "@oboku/shared"
 import { useQueryClient } from "@tanstack/react-query"
-import { catchError, from, map, mergeMap, of, tap } from "rxjs"
+import { from, map, mergeMap, of, tap } from "rxjs"
 import {
   googleAccessTokenSignal,
   consentShownSignal,
   hasGrantedPermissions,
   getTokenExpirationDate,
-  isPopupClosedError,
   requestGoogleAccessToken,
   type GoogleAccessToken,
 } from "../../auth"
@@ -99,14 +99,10 @@ export const useRequestToken = ({
           mergeMap(function keepGrantedToken(accessToken) {
             consentShownSignal.update(false)
 
-            if (accessToken.error) {
-              Logger.error(`google access token error`, accessToken)
-
-              throw new Error(accessToken.error)
-            }
-
             if (!hasGrantedPermissions(accessToken, scope)) {
-              throw new Error("not enough permissions")
+              throw new ObokuSharedError(
+                ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SCOPE_NOT_GRANTED,
+              )
             }
 
             const googleAccessToken = {
@@ -147,14 +143,10 @@ export const useRequestToken = ({
           }),
         )
       }),
-      catchError(function cancelOnClosedPopup(e) {
-        consentShownSignal.update(false)
-
-        if (isPopupClosedError(e)) {
-          throw new CancelError()
-        }
-
-        throw e
+      tap({
+        error: function hideConsentOnFailure() {
+          consentShownSignal.update(false)
+        },
       }),
     )
 
