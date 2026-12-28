@@ -28,11 +28,13 @@ export const getShelfById = (database: Database, id: string) => {
 export const observeEmptyShelf = ({
   db,
   id,
+  title,
   includeProtected,
   isNotInterested,
 }: {
   db: Database
   id: string
+  title: string
   includeProtected: boolean
   isNotInterested?: "with" | "none" | "only" | undefined
 }) => {
@@ -65,7 +67,7 @@ export const observeEmptyShelf = ({
         modifiedAt: null,
         rx_model: "obokucollection",
         rxdbMeta: { lwt: 0 },
-        metadata: [{ type: "user", title: "Books without a shelf" }],
+        metadata: [{ type: "user", title }],
       }
     }),
   )

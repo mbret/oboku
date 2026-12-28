@@ -1,3 +1,4 @@
+import { plural, t } from "@lingui/core/macro"
 import { getLatestDatabase } from "../rxdb/RxDbProvider"
 import {
   catchError,
@@ -35,9 +36,17 @@ export const useRemoveAllContents = () => {
         ),
         mergeMap(([database, bookCount, shelfCount, tagCount]) => {
           const confirmed$ = fromCreateDialog({
-            title: "Account reset",
-            message: `This action will remove all of your content (except library syncs). Here is a breakdown of everything that will be removed:\n 
-            ${bookCount} books, ${shelfCount} shelves, ${tagCount} tags. \n\nThis operation can take a long time and you NEED to be connected to internet`,
+            title: t`Account reset`,
+            message: t`This action will remove all of your content (except library syncs). Here is a breakdown of everything that will be removed: ${plural(
+              bookCount,
+              { one: "# book", other: "# books" },
+            )}, ${plural(shelfCount, {
+              one: "# shelf",
+              other: "# shelves",
+            })}, ${plural(tagCount, {
+              one: "# tag",
+              other: "# tags",
+            })}. This operation can take a long time and you NEED to be connected to internet`,
             dismissible: true,
             cancellable: true,
           })
@@ -91,9 +100,8 @@ export const useRemoveAllContents = () => {
           Logger.error(e)
 
           showDialog({
-            title: "Something went wrong!",
-            message:
-              "Something went wrong during the process. No need to panic since you already wanted to destroy everything anyway. If everything is gone, you should not worry too much, if you still have contents, try to do it again",
+            title: t`Something went wrong!`,
+            message: t`Something went wrong during the process. No need to panic since you already wanted to destroy everything anyway. If everything is gone, you should not worry too much, if you still have contents, try to do it again`,
           })
 
           throw e

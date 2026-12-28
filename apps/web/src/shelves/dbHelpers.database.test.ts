@@ -29,6 +29,7 @@ describe("observeEmptyShelf", () => {
       observeEmptyShelf({
         db: database,
         id: "books-without-shelf",
+        title: "Books without a shelf",
         includeProtected: true,
       }),
     )
@@ -48,6 +49,7 @@ describe("observeEmptyShelf", () => {
     const subscription = observeEmptyShelf({
       db: database,
       id: "books-without-shelf",
+      title: "Books without a shelf",
       includeProtected: true,
     }).subscribe(onEmptyShelf)
     onTestFinished(function stopObservingEmptyShelf() {

@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { skipToken } from "@tanstack/react-query"
 import { useLiveQuery$, useSignalValue } from "reactjrx"
 import {
@@ -23,6 +24,8 @@ export const useShelf = ({
   enabled?: boolean
 }) => {
   const { db } = useDatabase()
+  const { t } = useLingui()
+  const emptyShelfTitle = t`Books without a shelf`
   const { data: config } = useConfig()
   const isLibraryUnlocked = useSignalValue(
     libraryStateSignal,
@@ -34,6 +37,7 @@ export const useShelf = ({
     queryKey: createRxdbQueryKey(db, "shelf", id, {
       isLibraryUnlocked,
       isNotInterested,
+      emptyShelfTitle,
     }),
     enabled: !!id && !!enabled,
     queryFn: db
@@ -44,6 +48,7 @@ export const useShelf = ({
             ? observeEmptyShelf({
                 db,
                 id: emptyShelfId,
+                title: emptyShelfTitle,
                 includeProtected: isLibraryUnlocked,
                 isNotInterested,
               })

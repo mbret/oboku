@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import {
   Dialog,
   DialogTitle,
@@ -12,7 +13,10 @@ import {
 import { RadioButtonUnchecked, RadioButtonChecked } from "@mui/icons-material"
 import { memo } from "react"
 import type { MetadataFetchOverride } from "@oboku/shared"
-import { formatMetadataFetchDefaultDescription } from "./useResolvedMetadataFetchEnabled"
+import {
+  formatMetadataFetchOverride,
+  getMetadataFetchDefaultDescription,
+} from "./useResolvedMetadataFetchEnabled"
 
 const HeaderDialogContent = styled(DialogContent)({
   paddingBottom: 0,
@@ -37,7 +41,6 @@ type Props = {
   onClose: () => void
   override: MetadataFetchOverride
   isProtected: boolean | undefined
-  resolved: boolean | undefined
   onChange: (override: MetadataFetchOverride) => void
 }
 
@@ -47,9 +50,9 @@ export const MetadataFetchPolicyDialog = memo(
     onClose,
     override,
     isProtected,
-    resolved,
     onChange,
   }: Props) {
+    const { t, i18n } = useLingui()
     const current = overrideToValue(override)
 
     const handleSelect = (next: PolicyValue) => {
@@ -60,11 +63,15 @@ export const MetadataFetchPolicyDialog = memo(
 
     return (
       <Dialog onClose={onClose} open={open} fullWidth>
-        <DialogTitle>Metadata fetching</DialogTitle>
+        <DialogTitle>
+          <Trans>Metadata fetching</Trans>
+        </DialogTitle>
         <HeaderDialogContent>
           <Typography variant="body2" color="text.secondary">
-            Whether to fetch metadata from external providers (Google Books,
-            ComicVine, etc.).
+            <Trans>
+              Whether to fetch metadata from external providers (Google Books,
+              ComicVine, etc.).
+            </Trans>
           </Typography>
         </HeaderDialogContent>
         <List>
@@ -77,11 +84,10 @@ export const MetadataFetchPolicyDialog = memo(
               )}
             </ListItemIcon>
             <ListItemText
-              primary="Default"
-              secondary={formatMetadataFetchDefaultDescription({
-                isProtected,
-                resolved,
-              })}
+              primary={formatMetadataFetchOverride(null, i18n)}
+              secondary={i18n._(
+                getMetadataFetchDefaultDescription(isProtected),
+              )}
             />
           </ListItemButton>
           <ListItemButton onClick={() => handleSelect("always")}>
@@ -93,8 +99,8 @@ export const MetadataFetchPolicyDialog = memo(
               )}
             </ListItemIcon>
             <ListItemText
-              primary="Always"
-              secondary="Fetch external metadata even when this item is protected."
+              primary={formatMetadataFetchOverride(true, i18n)}
+              secondary={t`Fetch external metadata even when this item is protected.`}
             />
           </ListItemButton>
           <ListItemButton onClick={() => handleSelect("never")}>
@@ -106,8 +112,8 @@ export const MetadataFetchPolicyDialog = memo(
               )}
             </ListItemIcon>
             <ListItemText
-              primary="Never"
-              secondary="Skip external metadata for this item."
+              primary={formatMetadataFetchOverride(false, i18n)}
+              secondary={t`Skip external metadata for this item.`}
             />
           </ListItemButton>
         </List>
