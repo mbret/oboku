@@ -134,6 +134,27 @@ describe("CatalogProviderContent, for a catalog match", () => {
   })
 })
 
+describe("CatalogProviderContent, the date of the last check", () => {
+  it("shows when the catalogs last answered with the match", () => {
+    renderInEnglish(
+      <CatalogProviderContent
+        entry={{
+          ...OPEN_LIBRARY_MATCH,
+          checkedAt: new Date(2026, 10, 10, 12).toISOString(),
+        }}
+      />,
+    )
+
+    expect(getRowWithText("Checked on").getByText("Nov 10, 2026")).toBeTruthy()
+  })
+
+  it("shows no row for an entry stored without a date", () => {
+    renderInEnglish(<CatalogProviderContent entry={OPEN_LIBRARY_MATCH} />)
+
+    expect(screen.queryByText("Checked on")).toBeNull()
+  })
+})
+
 describe("CatalogProviderContent, the identifiers of a catalog match", () => {
   it("shows one row per identifier, labelled with its scheme", () => {
     renderInEnglish(

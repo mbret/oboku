@@ -40,5 +40,10 @@ export const nextCatalogEntry = (
 
   const { raw: _, ...matchWithoutRaw } = match
 
-  return { type: "catalog", version: fetched.version, ...matchWithoutRaw }
+  return {
+    type: "catalog",
+    version: fetched.version,
+    checkedAt: new Date().toISOString(),
+    ...matchWithoutRaw,
+  }
 }
