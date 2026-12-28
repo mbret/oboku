@@ -322,7 +322,6 @@ msgstr "Allowed — the file may be downloaded to extract a cover and embedded m
 msgid "Alphabetical - A > Z"
 msgstr "Alphabetical - A > Z"
 
-#: src/metadata/MetadataFetchPolicyDialog.tsx
 #: src/metadata/useResolvedMetadataFetchEnabled.ts
 #: src/settings/ReadingSettings.tsx
 msgid "Always"
@@ -812,28 +811,12 @@ msgid "Current Password"
 msgstr "Current Password"
 
 #: src/metadata/useResolvedMetadataFetchEnabled.ts
-msgid "Currently fetching because this item is not protected."
-msgstr "Currently fetching because this item is not protected."
-
-#: src/metadata/useResolvedMetadataFetchEnabled.ts
-msgid "Currently fetching because this item is protected."
-msgstr "Currently fetching because this item is protected."
-
-#: src/metadata/useResolvedMetadataFetchEnabled.ts
 msgid "currently fetching external metadata (this item is not protected)"
 msgstr "currently fetching external metadata (this item is not protected)"
 
 #: src/metadata/useResolvedMetadataFetchEnabled.ts
 msgid "currently fetching external metadata (this item is protected)"
 msgstr "currently fetching external metadata (this item is protected)"
-
-#: src/metadata/useResolvedMetadataFetchEnabled.ts
-msgid "Currently not fetching because this item is not protected."
-msgstr "Currently not fetching because this item is not protected."
-
-#: src/metadata/useResolvedMetadataFetchEnabled.ts
-msgid "Currently not fetching because this item is protected."
-msgstr "Currently not fetching because this item is protected."
 
 #: src/metadata/useResolvedMetadataFetchEnabled.ts
 msgid "currently not fetching external metadata (this item is not protected)"
@@ -886,7 +869,6 @@ msgstr "Declared by the file"
 msgid "Decrypting..."
 msgstr "Decrypting..."
 
-#: src/metadata/MetadataFetchPolicyDialog.tsx
 #: src/metadata/useResolvedMetadataFetchEnabled.ts
 msgctxt "metadata fetching policy"
 msgid "Default"
@@ -1192,6 +1174,10 @@ msgstr "External providers"
 #: src/metadata/MetadataFetchPolicyDialog.tsx
 msgid "Fetch external metadata even when this item is protected."
 msgstr "Fetch external metadata even when this item is protected."
+
+#: src/metadata/useResolvedMetadataFetchEnabled.ts
+msgid "Fetch external metadata, because this item is not protected."
+msgstr "Fetch external metadata, because this item is not protected."
 
 #: src/books/details/metadataProvider/CatalogProviderContent.tsx
 #: src/books/details/metadataProvider/FileProviderContent.tsx
@@ -1781,7 +1767,6 @@ msgstr "Move {providerLabel} up"
 msgid "Name"
 msgstr "Name"
 
-#: src/metadata/MetadataFetchPolicyDialog.tsx
 #: src/metadata/useResolvedMetadataFetchEnabled.ts
 #: src/settings/ReadingSettings.tsx
 msgid "Never"
@@ -2092,6 +2077,11 @@ msgid "Open the actions of a book, then tap \"Send to Kindle\"."
 msgstr "Open the actions of a book, then tap \"Send to Kindle\"."
 
 #: src/books/optimize/metadata/identifiers/containers.ts
+msgid "OPF package document"
+msgstr "OPF package document"
+
+#: src/books/optimize/metadata/MetadataReport.tsx
+msgctxt "name of a row"
 msgid "OPF package document"
 msgstr "OPF package document"
 
@@ -2753,6 +2743,10 @@ msgstr "Size"
 msgid "Skip external metadata for this item."
 msgstr "Skip external metadata for this item."
 
+#: src/metadata/useResolvedMetadataFetchEnabled.ts
+msgid "Skip external metadata, because this item is protected."
+msgstr "Skip external metadata, because this item is protected."
+
 #: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
 msgid "Some books or shelves were synced but could not have their metadata refreshed because their files use a different connector or account than this sync."
 msgstr "Some books or shelves were synced but could not have their metadata refreshed because their files use a different connector or account than this sync."
@@ -3069,6 +3063,10 @@ msgstr "Theming"
 #: src/books/optimize/metadata/MetadataWarnings.tsx
 msgid "There is no writable {opfLabel} in this book, and {comicInfoLabel} has no field left for {droppedIdentifierList}. {droppedIdentifierCount, plural, one {Saving will drop it.} other {Saving will drop them.}}"
 msgstr "There is no writable {opfLabel} in this book, and {comicInfoLabel} has no field left for {droppedIdentifierList}. {droppedIdentifierCount, plural, one {Saving will drop it.} other {Saving will drop them.}}"
+
+#: src/secrets/useRemoveMasterKey.ts
+msgid "This action is irreversible, you will lose access to all your secrets. Once the master password is removed, you can set a new one."
+msgstr "This action is irreversible, you will lose access to all your secrets. Once the master password is removed, you can set a new one."
 
 #: src/auth/AuthorizeActionDialog.tsx
 msgid "This action requires explicit authorization. Please enter your Master Password to continue."
