@@ -1,4 +1,3 @@
-import { t } from "@lingui/core/macro"
 import { toItemIdentity } from "@oboku/shared"
 import { firstValueFrom, takeUntil } from "rxjs"
 import { buildTree, type TreeItem } from "../../../common/FileTreeView"
@@ -110,7 +109,7 @@ const toTreeItem = ({
       }
     : {
         id: fileId,
-        label: t`Not found: ${fileId}`,
+        label: fileId,
         type: "file",
         isNotFound: true,
       }
