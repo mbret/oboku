@@ -113,6 +113,7 @@ const toKeptFolderQueries = ({ treeId, folderIds, load }: FolderQueriesInput) =>
       staleTime: Number.POSITIVE_INFINITY,
       refetchOnWindowFocus: false,
       refetchOnReconnect: false,
+      retryOnMount: false,
     }
   })
 
@@ -211,8 +212,11 @@ export function useLazyTree({
   }
   const shownItems = items.map(toShownNode)
 
+  const isFirstLoadFailed = (folderId: string) =>
+    queryByFolderId.get(folderId)?.isLoadingError ?? false
   const isExpanded = (itemId: string) =>
-    isExpandedById.get(itemId) ?? defaultExpandedItems?.includes(itemId)
+    !isFirstLoadFailed(itemId) &&
+    (isExpandedById.get(itemId) ?? defaultExpandedItems?.includes(itemId))
   const expandedItems = [
     ...new Set([...(defaultExpandedItems ?? []), ...isExpandedById.keys()]),
   ].filter(isExpanded)
@@ -242,15 +246,6 @@ export function useLazyTree({
     const isLoadingIt = queryByFolderId.get(folderId)?.isFetching ?? false
 
     return folder !== undefined && isWaitingForChildren(folder) && !isLoadingIt
-  }
-
-  const closeFailedFolder = (failedFolderId: string) => {
-    setIsExpandedById(function setClosed(isExpandedById) {
-      return new Map([...isExpandedById, [failedFolderId, false]])
-    })
-    setLoadedFolderIds(function removeFailedFolder(folderIds) {
-      return folderIds.difference(new Set([failedFolderId]))
-    })
   }
 
   return {
@@ -284,10 +279,7 @@ export function useLazyTree({
               load: childrenLoader.load,
             }),
           )
-          .catch(function closeAndReportFolder(error: unknown) {
-            closeFailedFolder(folderId)
-            childrenLoader.onError(error)
-          })
+          .catch(childrenLoader.onError)
       })
     },
   }
