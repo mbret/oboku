@@ -16,6 +16,7 @@ import { dexieDb } from "../rxdb/dexie"
  *
  * Sign-out warns on `localOnly` while the bulk purge removes `removable`;
  * sharing this classification keeps the warning and the purge in agreement.
+ * A stored file that no book has is in neither group.
  */
 export const partitionDownloadedBooks = async (db: Database) => {
   const downloads = await dexieDb.downloads.toArray()
