@@ -6,6 +6,7 @@ import { createConnectorSynchronize } from "../../plugins/common/createConnector
 import { useFilePathLinkInfo } from "../../plugins/common/linkInfo"
 import type { SourcePlugin } from "../../plugins/types"
 import { ConnectorIntegrationScreen } from "../../../connectors/ConnectorIntegrationScreen"
+import { ConnectorConnectionLostNotificationCard } from "../../../connectors/connection/ConnectorConnectionLostNotificationCard"
 import { DownloadBook } from "./DownloadBook"
 import { LibrarySyncForm } from "./LibrarySyncForm"
 import { UploadBook } from "./UploadBook"
@@ -28,6 +29,16 @@ export const plugin: SourcePlugin<"koofr"> = {
     Screen: function KoofrIntegrationScreen() {
       return <ConnectorIntegrationScreen title="Koofr" connectorType="koofr" />
     },
+  },
+  ConnectionLostNotificationCard: function KoofrConnectionLostNotificationCard({
+    notification,
+  }) {
+    return (
+      <ConnectorConnectionLostNotificationCard
+        notification={notification}
+        connectorType="koofr"
+      />
+    )
   },
   UploadBookComponent: UploadBook,
   DownloadBookComponent: DownloadBook,

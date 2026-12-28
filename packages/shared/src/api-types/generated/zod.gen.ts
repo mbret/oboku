@@ -416,6 +416,32 @@ export const zSyncFinishedNotificationDto = z.object({
     archivedAt: z.string().nullable()
 });
 
+export const zConnectionLostNotificationDataDto = z.object({
+    source: z.enum([
+        'DRIVE',
+        'webdav',
+        'koofr'
+    ]),
+    connectorId: z.string().optional()
+});
+
+export const zConnectionLostNotificationDto = z.object({
+    kind: z.enum(['connection_lost']),
+    data: zConnectionLostNotificationDataDto,
+    id: z.number(),
+    createdAt: z.string(),
+    severity: z.enum([
+        'error',
+        'success',
+        'info',
+        'warning'
+    ]),
+    title: z.string(),
+    body: z.string().nullable(),
+    seenAt: z.string().nullable(),
+    archivedAt: z.string().nullable()
+});
+
 export const zUnreadNotificationsCountResponseDto = z.object({
     count: z.number()
 });
@@ -874,7 +900,11 @@ export const zAdminUpdateServerSourceResponse = zServerSourceDto;
 
 export const zAdminGetSessionResponse = zOkResponseDto;
 
-export const zNotificationsListResponse = z.array(z.union([zAdminBroadcastNotificationDto, zSyncFinishedNotificationDto]));
+export const zNotificationsListResponse = z.array(z.union([
+    zAdminBroadcastNotificationDto,
+    zSyncFinishedNotificationDto,
+    zConnectionLostNotificationDto
+]));
 
 export const zNotificationsUnreadCountResponse = zUnreadNotificationsCountResponseDto;
 

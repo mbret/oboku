@@ -5,6 +5,7 @@ import { NotificationPostgresService } from "../features/postgres/notification-p
 import { OkResponseDto } from "../openapi/ok-response.dto.js"
 import {
   AdminBroadcastNotificationDto,
+  ConnectionLostNotificationDto,
   SyncFinishedNotificationDto,
   UnreadNotificationsCountResponseDto,
   type UserNotificationDto,
@@ -19,7 +20,11 @@ export class NotificationsController {
   ) {}
 
   @Get("/")
-  @ApiExtraModels(AdminBroadcastNotificationDto, SyncFinishedNotificationDto)
+  @ApiExtraModels(
+    AdminBroadcastNotificationDto,
+    SyncFinishedNotificationDto,
+    ConnectionLostNotificationDto,
+  )
   @ApiOkResponse({
     schema: {
       type: "array",
@@ -27,12 +32,14 @@ export class NotificationsController {
         oneOf: [
           { $ref: getSchemaPath(AdminBroadcastNotificationDto) },
           { $ref: getSchemaPath(SyncFinishedNotificationDto) },
+          { $ref: getSchemaPath(ConnectionLostNotificationDto) },
         ],
         discriminator: {
           propertyName: "kind",
           mapping: {
             admin_broadcast: getSchemaPath(AdminBroadcastNotificationDto),
             sync_finished: getSchemaPath(SyncFinishedNotificationDto),
+            connection_lost: getSchemaPath(ConnectionLostNotificationDto),
           },
         },
       },

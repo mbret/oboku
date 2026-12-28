@@ -16,6 +16,7 @@ import { SecretsService } from "../../config/SecretsService.js"
 import { AtRestCipher } from "../../crypto/at-rest-cipher.js"
 import type { SourceConnectionPostgresEntity } from "../../features/postgres/entities.js"
 import { SourceConnectionPostgresService } from "../../features/postgres/source-connection-postgres.service.js"
+import { NotificationsService } from "../../notifications/notifications.service.js"
 import {
   createConnectionStore,
   toConnectionRowKey,
@@ -140,6 +141,7 @@ describe("GoogleConnectionController", () => {
   let instanceConfig: BehaviorSubject<InstanceConfig>
   let sourceConnectionsService: SourceConnectionsService
   let googleConnectionService: GoogleConnectionService
+  const sendConnectionLostNotification = vi.fn()
 
   const getConnection = (session = READER_SESSION) =>
     request(app.getHttpServer())
@@ -168,6 +170,7 @@ describe("GoogleConnectionController", () => {
     verifyIdToken.mockReset()
     setCredentials.mockReset()
     refreshAccessToken.mockReset()
+    sendConnectionLostNotification.mockReset()
     refreshAccessToken.mockResolvedValue({
       credentials: {
         access_token: FRESH_ACCESS_TOKEN,
@@ -202,6 +205,10 @@ describe("GoogleConnectionController", () => {
         {
           provide: InstanceConfigService,
           useValue: { getConfig: () => instanceConfig },
+        },
+        {
+          provide: NotificationsService,
+          useValue: { sendConnectionLostNotification },
         },
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_FILTER, useClass: ObokuErrorFilter },
@@ -444,6 +451,7 @@ describe("GoogleConnectionController", () => {
     expect(rows.size).toBe(0)
     expect(createOAuth2Client).not.toHaveBeenCalled()
     expect((await getConnection()).body).toEqual({ connection: null })
+    expect(sendConnectionLostNotification).not.toHaveBeenCalled()
   })
 
   it("keeps each user's connection to themselves", async () => {
@@ -608,7 +616,7 @@ describe("GoogleConnectionController", () => {
       expect(rows.size).toBe(1)
     })
 
-    it("drops a connection whose refresh token Google refuses", async () => {
+    it("drops a connection whose refresh token Google refuses, and notifies its user once", async () => {
       await connect({ code: CODE })
       refreshAccessToken.mockRejectedValue(
         createGoogleRefusal({
@@ -625,6 +633,9 @@ describe("GoogleConnectionController", () => {
         { code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_LOST },
       ])
       expect(rows.size).toBe(0)
+      expect(sendConnectionLostNotification.mock.calls).toEqual([
+        [{ userId: READER_ID, source: "DRIVE" }],
+      ])
     })
 
     it("answers that no account is connected when the user disconnects while Google refuses the refresh token", async () => {
@@ -647,6 +658,7 @@ describe("GoogleConnectionController", () => {
         { code: ObokuErrorCode.ERROR_PROVIDER_CONNECTION_NOT_FOUND },
       ])
       expect(refreshAccessToken).toHaveBeenCalledTimes(1)
+      expect(sendConnectionLostNotification).not.toHaveBeenCalled()
     })
 
     it("tries no other connection when the refused one is still the latest but was not deleted", async () => {
@@ -710,6 +722,7 @@ describe("GoogleConnectionController", () => {
         expect([...rows.values()].map(({ updated_at }) => updated_at)).toEqual([
           reconnectedAt,
         ])
+        expect(sendConnectionLostNotification).not.toHaveBeenCalled()
       })
 
       it("answers that the connection is lost, and deletes the new one, when Google refuses it too", async () => {
@@ -756,6 +769,7 @@ describe("GoogleConnectionController", () => {
       ])
       expect(refreshAccessToken).not.toHaveBeenCalled()
       expect(rows.size).toBe(0)
+      expect(sendConnectionLostNotification).not.toHaveBeenCalled()
     })
 
     it("keeps the connection, and the refresh token out of the error, when a refresh fails otherwise", async () => {

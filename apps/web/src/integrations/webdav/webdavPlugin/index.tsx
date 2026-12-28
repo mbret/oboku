@@ -1,5 +1,6 @@
 import type { SourcePlugin } from "../../plugins/types"
 import { ConnectorIntegrationScreen } from "../../../connectors/ConnectorIntegrationScreen"
+import { ConnectorConnectionLostNotificationCard } from "../../../connectors/connection/ConnectorConnectionLostNotificationCard"
 import { TYPE } from "./constants"
 import { LibrarySyncForm } from "./LibrarySyncForm"
 import { useSynchronize } from "./useSynchronize"
@@ -31,6 +32,15 @@ const plugin: SourcePlugin<"webdav"> = {
       )
     },
   },
+  ConnectionLostNotificationCard:
+    function WebdavConnectionLostNotificationCard({ notification }) {
+      return (
+        <ConnectorConnectionLostNotificationCard
+          notification={notification}
+          connectorType="webdav"
+        />
+      )
+    },
   LibrarySyncForm,
   ConnectorForm,
   UploadBookComponent: UploadBook,
