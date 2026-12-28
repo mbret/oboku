@@ -10,9 +10,7 @@ interface ChromeStorageEstimate extends StorageEstimate {
 const STORAGE_ESTIMATE_INTERVAL_MS = 2000
 
 /**
- * Returns raw byte counts and a usage ratio. Callers are expected to
- * format with the shared {@link formatBytes} helper so the unit choice
- * (KB vs MB vs GB) lives in one place.
+ * Returns raw byte counts and a usage ratio.
  */
 export const useStorageUse = ({
   intervalMs = STORAGE_ESTIMATE_INTERVAL_MS,

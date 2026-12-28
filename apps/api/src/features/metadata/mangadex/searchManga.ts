@@ -32,7 +32,7 @@ type Response = {
       lastVolume: string
       lastChapter: string
       publicationDemographic: "shounen" | "unknown"
-      status: "completed" | "unknown"
+      status: "completed" | "ongoing" | "hiatus" | "cancelled"
       year: number
       contentRating: "suggestive" | "unknown"
       tags: Array<{

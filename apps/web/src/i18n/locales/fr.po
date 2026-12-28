@@ -582,6 +582,11 @@ msgstr "Annuler"
 msgid "Cancel selection"
 msgstr "Annuler la sélection"
 
+#: src/shelves/series/StatusChip.tsx
+msgctxt "status of a series"
+msgid "Cancelled"
+msgstr "Annulée"
+
 #: src/books/details/metadataProvider/CatalogProviderContent.tsx
 msgid "Catalog"
 msgstr "Catalogue"
@@ -1471,6 +1476,11 @@ msgstr "Contient des erreurs"
 #: src/integrations/plugins/uri/WebAddressDialog.tsx
 msgid "Here are some examples of valid URIs:"
 msgstr "Voici quelques exemples d'URI valides :"
+
+#: src/shelves/series/StatusChip.tsx
+msgctxt "status of a series"
+msgid "Hiatus"
+msgstr "En pause"
 
 #: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
 msgid "Hide details"

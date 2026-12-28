@@ -13,6 +13,8 @@ const seriesStatusLabels: Record<
 > = {
   completed: msg({ message: "Completed", context: "status of a series" }),
   ongoing: msg({ message: "Ongoing", context: "status of a series" }),
+  hiatus: msg({ message: "Hiatus", context: "status of a series" }),
+  cancelled: msg({ message: "Cancelled", context: "status of a series" }),
   unknown: msg({ message: "Unknown", context: "status of a series" }),
 }
 
