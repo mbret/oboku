@@ -22,6 +22,8 @@ import { PageContainer } from "../../common/PageContainer"
 import { PageSection } from "../../common/PageSection"
 import { TopBarNavigation } from "../../navigation/TopBarNavigation"
 import { GoogleConnectionSection } from "./connection/GoogleConnectionSection"
+import { shortDateTimeFormat } from "../../common/date/dateTimeFormat"
+import { formatDate } from "../../i18n/format"
 
 const SCRIPT_STATE_LABELS = {
   loading: msg({ message: "Loading", context: "Google script state" }),
@@ -35,13 +37,11 @@ export function GoogleIntegrationScreen() {
   const accessToken = useSignalValue(googleAccessTokenSignal)
   const { mutate } = useLoadGapi()
 
-  const createdAtDate = accessToken
-    ? new Date(accessToken.created_at)
-    : undefined
-  const createdAt = createdAtDate?.toLocaleString()
-  const expiresAt = accessToken
-    ? getTokenExpirationDate(accessToken).toLocaleString()
-    : undefined
+  const createdAt =
+    accessToken && formatDate(accessToken.created_at, shortDateTimeFormat, i18n)
+  const expiresAt =
+    accessToken &&
+    formatDate(getTokenExpirationDate(accessToken), shortDateTimeFormat, i18n)
   const gapiState = i18n._(SCRIPT_STATE_LABELS[gapi.state])
   const gapiError = gapi.error
   const gsiState = i18n._(SCRIPT_STATE_LABELS[gsi.state])

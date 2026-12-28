@@ -1,13 +1,15 @@
 import { ListItem, ListItemText } from "@mui/material"
 import { type LinkMetadata, directives, formatBytes } from "@oboku/shared"
 import { useMemo } from "react"
-import type { MessageDescriptor } from "@lingui/core"
+import type { I18n, MessageDescriptor } from "@lingui/core"
 import { msg } from "@lingui/core/macro"
 import { useLingui } from "@lingui/react/macro"
 import type { DeepReadonlyObject } from "rxdb"
 import { PageSection } from "../../../common/PageSection"
 import { MetadataFieldRow } from "./MetadataFieldRow"
 import { BOOK_METADATA_FIELD_LABELS } from "./fieldLabels"
+import { shortDateTimeFormat } from "../../../common/date/dateTimeFormat"
+import { formatDate } from "../../../i18n/format"
 
 type Props = {
   metadata: DeepReadonlyObject<LinkMetadata> | undefined
@@ -48,6 +50,13 @@ const buildDirectiveRows = (
     })
 
   return rows
+}
+
+/** A WebDAV server can send a date that `Date` cannot read: it shows as it came. */
+const formatModifiedAt = (modifiedAt: string, i18n: I18n) => {
+  const isDate = !Number.isNaN(Date.parse(modifiedAt))
+
+  return isDate ? formatDate(modifiedAt, shortDateTimeFormat, i18n) : modifiedAt
 }
 
 const DirectivesSection = ({
@@ -117,9 +126,7 @@ export const LinkProviderContent = ({ metadata }: Props) => {
         <MetadataFieldRow
           label={i18n._(BOOK_METADATA_FIELD_LABELS.modifiedAt)}
           value={
-            metadata?.modifiedAt
-              ? new Date(metadata?.modifiedAt).toLocaleString()
-              : undefined
+            metadata?.modifiedAt && formatModifiedAt(metadata.modifiedAt, i18n)
           }
         />
       </PageSection>

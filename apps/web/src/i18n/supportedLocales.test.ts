@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest"
-import { pickSupportedLocale } from "./supportedLocales"
+import {
+  pickFormattingLocales,
+  pickSupportedLocale,
+  type SupportedLocale,
+} from "./supportedLocales"
 
 describe("pickSupportedLocale", () => {
   it.each([
@@ -11,4 +15,23 @@ describe("pickSupportedLocale", () => {
   ])("picks $expected from $languages", ({ languages, expected }) => {
     expect(pickSupportedLocale(languages)).toBe(expected)
   })
+})
+
+describe("pickFormattingLocales", () => {
+  it.each<{
+    locale: SupportedLocale
+    languages: string[]
+    expected: string[]
+  }>([
+    { locale: "en", languages: ["en-GB", "fr-FR"], expected: ["en-GB", "en"] },
+    { locale: "fr", languages: ["fr-CA", "en-US"], expected: ["fr-CA", "fr"] },
+    { locale: "fr", languages: ["en-US"], expected: ["fr"] },
+    { locale: "en", languages: ["en-US", "en"], expected: ["en-US", "en"] },
+    { locale: "en", languages: [], expected: ["en"] },
+  ])(
+    "picks $expected for $locale from $languages",
+    ({ locale, languages, expected }) => {
+      expect(pickFormattingLocales(locale, languages)).toEqual(expected)
+    },
+  )
 })

@@ -27,6 +27,8 @@ import { useKoreaderSyncServer } from "../server/useKoreaderSyncServer"
 import { useKoreaderSyncConnection } from "./useKoreaderSyncConnection"
 import { useConnectKoreaderSyncServer } from "./useConnectKoreaderSyncServer"
 import { useDisconnectKoreaderSyncServer } from "./useDisconnectKoreaderSyncServer"
+import { shortDateTimeFormat } from "../../../common/date/dateTimeFormat"
+import { formatDate } from "../../../i18n/format"
 
 const SubmitButtonStack = styled(Stack)(function styleSubmitButtonStack({
   theme,
@@ -198,7 +200,7 @@ const ConnectionDetails = memo(function ConnectionDetails({
 }: {
   connection: KoreaderSyncConnectionDto
 }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const { mutate: disconnect } = useDisconnectKoreaderSyncServer()
 
   const confirmThenDisconnect = async () => {
@@ -225,7 +227,11 @@ const ConnectionDetails = memo(function ConnectionDetails({
         <ListItem>
           <ListItemText
             primary={t`Turned on`}
-            secondary={new Date(connection.connectedAt).toLocaleString()}
+            secondary={formatDate(
+              connection.connectedAt,
+              shortDateTimeFormat,
+              i18n,
+            )}
           />
         </ListItem>
       </PageSection>

@@ -1,4 +1,4 @@
-import { Plural, Trans } from "@lingui/react/macro"
+import { Plural, Trans, useLingui } from "@lingui/react/macro"
 import { Stack, Typography } from "@mui/material"
 import { memo, type ReactNode } from "react"
 import { formatReportDuration } from "./helpers"
@@ -27,7 +27,8 @@ export const ReportSummary = memo(function ReportSummary({
     tag: tags,
     link: bookFiles,
   } = entry
-  const duration = formatReportDuration(entry.createdAt, entry.endedAt)
+  const { i18n } = useLingui()
+  const duration = formatReportDuration(entry.createdAt, entry.endedAt, i18n)
 
   return (
     <Stack

@@ -24,3 +24,20 @@ export function pickSupportedLocale(
 
   return baseLanguages.find(isSupportedLocale) ?? sourceLocale
 }
+
+/**
+ * The tags of `languages` in the language of `locale`, so that dates and
+ * numbers keep the reader's region (`en-GB`, `fr-CA`), and `locale` itself.
+ */
+export function pickFormattingLocales(
+  locale: SupportedLocale,
+  languages: readonly string[],
+) {
+  const regionalLocales = languages.filter(
+    function isInLanguageOfLocale(language) {
+      return new Intl.Locale(language).language === locale
+    },
+  )
+
+  return [...new Set([...regionalLocales, locale])]
+}

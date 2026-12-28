@@ -24,6 +24,8 @@ import { GeneratedPasswordField } from "../../../common/forms/GeneratedPasswordF
 import { useKoreaderSyncServer } from "./useKoreaderSyncServer"
 import { useCreateKoreaderSyncServerPassword } from "./useCreateKoreaderSyncServerPassword"
 import { useTurnOffKoreaderSyncServer } from "./useTurnOffKoreaderSyncServer"
+import { shortDateTimeFormat } from "../../../common/date/dateTimeFormat"
+import { formatDate } from "../../../i18n/format"
 
 const SETUP_STEPS = [
   msg`In KOReader, open Tools > Progress sync > Custom sync server and enter the server above.`,
@@ -48,7 +50,7 @@ export const KoreaderSyncServerScreen = memo(
     const passwordCreatedAt = koreaderSyncServer?.passwordCreatedAt
     const isEnabled = !!passwordCreatedAt
     const passwordCreatedDate = passwordCreatedAt
-      ? new Date(passwordCreatedAt).toLocaleString()
+      ? formatDate(passwordCreatedAt, shortDateTimeFormat, i18n)
       : undefined
 
     const confirmThenCreatePassword = async () => {
