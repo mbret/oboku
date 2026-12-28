@@ -13,6 +13,7 @@ import type { ChildrenLoader } from "../../../common/FileTreeView"
 import { errorToMessage } from "../../../errors/ErrorMessage"
 import { isCancelError } from "../../../errors/errors.shared"
 import { notifyError } from "../../../notifications/toasts"
+import type { ConnectPromptProps } from "./ConnectPrompt"
 import { LibrarySyncLocationsSection } from "./LibrarySyncLocationsSection"
 import type {
   LocationsTreePlugin,
@@ -70,6 +71,7 @@ function TreePickerDialog<Session, Location>({
   session,
   locations,
   childrenLoader,
+  connect,
   onClose,
   onLocationsChange,
 }: {
@@ -77,6 +79,7 @@ function TreePickerDialog<Session, Location>({
   session: Session
   locations: ReadonlyArray<Location>
   childrenLoader: ChildrenLoader
+  connect?: ConnectPromptProps
   onClose: () => void
   onLocationsChange: (locations: Location[]) => void
 }) {
@@ -85,6 +88,7 @@ function TreePickerDialog<Session, Location>({
       initialItems={browsing.toPickerRoots(session)}
       childrenLoader={childrenLoader}
       picks={locations.map(browsing.toPickedLocation)}
+      connect={connect}
       onClose={onClose}
       onConfirm={function pickLocations(picks) {
         onLocationsChange(browsing.toLocations(picks))
@@ -137,6 +141,9 @@ export function LibrarySyncLocations<Session, Location, Item>({
     meta: suppressGlobalErrorToast,
   })
   const session = librarySyncSession.data
+  const treePickerSession = isTreePickerOpen
+    ? librarySyncSession.lastConnectedSession
+    : undefined
   const { connectStartedAt } = librarySyncSession
   const isEverythingChecked = everything?.isChecked ?? false
   const locationsQuery = useQuery({
@@ -165,16 +172,36 @@ export function LibrarySyncLocations<Session, Location, Item>({
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
   })
-  const reportSourceError = function reportSourceError(error: unknown) {
+  const reportSourceError = (session: Session, error: unknown) => {
     if (isCancelError(error)) return
 
-    notifyError(plugin.toUserError(error))
-
     if (plugin.isSessionError?.(error)) {
-      setIsTreePickerOpen(false)
-      librarySyncSession.disconnect()
+      librarySyncSession.endSession(session, error)
+      return
     }
+
+    notifyError(plugin.toUserError(error))
   }
+  const toChildrenLoader = (
+    browsing: TreeBrowsing<Session, Location>,
+    session: Session,
+  ): ChildrenLoader => ({
+    load: function loadFolder(nodeId) {
+      return browsing
+        .loadFolder(session, nodeId)
+        .catch(function reportSessionErrorAndRethrow(error: unknown) {
+          // The tree does not report a failed refresh, which can also find the session ended.
+          if (plugin.isSessionError?.(error)) {
+            librarySyncSession.endSession(session, error)
+          }
+
+          throw error
+        })
+    },
+    onError: function reportLoadError(error) {
+      reportSourceError(session, error)
+    },
+  })
   const pickInSourceMutation = useMutation({
     mutationFn: function pickInSource({
       browsing,
@@ -190,7 +217,9 @@ export function LibrarySyncLocations<Session, Location, Item>({
         toUniqueBy([...locations, ...pickedLocations], plugin.toNodeId),
       )
     },
-    onError: reportSourceError,
+    onError: function reportPickError(error, { session }) {
+      reportSourceError(session, error)
+    },
     meta: suppressGlobalErrorToast,
   })
   const grantAccessMutation = useMutation({
@@ -220,7 +249,9 @@ export function LibrarySyncLocations<Session, Location, Item>({
 
       return locationsQuery.refetch()
     },
-    onError: reportSourceError,
+    onError: function reportGrantError(error, { session }) {
+      reportSourceError(session, error)
+    },
     meta: suppressGlobalErrorToast,
   })
   const uniqueLocations = toUniqueBy(locations, plugin.toNodeId)
@@ -247,12 +278,7 @@ export function LibrarySyncLocations<Session, Location, Item>({
           open: function openTreePicker() {
             setIsTreePickerOpen(true)
           },
-          childrenLoader: session && {
-            load: function loadFolder(nodeId: string) {
-              return browsing.loadFolder(session, nodeId)
-            },
-            onError: reportSourceError,
-          },
+          childrenLoader: session && toChildrenLoader(browsing, session),
           isPending: false,
           helperText: undefined,
         }
@@ -283,6 +309,17 @@ export function LibrarySyncLocations<Session, Location, Item>({
   const directivesMapping = plugin.directives
   const { connect } = librarySyncSession
   const isConnectionMissing = !connect
+  const isReadingLocations = session !== undefined && locationsQuery.isFetching
+  const connectPrompt: ConnectPromptProps = {
+    onConnect: function connectToSource() {
+      connect?.()
+    },
+    isConnecting: librarySyncSession.isConnecting || isReadingLocations,
+    isDisabled: isConnectionMissing,
+    ...(connectError
+      ? { error: errorToMessage(plugin.toUserError(connectError), { i18n }) }
+      : {}),
+  }
 
   return (
     <>
@@ -300,21 +337,7 @@ export function LibrarySyncLocations<Session, Location, Item>({
         isPickDisabled={isConnectionMissing}
         isPickPending={picking.isPending}
         pickHelperText={picking.helperText}
-        connect={{
-          onConnect: function connectToSource() {
-            connect?.()
-          },
-          isConnecting:
-            librarySyncSession.isConnecting || locationsQuery.isFetching,
-          isDisabled: isConnectionMissing,
-          ...(connectError
-            ? {
-                error: errorToMessage(plugin.toUserError(connectError), {
-                  i18n,
-                }),
-              }
-            : {}),
-        }}
+        connect={connectPrompt}
         grantAccess={grantAccess}
         error={error}
         tree={
@@ -370,15 +393,13 @@ export function LibrarySyncLocations<Session, Location, Item>({
             : undefined
         }
       />
-      {isTreePickerOpen &&
-      browsing.type === "tree" &&
-      session &&
-      childrenLoader ? (
+      {treePickerSession && browsing.type === "tree" ? (
         <TreePickerDialog
           browsing={browsing}
-          session={session}
+          session={treePickerSession}
           locations={uniqueLocations}
-          childrenLoader={childrenLoader}
+          childrenLoader={toChildrenLoader(browsing, treePickerSession)}
+          connect={session ? undefined : connectPrompt}
           onClose={function closePicker() {
             setIsTreePickerOpen(false)
           }}

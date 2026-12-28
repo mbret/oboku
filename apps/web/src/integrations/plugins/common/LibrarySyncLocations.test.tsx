@@ -6,6 +6,7 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query"
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -64,7 +65,11 @@ const toFolderNode = (id: string): TreeNode => ({
 const fakePlugin: LocationsTreePlugin<FakeSession, string, FakeItem> = {
   browsing: {
     type: "tree",
-    toPickerRoots: () => [],
+    toPickerRoots: ({ name }) => [
+      toFolderNode("books"),
+      toFolderNode("sciFi"),
+      ...(name === "next session" ? [toFolderNode("comics")] : []),
+    ],
     loadFolder: mocks.loadFolder,
     toPickedLocation: (id) => ({ id, type: "folder" }),
     toLocations: (picks) => picks.map((pick) => pick.id),
@@ -150,6 +155,56 @@ const findTreeViewItem = async (name: RegExp) => {
   if (!item) throw new Error(`${name} is not in the tree view`)
 
   return item
+}
+
+const openFolder = async (name: RegExp, label: string) => {
+  const folderItem = await findTreeViewItem(name)
+  fireEvent.click(within(folderItem).getByText(label))
+
+  return folderItem
+}
+
+const openPicker = async () => {
+  const pickButton = screen.getByRole("button", {
+    name: "Pick folders and files",
+  })
+  await waitFor(function expectPickButtonFree() {
+    expect(pickButton.hasAttribute("disabled")).toBe(false)
+  })
+  fireEvent.click(pickButton)
+  await screen.findByRole("dialog")
+}
+
+const showTabAgain = () => {
+  focusManager.setFocused(false)
+  focusManager.setFocused(true)
+}
+
+const endSessionWhileBooksLoad = async () => {
+  const lateLoad = Promise.withResolvers<TreeNode[]>()
+  mocks.loadFolder
+    .mockReturnValueOnce(lateLoad.promise)
+    .mockRejectedValueOnce(
+      new SessionEndedError("The source ended the session."),
+    )
+  const { queryClient } = renderLocations(["books", "sciFi"])
+  await connectToSource()
+  await openFolder(/^Books/, "Books")
+  await openFolder(/^Sci-Fi/, "Sci-Fi")
+  await screen.findByText("The source ended the session.")
+
+  return {
+    failLateLoad: () =>
+      act(async function failLoadOfBooks() {
+        lateLoad.reject(new SessionEndedError("The source ended the session."))
+        await vi.waitFor(function expectLateLoadEnded() {
+          expect(queryClient.isFetching()).toBe(0)
+        })
+        await new Promise(function waitForTimersOfLoadEnd(resolve) {
+          setTimeout(resolve, 0)
+        })
+      }),
+  }
 }
 
 const readFromItems = async (_session: FakeSession, location: string) =>
@@ -285,32 +340,138 @@ describe("LibrarySyncLocations", () => {
     expect(within(booksItemAfterPick).getByText("Emma.pdf")).toBeTruthy()
   })
 
-  it("shows the error of a folder that fails to load, and asks to connect again when the source ended the session", async () => {
+  it("shows the error of a folder that fails to load in a toast", async () => {
+    const onToast = vi.fn<(toast: AppToast) => void>()
+    const subscription = toastsSubject.subscribe(onToast)
+    mocks.loadFolder.mockRejectedValue(new Error("The source is down."))
+    renderLocations(["books"])
+    await connectToSource()
+
+    await openFolder(/^Books/, "Books")
+
+    await waitFor(function expectErrorToast() {
+      expect(onToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description: "The source is down.",
+          severity: "error",
+        }),
+      )
+    })
+    expect(screen.getByRole("tree")).toBeTruthy()
+    subscription.unsubscribe()
+  })
+
+  it("asks to connect again when a folder fails to load because the source ended the session", async () => {
     const onToast = vi.fn<(toast: AppToast) => void>()
     const subscription = toastsSubject.subscribe(onToast)
     mocks.loadFolder.mockRejectedValue(
       new SessionEndedError("The source ended the session."),
     )
     renderLocations(["books"])
-
     await connectToSource()
-    const booksItem = await findTreeViewItem(/^Books/)
-    fireEvent.click(within(booksItem).getByText("Books"))
 
-    await waitFor(function expectConnectAgain() {
-      expect(screen.queryByRole("tree")).toBeNull()
-    })
-    expect(onToast).toHaveBeenCalledWith(
-      expect.objectContaining({
-        description: "The source ended the session.",
-        severity: "error",
-      }),
-    )
+    await openFolder(/^Books/, "Books")
+
+    expect(
+      await screen.findByText("The source ended the session."),
+    ).toBeTruthy()
+    expect(screen.queryByRole("tree")).toBeNull()
+    expect(onToast).not.toHaveBeenCalled()
     subscription.unsubscribe()
 
     await connectToSource()
 
     expect(await findTreeViewItem(/^Books/)).toBeTruthy()
+    expect(screen.queryByText("The source ended the session.")).toBeNull()
+  })
+
+  it("asks to connect again when a refresh finds that the source ended the session", async () => {
+    mocks.loadFolder
+      .mockResolvedValueOnce([toFolderNode("emma")])
+      .mockRejectedValue(new SessionEndedError("The source ended the session."))
+    renderLocations(["books"])
+    await connectToSource()
+    await openFolder(/^Books/, "Books")
+    await screen.findByText("Emma.pdf")
+
+    showTabAgain()
+
+    expect(
+      await screen.findByText("The source ended the session."),
+    ).toBeTruthy()
+    expect(screen.queryByRole("tree")).toBeNull()
+  })
+
+  it("lets the user connect again while the ended session still reads a location", async () => {
+    mocks.loadFolder.mockRejectedValueOnce(
+      new SessionEndedError("The source ended the session."),
+    )
+    const { setLocations } = renderLocations(["books"])
+    await connectToSource()
+    await findTreeViewItem(/^Books/)
+    mocks.readLocation.mockReturnValueOnce(new Promise(() => {}))
+    setLocations(["books", "emma"])
+    await waitFor(function expectReadStarted() {
+      expect(mocks.readLocation).toHaveBeenCalledTimes(2)
+    })
+
+    await openFolder(/^Books/, "Books")
+    await screen.findByText("The source ended the session.")
+
+    expect(
+      screen.getByRole("button", { name: "Connect" }).hasAttribute("disabled"),
+    ).toBe(false)
+  })
+
+  it("does not show the error of an ended session once a later session connected", async () => {
+    mocks.loadFolder.mockRejectedValueOnce(
+      new SessionEndedError("The source ended the session."),
+    )
+    const connect = vi
+      .fn<LibrarySyncConnection<FakeSession>["connect"]>()
+      .mockResolvedValueOnce({ name: "session" })
+      .mockResolvedValueOnce({ name: "next session" })
+      .mockRejectedValueOnce(new CancelError())
+    renderLocations(["books"], {
+      connection: { ...createConnection(), connect },
+    })
+    await connectToSource()
+    await openFolder(/^Books/, "Books")
+    await screen.findByText("The source ended the session.")
+    mocks.readLocation.mockRejectedValueOnce(new Error("The source is down."))
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }))
+    await screen.findByText("The source is down.")
+
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }))
+
+    expect(await screen.findByText(/^Connect to see the tree/)).toBeTruthy()
+    expect(connect).toHaveBeenCalledTimes(3)
+    expect(screen.queryByText("The source ended the session.")).toBeNull()
+  })
+
+  it("keeps the new session when a load of the last session fails late", async () => {
+    const { failLateLoad } = await endSessionWhileBooksLoad()
+    await connectToSource()
+
+    await failLateLoad()
+
+    expect(screen.getByRole("tree")).toBeTruthy()
+    expect(screen.queryByText("The source ended the session.")).toBeNull()
+  })
+
+  it("does not bring an ended session back when a load of an earlier session fails late", async () => {
+    const { failLateLoad } = await endSessionWhileBooksLoad()
+    mocks.loadFolder.mockRejectedValueOnce(
+      new SessionEndedError("The source ended the session again."),
+    )
+    await connectToSource()
+    await openFolder(/^Books/, "Books")
+    await screen.findByText("The source ended the session again.")
+
+    await failLateLoad()
+
+    expect(screen.queryByRole("tree")).toBeNull()
+    expect(screen.getByText("The source ended the session again.")).toBeTruthy()
   })
 
   it("keeps the children of an open folder and shows no error when they fail to load again", async () => {
@@ -318,15 +479,13 @@ describe("LibrarySyncLocations", () => {
     const subscription = toastsSubject.subscribe(onToast)
     mocks.loadFolder
       .mockResolvedValueOnce([toFolderNode("emma")])
-      .mockRejectedValue(new SessionEndedError("The source ended the session."))
+      .mockRejectedValue(new Error("The source is down."))
     const { queryClient } = renderLocations(["books"])
     await connectToSource()
-    const booksItem = await findTreeViewItem(/^Books/)
-    fireEvent.click(within(booksItem).getByText("Books"))
+    const booksItem = await openFolder(/^Books/, "Books")
     await within(booksItem).findByText("Emma.pdf")
 
-    focusManager.setFocused(false)
-    focusManager.setFocused(true)
+    showTabAgain()
 
     await waitFor(function expectRefreshFailed() {
       expect(mocks.loadFolder).toHaveBeenCalledTimes(2)
@@ -343,6 +502,122 @@ describe("LibrarySyncLocations", () => {
     })
 
     expect(await findTreeViewItem(/^Books/)).toBeTruthy()
+  })
+
+  describe("when the session ends while the picker is open", () => {
+    const createConnectionWithReconnect = (
+      reconnect: Promise<FakeSession>,
+    ): LibrarySyncConnection<FakeSession> => ({
+      ...createConnection(),
+      connect: vi
+        .fn<LibrarySyncConnection<FakeSession>["connect"]>()
+        .mockResolvedValueOnce({ name: "session" })
+        .mockReturnValueOnce(reconnect),
+    })
+
+    const endSessionInPicker = async (connection = createConnection()) => {
+      mocks.loadFolder.mockResolvedValueOnce([toFolderNode("emma")])
+      const { onLocationsChange } = renderLocations([], { connection })
+      await connectToSource()
+      await openPicker()
+      const picker = within(screen.getByRole("dialog"))
+      fireEvent.click(picker.getByText("Books"))
+      const emmaItem = await picker.findByRole("treeitem", { name: /^Emma/ })
+      fireEvent.click(within(emmaItem).getByRole("checkbox", { hidden: true }))
+      mocks.loadFolder.mockRejectedValueOnce(
+        new SessionEndedError("The source ended the session."),
+      )
+      showTabAgain()
+      await picker.findByText("The source ended the session.")
+
+      return { picker, onLocationsChange }
+    }
+
+    it("lets the user pick what they ticked", async () => {
+      const { picker, onLocationsChange } = await endSessionInPicker()
+
+      fireEvent.click(picker.getByRole("button", { name: "Pick" }))
+
+      expect(onLocationsChange).toHaveBeenCalledWith(["emma"])
+    })
+
+    it("lets the user connect again in the picker, then pick more with what they ticked", async () => {
+      const nextSession = { name: "next session" }
+      const { picker, onLocationsChange } = await endSessionInPicker(
+        createConnectionWithReconnect(Promise.resolve(nextSession)),
+      )
+      mocks.loadFolder.mockResolvedValue([toFolderNode("dune")])
+
+      fireEvent.click(picker.getByRole("button", { name: "Connect" }))
+      await waitFor(function expectConnected() {
+        expect(picker.queryByRole("button", { name: "Connect" })).toBeNull()
+      })
+      fireEvent.click(picker.getByText("Sci-Fi"))
+      const duneItem = await picker.findByRole("treeitem", { name: /^dune/ })
+      expect(mocks.loadFolder).toHaveBeenCalledWith(nextSession, "sciFi")
+      fireEvent.click(within(duneItem).getByRole("checkbox", { hidden: true }))
+      fireEvent.click(picker.getByRole("button", { name: "Pick" }))
+
+      expect(onLocationsChange).toHaveBeenCalledWith(["dune", "emma"])
+    })
+
+    it("keeps what the user ticked in each session when the session ends twice", async () => {
+      const { picker, onLocationsChange } = await endSessionInPicker(
+        createConnectionWithReconnect(
+          Promise.resolve({ name: "next session" }),
+        ),
+      )
+      fireEvent.click(picker.getByRole("button", { name: "Connect" }))
+      const comicsItem = await picker.findByRole("treeitem", {
+        name: /^comics/,
+      })
+      fireEvent.click(
+        within(comicsItem).getByRole("checkbox", { hidden: true }),
+      )
+      mocks.loadFolder.mockRejectedValueOnce(
+        new SessionEndedError("The source ended the session again."),
+      )
+
+      showTabAgain()
+      await picker.findByText("The source ended the session again.")
+      fireEvent.click(picker.getByRole("button", { name: "Pick" }))
+
+      expect(onLocationsChange).toHaveBeenCalledWith(["comics", "emma"])
+    })
+
+    it("still says why it is disconnected when the user cancels the sign-in", async () => {
+      const signIn = Promise.withResolvers<FakeSession>()
+      const { picker } = await endSessionInPicker(
+        createConnectionWithReconnect(signIn.promise),
+      )
+      const connectButton = picker.getByRole("button", { name: "Connect" })
+      fireEvent.click(connectButton)
+      await waitFor(function expectConnecting() {
+        expect(connectButton.hasAttribute("disabled")).toBe(true)
+      })
+      expect(picker.getByText("The source ended the session.")).toBeTruthy()
+
+      signIn.reject(new CancelError())
+
+      await waitFor(function expectConnectOffered() {
+        expect(connectButton.hasAttribute("disabled")).toBe(false)
+      })
+      expect(picker.getByText("The source ended the session.")).toBeTruthy()
+    })
+
+    it("stays closed when the user closes it before the source connects again", async () => {
+      const signIn = Promise.withResolvers<FakeSession>()
+      const { picker } = await endSessionInPicker(
+        createConnectionWithReconnect(signIn.promise),
+      )
+      fireEvent.click(picker.getByRole("button", { name: "Connect" }))
+      fireEvent.click(picker.getByRole("button", { name: "Cancel" }))
+
+      signIn.resolve({ name: "session" })
+
+      await screen.findByRole("tree")
+      expect(screen.queryByRole("dialog")).toBeNull()
+    })
   })
 
   describe("with the picker of the source", () => {

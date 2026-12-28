@@ -488,7 +488,7 @@ msgstr "Confirm"
 msgid "Confirm password"
 msgstr "Confirm password"
 
-#: src/integrations/plugins/common/LibrarySyncLocationsSection.tsx
+#: src/integrations/plugins/common/ConnectPrompt.tsx
 msgid "Connect"
 msgstr "Connect"
 
@@ -510,7 +510,7 @@ msgstr "Connect this connector to let oboku's server keep its password, so that 
 msgid "Connect this connector?"
 msgstr "Connect this connector?"
 
-#: src/integrations/plugins/common/LibrarySyncLocationsSection.tsx
+#: src/integrations/plugins/common/ConnectPrompt.tsx
 msgid "Connect to see the tree of what this sync covers, and to pick folders and files."
 msgstr "Connect to see the tree of what this sync covers, and to pick folders and files."
 

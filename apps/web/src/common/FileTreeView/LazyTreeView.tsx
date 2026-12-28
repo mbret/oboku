@@ -113,6 +113,7 @@ const toKeptFolderQueries = ({ treeId, folderIds, load }: FolderQueriesInput) =>
       staleTime: Number.POSITIVE_INFINITY,
       refetchOnWindowFocus: false,
       refetchOnReconnect: false,
+      retryOnMount: false,
     }
   })
 
@@ -137,9 +138,9 @@ const toRefreshedFolderQueries = ({
  * - `defaultExpandedItems` show open until the user closes them. Give only
  *   folders that come with their children.
  * - Opening a folder loads its children the first time.
- *   `childrenLoader.onError` reports that load if it fails, and opening the
- *   folder again loads it again. Opening a folder while its children load
- *   joins that load.
+ *   `childrenLoader.onError` reports that load if it fails, and the folder
+ *   closes, so that opening it again loads it again. Opening a folder while
+ *   its children load joins that load.
  * - Each loaded folder that shows open loads its children again when it or its
  *   parent opens, when the tab shows again and when the network comes back. It
  *   shows its last children while they load. If such a load fails, the folder
@@ -211,8 +212,11 @@ export function useLazyTree({
   }
   const shownItems = items.map(toShownNode)
 
+  const isFirstLoadFailed = (folderId: string) =>
+    queryByFolderId.get(folderId)?.isLoadingError ?? false
   const isExpanded = (itemId: string) =>
-    isExpandedById.get(itemId) ?? defaultExpandedItems?.includes(itemId)
+    !isFirstLoadFailed(itemId) &&
+    (isExpandedById.get(itemId) ?? defaultExpandedItems?.includes(itemId))
   const expandedItems = [
     ...new Set([...(defaultExpandedItems ?? []), ...isExpandedById.keys()]),
   ].filter(isExpanded)

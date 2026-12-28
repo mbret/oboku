@@ -10,6 +10,7 @@ import {
 } from "@mui/material"
 import type { ShelfFolders } from "@oboku/shared"
 import type { ChildrenLoader, TreeNode } from "../../../common/FileTreeView"
+import { ConnectPrompt, type ConnectPromptProps } from "./ConnectPrompt"
 import {
   LocationsTreeView,
   type LocationsTreeViewDirectives,
@@ -21,15 +22,6 @@ const TreeViewStack = styled(Stack)(function styleTreeViewStack({ theme }) {
     border: `1px solid ${theme.palette.divider}`,
     borderRadius: theme.shape.borderRadius,
     padding: theme.spacing(1),
-  }
-})
-
-const ConnectStack = styled(Stack)(function styleConnectStack({ theme }) {
-  return {
-    alignItems: "center",
-    gap: theme.spacing(2),
-    padding: theme.spacing(3, 2),
-    textAlign: "center",
   }
 })
 
@@ -68,12 +60,7 @@ export function LibrarySyncLocationsSection({
     directives?: LocationsTreeViewDirectives
     shelfFolders: ShelfFolders
   }
-  connect: {
-    onConnect: () => void
-    isConnecting: boolean
-    isDisabled: boolean
-    error?: string
-  }
+  connect: ConnectPromptProps
 }) {
   const { t } = useLingui()
   const isEverythingChecked = everything?.isChecked ?? false
@@ -156,23 +143,7 @@ export function LibrarySyncLocationsSection({
             }
           />
         ) : (
-          <ConnectStack>
-            <Typography
-              variant="body2"
-              sx={{ color: connect.error ? "error.main" : "text.secondary" }}
-            >
-              {connect.error ??
-                t`Connect to see the tree of what this sync covers, and to pick folders and files.`}
-            </Typography>
-            <Button
-              variant="contained"
-              disabled={connect.isDisabled}
-              loading={connect.isConnecting}
-              onClick={connect.onConnect}
-            >
-              <Trans>Connect</Trans>
-            </Button>
-          </ConnectStack>
+          <ConnectPrompt {...connect} />
         )}
       </TreeViewStack>
     </Stack>
