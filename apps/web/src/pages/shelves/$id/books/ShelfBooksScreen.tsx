@@ -9,6 +9,7 @@ import {
   useRemoveShelfFromBook,
 } from "../../../../books/helpers"
 import { useShelf } from "../../../../shelves/useShelf"
+import { useShelfBookIds } from "../../../../shelves/useShelfBookIds"
 import { useShelfComputedMetadata } from "../../../../shelves/useShelfComputedMetadata"
 import { useIsShelfProtected } from "../../../../shelves/useIsShelfProtected"
 import { notify } from "../../../../notifications/toasts"
@@ -28,6 +29,7 @@ export const ShelfBooksScreen = memo(function ShelfBooksScreen() {
   const { t } = useLingui()
   const { id: shelfId } = useParams<PathParam<typeof ROUTES.SHELF_BOOKS>>()
   const { data: shelf } = useShelf({ id: shelfId })
+  const { data: bookIds } = useShelfBookIds(shelfId)
   const metadata = useShelfComputedMetadata(shelf)
   const { data: isShelfProtected } = useIsShelfProtected(shelf)
   const isLibraryUnlocked = useSignalValue(
@@ -85,7 +87,7 @@ export const ShelfBooksScreen = memo(function ShelfBooksScreen() {
         />
       ) : (
         <BookSelectionView
-          persistedBookIds={shelf?.books}
+          persistedBookIds={bookIds}
           entityKey={shelfId}
           isSaving={isSaving}
           onSave={save}

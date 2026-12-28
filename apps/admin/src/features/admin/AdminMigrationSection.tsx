@@ -1,5 +1,6 @@
 import { Stack } from "@mantine/core"
 import {
+  adminMigrateBookLists,
   adminMigrateShelfCoverKeys,
   adminMigrateConnectorUrlSchemes,
   adminMigrateKoofrDirectives,
@@ -7,6 +8,7 @@ import {
   adminMigrateWebdavConnectors,
   adminMigrateWebdavResourceIds,
   adminResetRefreshTokenCreatedAt,
+  type BookListsMigrationResponseDto,
   type ShelfCoverKeysMigrationResponseDto,
   type ConnectorUrlSchemesMigrationResponseDto,
   type KoofrDirectivesMigrationResponseDto,
@@ -36,6 +38,9 @@ const describeKoofrDirectivesMigration = (
   result: KoofrDirectivesMigrationResponseDto,
 ) =>
   `${result.usersMigrated} user(s) migrated, ${result.librarySyncsUpdated} library sync(s) updated`
+
+const describeBookListsMigration = (result: BookListsMigrationResponseDto) =>
+  `${result.usersMigrated} user(s) migrated, ${result.booksUpdated} book(s) updated, ${result.listsUpdated} shelf/shelves and tag(s) updated, ${result.refusedWrites} document(s) refused (run it again if not 0)`
 
 const describeResourceIdMigration = (result: ResourceIdMigrationResponseDto) =>
   `${result.usersMigrated} user(s) migrated, ${result.linksUpdated} link(s) updated, ${result.collectionsUpdated} shelf/shelves updated`
@@ -92,6 +97,13 @@ export const AdminMigrationSection = () => (
       confirmMessage={DANGEROUS_ACTION_CONFIRMATION_MESSAGE}
       run={adminMigrateKoofrDirectives}
       describeResult={describeKoofrDirectivesMigration}
+    />
+    <MigrationPanel
+      title="Shelf and tag book lists migration"
+      label="move the book lists of shelves and tags to the books"
+      confirmMessage={DANGEROUS_ACTION_CONFIRMATION_MESSAGE}
+      run={adminMigrateBookLists}
+      describeResult={describeBookListsMigration}
     />
     <MigrationPanel
       title="Refresh-token created_at reset (run once)"

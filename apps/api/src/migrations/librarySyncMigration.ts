@@ -3,6 +3,7 @@ import { type StoredDirectives, sum } from "@oboku/shared"
 import type createNano from "nano"
 import { findAll, retryFn } from "../couch/dbHelpers.js"
 import { mapUserDatabases } from "../couch/mapUserDatabases.js"
+import { writeDocs } from "./writeDocs.js"
 
 const logger = new Logger("MigrationService")
 
@@ -49,19 +50,9 @@ const migrateUserLibrarySyncs = async (
     return migrated ? [migrated] : []
   })
 
-  if (docs.length === 0) return 0
+  const refusedIds = await writeDocs(userDb, docs, { migrationName: name })
 
-  const results = await userDb.bulk({ docs })
-
-  for (const { id, error } of results) {
-    if (error !== undefined) {
-      logger.warn(
-        `${name}: CouchDB refused library sync ${id} (${error}), the next run migrates it`,
-      )
-    }
-  }
-
-  return results.filter((result) => result.error === undefined).length
+  return docs.length - refusedIds.size
 }
 
 /**

@@ -228,6 +228,34 @@ export const isBookProtected = (
 ) => book.tags?.some((tagId) => protectedTagIds.includes(tagId)) ?? false
 
 /**
+ * The books of each shelf (`collections`) or of each tag (`tags`), by the id of
+ * the shelf or tag.
+ */
+export const groupBooksByList = <
+  TField extends "collections" | "tags",
+  TBook extends Record<TField, ReadonlyArray<string>>,
+>(
+  books: ReadonlyArray<TBook>,
+  field: TField,
+) => {
+  const booksByListId = new Map<string, TBook[]>()
+
+  for (const book of books) {
+    for (const listId of new Set(book[field])) {
+      const listBooks = booksByListId.get(listId)
+
+      if (listBooks) {
+        listBooks.push(book)
+      } else {
+        booksByListId.set(listId, [book])
+      }
+    }
+  }
+
+  return booksByListId
+}
+
+/**
  * A book nothing has happened to yet: no metadata fetched, never opened, in
  * no shelf. The web app and the API create their books from it, with
  * what they know of each on top.

@@ -5,6 +5,7 @@ import {
   computeShelfMetadata,
   directives,
   getMetadataFromBook,
+  groupBooksByList,
   hasReaderAcceptedExtension,
   isBookProtected,
   type LinkDocType,
@@ -130,25 +131,29 @@ export const isBookShown = ({
 }) => !book.isNotInterested && !isBookProtected(protectedTagIds, book)
 
 /**
- * The served books of a shelf, in its order, none when the catalog does not
- * list the shelf: the app hides a shelf holding a book under a protected tag,
- * and a shelf the catalog serves no book of would be empty.
+ * The served books of each shelf that the catalogs list, by the shelf's id. The
+ * app hides a shelf holding a book under a protected tag, served or not, and a
+ * shelf the catalog serves no book of would be empty.
  */
-export const toServedShelfBookIds = ({
-  shelfBookIds,
-  servedBookIds,
-  protectedBookIds,
+export const toServedBooksByShelf = <
+  TBook extends Pick<BookDocType, "collections">,
+>({
+  servedBooks,
+  protectedBooks,
 }: {
-  shelfBookIds: ReadonlyArray<string>
-  servedBookIds: ReadonlySet<string>
-  protectedBookIds: ReadonlySet<string>
-}) => {
-  const isShelfProtected = shelfBookIds.some((id) => protectedBookIds.has(id))
-  const servedShelfBookIds = [...new Set(shelfBookIds)].filter((id) =>
-    servedBookIds.has(id),
+  servedBooks: ReadonlyArray<TBook>
+  protectedBooks: ReadonlyArray<Pick<BookDocType, "collections">>
+}): ReadonlyMap<string, ReadonlyArray<TBook>> => {
+  const protectedShelfIds = new Set(
+    protectedBooks.flatMap(({ collections }) => collections),
   )
+  const servedBooksByShelf = groupBooksByList(servedBooks, "collections")
 
-  return isShelfProtected ? [] : servedShelfBookIds
+  return new Map(
+    Array.from(servedBooksByShelf).filter(
+      ([shelfId]) => !protectedShelfIds.has(shelfId),
+    ),
+  )
 }
 
 /** A shelf's name as the app shows it by default, without oboku's directives. */

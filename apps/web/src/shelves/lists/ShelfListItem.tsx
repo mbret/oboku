@@ -19,7 +19,7 @@ import { useShelfDisplayTitle } from "../useShelfDisplayTitle"
 import { useConfig } from "../../config/useConfig"
 import { generatePath, useNavigate } from "react-router"
 import { ROUTES } from "../../navigation/routes"
-import { selectHeldIds, useBookIds } from "../../books/states"
+import { useShelfBookIds } from "../useShelfBookIds"
 import { BookCount } from "../../books/BookCount"
 
 const ListItemButton = styled(MuiListItemButton)(({ theme }) => ({
@@ -57,9 +57,7 @@ export const ShelfListItem = memo(function ShelfListItem({
   )
   const title = useShelfDisplayTitle(metadata.title)
   const isEmptyShelf = id === config?.SHELF_EMPTY_ID
-  const { data: heldBookIds } = useBookIds({
-    select: selectHeldIds(item?.books),
-  })
+  const { data: bookIds } = useShelfBookIds(id)
 
   return (
     <ListItem
@@ -97,7 +95,7 @@ export const ShelfListItem = memo(function ShelfListItem({
         >
           <ListItemText
             primary={title ?? `\u00a0`}
-            secondary={<BookCount count={heldBookIds?.length} />}
+            secondary={<BookCount count={bookIds?.length} />}
             slotProps={{
               primary: {
                 sx: {

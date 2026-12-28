@@ -2,7 +2,6 @@ import { Logger } from "@nestjs/common"
 import type { SynchronizeAbleItem } from "../../../integrations/plugins/types.js"
 import { atomicUpdate } from "../../../couch/dbHelpers.js"
 import type { BookDocType } from "@oboku/shared"
-import type { BookLists } from "../bookLists.js"
 import type { SyncCandidates } from "../candidates.js"
 import type { Context } from "../types.js"
 
@@ -12,13 +11,7 @@ export const synchronizeBookWithParentShelves = async (
   book: Pick<BookDocType, "_id" | "collections">,
   parents: SynchronizeAbleItem[],
   context: Context,
-  {
-    bookLists,
-    candidates,
-  }: {
-    bookLists: Pick<BookLists, "add">
-    candidates: Pick<SyncCandidates, "findShelves">
-  },
+  { candidates }: { candidates: Pick<SyncCandidates, "findShelves"> },
 ) => {
   if (parents.length === 0) {
     // @todo remove shelves from the book ?
@@ -37,19 +30,6 @@ export const synchronizeBookWithParentShelves = async (
     parentMatches.map(({ shelf }) => [shelf._id, shelf]),
   )
   const parentShelves = Array.from(shelfById.values())
-
-  for (const shelf of parentShelves) {
-    const isBookListed = shelf.books.includes(book._id)
-
-    if (!isBookListed) {
-      bookLists.add({
-        rx_model: "obokucollection",
-        listId: shelf._id,
-        bookId: book._id,
-      })
-    }
-  }
-
   const parentShelfIds = parentShelves.map(({ _id }) => _id)
 
   /**

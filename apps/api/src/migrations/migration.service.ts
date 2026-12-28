@@ -26,6 +26,7 @@ import {
 import fs from "node:fs"
 import path from "node:path"
 import type {
+  BookListsMigrationResponseDto,
   ShelfCoverKeysMigrationResponseDto,
   ConnectorUrlSchemesMigrationResponseDto,
   KoofrDirectivesMigrationResponseDto,
@@ -33,6 +34,7 @@ import type {
   ResourceIdMigrationResponseDto,
   WebdavConnectorsMigrationResponseDto,
 } from "./migration.dto.js"
+import { migrateBookLists } from "./bookLists.js"
 import { migrateDropboxLibrarySyncs } from "./dropboxLibrarySyncs.js"
 import { migrateKoofrDirectives } from "./koofrDirectives.js"
 import { migrateWebdavLibrarySyncs } from "./webdavLibrarySyncs.js"
@@ -505,6 +507,10 @@ export class MigrationService implements OnApplicationBootstrap {
     return migrateKoofrDirectives(
       await this.couchService.createAdminNanoInstance(),
     )
+  }
+
+  async migrateBookLists(): Promise<BookListsMigrationResponseDto> {
+    return migrateBookLists(await this.couchService.createAdminNanoInstance())
   }
 
   async migrateDropboxLibrarySyncs() {

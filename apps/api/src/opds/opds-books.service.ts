@@ -43,8 +43,8 @@ import {
   type ServedConnections,
   type ServedLink,
   toCatalogPage,
+  toServedBooksByShelf,
   toServedFileHeaders,
-  toServedShelfBookIds,
   toServedTitle,
   toShelfTitle,
 } from "./opds-books.js"
@@ -117,9 +117,14 @@ const readServedLinkIds = async ({
   return new Set(servedLinks.map(({ _id }) => _id))
 }
 
+type BookSummary = Pick<
+  BookDocType,
+  "_id" | "links" | "tags" | "collections" | "isNotInterested" | "createdAt"
+>
+
 /**
  * The summaries of the books the catalogs serve, in the library's order, and
- * the ids of every book under a protected tag, served or not.
+ * those of each shelf the catalogs list.
  */
 const readServedLibrary = async ({
   db,
@@ -133,29 +138,35 @@ const readServedLibrary = async ({
     readServedLinkIds({ db, connections }),
     find(db, "book", {
       selector: {},
-      fields: ["_id", "links", "tags", "isNotInterested", "createdAt"],
+      fields: [
+        "_id",
+        "links",
+        "tags",
+        "collections",
+        "isNotInterested",
+        "createdAt",
+      ],
     }),
   ])
-  const summaries: Pick<
-    BookDocType,
-    "_id" | "links" | "tags" | "isNotInterested" | "createdAt"
-  >[] = bookSummaries
+  const allSummaries: BookSummary[] = bookSummaries
+  const summaries = allSummaries
+    .filter(function isServedBook(book) {
+      const firstLinkId = book.links[0]
+      const isFirstLinkServed =
+        firstLinkId !== undefined && servedLinkIds.has(firstLinkId)
+
+      return isFirstLinkServed && isBookShown({ book, protectedTagIds })
+    })
+    .toSorted(compareNewestFirst)
 
   return {
-    summaries: summaries
-      .filter(function isServedBook(book) {
-        const firstLinkId = book.links[0]
-        const isFirstLinkServed =
-          firstLinkId !== undefined && servedLinkIds.has(firstLinkId)
-
-        return isFirstLinkServed && isBookShown({ book, protectedTagIds })
-      })
-      .toSorted(compareNewestFirst),
-    protectedBookIds: new Set(
-      summaries
-        .filter((book) => isBookProtected(protectedTagIds, book))
-        .map(({ _id }) => _id),
-    ),
+    summaries,
+    summariesByShelf: toServedBooksByShelf({
+      servedBooks: summaries,
+      protectedBooks: allSummaries.filter((book) =>
+        isBookProtected(protectedTagIds, book),
+      ),
+    }),
   }
 }
 
@@ -165,29 +176,29 @@ const readServedLibrary = async ({
  */
 const readServedShelves = async ({
   db,
-  servedBookIds,
-  protectedBookIds,
+  summariesByShelf,
 }: {
   db: createNano.DocumentScope<unknown>
-  servedBookIds: ReadonlySet<string>
-  protectedBookIds: ReadonlySet<string>
+  summariesByShelf: ReadonlyMap<string, ReadonlyArray<BookSummary>>
 }) => {
   const shelves = await find(db, "obokucollection", {
     selector: {},
-    fields: ["_id", "books", "metadata"],
+    fields: ["_id", "metadata"],
   })
 
   return shelves
     .flatMap(function toServedShelf(shelf) {
-      const bookCount = toServedShelfBookIds({
-        shelfBookIds: shelf.books,
-        servedBookIds,
-        protectedBookIds,
-      }).length
-      const isShelfListed = bookCount > 0
+      const servedBooks = summariesByShelf.get(shelf._id)
+      const isShelfListed = servedBooks !== undefined
 
       return isShelfListed
-        ? [{ id: shelf._id, title: toShelfTitle(shelf), bookCount }]
+        ? [
+            {
+              id: shelf._id,
+              title: toShelfTitle(shelf),
+              bookCount: servedBooks.length,
+            },
+          ]
         : []
     })
     .toSorted(compareByTitle)
@@ -252,13 +263,7 @@ export class OpdsBooksService {
     page: number
   }) {
     const library = await this.findServedLibrary(owner)
-    const shelves = library
-      ? await readServedShelves({
-          db: library.db,
-          servedBookIds: new Set(library.summaries.map(({ _id }) => _id)),
-          protectedBookIds: library.protectedBookIds,
-        })
-      : []
+    const shelves = library ? await readServedShelves(library) : []
     const servedPage = toCatalogPage(shelves, page)
 
     if (!servedPage) throw new NotFoundException()
@@ -292,18 +297,16 @@ export class OpdsBooksService {
       { selector: { _id: shelfId } },
       { db: library.db },
     )
-    const shelfBookIds = shelf
-      ? toServedShelfBookIds({
-          shelfBookIds: shelf.books,
-          servedBookIds: new Set(library.summaries.map(({ _id }) => _id)),
-          protectedBookIds: library.protectedBookIds,
-        })
-      : []
-    const isShelfListed = !!shelf && shelfBookIds.length > 0
+    const servedBooks = library.summariesByShelf.get(shelfId)
+    const isShelfListed = shelf !== null && servedBooks !== undefined
 
     if (!isShelfListed) throw new NotFoundException()
 
-    const books = await fetchByIds(library.db, "book", shelfBookIds)
+    const books = await fetchByIds(
+      library.db,
+      "book",
+      servedBooks.map(({ _id }) => _id),
+    )
     const booksByTitle = books
       .map((book) => ({ id: book._id, title: toServedTitle(book), book }))
       .toSorted(compareByTitle)

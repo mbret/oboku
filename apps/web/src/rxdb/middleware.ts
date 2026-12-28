@@ -1,114 +1,11 @@
 import type { UpdateQuery } from "rxdb"
 import type { useDatabase } from "./index"
-import type {
-  BookDocType,
-  ShelfDocType,
-  LinkDocType,
-  TagsDocType,
-} from "@oboku/shared"
+import type { BookDocType, LinkDocType } from "@oboku/shared"
 
 type Database = NonNullable<ReturnType<typeof useDatabase>["db"]>
 
 export const applyHooks = (db: Database) => {
-  db.book.postSave(async (data) => {
-    const tagsFromWhichToRemoveBook = await db.tag
-      .find({
-        selector: {
-          books: {
-            $in: [data._id],
-          },
-          _id: {
-            $nin: data.tags,
-          },
-        },
-      })
-      .exec()
-
-    // @todo bulk
-    await Promise.all(
-      tagsFromWhichToRemoveBook.map(async (tag) => {
-        await tag.incrementalUpdate({
-          $pullAll: {
-            books: [data._id],
-          },
-        })
-      }),
-    )
-
-    // Update all the tags that are referenced by this book but are
-    // not yet linked
-    const tagsFromWhichToAddBook = await db.tag
-      .find({
-        selector: {
-          books: {
-            // if at least one of the books is data._id it will work.
-            // be careful with $nin
-            $nin: [data._id],
-          },
-          _id: {
-            $in: data.tags,
-          },
-        },
-      })
-      .exec()
-
-    // @todo bulk
-    await Promise.all(
-      tagsFromWhichToAddBook.map(async (tag) => {
-        await tag.incrementalUpdate({
-          $push: {
-            books: data._id,
-          },
-        })
-      }),
-    )
-  }, false)
-
   db.book.postRemove(async (data) => {
-    /**
-     * When a book is removed, detach it from all tags
-     * that contains its reference
-     */
-    const tagsContainingBook = await db.tag
-      .find({
-        selector: {
-          books: {
-            $in: [data._id],
-          },
-        },
-      })
-      .exec()
-
-    await Promise.all(
-      tagsContainingBook.map(async (tag) => {
-        await tag.incrementalUpdate({
-          $pullAll: {
-            books: [data._id],
-          },
-        } satisfies UpdateQuery<TagsDocType>)
-      }),
-    )
-
-    const shelvesContainingBook = await db.obokucollection
-      .find({
-        selector: {
-          books: {
-            $in: [data._id],
-          },
-        },
-      })
-      .exec()
-
-    await Promise.all(
-      shelvesContainingBook.map(async (rxDocument) =>
-        rxDocument.incrementalUpdate({
-          $pullAll: {
-            books: [data._id],
-          },
-        } satisfies UpdateQuery<ShelfDocType>),
-      ),
-    )
-
     /**
      * Remove any link attached to that book
      */

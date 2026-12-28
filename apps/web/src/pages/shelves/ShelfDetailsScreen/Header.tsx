@@ -8,7 +8,7 @@ import coverPlaceholder from "../../../assets/cover-placeholder.jpg"
 import ShelfBgSvg from "../../../assets/series-bg.svg"
 import { StatusChip } from "../../../shelves/series/StatusChip"
 import { useShelfComputedMetadata } from "../../../shelves/useShelfComputedMetadata"
-import { selectHeldIds, useBookIds } from "../../../books/states"
+import { useShelfBookIds } from "../../../shelves/useShelfBookIds"
 import { BookCount } from "../../../books/BookCount"
 
 export const Header = memo(function Header({ id }: { id: string | undefined }) {
@@ -20,9 +20,7 @@ export const Header = memo(function Header({ id }: { id: string | undefined }) {
   })
   const { uri: coverUri, hasCover } = useShelfCoverUri(shelf)
   const metadata = useShelfComputedMetadata(shelf)
-  const { data: heldBookIds } = useBookIds({
-    select: selectHeldIds(shelf?.books),
-  })
+  const { data: bookIds } = useShelfBookIds(id)
   const headerPt = [
     `calc(${theme.spacing(1)} + ${50}px)`,
     `calc(${theme.spacing(1)} + ${60}px)`,
@@ -116,7 +114,7 @@ export const Header = memo(function Header({ id }: { id: string | undefined }) {
             }}
             gutterBottom
           >
-            <BookCount count={heldBookIds?.length} />
+            <BookCount count={bookIds?.length} />
           </Typography>
           {shelf?.type === "series" && (
             <Stack

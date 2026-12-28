@@ -17,7 +17,6 @@ const storedShelfFields = [
   "_id",
   "linkType",
   "linkData",
-  "books",
   "syncAt",
   "createdAt",
   "librarySyncIds",
@@ -195,8 +194,6 @@ const createResourceIndex = <Resource extends { _id: string }>(
  *   deleted book file and a book file of a deleted book.
  * - A book file keeps the `data` read here: `updateLinkData` checks the
  *   stored copy before it writes.
- * - A shelf's `books` lacks the joins that `bookLists` writes during the
- *   run. A book then joins again, and the write drops the duplicate.
  */
 export const readCandidates = async ({
   db,

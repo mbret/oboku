@@ -19,6 +19,7 @@ import {
 import { useSignalValue } from "reactjrx"
 import { shelfActionsDrawerOverlay } from "../../../shelves/ShelfActionsDrawer/ShelfActionsDrawer"
 import { useShelf } from "../../../shelves/useShelf"
+import { useShelfBookIds } from "../../../shelves/useShelfBookIds"
 import { useEffect, useState } from "react"
 import { useBooks } from "../../../books/states"
 import { sortBooksBy } from "../../../books/helpers"
@@ -111,7 +112,7 @@ export const ShelfDetailsScreen = () => {
     id,
   })
   useGoBackWhenRemoved(id, shelf)
-  const shelfBookIds = shelf?.books
+  const { data: shelfBookIds } = useShelfBookIds(id)
   const { data: sortedBookIds } = useBooks({
     select: function selectVisibleShelfBookIds(books) {
       if (!shelfBookIds || !matchesDownloadState) return undefined

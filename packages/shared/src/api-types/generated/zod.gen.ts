@@ -169,6 +169,13 @@ export const zKoofrDirectivesMigrationResponseDto = z.object({
     librarySyncsUpdated: z.number()
 });
 
+export const zBookListsMigrationResponseDto = z.object({
+    usersMigrated: z.number(),
+    booksUpdated: z.number(),
+    listsUpdated: z.number(),
+    refusedWrites: z.number()
+});
+
 export const zResourceIdMigrationResponseDto = z.object({
     usersMigrated: z.number(),
     linksUpdated: z.number(),
@@ -799,6 +806,8 @@ export const zAdminMigrateWebdavConnectorsResponse = zWebdavConnectorsMigrationR
 export const zAdminMigrateConnectorUrlSchemesResponse = zConnectorUrlSchemesMigrationResponseDto;
 
 export const zAdminMigrateKoofrDirectivesResponse = zKoofrDirectivesMigrationResponseDto;
+
+export const zAdminMigrateBookListsResponse = zBookListsMigrationResponseDto;
 
 export const zAdminMigrateWebdavResourceIdsResponse = zResourceIdMigrationResponseDto;
 

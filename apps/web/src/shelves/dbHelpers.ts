@@ -20,19 +20,28 @@ export const getShelfById = (database: Database, id: string) => {
   )
 }
 
+export const createEmptyShelf = (id: string): ShelfDocType => ({
+  _id: id,
+  _rev: ``,
+  books: [],
+  createdAt: new Date().toISOString(),
+  modifiedAt: null,
+  rx_model: "obokucollection",
+  rxdbMeta: { lwt: 0 },
+  metadata: [{ type: "user", title: "Books without a shelf" }],
+})
+
 /**
- * The virtual shelf of the books in no shelf this device holds. A
- * book whose shelf ids all point to deleted shelves, or to
- * shelves the device has not received yet, is one of them.
+ * The ids of the books in no shelf this device holds. A book whose shelf ids
+ * all point to deleted shelves, or to shelves the device has not received yet,
+ * is one of them.
  */
-export const observeEmptyShelf = ({
+export const observeIdsOfBooksWithoutShelf = ({
   db,
-  id,
   includeProtected,
   isNotInterested,
 }: {
   db: Database
-  id: string
   includeProtected: boolean
   isNotInterested?: "with" | "none" | "only" | undefined
 }) => {
@@ -56,17 +65,5 @@ export const observeEmptyShelf = ({
         .map(({ _id }) => _id)
     }),
     distinctUntilChanged(isShallowEqual),
-    map(function toEmptyShelf(bookIds): ShelfDocType {
-      return {
-        _id: id,
-        _rev: ``,
-        books: bookIds,
-        createdAt: new Date().toISOString(),
-        modifiedAt: null,
-        rx_model: "obokucollection",
-        rxdbMeta: { lwt: 0 },
-        metadata: [{ type: "user", title: "Books without a shelf" }],
-      }
-    }),
   )
 }

@@ -6,7 +6,7 @@ import {
   isBookShown,
   toCatalogPage,
   toServedFile,
-  toServedShelfBookIds,
+  toServedBooksByShelf,
   toShelfTitle,
 } from "./opds-books.js"
 
@@ -144,28 +144,18 @@ describe("toShelfTitle", () => {
   })
 })
 
-describe("toServedShelfBookIds", () => {
-  const servedBookIds = new Set(["book-dune", "book-emma"])
-  const protectedBookIds = new Set(["book-private"])
+describe("toServedBooksByShelf", () => {
+  it("gives each shelf its served books, and leaves out a shelf holding a book under a protected tag", () => {
+    const emma = { collections: ["shelf-classics", "shelf-classics"] }
+    const dune = { collections: ["shelf-sci-fi", "shelf-classics"] }
+    const protectedBook = { collections: ["shelf-sci-fi", "shelf-private"] }
 
-  it("keeps the shelf's served books once each, in its order", () => {
     expect(
-      toServedShelfBookIds({
-        shelfBookIds: ["book-emma", "book-dropbox", "book-dune", "book-emma"],
-        servedBookIds,
-        protectedBookIds,
+      toServedBooksByShelf({
+        servedBooks: [emma, dune],
+        protectedBooks: [protectedBook],
       }),
-    ).toEqual(["book-emma", "book-dune"])
-  })
-
-  it("lists nothing of a shelf holding a book under a protected tag", () => {
-    expect(
-      toServedShelfBookIds({
-        shelfBookIds: ["book-dune", "book-private"],
-        servedBookIds,
-        protectedBookIds,
-      }),
-    ).toEqual([])
+    ).toEqual(new Map([["shelf-classics", [emma, dune]]]))
   })
 })
 

@@ -18,7 +18,6 @@ import { fetchByIds, getOrCreateTagFromName } from "../../couch/dbHelpers.js"
 import { Logger } from "@nestjs/common"
 import { from, lastValueFrom, mergeMap, toArray } from "rxjs"
 import { CoversService } from "../../covers/covers.service.js"
-import { createBookLists } from "./bookLists.js"
 import { readCandidates, type SyncCandidates } from "./candidates.js"
 import { createStoredDirectivesFinder } from "./storedDirectives.js"
 
@@ -79,10 +78,7 @@ export const synchronizeFromLibrarySync = async (
    * - The ids of the shelves to refresh are returned to the caller so
    *   their refreshes are only emitted once all books are persisted with their
    *   tags and `isShelfProtected` sees the true picture.
-   * - `bookLists` is closed before this returns, so the shelves list every
-   *   book of the run when their refreshes read them.
    */
-  const bookLists = createBookLists(ctx)
   const syncedShelves = await syncListing({
     ctx,
     items: synchronizeAble.items,
@@ -97,19 +93,10 @@ export const synchronizeFromLibrarySync = async (
         shelfParents: toShelfParents(parents, roles),
         coversService,
         movedLinkIds,
-        bookLists,
         candidates,
       })
     },
-  }).catch(async function closeBookListsAndFail(error: unknown) {
-    await bookLists.close().catch(function logBookListsFailure(listsError) {
-      logger.error(listsError)
-    })
-
-    throw error
   })
-
-  await bookLists.close()
 
   const isWholeSourceListed = !synchronizeAble.isPartial
 

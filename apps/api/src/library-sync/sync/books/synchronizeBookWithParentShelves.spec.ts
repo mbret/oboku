@@ -25,8 +25,9 @@ const folder = (name: string): SynchronizeAbleItem => ({
 
 const syncDuneInto = async (
   shelfByFolderName: Record<string, StoredShelf | undefined>,
+  { collections = [] }: { collections?: string[] } = {},
 ) => {
-  const bookLists = { add: vi.fn() }
+  const book = { ...dune, collections }
   const writeBook = vi.fn(async function writeDune() {
     return { ok: true, id: dune._id, rev: "2-a" }
   })
@@ -44,7 +45,7 @@ const syncDuneInto = async (
     },
     db: {
       get: async function readDune() {
-        return structuredClone(dune)
+        return structuredClone(book)
       },
       insert: writeBook,
     },
@@ -52,11 +53,10 @@ const syncDuneInto = async (
   } as unknown as Context
 
   await synchronizeBookWithParentShelves(
-    dune,
+    book,
     Object.keys(shelfByFolderName).map(folder),
     context,
     {
-      bookLists,
       candidates: {
         findShelves: async function findShelfOfEachFolder(identities) {
           return identities.flatMap(function toShelfMatch(identity) {
@@ -74,34 +74,43 @@ const syncDuneInto = async (
     },
   )
 
-  return { bookLists, writeBook }
+  return { report: context.syncReport.prepare().report, writeBook }
 }
 
 describe("synchronizeBookWithParentShelves", () => {
-  it("joins the book to the parent shelves that do not list it", async () => {
-    const { bookLists } = await syncDuneInto({
-      Dune: shelfNamed("Dune"),
-      "Sci-Fi": shelfNamed("Sci-Fi", { books: ["book-dune"] }),
-    })
+  it("adds to the book the parent shelves that it does not list, and reports each new pair", async () => {
+    const { report, writeBook } = await syncDuneInto(
+      { Dune: shelfNamed("Dune"), "Sci-Fi": shelfNamed("Sci-Fi") },
+      { collections: ["Favorites", "Sci-Fi"] },
+    )
 
-    expect(bookLists.add).toHaveBeenCalledExactlyOnceWith({
-      rx_model: "obokucollection",
-      listId: "Dune",
-      bookId: "book-dune",
-    })
+    expect(writeBook).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ collections: ["Favorites", "Sci-Fi", "Dune"] }),
+    )
+    expect(
+      report.map(({ id, linkedTo }) => [id, linkedTo?.map(({ id }) => id)]),
+    ).toEqual([
+      ["book-dune", ["Dune"]],
+      ["Dune", ["book-dune"]],
+    ])
+  })
+
+  it("writes nothing for a book that lists every parent shelf", async () => {
+    const { report, writeBook } = await syncDuneInto(
+      { Dune: shelfNamed("Dune") },
+      { collections: ["Dune"] },
+    )
+
+    expect(writeBook).not.toHaveBeenCalled()
+    expect(report).toEqual([])
   })
 
   it("joins no shelf for a parent that the lookup finds none for", async () => {
-    const { bookLists, writeBook } = await syncDuneInto({
+    const { writeBook } = await syncDuneInto({
       Dune: shelfNamed("Dune"),
       "Sci-Fi": undefined,
     })
 
-    expect(bookLists.add).toHaveBeenCalledExactlyOnceWith({
-      rx_model: "obokucollection",
-      listId: "Dune",
-      bookId: "book-dune",
-    })
     expect(writeBook).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ collections: ["Dune"] }),
     )

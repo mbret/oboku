@@ -2,18 +2,16 @@ import type { ShelfDocType } from "@oboku/shared"
 import type { DeepReadonlyObject } from "rxdb"
 import { useBookCoverUrl } from "../books/useBookCover"
 import { useConfig } from "../config/useConfig"
-import { selectHeldIds, useBookIds } from "../books/states"
+import { useShelfBookIds } from "./useShelfBookIds"
 
 export const useShelfCoverUri = (
   shelf?: DeepReadonlyObject<ShelfDocType> | null,
 ) => {
   const { data: config } = useConfig()
   const assetHash = shelf?.lastMetadataUpdatedAt?.toString()
-  const { data: heldBookIds } = useBookIds({
-    select: selectHeldIds(shelf?.books),
-  })
+  const { data: bookIds } = useShelfBookIds(shelf?._id)
   const { coverSrc: firstBookCoverSrc, hasCoverMetadata } = useBookCoverUrl({
-    bookId: heldBookIds?.[0],
+    bookId: bookIds?.[0],
   })
   const urlParams = new URLSearchParams({
     ...(assetHash && {

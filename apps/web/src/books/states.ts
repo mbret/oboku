@@ -1,4 +1,4 @@
-import { isBookProtected } from "@oboku/shared"
+import { groupBooksByList, isBookProtected } from "@oboku/shared"
 import { useProtectedTagIds } from "../tags/helpers"
 import { useLink } from "../links/states"
 import { map } from "rxjs"
@@ -77,46 +77,42 @@ export const useBooks = <TData = DeepReadonlyObject<BookDocType>[]>({
 }
 
 /**
- * The ids of every book this device holds, protected or not. Takes the options
- * of a live query, such as a `select`.
+ * The ids of the books this device holds in a shelf (`collections`) or a tag
+ * (`tags`), protected or not, oldest book first. `undefined` while `id` is.
  */
-export const useBookIds = <TData = string[]>(
-  options: Omit<
-    UseLiveQuery$Options<string[], unknown, TData>,
-    "queryKey" | "queryFn"
-  > = {},
-) => {
+export const useBookIdsByList = ({
+  field,
+  id,
+}: {
+  field: "collections" | "tags"
+  id: string | undefined
+}) => {
   const { db } = useDatabase()
 
-  return useLiveQuery$<string[], unknown, TData>({
+  return useLiveQuery$({
     ...createRxdbQueryDefaultOptions(),
-    queryKey: createRxdbQueryKey(db, "bookIds"),
+    queryKey: createRxdbQueryKey(db, "bookIdsByList", field),
     queryFn: db
-      ? function observeAllBookIds() {
-          return db.book.find({}).$.pipe(
-            map(function toBookIds(books) {
-              return books.map(({ _id }) => _id)
+      ? function observeBookIdsByList() {
+          return db.book.find({ sort: [{ createdAt: "asc" }] }).$.pipe(
+            map(function toBookIdsByList(books): Record<string, string[]> {
+              return Object.fromEntries(
+                Array.from(
+                  groupBooksByList(books, field),
+                  function toListEntry([listId, listBooks]) {
+                    return [listId, listBooks.map(({ _id }) => _id)]
+                  },
+                ),
+              )
             }),
           )
         }
       : skipToken,
-    ...options,
+    select: function selectBookIdsOfList(bookIdsByList) {
+      return id === undefined ? undefined : (bookIdsByList[id] ?? [])
+    },
   })
 }
-
-/**
- * A `useBookIds` selector: the ids in `ids` of the books this device holds, in
- * the order of `ids`, or `undefined` while `ids` is. `ids` can hold ids of
- * deleted books, or of books the device has not received yet.
- */
-export const selectHeldIds =
-  (ids: DeepReadonlyArray<string> | undefined) => (bookIds: string[]) => {
-    if (ids === undefined) return undefined
-
-    const heldBookIds = new Set(bookIds)
-
-    return ids.filter((id) => heldBookIds.has(id))
-  }
 
 type BookQueryOptions = RxdbQueryOptions<DeepReadonlyObject<BookDocType> | null>
 

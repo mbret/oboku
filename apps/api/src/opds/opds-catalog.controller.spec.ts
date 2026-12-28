@@ -282,6 +282,7 @@ const DUNE = {
   rx_model: "book",
   links: [DRIVE_LINK._id],
   tags: [],
+  collections: [],
   createdAt: Date.parse("2026-01-10T08:00:00.000Z"),
   metadata: [
     { type: "link", title: "Dune [oboku~isbn~9780441013593].epub" },
@@ -296,10 +297,25 @@ const DUNE = {
 
 const LIBRARY = {
   books: [
-    DUNE,
-    { ...DUNE, _id: "book-private", tags: [PROTECTED_TAG._id] },
-    { ...DUNE, _id: "book-skipped", isNotInterested: true },
-    { ...DUNE, _id: "book-dropbox", links: [DROPBOX_LINK._id] },
+    { ...DUNE, collections: ["shelf-dune", "shelf-private"] },
+    {
+      ...DUNE,
+      _id: "book-private",
+      tags: [PROTECTED_TAG._id],
+      collections: ["shelf-private"],
+    },
+    {
+      ...DUNE,
+      _id: "book-skipped",
+      isNotInterested: true,
+      collections: ["shelf-unserved"],
+    },
+    {
+      ...DUNE,
+      _id: "book-dropbox",
+      links: [DROPBOX_LINK._id],
+      collections: ["shelf-dune", "shelf-unserved"],
+    },
     { ...DUNE, _id: "book-mixed", links: [DROPBOX_LINK._id, DRIVE_LINK._id] },
     { ...DUNE, _id: "book-unlinked", links: [] },
     {
@@ -341,6 +357,7 @@ const LIBRARY = {
     {
       ...DUNE,
       _id: "book-blame",
+      collections: ["shelf-dune", "shelf-comics", "shelf-blame"],
       createdAt: Date.parse("2026-03-05T08:00:00.000Z"),
       metadata: [
         { type: "link", title: "BLAME! 03.cbz" },
@@ -355,6 +372,7 @@ const LIBRARY = {
     {
       ...DUNE,
       _id: "book-arrakis",
+      collections: ["shelf-dune", "shelf-untitled"],
       createdAt: Date.parse("2026-01-05T08:00:00.000Z"),
       metadata: [
         { type: "link", title: "Arrakis.epub" },
@@ -371,38 +389,32 @@ const LIBRARY = {
     {
       _id: "shelf-dune",
       rx_model: "obokucollection",
-      books: ["book-dune", "book-blame", "book-arrakis", "book-dropbox"],
       metadata: [{ type: "link", title: "Dune saga [oboku~series]" }],
     },
     {
       _id: "shelf-comics",
       rx_model: "obokucollection",
-      books: ["book-blame"],
       metadata: [{ type: "user", title: "comics" }],
     },
     {
       _id: "shelf-blame",
       rx_model: "obokucollection",
       type: "series",
-      books: ["book-blame"],
       metadata: [{ type: "link", title: "BLAME!" }],
     },
     {
       _id: "shelf-untitled",
       rx_model: "obokucollection",
-      books: ["book-arrakis"],
       metadata: [],
     },
     {
       _id: "shelf-private",
       rx_model: "obokucollection",
-      books: ["book-dune", "book-private"],
       metadata: [{ type: "link", title: "Private" }],
     },
     {
       _id: "shelf-unserved",
       rx_model: "obokucollection",
-      books: ["book-skipped", "book-dropbox"],
       metadata: [{ type: "link", title: "Unserved" }],
     },
   ],
