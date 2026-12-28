@@ -439,6 +439,10 @@ msgstr "Check your inbox for a link to finish creating your account."
 msgid "Check your inbox for a magic link to verify this account and sign in."
 msgstr "Check your inbox for a magic link to verify this account and sign in."
 
+#: src/books/details/metadataProvider/CatalogProviderContent.tsx
+msgid "Checked on"
+msgstr "Checked on"
+
 #: src/reader/BookLoading.tsx
 msgid "Checking your KOReader position..."
 msgstr "Checking your KOReader position..."
@@ -997,6 +1001,10 @@ msgstr "Here are some examples of valid URIs:"
 #: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
 msgid "Hide details"
 msgstr "Hide details"
+
+#: src/librarySyncs/LibrarySyncActionsDrawer.tsx
+msgid "Hides this sync from the Sync screen while your library is locked. Its books stay visible"
+msgstr "Hides this sync from the Sync screen while your library is locked. Its books stay visible"
 
 #: src/common/dialogs/presets.ts
 msgid "Hold on a minute!"
@@ -2322,6 +2330,10 @@ msgstr "The source did not answer oboku's server, or answered with an error. Try
 msgid "The source took too long to answer oboku's server."
 msgstr "The source took too long to answer oboku's server."
 
+#: src/reader/BookError.tsx
+msgid "The store that sold <0>{bookTitle}</0> locked it to its own apps with DRM, so oboku cannot open it. <1>Learn more</1>"
+msgstr "The store that sold <0>{bookTitle}</0> locked it to its own apps with DRM, so oboku cannot open it. <1>Learn more</1>"
+
 #: src/errors/ErrorMessage.tsx
 msgid "The sync server could not be reached, or did not answer like a KOReader sync server. Check the address."
 msgstr "The sync server could not be reached, or did not answer like a KOReader sync server. Check the address."
@@ -2345,6 +2357,10 @@ msgstr "Theming"
 #: src/auth/AuthorizeActionDialog.tsx
 msgid "This action requires explicit authorization. Please enter your Master Password to continue."
 msgstr "This action requires explicit authorization. Please enter your Master Password to continue."
+
+#: src/reader/BookError.tsx
+msgid "This book has DRM"
+msgstr "This book has DRM"
 
 #: src/errors/ErrorMessage.tsx
 msgid "This book is too large to send by email. Integrations > Send to Kindle shows the limit."
@@ -2404,11 +2420,6 @@ msgid "This tag is protected"
 msgstr "This tag is protected"
 
 #: src/tags/TagActionsDrawer.tsx
-msgid "This will lock and hide books behind it. Use unlock features to display them"
-msgstr "This will lock and hide books behind it. Use unlock features to display them"
-
-#: src/librarySyncs/LibrarySyncActionsDrawer.tsx
-msgctxt "library sync"
 msgid "This will lock and hide books behind it. Use unlock features to display them"
 msgstr "This will lock and hide books behind it. Use unlock features to display them"
 

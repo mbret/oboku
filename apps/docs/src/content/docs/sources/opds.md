@@ -10,7 +10,7 @@ To let reading apps browse your oboku library through OPDS instead, see [OPDS Se
 
 - OPDS 1 catalogs, whose feeds are Atom XML. OPDS 2 catalogs (JSON) are not supported yet.
 - Free books only: the ones the catalog offers to download as a whole, without buying, borrowing or subscribing. Samples are skipped too.
-- The formats oboku can read, going by the type the catalog gives each file. When a book comes in several formats, oboku takes the first one it can read.
+- The formats oboku can read, going by the type the catalog gives each file. When a book comes in several formats, oboku takes the first one it can read, and a Kindle format only when the book has no other.
 - Reading only: oboku never uploads books to the catalog or deletes them from it.
 - Like with other sources, books get their metadata and cover from their file.
 

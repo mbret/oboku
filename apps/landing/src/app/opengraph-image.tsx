@@ -58,7 +58,8 @@ export default async function OpenGraphImage() {
           {landingTagline}
         </div>
         <div style={{ fontSize: 28, lineHeight: 1.4, color: "#5f5f5f" }}>
-          EPUB, comics, PDF · Google Drive, Dropbox, OneDrive, WebDAV, Synology
+          EPUB, Kindle, comics, PDF · Google Drive, Dropbox, OneDrive, WebDAV,
+          Synology
         </div>
       </div>
       <div

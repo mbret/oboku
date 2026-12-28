@@ -439,6 +439,10 @@ msgstr "Consultez votre boîte de réception pour trouver le lien qui termine la
 msgid "Check your inbox for a magic link to verify this account and sign in."
 msgstr "Consultez votre boîte de réception pour trouver le lien magique qui vérifie ce compte et vous connecte."
 
+#: src/books/details/metadataProvider/CatalogProviderContent.tsx
+msgid "Checked on"
+msgstr "Vérifié le"
+
 #: src/reader/BookLoading.tsx
 msgid "Checking your KOReader position..."
 msgstr "Vérification de votre position KOReader..."
@@ -997,6 +1001,10 @@ msgstr "Voici quelques exemples d'URI valides :"
 #: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
 msgid "Hide details"
 msgstr "Masquer les détails"
+
+#: src/librarySyncs/LibrarySyncActionsDrawer.tsx
+msgid "Hides this sync from the Sync screen while your library is locked. Its books stay visible"
+msgstr "Masque cette synchronisation de l'écran Synchronisation tant que votre bibliothèque est verrouillée. Ses livres restent visibles"
 
 #: src/common/dialogs/presets.ts
 msgid "Hold on a minute!"
@@ -2322,6 +2330,10 @@ msgstr "La source n'a pas répondu au serveur d'oboku, ou a répondu par une err
 msgid "The source took too long to answer oboku's server."
 msgstr "La source a mis trop de temps à répondre au serveur d'oboku."
 
+#: src/reader/BookError.tsx
+msgid "The store that sold <0>{bookTitle}</0> locked it to its own apps with DRM, so oboku cannot open it. <1>Learn more</1>"
+msgstr "La boutique qui a vendu <0>{bookTitle}</0> l'a verrouillé par DRM pour ses propres applications : oboku ne peut pas l'ouvrir. <1>En savoir plus</1>"
+
 #: src/errors/ErrorMessage.tsx
 msgid "The sync server could not be reached, or did not answer like a KOReader sync server. Check the address."
 msgstr "Le serveur de synchronisation est injoignable, ou n'a pas répondu comme un serveur de synchronisation KOReader. Vérifiez l'adresse."
@@ -2345,6 +2357,10 @@ msgstr "Apparence"
 #: src/auth/AuthorizeActionDialog.tsx
 msgid "This action requires explicit authorization. Please enter your Master Password to continue."
 msgstr "Cette action demande une autorisation explicite. Saisissez votre mot de passe principal pour continuer."
+
+#: src/reader/BookError.tsx
+msgid "This book has DRM"
+msgstr "Ce livre est protégé par DRM"
 
 #: src/errors/ErrorMessage.tsx
 msgid "This book is too large to send by email. Integrations > Send to Kindle shows the limit."
@@ -2406,11 +2422,6 @@ msgstr "Cette étiquette est protégée"
 #: src/tags/TagActionsDrawer.tsx
 msgid "This will lock and hide books behind it. Use unlock features to display them"
 msgstr "Verrouille et masque les livres qui portent cette étiquette. Déverrouillez la bibliothèque pour les afficher"
-
-#: src/librarySyncs/LibrarySyncActionsDrawer.tsx
-msgctxt "library sync"
-msgid "This will lock and hide books behind it. Use unlock features to display them"
-msgstr "Verrouille et masque les livres de cette synchronisation. Déverrouillez la bibliothèque pour les afficher"
 
 #: src/auth/DeleteAccountDialog.tsx
 msgid "This will permanently delete your account ({email}) and all associated data including books, shelves, tags, reading progress, and library syncs. This action cannot be undone."

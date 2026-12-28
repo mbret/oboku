@@ -38,6 +38,8 @@ export class OfflineError extends Error {
 
 export class StreamerFileNotSupportedError extends Error {}
 export class StreamerFileNotFoundError extends Error {}
+/** The book file is locked to the apps of the store that sold it. */
+export class StreamerFileDrmError extends Error {}
 
 /**
  * Thrown to escalate an unrecoverable failure to the app-level error boundary,

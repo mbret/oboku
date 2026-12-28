@@ -619,7 +619,7 @@ describe("OPDS crawl", () => {
     ])
   })
 
-  it("takes the first format of a book it can read", async () => {
+  it("takes the first format of a book it can read, other than a Kindle one", async () => {
     const catalog = await startServer({
       "/opds": {
         body: feed(
@@ -660,6 +660,48 @@ describe("OPDS crawl", () => {
           acquisition: {
             href: `${catalog.origin}/1.epub`,
             type: "application/epub+zip",
+          },
+        },
+      },
+    ])
+  })
+
+  it("takes a Kindle format when the book has no other", async () => {
+    const catalog = await startServer({
+      "/opds": {
+        body: feed(
+          entry({
+            id: "urn:book:1",
+            title: "Book 1",
+            links: [
+              link({
+                rel: ACQUISITION_REL,
+                href: "/1.azw3",
+                type: "application/x-mobi8-ebook",
+              }),
+              link({
+                rel: ACQUISITION_REL,
+                href: "/1.mobi",
+                type: "application/x-mobipocket-ebook",
+              }),
+            ],
+          }),
+        ),
+      },
+    })
+    allowServers(catalog)
+
+    const items = await crawlCatalog({
+      feedUrl: `${catalog.origin}/opds`,
+      connectorUrl: catalog.origin,
+    })
+
+    expect(items).toMatchObject([
+      {
+        linkData: {
+          acquisition: {
+            href: `${catalog.origin}/1.azw3`,
+            type: "application/x-mobi8-ebook",
           },
         },
       },

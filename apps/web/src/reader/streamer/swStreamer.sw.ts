@@ -1,7 +1,7 @@
 import { ServiceWorkerStreamer } from "@prose-reader/streamer"
 import { STREAMER_URL_PREFIX } from "../../config/envs.shared"
 import { getBookFile } from "../../download/getBookFile.shared"
-import { getArchiveForZipFile, isRarFile } from "./archives.shared"
+import { getArchiveForFile, isRarFile } from "./archives.shared"
 import {
   StreamerFileNotFoundError,
   StreamerFileNotSupportedError,
@@ -44,7 +44,7 @@ export const swStreamer = new ServiceWorkerStreamer({
       throw new StreamerFileNotSupportedError(`FileNotSupportedError`)
     }
 
-    return await getArchiveForZipFile(file)
+    return await getArchiveForFile(file)
   },
   onError: onResourceError,
 })

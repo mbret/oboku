@@ -17,6 +17,7 @@ export const links = {
   documentation: `https://docs.oboku.me`,
   documentationConnectors: `https://docs.oboku.me/guides/connectors`,
   documentationGoogle: `https://docs.oboku.me/self-hosting/configuration/google`,
+  documentationKindleBooks: `https://docs.oboku.me/guides/books#kindle-books`,
   documentationKoreaderSyncServer: `https://docs.oboku.me/guides/koreader-sync-server`,
   documentationLibrarySyncs: `https://docs.oboku.me/guides/library-syncs`,
   documentationOpds: `https://docs.oboku.me/sources/opds`,

@@ -46,11 +46,28 @@ const CBR_FILE_TYPES = Object.fromEntries(
   ]),
 )
 
+/**
+ * The types of Kindle books. Each lists its own extension first, which names
+ * the file of a book downloaded from an OPDS catalog.
+ */
+const KINDLE_FILE_TYPES = {
+  "application/x-mobipocket-ebook": [".mobi", ".prc"],
+  "application/vnd.amazon.ebook": [".azw"],
+  "application/vnd.amazon.mobi8-ebook": [".azw3"],
+  // Calibre's type for .azw3 files
+  "application/x-mobi8-ebook": [".azw3"],
+}
+
+const KINDLE_MIME_TYPES = Object.keys(KINDLE_FILE_TYPES)
+
+const KINDLE_EXTENSIONS = Object.values(KINDLE_FILE_TYPES).flat()
+
 export const READER_ACCEPTED_FILE_TYPES = {
   "text/plain": [".txt"],
   ...ZIP_FILE_TYPES,
   ...CBR_FILE_TYPES,
   "application/pdf": [".pdf"],
+  ...KINDLE_FILE_TYPES,
 }
 
 export const isPotentialZipFile = ({
@@ -65,6 +82,22 @@ export const isPotentialZipFile = ({
   return (
     ZIP_EXTENSIONS.some((extension) => normalizedName?.endsWith(extension)) ||
     ZIP_MIME_TYPES.includes(getMimeTypeEssence(mimeType ?? ""))
+  )
+}
+
+export const isKindleFile = ({
+  name,
+  mimeType,
+}: {
+  name?: string | null
+  mimeType?: string | null
+}) => {
+  const normalizedName = name?.toLowerCase()
+
+  return (
+    KINDLE_EXTENSIONS.some((extension) =>
+      normalizedName?.endsWith(extension),
+    ) || KINDLE_MIME_TYPES.includes(getMimeTypeEssence(mimeType ?? ""))
   )
 }
 
