@@ -1,3 +1,4 @@
+import type { ResolvedCollection } from "@prose-reader/archive-reader"
 import type { BookDocType } from "../db/books"
 import * as directives from "../directives"
 import {
@@ -12,7 +13,7 @@ import {
   getBookMetadataProvider,
   getOrderedBookMetadataProviders,
 } from "./index"
-import { isIdentifiedSeries } from "./series"
+import { getSeriesKey, isIdentifiedSeries } from "./series"
 
 /** What the app shows of a book: its metadata entries merged by priority. */
 export type BookDisplayMetadata = ReadonlyBookMetadataFields & {
@@ -73,6 +74,9 @@ export const getBookMetadataEntryFields = (
     : fields
 }
 
+const hasSeriesKey = (series: DeepReadonly<ResolvedCollection>) =>
+  getSeriesKey(series) !== undefined
+
 const isFieldStated = (
   value: ReadonlyBookMetadataFields[keyof ReadonlyBookMetadataFields],
 ) => {
@@ -97,7 +101,9 @@ const withStatedFieldsOnly = (
  * that states it, the user's edits winning. An empty list or date states
  * nothing, and the title loses its directives. The series are the exception:
  * the highest provider that states an identified series gives all of them,
- * above any provider that states series by name only.
+ * above any provider that states series by name only. A series that
+ * {@link getSeriesKey} finds no key for, such as a position alone, states
+ * nothing.
  */
 export const getMetadataFromBook = (
   book:
@@ -133,12 +139,14 @@ export const getMetadataFromBook = (
   ]
 
   const orderedLayers = [
-    ...list.map(
-      (entry): MergeLayer => ({
+    ...list.map((entry): MergeLayer => {
+      const fields = getBookMetadataEntryFields(entry, format)
+
+      return {
         provider: getBookMetadataProvider(entry),
-        fields: getBookMetadataEntryFields(entry, format),
-      }),
-    ),
+        fields: { ...fields, series: fields.series?.filter(hasSeriesKey) },
+      }
+    }),
     ...(directiveLayer ? [directiveLayer] : []),
   ].toSorted(
     (a, b) =>

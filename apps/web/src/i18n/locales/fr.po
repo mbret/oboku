@@ -1947,6 +1947,11 @@ msgctxt "library tab"
 msgid "Series"
 msgstr "Séries"
 
+#: src/books/details/metadataProvider/fieldLabels.ts
+msgctxt "series of a book"
+msgid "Series"
+msgstr "Séries"
+
 #: src/integrations/server/serverPlugin/index.tsx
 msgid "Server files"
 msgstr "Fichiers du serveur"
@@ -2500,6 +2505,10 @@ msgstr "Déverrouillé"
 msgctxt "state of the secrets"
 msgid "Unlocked"
 msgstr "Déverrouillés"
+
+#: src/books/details/metadataProvider/formatters.ts
+msgid "Unnamed series"
+msgstr "Série sans nom"
 
 #: src/common/selection/SelectionToolbar.tsx
 msgid "Unselect all"

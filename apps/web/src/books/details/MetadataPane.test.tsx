@@ -51,3 +51,67 @@ describe("MetadataPane, the file size row", () => {
     expect(getFileSizeRow()?.textContent).toBe("File sizeunknown")
   })
 })
+
+describe("MetadataPane, the series row", () => {
+  it("shows each series the file states, with the book's position in it", () => {
+    renderPaneForBookWith([
+      {
+        type: "file",
+        version: 5,
+        metadata: {
+          titles: [{ value: "Berserk 3" }],
+          belongsTo: {
+            series: [
+              { name: "Berserk", position: 3 },
+              { name: "Dark fantasy classics" },
+            ],
+          },
+        },
+      },
+    ])
+
+    expect(screen.getByText("Series")).toBeTruthy()
+    expect(screen.getByText("Berserk #3")).toBeTruthy()
+    expect(screen.getByText("Dark fantasy classics")).toBeTruthy()
+  })
+
+  it("names a series a catalog identifies without a name as an unnamed series", () => {
+    renderPaneForBookWith([
+      {
+        type: "catalog",
+        version: 1,
+        providerId: "googleBooks",
+        score: 1,
+        accepted: true,
+        signals: [],
+        metadata: {
+          titles: [{ value: "Berserk Volume 3" }],
+          belongsTo: {
+            series: [
+              {
+                identifiers: [
+                  { scheme: "GoogleBooks", value: "X6qZGgAAABDHsM" },
+                ],
+                position: 3,
+              },
+            ],
+          },
+        },
+      },
+    ])
+
+    expect(screen.getByText("Unnamed series #3")).toBeTruthy()
+  })
+
+  it("shows no series row when the book states no series it can be grouped by", () => {
+    renderPaneForBookWith([
+      {
+        type: "file",
+        version: 5,
+        metadata: { belongsTo: { series: [{ position: 3 }] } },
+      },
+    ])
+
+    expect(screen.queryByText("Series")).toBeNull()
+  })
+})

@@ -23,7 +23,7 @@ The form of a library sync can show a tree view of what the sync covers, for exa
 - On a folder: `shelf`, `not-shelf` and `ignore`.
 - On a file: `ignore`.
 
-The other directives work only in a name. In the app, set the tags, the ISBN and the metadata options of a book on the book itself, and make a shelf a series on the shelf.
+The other directives work only in a name. In the app, set the tags, the ISBN and the metadata options of a book on the book itself.
 
 The next sync applies them. A directive that the name already sets is locked in the tree view.
 

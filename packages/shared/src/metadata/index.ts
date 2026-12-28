@@ -252,6 +252,7 @@ export const BOOK_METADATA_FIELDS_BY_PROVIDER = {
     "publisher",
     "languages",
     "subjects",
+    "series",
   ],
   file: [
     "title",
@@ -265,6 +266,7 @@ export const BOOK_METADATA_FIELDS_BY_PROVIDER = {
     "pageCount",
     "contentType",
     "isbn",
+    "series",
   ],
   link: ["title", "contentType", "size", "modifiedAt"],
   user: ["isbn"],

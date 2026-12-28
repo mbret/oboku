@@ -6,13 +6,15 @@ import { DescriptionRow } from "./DescriptionRow"
 import { MetadataItemList } from "./MetadataItemList"
 import { useBook } from "../states"
 import { getMetadataFromBook } from "../metadata"
+import { BOOK_METADATA_FIELD_LABELS } from "./metadataProvider/fieldLabels"
 import {
   formatBookMetadataDate,
   formatList,
+  formatSeries,
 } from "./metadataProvider/formatters"
 
 export const MetadataPane = ({ bookId }: { bookId?: string }) => {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const { data: book } = useBook({ id: bookId })
 
   const metadata = getMetadataFromBook(book)
@@ -42,6 +44,14 @@ export const MetadataPane = ({ bookId }: { bookId?: string }) => {
             values={[{ label: metadata.publisher }]}
             label={t`Publisher`}
           />
+          {metadata.series && (
+            <MetadataItemList
+              values={metadata.series.map((series) => ({
+                label: formatSeries(series, { i18n }),
+              }))}
+              label={i18n._(BOOK_METADATA_FIELD_LABELS.series)}
+            />
+          )}
         </Stack>
         <List
           sx={{ width: "100%", bgcolor: "background.paper" }}

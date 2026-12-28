@@ -40,6 +40,22 @@ const DOI_ONLY_CATALOG_MATCH = {
   metadata: { identifiers: [{ scheme: "DOI", value: "10.1000/182" }] },
 } satisfies CatalogMetadata
 
+const UNNAMED_SERIES_ONLY_CATALOG_MATCH = {
+  type: "catalog",
+  version: 1,
+  providerId: "googleBooks",
+  score: 1,
+  accepted: true,
+  signals: [],
+  metadata: {
+    belongsTo: {
+      series: [
+        { identifiers: [{ scheme: "GoogleBooks", value: "X6qZGgAAABDHsM" }] },
+      ],
+    },
+  },
+} satisfies CatalogMetadata
+
 const FILE_WITH_TITLE_AND_ISBN = {
   type: "file",
   version: 5,
@@ -86,6 +102,15 @@ describe("MetadataProviderPane, the properties of each provider", () => {
     expect(catalogRow.getByText("1 property")).toBeTruthy()
     expect(catalogRow.getByText("10.1000/182")).toBeTruthy()
     expect(catalogRow.queryByText("No data yet")).toBeNull()
+  })
+
+  it("counts and previews a catalog match whose only data is a series without a name", () => {
+    renderPaneForBookMetadata([UNNAMED_SERIES_ONLY_CATALOG_MATCH])
+
+    const catalogRow = getProviderRow("Catalog")
+
+    expect(catalogRow.getByText("1 property")).toBeTruthy()
+    expect(catalogRow.getByText("Unnamed series")).toBeTruthy()
   })
 
   it("counts an ISBN once, as the identifier the file provider screen shows", () => {

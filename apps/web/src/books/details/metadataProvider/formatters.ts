@@ -1,12 +1,15 @@
-import type { MessageDescriptor } from "@lingui/core"
+import type { I18n, MessageDescriptor } from "@lingui/core"
 import { msg } from "@lingui/core/macro"
 import {
   type BookMetadataFields,
   type BOOK_METADATA_FIELDS_BY_PROVIDER,
+  type DeepReadonly,
   type ReadonlyBookMetadataFields,
   assertNever,
   formatBytes,
+  isIdentifiedSeries,
 } from "@oboku/shared"
+import type { ResolvedCollection } from "@prose-reader/archive-reader"
 
 export const formatList = (
   values: readonly string[] | undefined,
@@ -28,6 +31,47 @@ export const formatBookMetadataDate = (
   }
   return undefined
 }
+
+const withoutZeroDecimals = (positionLabel: string) =>
+  positionLabel.replace(/^(\d+)\.0+$/, "$1")
+
+/**
+ * The label is never read as a number: in an EPUB, `98.10` is issue 10 of
+ * volume 98, and `98.1` is issue 1.
+ */
+const getShownSeriesPosition = ({
+  position,
+  positionLabel,
+}: DeepReadonly<ResolvedCollection>) =>
+  positionLabel === undefined ? position : withoutZeroDecimals(positionLabel)
+
+export const formatSeries = (
+  series: DeepReadonly<ResolvedCollection>,
+  { i18n }: { i18n: I18n },
+): string | undefined => {
+  const shownName =
+    series.name ??
+    (isIdentifiedSeries(series) ? i18n._(msg`Unnamed series`) : undefined)
+  const shownPosition = getShownSeriesPosition(series)
+  const label = [
+    shownName,
+    shownPosition === undefined ? undefined : `#${shownPosition}`,
+  ]
+    .filter((part) => part !== undefined)
+    .join(" ")
+
+  return label || undefined
+}
+
+export const formatSeriesList = (
+  seriesList: ReadonlyBookMetadataFields["series"],
+  { i18n }: { i18n: I18n },
+): string | undefined =>
+  formatList(
+    seriesList
+      ?.map((series) => formatSeries(series, { i18n }))
+      .filter((label) => label !== undefined),
+  )
 
 /**
  * Union of every field name advertised by at least one metadata provider
@@ -67,6 +111,7 @@ export const coverConfidenceLabels: Record<
 export const formatBookMetadataField = (
   fields: ReadonlyBookMetadataFields | undefined,
   field: BookMetadataFieldKey,
+  { i18n }: { i18n: I18n },
 ): string | undefined => {
   if (!fields) return undefined
 
@@ -77,6 +122,8 @@ export const formatBookMetadataField = (
       return formatList(fields[field])
     case "date":
       return formatBookMetadataDate(fields[field])
+    case "series":
+      return formatSeriesList(fields[field], { i18n })
     case "size":
       // `LinkMetadata.size` is stored as a string; formatBytes also
       // tolerates numbers in case a future provider widens that.

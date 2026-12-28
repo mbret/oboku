@@ -302,10 +302,13 @@ describe("getMetadataFromBook, for the series several sources state", () => {
     ).toEqual([{ name: "Berserk Deluxe Edition", position: 1 }])
   })
 
-  it("keeps the file's series over a catalog that states a position only", () => {
+  it("keeps the file's series over a catalog that comes first and states a position only", () => {
     expect(
       getMetadataFromBook(
-        { metadata: [catalogMatch([{ position: 3 }]), fileInBerserk] },
+        {
+          metadata: [catalogMatch([{ position: 3 }]), fileInBerserk],
+          metadataSourcePriority: ["catalog", "file"],
+        },
         format,
       ).series,
     ).toEqual([{ name: "Berserk", position: 3 }])

@@ -94,6 +94,7 @@ export default defineConfig({
             "guides/google-account-connection",
             "guides/connectors",
             "guides/shelves",
+            "guides/series",
             "guides/tags",
             "guides/books",
             "guides/library-syncs",

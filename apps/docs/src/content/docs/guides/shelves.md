@@ -9,7 +9,9 @@ By default a shelf is a simple group of books. In order to start having more met
 
 ## Convert a shelf into a series
 
-To make a shelf a series you can either mark it in the app or use a [Directives](/guides/directives).
+To make a shelf a series, add the [`series`](/guides/directives#series) directive to the name of its folder. A shelf that you make in the app cannot become a series.
+
+The series that a book's metadata states are a different thing: see [Series](/guides/series).
 
 ## Remove a shelf
 
