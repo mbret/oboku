@@ -15,6 +15,7 @@ import { MetadataFieldRow } from "./MetadataFieldRow"
 import { MetadataIdentifierRows } from "./MetadataIdentifierRows"
 import { BOOK_METADATA_FIELD_LABELS as L } from "./fieldLabels"
 import { formatBookMetadataDate, formatList } from "./formatters"
+import { formatDate } from "../../../i18n/format"
 
 const checkedDateFormat: Intl.DateTimeFormatOptions = { dateStyle: "medium" }
 
@@ -56,7 +57,7 @@ export const CatalogProviderContent = ({ entry }: Props) => {
       {checkedAt !== undefined && (
         <MetadataFieldRow
           label={t`Checked on`}
-          value={i18n.date(checkedAt, checkedDateFormat)}
+          value={formatDate(checkedAt, checkedDateFormat, i18n)}
         />
       )}
       <MetadataFieldRow

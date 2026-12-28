@@ -7,6 +7,7 @@ import {
 import type { I18n } from "@lingui/core"
 import type { SyncReportEntryDto } from "@oboku/shared"
 import { createDurationFromSeconds } from "../../common/date/duration"
+import { formatNumber, getFormattingLocales } from "../../i18n/format"
 
 const zeroSecondsFormat: Intl.NumberFormatOptions = {
   style: "unit",
@@ -38,11 +39,11 @@ export const formatReportDuration = (start: Date, end: Date, i18n: I18n) => {
   )
 
   if (totalSeconds === 0) {
-    return i18n.number(0, zeroSecondsFormat)
+    return formatNumber(0, zeroSecondsFormat, i18n)
   }
 
   const durationFormatter = new Intl.DurationFormat(
-    i18n.locales ?? i18n.locale,
+    getFormattingLocales(i18n),
     { style: "short" },
   )
 

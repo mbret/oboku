@@ -24,6 +24,7 @@ import { SkeletonLoader } from "./SkeletonLoader"
 import { ReportSummary } from "./ReportSummary"
 import { PageContainer } from "../../common/PageContainer"
 import { isQueryUnavailable } from "../../queries/isQueryUnavailable"
+import { formatDate } from "../../i18n/format"
 
 type ReportItemEvent = {
   hasOccurred: (item: SyncReportEntryDto) => boolean
@@ -293,7 +294,7 @@ function ReportHeaderRow({
           variant="filled"
         />
         <ReportDateTypography variant="body1" component="h2">
-          {i18n.date(entry.createdAt, shortDateTimeFormat)}
+          {formatDate(entry.createdAt, shortDateTimeFormat, i18n)}
         </ReportDateTypography>
         <Box>
           {entry.report.state === "error" && (

@@ -26,9 +26,8 @@ export function pickSupportedLocale(
 }
 
 /**
- * Returns the tags of `languages` in the language of `locale`, then `locale`.
- * Dates and numbers use them, so they keep the reader's region (`en-GB`,
- * `fr-CA`) when that region's language is the app language.
+ * The tags of `languages` in the language of `locale`, so that dates and
+ * numbers keep the reader's region (`en-GB`, `fr-CA`), and `locale` itself.
  */
 export function pickFormattingLocales(
   locale: SupportedLocale,

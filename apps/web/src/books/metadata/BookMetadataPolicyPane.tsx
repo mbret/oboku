@@ -15,6 +15,7 @@ import type {
   MetadataFileDownloadOverride,
 } from "@oboku/shared"
 import { MetadataFetchPolicyListItem } from "../../metadata/MetadataFetchPolicyListItem"
+import { formatDate } from "../../i18n/format"
 
 const lastRefreshedDateFormat: Intl.DateTimeFormatOptions = {
   dateStyle: "medium",
@@ -56,7 +57,7 @@ export const BookMetadataPolicyPane = memo(function BookMetadataPolicyPane({
   const lastRefreshedDate =
     lastRefreshedAt === null
       ? null
-      : i18n.date(lastRefreshedAt, lastRefreshedDateFormat)
+      : formatDate(lastRefreshedAt, lastRefreshedDateFormat, i18n)
 
   return (
     <List
