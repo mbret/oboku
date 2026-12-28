@@ -1174,6 +1174,10 @@ msgstr "Dropbox"
 msgid "Dropbox answered with the status {status}."
 msgstr "Dropbox answered with the status {status}."
 
+#: src/integrations/dropbox/dropboxPlugin/lib/auth.ts
+msgid "Dropbox did not complete the sign-in in time. Try again."
+msgstr "Dropbox did not complete the sign-in in time. Try again."
+
 #: src/integrations/dropbox/dropboxPlugin/lib/errors.ts
 msgid "Dropbox ended the session. Connect again."
 msgstr "Dropbox ended the session. Connect again."
@@ -1438,6 +1442,10 @@ msgstr "Google volume ID"
 #: src/integrations/google/gsi.ts
 msgid "Google's sign-in script has not loaded. Make sure nothing blocks accounts.google.com, then try again."
 msgstr "Google's sign-in script has not loaded. Make sure nothing blocks accounts.google.com, then try again."
+
+#: src/integrations/google/auth.ts
+msgid "Google's window could not open. Allow pop-ups for oboku, then try again."
+msgstr "Google's window could not open. Allow pop-ups for oboku, then try again."
 
 #: src/integrations/plugins/common/ResolveLocationsAccessAlert.tsx
 msgid "Grant"
@@ -1960,6 +1968,10 @@ msgstr "Move {providerLabel} down"
 #: src/books/details/MetadataProviderPane.tsx
 msgid "Move {providerLabel} up"
 msgstr "Move {providerLabel} up"
+
+#: src/integrations/one-drive/oneDrivePlugin/auth/auth.ts
+msgid "Multiple Microsoft accounts were found. Please clear the OneDrive session from the OneDrive integration page and sign in again."
+msgstr "Multiple Microsoft accounts were found. Please clear the OneDrive session from the OneDrive integration page and sign in again."
 
 #: src/integrations/opds/servers/RenameOpdsServerDialog.tsx
 #: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
@@ -3420,6 +3432,10 @@ msgstr "The Synology NAS answered with an error."
 #: src/integrations/synology/common/errors.ts
 msgid "The Synology NAS answered with error code {errorCode}."
 msgstr "The Synology NAS answered with error code {errorCode}."
+
+#: src/integrations/synology/common/client.ts
+msgid "The Synology NAS answered with the status {status}."
+msgstr "The Synology NAS answered with the status {status}."
 
 #: src/integrations/synology/common/errors.ts
 msgid "The Synology NAS refused the session, for example because the NAS restarted. Connect again."

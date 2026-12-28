@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import { SIGNAL_RESET, signal } from "reactjrx"
 import { CancelError } from "../../errors/errors.shared"
 import { addSeconds } from "../../common/date/addSeconds"
@@ -49,9 +50,6 @@ export const requestGoogleAccessToken = async (
 
 /** Google's answer when the user closes its consent screen with "Cancel". */
 const ACCESS_DENIED_ERROR = "access_denied"
-
-const POPUP_BLOCKED_MESSAGE =
-  "Google's window could not open. Allow pop-ups for oboku, then try again."
 
 export const isPopupClosedError = (error: unknown) =>
   typeof error === "object" &&
@@ -114,7 +112,13 @@ export const requestGoogleAuthorizationCode = ({
           return
         }
 
-        reject(isPopupBlocked ? new Error(POPUP_BLOCKED_MESSAGE) : error)
+        reject(
+          isPopupBlocked
+            ? new Error(
+                t`Google's window could not open. Allow pop-ups for oboku, then try again.`,
+              )
+            : error,
+        )
       },
     })
 
