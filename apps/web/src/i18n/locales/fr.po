@@ -346,7 +346,6 @@ msgstr "Autorisé : le fichier peut être téléchargé pour en extraire une cou
 msgid "Alphabetical - A > Z"
 msgstr "Alphabétique - A > Z"
 
-#: src/metadata/MetadataFetchPolicyDialog.tsx
 #: src/metadata/useResolvedMetadataFetchEnabled.ts
 #: src/settings/ReadingSettings.tsx
 msgid "Always"
@@ -876,28 +875,12 @@ msgid "Current session"
 msgstr "Session actuelle"
 
 #: src/metadata/useResolvedMetadataFetchEnabled.ts
-msgid "Currently fetching because this item is not protected."
-msgstr "Récupération en cours, car cet élément n'est pas protégé."
-
-#: src/metadata/useResolvedMetadataFetchEnabled.ts
-msgid "Currently fetching because this item is protected."
-msgstr "Récupération en cours, car cet élément est protégé."
-
-#: src/metadata/useResolvedMetadataFetchEnabled.ts
 msgid "currently fetching external metadata (this item is not protected)"
 msgstr "métadonnées externes récupérées (cet élément n'est pas protégé)"
 
 #: src/metadata/useResolvedMetadataFetchEnabled.ts
 msgid "currently fetching external metadata (this item is protected)"
 msgstr "métadonnées externes récupérées (cet élément est protégé)"
-
-#: src/metadata/useResolvedMetadataFetchEnabled.ts
-msgid "Currently not fetching because this item is not protected."
-msgstr "Aucune récupération pour le moment, car cet élément n'est pas protégé."
-
-#: src/metadata/useResolvedMetadataFetchEnabled.ts
-msgid "Currently not fetching because this item is protected."
-msgstr "Aucune récupération pour le moment, car cet élément est protégé."
 
 #: src/metadata/useResolvedMetadataFetchEnabled.ts
 msgid "currently not fetching external metadata (this item is not protected)"
@@ -952,7 +935,6 @@ msgstr "Déclarée par le fichier"
 msgid "Decrypting..."
 msgstr "Déchiffrement..."
 
-#: src/metadata/MetadataFetchPolicyDialog.tsx
 #: src/metadata/useResolvedMetadataFetchEnabled.ts
 msgctxt "metadata fetching policy"
 msgid "Default"
@@ -1196,6 +1178,10 @@ msgstr "Dropbox"
 msgid "Dropbox answered with the status {status}."
 msgstr "Dropbox a répondu avec le statut {status}."
 
+#: src/integrations/dropbox/dropboxPlugin/lib/auth.ts
+msgid "Dropbox did not complete the sign-in in time. Try again."
+msgstr "La connexion à Dropbox n'a pas abouti à temps. Réessayez."
+
 #: src/integrations/dropbox/dropboxPlugin/lib/errors.ts
 msgid "Dropbox ended the session. Connect again."
 msgstr "Dropbox a mis fin à la session. Connectez-vous à nouveau."
@@ -1278,7 +1264,7 @@ msgstr "Erreur"
 
 #: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
 msgid "Every device is signed out and the reading positions they synced are deleted."
-msgstr "Tous les appareils sont déconnectés et les positions de lecture qu’ils ont synchronisées sont supprimées."
+msgstr "Tous les appareils sont déconnectés et les positions de lecture qu'ils ont synchronisées sont supprimées."
 
 #: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
 msgid "Every folder"
@@ -1308,6 +1294,10 @@ msgstr "URL du flux"
 #: src/metadata/MetadataFetchPolicyDialog.tsx
 msgid "Fetch external metadata even when this item is protected."
 msgstr "Récupérer les métadonnées externes même si cet élément est protégé."
+
+#: src/metadata/useResolvedMetadataFetchEnabled.ts
+msgid "Fetch external metadata, because this item is not protected."
+msgstr "Récupérer les métadonnées externes, car cet élément n'est pas protégé."
 
 #: src/books/details/metadataProvider/CatalogProviderContent.tsx
 #: src/books/details/metadataProvider/FileProviderContent.tsx
@@ -1456,6 +1446,10 @@ msgstr "ID de volume Google"
 #: src/integrations/google/gsi.ts
 msgid "Google's sign-in script has not loaded. Make sure nothing blocks accounts.google.com, then try again."
 msgstr "Le script de connexion de Google n'a pas été chargé. Vérifiez que rien ne bloque accounts.google.com, puis réessayez."
+
+#: src/integrations/google/auth.ts
+msgid "Google's window could not open. Allow pop-ups for oboku, then try again."
+msgstr "La fenêtre de Google n'a pas pu s'ouvrir. Autorisez les fenêtres contextuelles pour oboku, puis réessayez."
 
 #: src/integrations/plugins/common/ResolveLocationsAccessAlert.tsx
 msgid "Grant"
@@ -1979,6 +1973,10 @@ msgstr "Descendre {providerLabel}"
 msgid "Move {providerLabel} up"
 msgstr "Monter {providerLabel}"
 
+#: src/integrations/one-drive/oneDrivePlugin/auth/auth.ts
+msgid "Multiple Microsoft accounts were found. Please clear the OneDrive session from the OneDrive integration page and sign in again."
+msgstr "Plusieurs comptes Microsoft ont été trouvés. Effacez la session OneDrive depuis la page d'intégration OneDrive, puis connectez-vous à nouveau."
+
 #: src/integrations/opds/servers/RenameOpdsServerDialog.tsx
 #: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
 #: src/secrets/SetupSecretDialog.tsx
@@ -1989,7 +1987,6 @@ msgstr "Monter {providerLabel}"
 msgid "Name"
 msgstr "Nom"
 
-#: src/metadata/MetadataFetchPolicyDialog.tsx
 #: src/metadata/useResolvedMetadataFetchEnabled.ts
 #: src/settings/ReadingSettings.tsx
 msgid "Never"
@@ -2129,13 +2126,9 @@ msgstr "Pas pour un livre ajouté depuis un appareil"
 msgid "Not found"
 msgstr "Introuvable"
 
-#: src/integrations/google/googleDrivePlugin/locationsTree.ts
-msgid "Not found: {fileId}"
-msgstr "Introuvable : {fileId}"
-
-#: src/integrations/plugins/common/itemIdLocationsTree.ts
-msgid "Not found: {location}"
-msgstr "Introuvable : {location}"
+#: src/common/FileTreeView/TreeView.tsx
+msgid "Not found: {label}"
+msgstr "Introuvable : {label}"
 
 #: src/common/dialogs/presets.ts
 msgid "Not implemented"
@@ -2383,6 +2376,11 @@ msgstr "Ouvrez les actions d'un livre, puis touchez « Envoyer vers Kindle »."
 #: src/books/optimize/metadata/identifiers/containers.ts
 msgid "OPF package document"
 msgstr "document de paquet OPF"
+
+#: src/books/optimize/metadata/MetadataReport.tsx
+msgctxt "name of a row"
+msgid "OPF package document"
+msgstr "Document de paquet OPF"
 
 #: src/pages/books/$id/optimize/BookOptimizeScreen.tsx
 msgid "Optimize book"
@@ -3062,7 +3060,7 @@ msgstr "La déconnexion efface tout ce qui est téléchargé sur cet appareil."
 
 #: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
 msgid "Signs every device out and deletes the reading positions they synced"
-msgstr "Déconnecte tous les appareils et supprime les positions de lecture qu’ils ont synchronisées"
+msgstr "Déconnecte tous les appareils et supprime les positions de lecture qu'ils ont synchronisées"
 
 #: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Size"
@@ -3071,6 +3069,10 @@ msgstr "Taille"
 #: src/metadata/MetadataFetchPolicyDialog.tsx
 msgid "Skip external metadata for this item."
 msgstr "Ne pas récupérer de métadonnées externes pour cet élément."
+
+#: src/metadata/useResolvedMetadataFetchEnabled.ts
+msgid "Skip external metadata, because this item is protected."
+msgstr "Ne pas récupérer de métadonnées externes, car cet élément est protégé."
 
 #: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
 msgid "Some books or shelves were synced but could not have their metadata refreshed because their files use a different connector or account than this sync."
@@ -3215,7 +3217,7 @@ msgstr "Synchroniser la position de lecture d'oboku via un serveur de synchronis
 
 #: src/integrations/opds/opdsPlugin/index.tsx
 msgid "Sync the free books of an OPDS catalog, like Komga or Calibre-Web"
-msgstr "Synchroniser les livres libres d'un catalogue OPDS, comme Komga ou Calibre-Web"
+msgstr "Synchroniser les livres gratuits d'un catalogue OPDS, comme Komga ou Calibre-Web"
 
 #: src/pages/sync/LibrarySyncDetailsScreen.tsx
 msgid "Synchronizing. Wait for the sync to finish before you add books from this source. If you add one now, the sync can add it a second time."
@@ -3435,6 +3437,10 @@ msgstr "Le NAS Synology a répondu par une erreur."
 msgid "The Synology NAS answered with error code {errorCode}."
 msgstr "Le NAS Synology a répondu avec le code d'erreur {errorCode}."
 
+#: src/integrations/synology/common/client.ts
+msgid "The Synology NAS answered with the status {status}."
+msgstr "Le NAS Synology a répondu avec le statut {status}."
+
 #: src/integrations/synology/common/errors.ts
 msgid "The Synology NAS refused the session, for example because the NAS restarted. Connect again."
 msgstr "Le NAS Synology a refusé la session, par exemple parce que le NAS a redémarré. Connectez-vous à nouveau."
@@ -3454,6 +3460,10 @@ msgstr "Apparence"
 #: src/books/optimize/metadata/MetadataWarnings.tsx
 msgid "There is no writable {opfLabel} in this book, and {comicInfoLabel} has no field left for {droppedIdentifierList}. {droppedIdentifierCount, plural, one {Saving will drop it.} other {Saving will drop them.}}"
 msgstr "Ce livre n'a pas de {opfLabel} modifiable, et {comicInfoLabel} n'a plus de champ pour {droppedIdentifierList}. {droppedIdentifierCount, plural, one {L'enregistrement l'abandonnera.} other {L'enregistrement les abandonnera.}}"
+
+#: src/secrets/useRemoveMasterKey.ts
+msgid "This action is irreversible, you will lose access to all your secrets. Once the master password is removed, you can set a new one."
+msgstr "Cette action est irréversible : vous perdrez l'accès à tous vos secrets. Une fois le mot de passe principal supprimé, vous pourrez en définir un nouveau."
 
 #: src/auth/AuthorizeActionDialog.tsx
 msgid "This action requires explicit authorization. Please enter your Master Password to continue."

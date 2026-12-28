@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import type { DropboxApiCredentials } from "@oboku/shared"
 import { DropboxAuth } from "dropbox"
 import { CancelError } from "../../../../errors/errors.shared"
@@ -160,7 +161,11 @@ export const authUser = ({ requestPopup, clientId }: DropboxAuthRequest) => {
 
           cleanup()
 
-          reject(new Error("Request timed out"))
+          reject(
+            new Error(
+              t`Dropbox did not complete the sign-in in time. Try again.`,
+            ),
+          )
         }, 1000 * 60)
 
         listenToPopupCloseInterval = setInterval(() => {

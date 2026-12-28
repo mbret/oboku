@@ -32,6 +32,7 @@ import { useLibrarySyncLabel } from "../../librarySyncs/useLibrarySyncLabel"
 import { PageContainer } from "../../common/PageContainer"
 import { PageSection } from "../../common/PageSection"
 import { Page } from "../../common/Page"
+import { formatDate } from "../../i18n/format"
 
 export const LibrarySyncsListScreen = memo(function LibrarySyncsListScreen() {
   const { t, i18n } = useLingui()
@@ -84,9 +85,13 @@ export const LibrarySyncsListScreen = memo(function LibrarySyncsListScreen() {
                   })
                 : undefined
               const lastSyncedDate = librarySync.lastSyncedAt
-                ? i18n.date(librarySync.lastSyncedAt, {
-                    dateStyle: "short",
-                  })
+                ? formatDate(
+                    librarySync.lastSyncedAt,
+                    {
+                      dateStyle: "short",
+                    },
+                    i18n,
+                  )
                 : undefined
 
               return (

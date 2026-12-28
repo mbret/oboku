@@ -20,6 +20,7 @@ import { ROUTES } from "../navigation/routes"
 import { TopBarNavigation } from "../navigation/TopBarNavigation"
 import { isQueryUnavailable } from "../queries/isQueryUnavailable"
 import { useProxiedDownloadQuota } from "./useProxiedDownloadQuota"
+import { formatDate } from "../i18n/format"
 
 const resetDateFormat: Intl.DateTimeFormatOptions = {
   dateStyle: "long",
@@ -65,7 +66,7 @@ export function QuotasScreen() {
   const quotaQuery = useProxiedDownloadQuota()
   const { data: quota, isLoading, isError } = quotaQuery
   const isUnavailable = isQueryUnavailable(quotaQuery)
-  const resetDate = quota && i18n.date(quota.resetsAt, resetDateFormat)
+  const resetDate = quota && formatDate(quota.resetsAt, resetDateFormat, i18n)
 
   return (
     <Page>

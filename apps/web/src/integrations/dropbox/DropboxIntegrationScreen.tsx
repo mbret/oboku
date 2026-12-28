@@ -9,6 +9,7 @@ import { PageContainer } from "../../common/PageContainer"
 import { PageSection } from "../../common/PageSection"
 import { TopBarNavigation } from "../../navigation/TopBarNavigation"
 import { shortDateTimeFormat } from "../../common/date/dateTimeFormat"
+import { formatDate } from "../../i18n/format"
 
 export function DropboxIntegrationScreen() {
   const { t, i18n } = useLingui()
@@ -37,7 +38,8 @@ export function DropboxIntegrationScreen() {
   )
 
   const expiresAt =
-    accessTokenExpiresAt && i18n.date(accessTokenExpiresAt, shortDateTimeFormat)
+    accessTokenExpiresAt &&
+    formatDate(accessTokenExpiresAt, shortDateTimeFormat, i18n)
 
   return (
     <Page bottomGutter={false}>

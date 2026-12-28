@@ -1,3 +1,4 @@
+import { ObokuErrorCode, ObokuSharedError } from "@oboku/shared"
 import { useQueryClient } from "@tanstack/react-query"
 import { catchError, from, map, mergeMap, of, tap } from "rxjs"
 import {
@@ -106,7 +107,9 @@ export const useRequestToken = ({
             }
 
             if (!hasGrantedPermissions(accessToken, scope)) {
-              throw new Error("not enough permissions")
+              throw new ObokuSharedError(
+                ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SCOPE_NOT_GRANTED,
+              )
             }
 
             const googleAccessToken = {

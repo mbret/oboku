@@ -49,6 +49,9 @@ export const isSynologyAuthenticationError = (
 ): error is SynologyAuthenticationError =>
   error instanceof SynologyAuthenticationError
 
+const toStatusError = (status: number) =>
+  new Error(t`The Synology NAS answered with the status ${status}.`)
+
 export const isSessionRefusedStatus = (status: number | undefined) =>
   status === 401 || status === 403
 
@@ -138,9 +141,9 @@ export const requestSynologyJson = async <T>({
 
       if (response.status === 404) return { type: "not-found" }
 
-      throw new Error(`Synology request failed with status ${response.status}`)
+      throw toStatusError(response.status)
     },
-    toNotFoundError: () => new Error("Synology request failed with status 404"),
+    toNotFoundError: () => toStatusError(404),
   })
 
 /**

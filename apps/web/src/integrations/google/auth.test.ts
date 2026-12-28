@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest"
+import { beforeAll, describe, expect, it, vi } from "vitest"
+import { activateLocale } from "../../i18n/activateLocale"
 import { CancelError } from "../../errors/errors.shared"
 import { requestGoogleAuthorizationCode } from "./auth"
 
@@ -30,6 +31,10 @@ const createGsi = (
 
   return { gsi: { accounts: { oauth2: { initCodeClient } } }, initCodeClient }
 }
+
+beforeAll(function activateEnglish() {
+  return activateLocale("en")
+})
 
 describe("requestGoogleAuthorizationCode", () => {
   it("opens Google's popup for only these scopes and resolves with its code", async () => {

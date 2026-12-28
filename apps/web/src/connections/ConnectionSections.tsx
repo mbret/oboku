@@ -12,6 +12,7 @@ import { showConfirmDialog } from "../common/dialogs/presets"
 import { ErrorAlert } from "../errors/ErrorMessage"
 import { CancelError } from "../errors/errors.shared"
 import { shortDateTimeFormat } from "../common/date/dateTimeFormat"
+import { formatDate } from "../i18n/format"
 
 /**
  * What connecting does, then the last attempt's error and **Connect**. A
@@ -91,7 +92,7 @@ export function ConnectionDetailsSection({
             message: "Connected",
             context: "when oboku's server got access",
           })}
-          secondary={i18n.date(connectedAt, shortDateTimeFormat)}
+          secondary={formatDate(connectedAt, shortDateTimeFormat, i18n)}
         />
       </ListItem>
     </PageSection>
