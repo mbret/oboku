@@ -65,7 +65,11 @@ const toFolderNode = (id: string): TreeNode => ({
 const fakePlugin: LocationsTreePlugin<FakeSession, string, FakeItem> = {
   browsing: {
     type: "tree",
-    toPickerRoots: () => [toFolderNode("books"), toFolderNode("sciFi")],
+    toPickerRoots: ({ name }) => [
+      toFolderNode("books"),
+      toFolderNode("sciFi"),
+      ...(name === "next session" ? [toFolderNode("comics")] : []),
+    ],
     loadFolder: mocks.loadFolder,
     toPickedLocation: (id) => ({ id, type: "folder" }),
     toLocations: (picks) => picks.map((pick) => pick.id),
@@ -398,6 +402,53 @@ describe("LibrarySyncLocations", () => {
     expect(screen.queryByRole("tree")).toBeNull()
   })
 
+  it("lets the user connect again while the ended session still reads a location", async () => {
+    mocks.loadFolder.mockRejectedValueOnce(
+      new SessionEndedError("The source ended the session."),
+    )
+    const { setLocations } = renderLocations(["books"])
+    await connectToSource()
+    await findTreeViewItem(/^Books/)
+    mocks.readLocation.mockReturnValueOnce(new Promise(() => {}))
+    setLocations(["books", "emma"])
+    await waitFor(function expectReadStarted() {
+      expect(mocks.readLocation).toHaveBeenCalledTimes(2)
+    })
+
+    await openFolder(/^Books/, "Books")
+    await screen.findByText("The source ended the session.")
+
+    expect(
+      screen.getByRole("button", { name: "Connect" }).hasAttribute("disabled"),
+    ).toBe(false)
+  })
+
+  it("does not show the error of an ended session once a later session connected", async () => {
+    mocks.loadFolder.mockRejectedValueOnce(
+      new SessionEndedError("The source ended the session."),
+    )
+    const connect = vi
+      .fn<LibrarySyncConnection<FakeSession>["connect"]>()
+      .mockResolvedValueOnce({ name: "session" })
+      .mockResolvedValueOnce({ name: "next session" })
+      .mockRejectedValueOnce(new CancelError())
+    renderLocations(["books"], {
+      connection: { ...createConnection(), connect },
+    })
+    await connectToSource()
+    await openFolder(/^Books/, "Books")
+    await screen.findByText("The source ended the session.")
+    mocks.readLocation.mockRejectedValueOnce(new Error("The source is down."))
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }))
+    await screen.findByText("The source is down.")
+
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }))
+
+    expect(await screen.findByText(/^Connect to see the tree/)).toBeTruthy()
+    expect(connect).toHaveBeenCalledTimes(3)
+    expect(screen.queryByText("The source ended the session.")).toBeNull()
+  })
+
   it("keeps the new session when a load of the last session fails late", async () => {
     const { failLateLoad } = await endSessionWhileBooksLoad()
     await connectToSource()
@@ -508,6 +559,30 @@ describe("LibrarySyncLocations", () => {
       fireEvent.click(picker.getByRole("button", { name: "Pick" }))
 
       expect(onLocationsChange).toHaveBeenCalledWith(["dune", "emma"])
+    })
+
+    it("keeps what the user ticked in each session when the session ends twice", async () => {
+      const { picker, onLocationsChange } = await endSessionInPicker(
+        createConnectionWithReconnect(
+          Promise.resolve({ name: "next session" }),
+        ),
+      )
+      fireEvent.click(picker.getByRole("button", { name: "Connect" }))
+      const comicsItem = await picker.findByRole("treeitem", {
+        name: /^comics/,
+      })
+      fireEvent.click(
+        within(comicsItem).getByRole("checkbox", { hidden: true }),
+      )
+      mocks.loadFolder.mockRejectedValueOnce(
+        new SessionEndedError("The source ended the session again."),
+      )
+
+      showTabAgain()
+      await picker.findByText("The source ended the session again.")
+      fireEvent.click(picker.getByRole("button", { name: "Pick" }))
+
+      expect(onLocationsChange).toHaveBeenCalledWith(["comics", "emma"])
     })
 
     it("still says why it is disconnected when the user cancels the sign-in", async () => {

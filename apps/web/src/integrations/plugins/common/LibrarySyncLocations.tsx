@@ -135,14 +135,15 @@ export function LibrarySyncLocations<Session, Location, Item>({
   const { i18n } = useLingui()
   const queryClient = useQueryClient()
   const formId = useId()
-  const [sessionAtPickerOpen, setSessionAtPickerOpen] = useState<Session>()
+  const [isTreePickerOpen, setIsTreePickerOpen] = useState(false)
   const librarySyncSession = useLibrarySyncSession({
     connection,
     meta: suppressGlobalErrorToast,
   })
   const session = librarySyncSession.data
-  const treePickerSession =
-    sessionAtPickerOpen && (session ?? sessionAtPickerOpen)
+  const treePickerSession = isTreePickerOpen
+    ? librarySyncSession.lastConnectedSession
+    : undefined
   const { connectStartedAt } = librarySyncSession
   const isEverythingChecked = everything?.isChecked ?? false
   const locationsQuery = useQuery({
@@ -274,8 +275,8 @@ export function LibrarySyncLocations<Session, Location, Item>({
   const picking =
     browsing.type === "tree"
       ? {
-          open: function openTreePicker(session: Session) {
-            setSessionAtPickerOpen(session)
+          open: function openTreePicker() {
+            setIsTreePickerOpen(true)
           },
           childrenLoader: session && toChildrenLoader(browsing, session),
           isPending: false,
@@ -308,11 +309,12 @@ export function LibrarySyncLocations<Session, Location, Item>({
   const directivesMapping = plugin.directives
   const { connect } = librarySyncSession
   const isConnectionMissing = !connect
+  const isReadingLocations = session !== undefined && locationsQuery.isFetching
   const connectPrompt: ConnectPromptProps = {
     onConnect: function connectToSource() {
       connect?.()
     },
-    isConnecting: librarySyncSession.isConnecting || locationsQuery.isFetching,
+    isConnecting: librarySyncSession.isConnecting || isReadingLocations,
     isDisabled: isConnectionMissing,
     ...(connectError
       ? { error: errorToMessage(plugin.toUserError(connectError), { i18n }) }
@@ -399,7 +401,7 @@ export function LibrarySyncLocations<Session, Location, Item>({
           childrenLoader={toChildrenLoader(browsing, treePickerSession)}
           connect={session ? undefined : connectPrompt}
           onClose={function closePicker() {
-            setSessionAtPickerOpen(undefined)
+            setIsTreePickerOpen(false)
           }}
           onLocationsChange={onLocationsChange}
         />
