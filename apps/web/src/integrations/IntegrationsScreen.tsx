@@ -20,6 +20,7 @@ type ListedSource = {
 }
 
 function IntegrationListItem({ plugin, integration }: ListedSource) {
+  const { i18n } = useLingui()
   const isPluginVisible = useGetIsPluginVisible()
   const isPluginEnabled = useGetIsPluginEnabled()
 
@@ -29,22 +30,26 @@ function IntegrationListItem({ plugin, integration }: ListedSource) {
     <ListItemLink
       to={getSourceIntegrationPath(plugin.type)}
       icon={<plugin.Icon />}
-      primary={plugin.name}
-      secondary={integration.description}
+      primary={i18n._(plugin.name)}
+      secondary={i18n._(integration.description)}
       disabled={!isPluginEnabled(plugin)}
     />
   )
 }
 
 export function IntegrationsScreen() {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const listedSources = plugins
     .flatMap(function toListedSource(plugin): ListedSource[] {
       return plugin.integration
         ? [{ plugin, integration: plugin.integration }]
         : []
     })
-    .toSorted((a, b) => a.plugin.name.localeCompare(b.plugin.name))
+    .toSorted(function byTranslatedSourceName(a, b) {
+      return i18n
+        ._(a.plugin.name)
+        .localeCompare(i18n._(b.plugin.name), i18n.locale)
+    })
 
   return (
     <Page bottomGutter={false}>

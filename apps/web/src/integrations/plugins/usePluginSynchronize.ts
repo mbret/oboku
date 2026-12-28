@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import type {
   LibrarySyncDocType,
   LibrarySyncDocTypeFor,
@@ -25,9 +26,12 @@ const synchronizeWithPluginOf = <K extends SourceType>(
  * new plugin adds its line here.
  */
 export const usePluginSynchronize = () => {
+  const { i18n } = useLingui()
   const createRequestPopupDialog = useCreateRequestPopupDialog()
   const optionsFor = (type: SourceType) => ({
-    requestPopup: createRequestPopupDialog({ name: pluginsByType[type].name }),
+    requestPopup: createRequestPopupDialog({
+      name: i18n._(pluginsByType[type].name),
+    }),
   })
 
   const synchronizeBySource: SynchronizeBySource = {

@@ -2,7 +2,7 @@
 /// <reference types="@types/gapi.client.drive-v3" />
 /// <reference types="@types/google.accounts" />
 /// <reference types="@types/google.picker" />
-import { PLUGIN_NAME } from "./lib/constants"
+import { msg } from "@lingui/core/macro"
 import GoogleDriveAsset from "../../../assets/google-drive.svg?react"
 import { SvgIcon } from "@mui/material"
 import { UploadBook } from "./UploadBook"
@@ -27,12 +27,12 @@ const GoogleDriveIcon = (props: React.ComponentProps<typeof SvgIcon>) => (
 
 export const plugin: SourcePlugin<"DRIVE"> = {
   type: `DRIVE`,
-  name: PLUGIN_NAME,
+  name: msg`Google Drive`,
   canUpsertFile: true,
   upsertPrunesVersionHistory: true,
   Icon: GoogleDriveIcon,
   integration: {
-    description: "Manage contents from Google Drive",
+    description: msg`Manage contents from Google Drive`,
     Screen: GoogleIntegrationScreen,
   },
   UploadBookComponent: UploadBook,

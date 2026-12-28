@@ -1,5 +1,9 @@
+import type { ReactNode } from "react"
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../i18n/activateLocale"
 import { renderHook } from "@testing-library/react"
-import { describe, expect, it, vi } from "vitest"
+import { beforeAll, describe, expect, it, vi } from "vitest"
 
 const { createRequestPopupDialog } = vi.hoisted(function createPopupMocks() {
   return {
@@ -43,13 +47,21 @@ vi.mock("./useCreateRequestPopupDialog", function mockRequestPopupDialog() {
 import { pluginsByType } from "./configure"
 import { usePluginSynchronize } from "./usePluginSynchronize"
 
+function EnglishI18nProvider({ children }: { children: ReactNode }) {
+  return <I18nProvider i18n={i18n}>{children}</I18nProvider>
+}
+
 describe("usePluginSynchronize", function testUsePluginSynchronize() {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   it("names each provider's popup after its plugin's display name", function namePopupsAfterPlugins() {
-    renderHook(usePluginSynchronize)
+    renderHook(usePluginSynchronize, { wrapper: EnglishI18nProvider })
 
     for (const plugin of Object.values(pluginsByType)) {
       const popupCallIndex = createRequestPopupDialog.mock.calls.findIndex(
-        ([options]) => options.name === plugin.name,
+        ([options]) => options.name === i18n._(plugin.name),
       )
       const popupNamedAfterPlugin =
         createRequestPopupDialog.mock.results[popupCallIndex]?.value

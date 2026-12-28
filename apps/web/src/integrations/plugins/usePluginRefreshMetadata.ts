@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import type { SourceApiCredentials, SourceType } from "@oboku/shared"
 import type { UseMutationOptions } from "@tanstack/react-query"
 import { useCreateRequestPopupDialog } from "./useCreateRequestPopupDialog"
@@ -26,9 +27,12 @@ const refreshMetadataWithPluginOf = <K extends SourceType>(
 export const usePluginRefreshMetadata = (
   options?: Pick<UseMutationOptions, "meta">,
 ) => {
+  const { i18n } = useLingui()
   const createRequestPopupDialog = useCreateRequestPopupDialog()
   const optionsFor = (type: SourceType) => ({
-    requestPopup: createRequestPopupDialog({ name: pluginsByType[type].name }),
+    requestPopup: createRequestPopupDialog({
+      name: i18n._(pluginsByType[type].name),
+    }),
     meta: options?.meta,
   })
 

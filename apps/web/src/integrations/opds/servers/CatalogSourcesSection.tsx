@@ -58,7 +58,7 @@ function SetUpSourcesSection({
 }: {
   isGoogleDriveServed: boolean
 }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const googleConnectionQuery = useGoogleConnection({
     enabled: isGoogleDriveServed,
   })
@@ -137,7 +137,7 @@ function SetUpSourcesSection({
               key={key}
               to={to}
               icon={<plugin.Icon />}
-              primary={plugin.name}
+              primary={i18n._(plugin.name)}
               secondary={detail}
             />
           )
@@ -151,7 +151,7 @@ function AvailableSourcesSection({
 }: {
   isGoogleDriveServed: boolean
 }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
 
   return (
     <PageSection title={t`Sources available`}>
@@ -159,7 +159,7 @@ function AvailableSourcesSection({
         <ListItemLink
           to={getSourceIntegrationPath(googleDrivePlugin.type)}
           icon={<googleDrivePlugin.Icon />}
-          primary={googleDrivePlugin.name}
+          primary={i18n._(googleDrivePlugin.name)}
         />
       )}
       {OPDS_SERVED_CONNECTOR_TYPES.map(
@@ -171,7 +171,7 @@ function AvailableSourcesSection({
               key={type}
               to={getSourceIntegrationPath(type)}
               icon={<Icon />}
-              primary={name}
+              primary={i18n._(name)}
             />
           )
         },
@@ -185,13 +185,13 @@ function UnservedSourcesSection({
 }: {
   unservedPlugins: Plugin[]
 }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
 
   if (unservedPlugins.length === 0) return null
 
   const names = unservedPlugins
-    .map(({ name }) => name)
-    .toSorted((a, b) => a.localeCompare(b, "en"))
+    .map(({ name }) => i18n._(name))
+    .toSorted((a, b) => a.localeCompare(b, i18n.locale))
     .join(", ")
 
   return (

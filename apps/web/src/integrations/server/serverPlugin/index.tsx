@@ -1,3 +1,4 @@
+import { msg } from "@lingui/core/macro"
 import { useLingui } from "@lingui/react/macro"
 import { DnsRounded } from "@mui/icons-material"
 import type { SourcePlugin } from "../../plugins/types"
@@ -14,11 +15,11 @@ import { useSynchronize } from "./useSynchronize"
 
 export const plugin: SourcePlugin<"server"> = {
   type: TYPE,
-  name: "Server files",
+  name: msg`Server files`,
   canSynchronize: true,
   Icon: DnsRounded,
   integration: {
-    description: "Manage contents from your oboku server",
+    description: msg`Manage contents from your oboku server`,
     Screen: function ServerIntegrationScreen() {
       const { t } = useLingui()
 

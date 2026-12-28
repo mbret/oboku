@@ -1,3 +1,4 @@
+import { msg } from "@lingui/core/macro"
 import { SvgIcon } from "@mui/material"
 import { PLUGIN_SYNOLOGY_DRIVE_TYPE } from "@oboku/shared"
 import type { SourcePlugin } from "../../../plugins/types"
@@ -20,12 +21,11 @@ const SynologyDriveIcon = (props: React.ComponentProps<typeof SvgIcon>) => (
 
 export const plugin: SourcePlugin<"synology-drive"> = {
   type: PLUGIN_SYNOLOGY_DRIVE_TYPE,
-  name: "Synology Drive",
+  name: msg`Synology Drive`,
   canSynchronize: true,
   Icon: SynologyDriveIcon,
   integration: {
-    description:
-      "Browse a Synology Drive library and add books by stable file id",
+    description: msg`Browse a Synology Drive library and add books by stable file id`,
     Screen: SynologyDriveIntegrationScreen,
   },
   UploadBookComponent: UploadBook,

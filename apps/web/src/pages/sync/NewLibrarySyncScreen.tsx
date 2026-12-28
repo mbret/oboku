@@ -12,7 +12,7 @@ import { Page } from "../../common/Page"
 import { PageContainer } from "../../common/PageContainer"
 
 export const NewLibrarySyncScreen = memo(function NewLibrarySyncScreen() {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const { type } = useParams<PathParam<typeof ROUTES.SYNC_NEW_LIBRARY_SYNC>>()
   const { goBackOrReplaceWith } = useGoBackOrReplaceWith()
   const plugin = findPluginByUrlSegment(type)
@@ -40,7 +40,7 @@ export const NewLibrarySyncScreen = memo(function NewLibrarySyncScreen() {
     return <Navigate to={ROUTES.SYNC_LIBRARY_SYNCS} replace />
   }
 
-  const sourceName = plugin.name
+  const sourceName = i18n._(plugin.name)
 
   return (
     <Page>

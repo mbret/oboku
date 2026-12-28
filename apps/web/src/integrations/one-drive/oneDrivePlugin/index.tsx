@@ -1,3 +1,4 @@
+import { msg } from "@lingui/core/macro"
 import { PLUGIN_ONE_DRIVE_TYPE } from "@oboku/shared"
 import OneDriveAsset from "../../../assets/Microsoft_OneDrive_Icon_2025_-_present.svg?react"
 import type { SourcePlugin } from "../../plugins/types"
@@ -27,10 +28,10 @@ export const plugin: SourcePlugin<"one-drive"> = {
   DownloadBookComponent: DownloadBook,
   Icon: OneDriveIcon,
   integration: {
-    description: "Manage contents from Microsoft OneDrive",
+    description: msg`Manage contents from Microsoft OneDrive`,
     Screen: OneDriveIntegrationScreen,
   },
-  name: "OneDrive",
+  name: msg`OneDrive`,
   Provider,
   type: PLUGIN_ONE_DRIVE_TYPE,
   UploadBookComponent: UploadBook,

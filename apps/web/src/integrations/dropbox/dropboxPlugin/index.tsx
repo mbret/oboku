@@ -1,8 +1,8 @@
+import { msg } from "@lingui/core/macro"
 import { UploadBook } from "./UploadBook"
 import { SvgIcon } from "@mui/material"
 import { LibrarySyncForm } from "./LibrarySyncForm"
 import DropboxIconAsset from "../../../assets/dropbox.svg?react"
-import { PLUGIN_NAME } from "./constants"
 import { useRefreshMetadata } from "./useRefreshMetadata"
 import { useSynchronize } from "./useSynchronize"
 import type { SourcePlugin } from "../../plugins/types"
@@ -21,11 +21,11 @@ const DropboxIcon = (props: React.ComponentProps<typeof SvgIcon>) => (
 
 export const plugin: SourcePlugin<"dropbox"> = {
   type: `dropbox`,
-  name: PLUGIN_NAME,
+  name: msg`Dropbox`,
   canUpsertFile: true,
   Icon: DropboxIcon,
   integration: {
-    description: "Manage contents from Dropbox",
+    description: msg`Manage contents from Dropbox`,
     Screen: DropboxIntegrationScreen,
   },
   UploadBookComponent: UploadBook,

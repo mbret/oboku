@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import {
   Drawer,
   List,
@@ -18,6 +19,7 @@ export const LibrarySyncsAddDrawer = ({
   open: boolean
   onClose: (key?: string) => void
 }) => {
+  const { i18n } = useLingui()
   const isPluginVisible = useGetIsPluginVisible()
   const isPluginEnabled = useGetIsPluginEnabled()
   const syncablePlugins = plugins.filter(
@@ -37,7 +39,7 @@ export const LibrarySyncsAddDrawer = ({
               <ListItemIcon>
                 <plugin.Icon />
               </ListItemIcon>
-              <ListItemText primary={`${plugin.name}`} />
+              <ListItemText primary={i18n._(plugin.name)} />
             </ListItemButton>
           ))}
         </List>

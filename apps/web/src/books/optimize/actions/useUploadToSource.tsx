@@ -1,3 +1,4 @@
+import { i18n } from "@lingui/core"
 import { t } from "@lingui/core/macro"
 import { useCallback } from "react"
 import { useMutation } from "@tanstack/react-query"
@@ -62,7 +63,7 @@ export const useUploadToSource = ({
     if (!canUpload) return
 
     const isConfirmed = await confirmUploadToSource({
-      providerName: plugin.name,
+      providerName: i18n._(plugin.name),
       prunesVersionHistory: plugin.upsertPrunesVersionHistory ?? false,
     })
 
