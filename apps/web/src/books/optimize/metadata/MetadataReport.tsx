@@ -1,4 +1,4 @@
-import type { I18n } from "@lingui/core"
+import type { MessageDescriptor } from "@lingui/core"
 import { msg } from "@lingui/core/macro"
 import { useLingui } from "@lingui/react/macro"
 import type { ResolvedArchiveSourceKind } from "@prose-reader/archive-reader"
@@ -13,13 +13,12 @@ import { identifierSchemeLabel } from "./identifiers/schemes"
 const containerValue = (
   kind: ResolvedArchiveSourceKind,
   { sources, unreadableSources }: ResolvedBookArchive,
-  i18n: I18n,
-): string => {
-  if (sources[kind] !== undefined) return i18n._(msg`Found`)
+): MessageDescriptor => {
+  if (sources[kind] !== undefined) return msg`Found`
 
   return unreadableSources.includes(kind)
-    ? i18n._(msg`Found, unreadable`)
-    : i18n._(msg`Not found`)
+    ? msg`Found, unreadable`
+    : msg`Not found`
 }
 
 export const MetadataReport = memo(function MetadataReport() {
@@ -32,11 +31,14 @@ export const MetadataReport = memo(function MetadataReport() {
     <Report title={t`Metadata report`}>
       <ReportRow
         label={i18n._(CONTAINER_LABELS.comicInfo)}
-        value={containerValue("comicInfo", resolvedArchive, i18n)}
+        value={i18n._(containerValue("comicInfo", resolvedArchive))}
       />
       <ReportRow
-        label={i18n._(CONTAINER_LABELS.opf)}
-        value={containerValue("opf", resolvedArchive, i18n)}
+        label={t({
+          message: "OPF package document",
+          context: "name of a row",
+        })}
+        value={i18n._(containerValue("opf", resolvedArchive))}
       />
       {identifiers.length === 0 ? (
         <ReportRow label={t`Identifiers`} value="—" />

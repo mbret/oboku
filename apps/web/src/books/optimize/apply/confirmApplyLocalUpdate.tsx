@@ -1,4 +1,3 @@
-import type { I18n } from "@lingui/core"
 import { t } from "@lingui/core/macro"
 import { Trans, useLingui } from "@lingui/react/macro"
 import {
@@ -20,6 +19,7 @@ import { showConfirmDialog } from "../../../common/dialogs/presets"
 import { KeyChip } from "../KeyChip"
 import {
   CONTAINER_LABELS,
+  type ContainerKey,
   identifierDestinations,
 } from "../metadata/identifiers/containers"
 import { identifierSchemeLabel } from "../metadata/identifiers/schemes"
@@ -49,7 +49,9 @@ function UpdateListItem({ children }: { children: ReactNode }) {
   )
 }
 
-function MetadataTargetChips({ targets }: { targets: string[] }) {
+function MetadataTargetChips({ targets }: { targets: ContainerKey[] }) {
+  const { i18n } = useLingui()
+
   return targets.map(function renderMetadataTarget(target, index) {
     return (
       <Fragment key={target}>
@@ -61,7 +63,7 @@ function MetadataTargetChips({ targets }: { targets: string[] }) {
             </Trans>{" "}
           </>
         ) : null}
-        <KeyChip label={target} />
+        <KeyChip label={i18n._(CONTAINER_LABELS[target])} />
       </Fragment>
     )
   })
@@ -72,21 +74,18 @@ type PatchMetadataAction = Extract<
   { kind: "patch-metadata" }
 >
 
-const patchedContainerLabels = (
-  { targets }: PatchMetadataAction,
-  i18n: I18n,
-): string[] => {
-  const labels: string[] = []
+const patchedContainers = ({ targets }: PatchMetadataAction) => {
+  const containers: ContainerKey[] = []
 
-  if (targets.comicInfo) labels.push(i18n._(CONTAINER_LABELS.comicInfo))
-  if (targets.opf) labels.push(i18n._(CONTAINER_LABELS.opf))
+  if (targets.comicInfo) containers.push("comicInfo")
+  if (targets.opf) containers.push("opf")
 
-  return labels
+  return containers
 }
 
 function MetadataUpdateItems({ action }: { action: PatchMetadataAction }) {
   const { i18n } = useLingui()
-  const containers = patchedContainerLabels(action, i18n)
+  const containers = patchedContainers(action)
   const destinations = identifierDestinations(
     action.patch.identifiers,
     action.targets,
@@ -96,11 +95,7 @@ function MetadataUpdateItems({ action }: { action: PatchMetadataAction }) {
     <>
       {action.patch.identifiers.map(
         function renderIdentifierUpdate(identifier, index) {
-          const storedIn = (destinations[index] ?? []).map(
-            function toContainerLabel(container) {
-              return i18n._(CONTAINER_LABELS[container])
-            },
-          )
+          const storedIn = destinations[index] ?? []
           const schemeLabel = identifierSchemeLabel(identifier.scheme, i18n)
 
           return storedIn.length === 0 ? (
