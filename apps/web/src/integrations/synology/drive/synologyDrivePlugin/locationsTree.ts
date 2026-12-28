@@ -1,3 +1,4 @@
+import type { I18n } from "@lingui/core"
 import { toItemIdentity, toTopMostItems } from "@oboku/shared"
 import type { SynologyDriveBrowseItem } from "@oboku/synology"
 import type { UseMutation$Options } from "reactjrx"
@@ -65,10 +66,13 @@ export const useConnectSynologyDrive = (
     sessionSource: synologyDriveSessionSource,
   })
 
-const toGroupsWithItems = ({ roots }: SynologyDriveBrowseSession) =>
+const toGroupsWithItems = (
+  { roots }: SynologyDriveBrowseSession,
+  options: { i18n: I18n },
+) =>
   roots.flatMap(function toGroupWithItems({ item, items }): TreeNode[] {
-    return toSynologyDriveNodes([item]).map(function withItems(group) {
-      return { ...group, children: toSynologyDriveNodes(items) }
+    return toSynologyDriveNodes([item], options).map(function withItems(group) {
+      return { ...group, children: toSynologyDriveNodes(items, options) }
     })
   })
 
@@ -85,8 +89,11 @@ export const synologyDriveLocationsTree: LocationsTreePlugin<
 > = {
   browsing: {
     ...itemIdTreeBrowsingMembers,
-    toPickerRoots: ({ roots }) =>
-      toSynologyDriveNodes(roots.map(({ item }) => item)),
+    toPickerRoots: ({ roots }, { i18n }) =>
+      toSynologyDriveNodes(
+        roots.map(({ item }) => item),
+        { i18n },
+      ),
     loadFolder: loadSynologyDriveFolder,
   },
   ...synologyLocationsTreeMembers,
@@ -95,9 +102,9 @@ export const synologyDriveLocationsTree: LocationsTreePlugin<
       getSynologyDriveBrowseItem({ fileId, httpClientApi, session }),
     )
   },
-  toTreeRoots: (session, locations, { everything }) =>
+  toTreeRoots: (session, locations, { everything, i18n }) =>
     everything
-      ? toGroupsWithItems(session)
+      ? toGroupsWithItems(session, { i18n })
       : toTopMostItems(locations, ({ item }) => item?.path).map(
           toItemIdLocationNode,
         ),

@@ -52,6 +52,8 @@ const fromObokuErrorCode = (
       return msg`This magic link is invalid, expired, or no longer applicable to this account.`
     case ObokuErrorCode.ERROR_MAGIC_LINK_MISSING_TOKEN:
       return msg`This magic link is missing a token. Please request a new one.`
+    case ObokuErrorCode.ERROR_AUTH_EMAIL_NOT_SENT:
+      return msg`oboku's server could not send the email. Try again later. If the problem persists, contact an admin of this server.`
     case ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN:
       return sourceName
         ? msg`${sourceName} did not answer oboku's server, or answered with an error. Try again later.`
@@ -172,6 +174,14 @@ export const errorToMessage = (
 
   if (error instanceof ObokuSharedError) {
     return i18n._(fromObokuErrorCode(error.code, sourceName))
+  }
+
+  if (error instanceof HttpClientError && error.response) {
+    const { status } = error.response
+
+    return i18n._(
+      msg`Something went wrong. The server answered with status ${status}.`,
+    )
   }
 
   if (

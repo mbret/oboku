@@ -99,7 +99,10 @@ export class AuthController {
   }
 
   @Public()
-  @ApiObokuErrors(ObokuErrorCode.ERROR_ACCOUNT_ALREADY_EXISTS)
+  @ApiObokuErrors(
+    ObokuErrorCode.ERROR_ACCOUNT_ALREADY_EXISTS,
+    ObokuErrorCode.ERROR_AUTH_EMAIL_NOT_SENT,
+  )
   @Post("signup")
   async requestSignUp(
     @Body() body: RequestSignUpDto,
@@ -124,6 +127,7 @@ export class AuthController {
   }
 
   @Public()
+  @ApiObokuErrors(ObokuErrorCode.ERROR_AUTH_EMAIL_NOT_SENT)
   @Post("magic-link")
   async requestMagicLink(
     @Body() body: RequestMagicLinkDto,

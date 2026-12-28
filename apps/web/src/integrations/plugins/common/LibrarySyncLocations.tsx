@@ -80,9 +80,11 @@ function TreePickerDialog<Session, Location>({
   onClose: () => void
   onLocationsChange: (locations: Location[]) => void
 }) {
+  const { i18n } = useLingui()
+
   return (
     <PickLocationsDialog
-      initialItems={browsing.toPickerRoots(session)}
+      initialItems={browsing.toPickerRoots(session, { i18n })}
       childrenLoader={childrenLoader}
       picks={locations.map(browsing.toPickedLocation)}
       onClose={onClose}
@@ -236,6 +238,7 @@ export function LibrarySyncLocations<Session, Location, Item>({
     treeLocations &&
     plugin.toTreeRoots(session, treeLocations, {
       everything: isEverythingChecked,
+      i18n,
     })
   const notFoundLocations =
     treeLocations?.flatMap(function toNotFoundLocation({ location, item }) {

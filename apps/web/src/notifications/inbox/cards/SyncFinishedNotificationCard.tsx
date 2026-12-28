@@ -1,4 +1,5 @@
 import { memo } from "react"
+import { useLingui } from "@lingui/react/macro"
 import { LaunchRounded } from "@mui/icons-material"
 import { Button } from "@mui/material"
 import type { SyncFinishedNotificationDto } from "@oboku/shared"
@@ -13,6 +14,7 @@ export const SyncFinishedNotificationCard = memo(
   }: {
     notification: SyncFinishedNotificationDto
   }) {
+    const { t } = useLingui()
     const navigate = useNavigate()
     const markAsSeen = useMarkNotificationAsSeen()
 
@@ -27,6 +29,7 @@ export const SyncFinishedNotificationCard = memo(
     return (
       <NotificationCardBase
         notification={notification}
+        title={t`Sync finished`}
         cta={
           <Button
             size="small"

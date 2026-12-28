@@ -1,3 +1,4 @@
+import type { I18n } from "@lingui/core"
 import type { ItemIdentity } from "@oboku/shared"
 import type { TreeNode } from "../../../common/FileTreeView"
 import type { LocationsTreeViewDirectives } from "./LocationsTreeView"
@@ -15,7 +16,7 @@ export type LocationWithItem<Location, Item> = {
  */
 export type TreeBrowsing<Session, Location> = {
   type: "tree"
-  toPickerRoots: (session: Session) => TreeNode[]
+  toPickerRoots: (session: Session, options: { i18n: I18n }) => TreeNode[]
   /** Throws when the source cannot list the folder. */
   loadFolder: (session: Session, nodeId: string) => Promise<TreeNode[]>
   toPickedLocation: (location: Location) => PickedLocation
@@ -64,7 +65,7 @@ export type LocationsTreePlugin<Session, Location, Item> = {
   toTreeRoots: (
     session: Session,
     locations: ReadonlyArray<LocationWithItem<Location, Item>>,
-    options: { everything: boolean },
+    options: { everything: boolean; i18n: I18n },
   ) => TreeNode[]
   toNodeId: (location: Location) => string
   /** Without it, the tree sets no directives. */
