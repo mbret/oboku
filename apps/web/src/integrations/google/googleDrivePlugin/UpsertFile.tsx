@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import { memo } from "react"
 import {
   catchError,
@@ -82,8 +83,8 @@ export const UpsertFile: UpsertFileComponent<"DRIVE"> = memo(
                     Logger.error("Failed to prune drive file revisions", error)
 
                     notify({
-                      title: "Version history kept",
-                      description: `The file was replaced but ${PLUGIN_NAME} could not delete every previous version. They keep using storage until ${PLUGIN_NAME} purges them.`,
+                      title: t`Version history kept`,
+                      description: t`The file was replaced but ${PLUGIN_NAME} could not delete every previous version. They keep using storage until ${PLUGIN_NAME} purges them.`,
                       severity: "warning",
                     })
 

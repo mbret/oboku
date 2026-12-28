@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import { isGraphResource, isMicrosoftConsumerAccount } from "@oboku/shared"
 import { CancelError } from "../../../../errors/errors.shared"
 import { requestMicrosoftAccessToken } from "../auth/auth"
@@ -36,8 +37,6 @@ export type OneDrivePickerItem = {
   }
   "@sharePoint.endpoint"?: string
 }
-
-const DEFAULT_PICK_LABEL = "Add items"
 
 type OneDrivePickerSelectionMode = "files" | "folders" | "all"
 
@@ -294,7 +293,7 @@ export function buildPickerOptions({
     sdk: "8.0",
     authentication: {},
     commands: {
-      close: { label: "Cancel" },
+      close: { label: t`Cancel` },
       pick: { action: "select", label: pickLabel },
     },
     entry: { oneDrive: {} },
@@ -411,7 +410,7 @@ export async function pickOneDriveItemsWithPicker({
     channelId,
     fileFilters,
     locale,
-    pickLabel: DEFAULT_PICK_LABEL,
+    pickLabel: t`Add items`,
     selectionMode,
     selectionPersistence,
   })

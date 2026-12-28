@@ -109,7 +109,7 @@ const toTreeItem = ({
       }
     : {
         id: fileId,
-        label: `Not found: ${fileId}`,
+        label: fileId,
         type: "file",
         isNotFound: true,
       }

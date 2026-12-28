@@ -26,7 +26,7 @@ export const toItemIdLocationNode = ({
     ? { id: location, label: item.name, type: item.type, children: [] }
     : {
         id: location,
-        label: `Not found: ${location}`,
+        label: location,
         type: "file",
         isNotFound: true,
         children: [],

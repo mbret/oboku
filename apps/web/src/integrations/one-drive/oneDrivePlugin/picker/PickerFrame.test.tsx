@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../../../i18n/activateLocale"
 import {
   MutationCache,
   QueryClient,
@@ -11,7 +14,7 @@ import {
   waitFor,
 } from "@testing-library/react"
 import { type ReactNode, useState } from "react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { CancelError } from "../../../../errors/errors.shared"
 import { type OneDrivePickerSelection, PickerFrame } from "./PickerFrame"
 
@@ -64,15 +67,21 @@ function renderPickerFrameUntilClosed() {
   }
 
   render(
-    <QueryClientProvider client={queryClient}>
-      <PickerFrameUntilClosed />
-    </QueryClientProvider>,
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider client={queryClient}>
+        <PickerFrameUntilClosed />
+      </QueryClientProvider>
+    </I18nProvider>,
   )
 
   return { onClose, onMutationSettled }
 }
 
 describe("PickerFrame", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   afterEach(function cleanUpPickerFrame() {
     cleanup()
     vi.clearAllMocks()
@@ -84,9 +93,11 @@ describe("PickerFrame", () => {
 
     function QueryClientWrapper({ children }: { children: ReactNode }) {
       return (
-        <QueryClientProvider client={queryClient}>
-          {children}
-        </QueryClientProvider>
+        <I18nProvider i18n={i18n}>
+          <QueryClientProvider client={queryClient}>
+            {children}
+          </QueryClientProvider>
+        </I18nProvider>
       )
     }
 

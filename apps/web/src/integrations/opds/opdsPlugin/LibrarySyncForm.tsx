@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { memo } from "react"
 import { Alert, Link } from "@mui/material"
 import { useForm } from "react-hook-form"
@@ -35,6 +36,7 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
   // TODO: drop this opt-out once React Compiler handles react-hook-form, and verify the form still tracks state correctly.
   "use no memo"
 
+  const { t } = useLingui()
   const { data: connectors } = useConnectors({ type: "opds" })
   const { control, handleSubmit } = useForm<OpdsFormData>({
     mode: "onChange",
@@ -53,14 +55,16 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
     const connectorUrl = connectors?.find(({ id }) => id === connectorId)?.url
 
     if (!isHttpUrl(trimmedFeedUrl)) {
-      return "Enter the full address of the feed, starting with http:// or https://"
+      return t`Enter the full address of the feed, starting with http:// or https://`
     }
 
     if (connectorUrl === undefined) return true
 
+    const connectorServer = getOpdsUrlOrigin(connectorUrl) ?? connectorUrl
+
     return (
       isOpdsConnectorOrigin(trimmedFeedUrl, connectorUrl) ||
-      `The feed has to be on the connector's server, ${getOpdsUrlOrigin(connectorUrl) ?? connectorUrl}`
+      t`The feed has to be on the connector's server, ${connectorServer}`
     )
   }
 
@@ -78,13 +82,15 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
       submitLabel={submitLabel}
     >
       <Alert severity="warning">
-        Books download from your browser, straight from your catalog, which has
-        to allow it, unless its connector uses oboku's server as a proxy. Make
-        sure to{" "}
-        <Link href={links.documentationOpds} target="_blank">
-          read this
-        </Link>{" "}
-        before proceeding.
+        <Trans>
+          Books download from your browser, straight from your catalog, which
+          has to allow it, unless its connector uses oboku's server as a proxy.
+          Make sure to{" "}
+          <Link href={links.documentationOpds} target="_blank">
+            read this
+          </Link>{" "}
+          before proceeding.
+        </Trans>
       </Alert>
       <ControlledConnectorSelector
         control={control}
@@ -94,11 +100,11 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
       />
       <ControlledTextField
         name="feedUrl"
-        label="Feed URL"
+        label={t`Feed URL`}
         control={control}
         rules={{ required: true, validate: validateFeedUrl }}
         fullWidth
-        helperText="Pick a feed rather than the root of the catalog, like its list of series. Each of its sections becomes a shelf."
+        helperText={t`Pick a feed rather than the root of the catalog, like its list of series. Each of its sections becomes a shelf.`}
       />
     </LibrarySyncFormLayout>
   )

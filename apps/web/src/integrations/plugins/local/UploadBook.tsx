@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import {
   Button,
   Dialog,
@@ -61,7 +62,9 @@ export const UploadBook: SourcePlugin<"file">["UploadBookComponent"] & {
       open
       fullScreen
     >
-      <DialogTitle>Add a book from device</DialogTitle>
+      <DialogTitle>
+        <Trans>Add a book from device</Trans>
+      </DialogTitle>
       <DialogContent style={{ display: "flex" }}>
         <div
           {...getRootProps({ className: "dropzone" })}
@@ -83,7 +86,9 @@ export const UploadBook: SourcePlugin<"file">["UploadBookComponent"] & {
             </List>
           ) : (
             <Typography>
-              Drag 'n' drop some files here, or click to select files
+              <Trans>
+                Drag 'n' drop some files here, or click to select files
+              </Trans>
             </Typography>
           )}
         </div>
@@ -95,7 +100,7 @@ export const UploadBook: SourcePlugin<"file">["UploadBookComponent"] & {
           color="primary"
           disabled={acceptedFiles.length === 0}
         >
-          Confirm
+          <Trans>Confirm</Trans>
         </Button>
       </DialogActions>
     </Dialog>
