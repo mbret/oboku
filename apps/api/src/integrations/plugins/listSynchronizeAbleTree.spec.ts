@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 import {
-  listPickedSynchronizeAbleItems,
+  listEverythingOrPickedItems,
   type SyncEntry,
 } from "./listSynchronizeAbleTree.js"
 
@@ -47,9 +47,11 @@ const listFromSource = ({
   picks: string[]
   listFolder?: (path: string) => Promise<ReadonlyArray<SourceItem>>
 }) =>
-  listPickedSynchronizeAbleItems({
+  listEverythingOrPickedItems({
+    everything: false,
     picks,
     concurrency: 2,
+    listRoots: async () => ({ items: [] }),
     readPick: async (path) =>
       path in SOURCE_FOLDERS ? folder(path) : file(path),
     toPickPath: (item) => item.path,
@@ -76,9 +78,9 @@ const listFromSource = ({
     },
   })
 
-describe("listPickedSynchronizeAbleItems", () => {
+describe("listEverythingOrPickedItems", () => {
   it("keeps the kept items of each folder, and leaves out a folder that keeps none", async () => {
-    const items = await listFromSource({ picks: ["/books"] })
+    const { items } = await listFromSource({ picks: ["/books"] })
 
     expect(items).toEqual([
       {
@@ -99,7 +101,7 @@ describe("listPickedSynchronizeAbleItems", () => {
   })
 
   it("reads a pick inside another pick, or picked twice, once", async () => {
-    const items = await listFromSource({
+    const { items } = await listFromSource({
       picks: ["/books/Sci-Fi", "/books", "/books"],
     })
 

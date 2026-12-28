@@ -28,9 +28,8 @@ import {
   throwItemReadFailure,
 } from "../common/dsmRequests.js"
 import {
-  listPickedSynchronizeAbleItems,
+  listEverythingOrPickedItems,
   type SyncEntry,
-  listSynchronizeAbleTree,
 } from "../../plugins/listSynchronizeAbleTree.js"
 
 const logger = new Logger("SynologyDriveClient")
@@ -178,34 +177,7 @@ const toSyncEntry = ({
   }
 }
 
-const listPickedSyncItems = async ({
-  connectorId,
-  items,
-  session,
-}: {
-  connectorId: string
-  items: readonly string[]
-  session: SynologyRequestSession
-}) =>
-  listPickedSynchronizeAbleItems({
-    picks: items,
-    concurrency: SYNOLOGY_SYNC_CONCURRENCY,
-    readPick: function readDriveItem(fileId) {
-      return getSynologyDriveItem({ fileId, session })
-    },
-    toPickPath: getSynologyDriveItemPath,
-    toSyncEntry: function toDriveSyncEntry(item) {
-      return toSyncEntry({ connectorId, item, session })
-    },
-  })
-
-const listEverythingSyncItems = async ({
-  connectorId,
-  session,
-}: {
-  connectorId: string
-  session: SynologyRequestSession
-}) => {
+const listRootItems = async (session: SynologyRequestSession) => {
   const { items, teamFoldersError } = await listSynologyDriveTopItems({
     requestPage: toListPageRequest(session),
     session,
@@ -219,16 +191,7 @@ const listEverythingSyncItems = async ({
     )
   }
 
-  return {
-    items: await listSynchronizeAbleTree({
-      items,
-      concurrency: SYNOLOGY_SYNC_CONCURRENCY,
-      toSyncEntry: function toDriveSyncEntry(item) {
-        return toSyncEntry({ connectorId, item, session })
-      },
-    }),
-    isPartial,
-  }
+  return { items, isPartial }
 }
 
 /**
@@ -248,6 +211,18 @@ export const getSynchronizeAbleLibrarySync = async ({
   items: readonly string[]
   session: SynologyRequestSession
 }): Promise<SynchronizeAbleLibrarySync<"synology-drive">> =>
-  everything
-    ? listEverythingSyncItems({ connectorId, session })
-    : { items: await listPickedSyncItems({ connectorId, items, session }) }
+  listEverythingOrPickedItems({
+    everything,
+    picks: items,
+    concurrency: SYNOLOGY_SYNC_CONCURRENCY,
+    listRoots: function listDriveRoots() {
+      return listRootItems(session)
+    },
+    readPick: function readDriveItem(fileId) {
+      return getSynologyDriveItem({ fileId, session })
+    },
+    toPickPath: getSynologyDriveItemPath,
+    toSyncEntry: function toDriveSyncEntry(item) {
+      return toSyncEntry({ connectorId, item, session })
+    },
+  })

@@ -8,8 +8,7 @@ import {
   type SynologyRequestSession,
 } from "../common/dsmRequests.js"
 import {
-  listPickedSynchronizeAbleItems,
-  listSynchronizeAbleTree,
+  listEverythingOrPickedItems,
   type SyncEntry,
 } from "../../plugins/listSynchronizeAbleTree.js"
 import {
@@ -93,28 +92,21 @@ export const listSynchronizeAbleItems = async ({
   everything: boolean
   paths: ReadonlyArray<string>
   session: SynologyRequestSession
-}) => {
-  function toFileStationSyncEntry(item: SynologyFileStationItem) {
-    return toSyncEntry({ connectorId, item, session })
-  }
-
-  if (everything) {
-    return listSynchronizeAbleTree({
-      items: await listSynologyFileStationShares({ session }),
-      concurrency: SYNOLOGY_SYNC_CONCURRENCY,
-      toSyncEntry: toFileStationSyncEntry,
-    })
-  }
-
-  return listPickedSynchronizeAbleItems({
+}) =>
+  listEverythingOrPickedItems({
+    everything,
     picks: paths,
     concurrency: SYNOLOGY_SYNC_CONCURRENCY,
+    listRoots: async function listShares() {
+      return { items: await listSynologyFileStationShares({ session }) }
+    },
     readPick: function readFileStationItem(path) {
       return getSynologyFileStationItem({ path, session })
     },
     toPickPath: function toItemPath(item) {
       return item.path
     },
-    toSyncEntry: toFileStationSyncEntry,
+    toSyncEntry: function toFileStationSyncEntry(item) {
+      return toSyncEntry({ connectorId, item, session })
+    },
   })
-}
