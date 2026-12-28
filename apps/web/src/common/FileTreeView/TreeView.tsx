@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import { Collapse, CircularProgress, styled, Typography } from "@mui/material"
 import {
   FolderRounded,
@@ -116,7 +117,9 @@ const CustomTreeItem = React.forwardRef(function CustomTreeItem(
             {!!LabelIcon && (
               <LabelIcon fontSize="small" color="inherit" sx={{ mr: 1 }} />
             )}
-            <ItemNameTypography variant="body2">{label}</ItemNameTypography>
+            <ItemNameTypography variant="body2">
+              {item?.isNotFound ? <Trans>Not found: {label}</Trans> : label}
+            </ItemNameTypography>
             {item && renderItemEnd?.(item)}
           </TreeItemLabel>
           <TreeItemDragAndDropOverlay {...getDragAndDropOverlayProps()} />

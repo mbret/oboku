@@ -1971,13 +1971,9 @@ msgstr "Not for a book added from a device"
 msgid "Not found"
 msgstr "Not found"
 
-#: src/integrations/google/googleDrivePlugin/locationsTree.ts
-msgid "Not found: {fileId}"
-msgstr "Not found: {fileId}"
-
-#: src/integrations/plugins/common/itemIdLocationsTree.ts
-msgid "Not found: {location}"
-msgstr "Not found: {location}"
+#: src/common/FileTreeView/TreeView.tsx
+msgid "Not found: {label}"
+msgstr "Not found: {label}"
 
 #: src/common/dialogs/presets.ts
 msgid "Not implemented"

@@ -1197,7 +1197,7 @@ msgstr "Erreur"
 
 #: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
 msgid "Every device is signed out and the reading positions they synced are deleted."
-msgstr "Tous les appareils sont déconnectés et les positions de lecture qu’ils ont synchronisées sont supprimées."
+msgstr "Tous les appareils sont déconnectés et les positions de lecture qu'ils ont synchronisées sont supprimées."
 
 #: src/integrations/plugins/common/LibrarySyncFormLayout.tsx
 msgid "Every folder"
@@ -1971,13 +1971,9 @@ msgstr "Pas pour un livre ajouté depuis un appareil"
 msgid "Not found"
 msgstr "Introuvable"
 
-#: src/integrations/google/googleDrivePlugin/locationsTree.ts
-msgid "Not found: {fileId}"
-msgstr "Introuvable : {fileId}"
-
-#: src/integrations/plugins/common/itemIdLocationsTree.ts
-msgid "Not found: {location}"
-msgstr "Introuvable : {location}"
+#: src/common/FileTreeView/TreeView.tsx
+msgid "Not found: {label}"
+msgstr "Introuvable : {label}"
 
 #: src/common/dialogs/presets.ts
 msgid "Not implemented"
@@ -2873,7 +2869,7 @@ msgstr "La déconnexion efface tout ce qui est téléchargé sur cet appareil."
 
 #: src/integrations/koreader/server/KoreaderSyncServerScreen.tsx
 msgid "Signs every device out and deletes the reading positions they synced"
-msgstr "Déconnecte tous les appareils et supprime les positions de lecture qu’ils ont synchronisées"
+msgstr "Déconnecte tous les appareils et supprime les positions de lecture qu'ils ont synchronisées"
 
 #: src/books/details/metadataProvider/fieldLabels.ts
 msgid "Size"
