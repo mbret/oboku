@@ -291,7 +291,7 @@ describe("ShelfDetailsScreen", () => {
     )
 
     await screen.findByText("Dune")
-    expect(screen.getByText("Emma")).toBeTruthy()
+    await screen.findByText("Emma")
     expect(screen.getByRole("button", { name: "Show filters" })).toBeTruthy()
   })
 
