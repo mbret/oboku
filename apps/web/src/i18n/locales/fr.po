@@ -1950,6 +1950,11 @@ msgstr "Ouvrez les actions d'un livre, puis touchez « Envoyer vers Kindle »."
 msgid "OPF package document"
 msgstr "document de paquet OPF"
 
+#: src/books/optimize/metadata/MetadataReport.tsx
+msgctxt "name of a row"
+msgid "OPF package document"
+msgstr "Document de paquet OPF"
+
 #: src/pages/books/$id/optimize/BookOptimizeScreen.tsx
 msgid "Optimize book"
 msgstr "Optimiser le livre"

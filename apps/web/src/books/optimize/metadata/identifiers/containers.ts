@@ -7,7 +7,7 @@ import {
 import { isIsbnBearingScheme } from "@prose-reader/archive-reader"
 import type { FileInspection } from "../../useFileInspection"
 
-type ContainerKey = "comicInfo" | "opf"
+export type ContainerKey = "comicInfo" | "opf"
 
 export const CONTAINER_LABELS: Record<ContainerKey, MessageDescriptor> = {
   comicInfo: msg`ComicInfo.xml`,
