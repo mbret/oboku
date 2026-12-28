@@ -51,7 +51,7 @@ Listing `Content-Disposition` in `Access-Control-Expose-Headers` as well lets ob
 
 A host the catalog redirects a download to receives no credentials, and has to answer with `Access-Control-Allow-Origin: *`: after a redirect from one server to another, browsers send `Origin: null`.
 
-Komga does all of this once its `komga.cors.allowed-origins` setting, or the `KOMGA_CORS_ALLOWED_ORIGINS` environment variable, lists oboku's origin. If your server has no CORS settings, you can put a reverse proxy in front of it to add these headers.
+Komga does all of this once its `komga.cors.allowed-origins` setting, or the `KOMGA_CORS_ALLOWEDORIGINS` environment variable, lists oboku's origin. If your server has no CORS settings, you can put a reverse proxy in front of it to add these headers.
 
 Feeds need none of this, since oboku's server fetches them.
 

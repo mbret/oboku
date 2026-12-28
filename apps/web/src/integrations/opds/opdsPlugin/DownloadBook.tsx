@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import { memo } from "react"
 import {
   from,
@@ -19,7 +20,10 @@ import { isProxiedThroughServer } from "../../../connectors/connectorDetails"
 import { useExtractConnectorData } from "../../../connectors/useExtractConnectorData"
 import { useHttpClientApi } from "../../../http"
 import { CancelError } from "../../../errors/errors.shared"
-import { isXMLHttpResponseError } from "../../../http/httpClient.web"
+import {
+  HttpClientNetworkError,
+  isXMLHttpResponseError,
+} from "../../../http/httpClient.web"
 import { useDownload } from "../../../http/useDownload"
 import { fromAbortSignal } from "../../../common/rxjs/fromAbortSignal"
 import { useEffectWithUnmount$ } from "../../../common/rxjs/useEffectWithUnmount$"
@@ -29,6 +33,24 @@ import { downloadOpdsBook, downloadOpdsBookThroughServer } from "./download"
 const isRefusedLogin = (error: unknown) =>
   isXMLHttpResponseError(error) &&
   (error.status === 401 || error.status === 403)
+
+const toDownloadUserError = (error: unknown) => {
+  if (isRefusedLogin(error)) {
+    return new Error(
+      "The OPDS catalog refused the download. Check the username and password of its connector.",
+    )
+  }
+
+  if (error instanceof HttpClientNetworkError) {
+    const obokuAddress = window.location.origin
+
+    return new Error(
+      t`The browser could not reach the OPDS catalog, or its CORS settings do not allow ${obokuAddress}. On Komga, that setting is KOMGA_CORS_ALLOWEDORIGINS.`,
+    )
+  }
+
+  return error
+}
 
 export const DownloadBook = memo(function DownloadBook({
   link,
@@ -98,13 +120,7 @@ export const DownloadBook = memo(function DownloadBook({
     },
     onSuccess: onResolve,
     onError: function reportDownloadError(error) {
-      onError(
-        isRefusedLogin(error)
-          ? new Error(
-              "The OPDS catalog refused the download. Check the username and password of its connector.",
-            )
-          : error,
-      )
+      onError(toDownloadUserError(error))
     },
     meta: { suppressGlobalErrorToast: true },
   })
