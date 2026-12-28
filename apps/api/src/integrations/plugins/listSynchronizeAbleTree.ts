@@ -20,13 +20,6 @@ export type SyncEntry<TSourceType extends SourceType, TItem> =
     })
   | undefined
 
-/**
- * `items` and the items under them, in their folders, as `toSyncEntry` keeps
- * them. A folder that keeps no item is left out. At most `concurrency`
- * requests to the source run at the same time.
- *
- * @throws the error of the first folder that the source cannot list.
- */
 const listSynchronizeAbleTree = async <TSourceType extends SourceType, TItem>({
   items,
   toSyncEntry,
@@ -90,13 +83,13 @@ type TopItems<TItem> = Pick<SynchronizeAbleLibrarySync, "isPartial"> & {
 }
 
 /**
- * The items of Everything, or of `picks`, and the items under them, in their
- * folders, as `toSyncEntry` keeps them. A folder that keeps no item is left
- * out. Everything covers the items of `listRoots`, and ignores `picks`. At most
- * `concurrency` requests to the source run at the same time.
+ * The items of `listRoots` with `everything`, else of `picks`, and the items
+ * under them, in their folders, as `toSyncEntry` keeps them. A folder that
+ * keeps no item is left out. At most `concurrency` picks or folders are read at
+ * the same time.
  *
- * @throws the error of the first root, pick or folder that the source cannot
- * read.
+ * @throws the error of `listRoots`, or of the first pick or folder that the
+ * source cannot read.
  */
 export const listEverythingOrPickedItems = async <
   TSourceType extends SourceType,
