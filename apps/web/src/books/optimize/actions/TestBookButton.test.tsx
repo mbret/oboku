@@ -1,6 +1,9 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../../i18n/activateLocale"
 import { cleanup, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { getReaderPreviewRoute } from "../../../reader/mode"
 import { TestBookButton } from "./TestBookButton"
 
@@ -16,15 +19,21 @@ const renderTestBookButton = (isApplyingLocally: boolean) => {
   mocks.useIsApplyingLocally.mockReturnValue(isApplyingLocally)
 
   render(
-    <MemoryRouter>
-      <TestBookButton bookId="book-id" />
-    </MemoryRouter>,
+    <I18nProvider i18n={i18n}>
+      <MemoryRouter>
+        <TestBookButton bookId="book-id" />
+      </MemoryRouter>
+    </I18nProvider>,
   )
 
   return screen.getByRole("link", { name: "Test" })
 }
 
 describe("TestBookButton", function testTestBookButton() {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   afterEach(function cleanUpTestBookButton() {
     cleanup()
     vi.clearAllMocks()

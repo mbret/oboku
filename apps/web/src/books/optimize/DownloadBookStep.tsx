@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import {
   Button,
   LinearProgress,
@@ -49,9 +50,13 @@ export function DownloadBookStep({ book, displayFileName }: Props) {
   return (
     <DownloadBookStepRootStack>
       <Stack spacing={1}>
-        <Typography variant="h6">Download the book first</Typography>
+        <Typography variant="h6">
+          <Trans>Download the book first</Trans>
+        </Typography>
         <Typography variant="body2" color="text.secondary">
-          Metadata and content optimization work on the downloaded file.
+          <Trans>
+            Metadata and content optimization work on the downloaded file.
+          </Trans>
         </Typography>
         {displayFileName && (
           <Typography variant="body2">{displayFileName}</Typography>
@@ -60,13 +65,13 @@ export function DownloadBookStep({ book, displayFileName }: Props) {
       {isDownloading ? (
         <DownloadProgressStack>
           <Typography variant="body2">
-            Downloading… {downloadProgress}%
+            <Trans>Downloading… {downloadProgress}%</Trans>
           </Typography>
           <LinearProgress variant="determinate" value={downloadProgress} />
         </DownloadProgressStack>
       ) : (
         <Button variant="contained" onClick={handleDownload}>
-          Download book
+          <Trans>Download book</Trans>
         </Button>
       )}
     </DownloadBookStepRootStack>

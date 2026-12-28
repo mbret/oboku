@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import { useCallback } from "react"
 import { useMutation } from "@tanstack/react-query"
 import type { BookDocType, LinkDocType } from "@oboku/shared"
@@ -70,9 +71,8 @@ export const useUploadToSource = ({
     uploadFile(undefined, {
       onSuccess: () => {
         notify({
-          title: "Upload complete",
-          description:
-            "The file was uploaded to its source. Its metadata is being refreshed.",
+          title: t`Upload complete`,
+          description: t`The file was uploaded to its source. Its metadata is being refreshed.`,
           severity: "success",
         })
       },

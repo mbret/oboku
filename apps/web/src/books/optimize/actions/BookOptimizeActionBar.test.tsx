@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../../i18n/activateLocale"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
   act,
@@ -8,7 +11,15 @@ import {
   waitFor,
 } from "@testing-library/react"
 import { BehaviorSubject } from "rxjs"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest"
 import type { ApplyLocallyProgress } from "../apply/useApplyLocally"
 import type { BookOptimizeFormValues } from "../form"
 import { BookOptimizeActionBar } from "./BookOptimizeActionBar"
@@ -99,13 +110,19 @@ const renderProgress = (
   mocks.useIsApplyingLocally.mockReturnValue(isApplyingLocally)
 
   render(
-    <QueryClientProvider client={new QueryClient()}>
-      <BookOptimizeActionBar />
-    </QueryClientProvider>,
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider client={new QueryClient()}>
+        <BookOptimizeActionBar />
+      </QueryClientProvider>
+    </I18nProvider>,
   )
 }
 
 describe("BookOptimizeActionBar", function testBookOptimizeActionBar() {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   beforeEach(function prepareApplyCurrentValues() {
     mocks.getValues.mockReturnValue(values)
     mocks.getFileInspectionQueryOptions.mockReturnValue({

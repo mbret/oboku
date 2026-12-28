@@ -1,3 +1,6 @@
+import type { MessageDescriptor } from "@lingui/core"
+import { msg } from "@lingui/core/macro"
+import { useLingui } from "@lingui/react/macro"
 import { ErrorRounded } from "@mui/icons-material"
 import { Tab, Tabs, styled } from "@mui/material"
 import { useFormState } from "react-hook-form"
@@ -11,9 +14,9 @@ const FixedHeightTab = styled(Tab)({
   minHeight: 48,
 })
 
-const TAB_LABELS: Record<BookOptimizeTab, string> = {
-  [BOOK_OPTIMIZE_TABS.METADATA]: "Metadata",
-  [BOOK_OPTIMIZE_TABS.CONTENT]: "Content",
+const TAB_LABELS: Record<BookOptimizeTab, MessageDescriptor> = {
+  [BOOK_OPTIMIZE_TABS.METADATA]: msg`Metadata`,
+  [BOOK_OPTIMIZE_TABS.CONTENT]: msg`Content`,
 }
 
 const TAB_OF_FIELD: Record<keyof BookOptimizeFormValues, BookOptimizeTab> = {
@@ -38,6 +41,7 @@ export function BookOptimizeTabs() {
   // TODO: drop this opt-out once React Compiler handles react-hook-form, and verify the form still tracks state correctly.
   "use no memo"
 
+  const { i18n, t } = useLingui()
   const { control, trigger } = useBookOptimize()
   const { errors } = useFormState({ control })
   const { tab: selectedTab, selectTab } = useBookOptimizeTab()
@@ -64,11 +68,11 @@ export function BookOptimizeTabs() {
         return (
           <FixedHeightTab
             key={tab}
-            label={TAB_LABELS[tab]}
+            label={i18n._(TAB_LABELS[tab])}
             value={tab}
             icon={
               tabsWithFieldInError.has(tab) ? (
-                <ErrorRounded color="error" titleAccess="Has errors" />
+                <ErrorRounded color="error" titleAccess={t`Has errors`} />
               ) : undefined
             }
             iconPosition="end"

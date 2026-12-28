@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { Alert, Stack, Typography, styled } from "@mui/material"
 import { memo } from "react"
 import { type PathParam, useParams } from "react-router"
@@ -22,6 +23,7 @@ const TopBarActionsStack = styled(Stack)(({ theme }) => ({
 }))
 
 export const BookOptimizeScreen = memo(function BookOptimizeScreen() {
+  const { t } = useLingui()
   const { id: bookId } = useParams<PathParam<typeof ROUTES.BOOK_OPTIMIZE>>()
   const { data: book } = useBook({ id: bookId })
   const { data: link } = useLink({ id: book?.links[0] })
@@ -50,7 +52,7 @@ export const BookOptimizeScreen = memo(function BookOptimizeScreen() {
   return (
     <Page bottomGutter={false}>
       <TopBarNavigation
-        title="Optimize book"
+        title={t`Optimize book`}
         showBack
         rightComponent={
           isReadyToOptimize ? (
@@ -63,8 +65,10 @@ export const BookOptimizeScreen = memo(function BookOptimizeScreen() {
       />
       {isReadyToOptimize && !canUploadToSource && (
         <Alert severity="info">
-          This source can&apos;t upload files back yet. Changes can only be
-          applied locally.
+          <Trans>
+            This source can&apos;t upload files back yet. Changes can only be
+            applied locally.
+          </Trans>
         </Alert>
       )}
       {isReadyToOptimize ? (
@@ -77,7 +81,7 @@ export const BookOptimizeScreen = memo(function BookOptimizeScreen() {
         <OptimizePageContainer>
           {!book || !link ? (
             <Typography variant="body2" color="text.secondary">
-              Loading book…
+              <Trans>Loading book…</Trans>
             </Typography>
           ) : (
             <DownloadBookStep book={book} displayFileName={linkFileName} />
