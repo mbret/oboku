@@ -678,6 +678,11 @@ msgstr "ComicInfo.xml"
 msgid "Complete sign up"
 msgstr "Terminer l'inscription"
 
+#: src/shelves/series/StatusChip.tsx
+msgctxt "status of a series"
+msgid "Completed"
+msgstr "Terminée"
+
 #: src/books/optimize/content/ImageCompressionOption.tsx
 msgid "Compress images"
 msgstr "Compresser les images"
@@ -2319,6 +2324,11 @@ msgstr "Sélecteur OneDrive"
 msgid "Ongoing"
 msgstr "En cours"
 
+#: src/shelves/series/StatusChip.tsx
+msgctxt "status of a series"
+msgid "Ongoing"
+msgstr "En cours"
+
 #: src/search/list/FiltersDrawer.tsx
 msgctxt "not interested contents"
 msgid "Only"
@@ -3681,6 +3691,11 @@ msgstr "titre inconnu"
 #: src/books/details/MetadataItemList.tsx
 #: src/books/lists/BookListItemHorizontal.tsx
 #: src/books/lists/BookListItemVertical.tsx
+msgid "Unknown"
+msgstr "Inconnu"
+
+#: src/shelves/series/StatusChip.tsx
+msgctxt "status of a series"
 msgid "Unknown"
 msgstr "Inconnu"
 

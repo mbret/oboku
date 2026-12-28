@@ -1,19 +1,33 @@
 import { CircleRounded, StarRounded } from "@mui/icons-material"
-import {
-  Chip,
-  type ChipProps,
-  Stack,
-  Typography,
-  capitalize,
-} from "@mui/material"
+import type { MessageDescriptor } from "@lingui/core"
+import { msg } from "@lingui/core/macro"
+import { useLingui } from "@lingui/react/macro"
+import { Chip, type ChipProps, Stack, Typography } from "@mui/material"
 import type { ShelfMetadata } from "@oboku/shared"
 import { memo } from "react"
+import { formatNumber } from "../../i18n/format"
+
+const seriesStatusLabels: Record<
+  NonNullable<ShelfMetadata["status"]>,
+  MessageDescriptor
+> = {
+  completed: msg({ message: "Completed", context: "status of a series" }),
+  ongoing: msg({ message: "Ongoing", context: "status of a series" }),
+  unknown: msg({ message: "Unknown", context: "status of a series" }),
+}
+
+const ratingFormat: Intl.NumberFormatOptions = {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+}
 
 export const StatusChip = memo(function StatusChip({
   rating,
   status,
   ...rest
 }: Pick<ShelfMetadata, "status" | "rating"> & ChipProps) {
+  const { i18n } = useLingui()
+
   return (
     <Chip
       variant="filled"
@@ -33,7 +47,7 @@ export const StatusChip = memo(function StatusChip({
               color: "inherit",
             }}
           >
-            {capitalize(status ?? "unknown")}
+            {i18n._(seriesStatusLabels[status ?? "unknown"])}
           </Typography>
           {typeof rating === "number" && (
             <Stack
@@ -51,7 +65,7 @@ export const StatusChip = memo(function StatusChip({
                   color: "inherit",
                 }}
               >
-                {rating.toFixed(1)}
+                {formatNumber(rating, ratingFormat, i18n)}
               </Typography>
             </Stack>
           )}
