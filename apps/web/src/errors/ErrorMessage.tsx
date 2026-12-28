@@ -7,13 +7,19 @@ import { HttpClientError } from "../http/httpClient.shared"
 import { HttpClientNetworkError } from "../http/httpClient.web"
 import { Alert } from "@mui/material"
 
-export const ErrorAlert = ({ error }: { error: unknown }) => {
+export const ErrorAlert = ({
+  error,
+  sourceName,
+}: {
+  error: unknown
+  sourceName?: string
+}) => {
   const { i18n } = useLingui()
   const severity = error instanceof ObokuSharedError ? error.severity : "error"
 
   return (
     <Alert severity={severity === "user" ? "warning" : "error"}>
-      {errorToMessage(error, { i18n })}
+      {errorToMessage(error, { i18n, sourceName })}
     </Alert>
   )
 }
