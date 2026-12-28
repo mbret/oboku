@@ -439,6 +439,10 @@ msgstr "Check your inbox for a link to finish creating your account."
 msgid "Check your inbox for a magic link to verify this account and sign in."
 msgstr "Check your inbox for a magic link to verify this account and sign in."
 
+#: src/books/details/metadataProvider/CatalogProviderContent.tsx
+msgid "Checked on"
+msgstr "Checked on"
+
 #: src/reader/BookLoading.tsx
 msgid "Checking your KOReader position..."
 msgstr "Checking your KOReader position..."

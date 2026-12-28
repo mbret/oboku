@@ -439,6 +439,10 @@ msgstr "Consultez votre boîte de réception pour trouver le lien qui termine la
 msgid "Check your inbox for a magic link to verify this account and sign in."
 msgstr "Consultez votre boîte de réception pour trouver le lien magique qui vérifie ce compte et vous connecte."
 
+#: src/books/details/metadataProvider/CatalogProviderContent.tsx
+msgid "Checked on"
+msgstr "Vérifié le"
+
 #: src/reader/BookLoading.tsx
 msgid "Checking your KOReader position..."
 msgstr "Vérification de votre position KOReader..."
