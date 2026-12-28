@@ -291,7 +291,7 @@ export type ShelfMetadata = {
     createdAt?: string
     updatedAt?: string
   }
-  status?: "completed" | "ongoing" | "unknown"
+  status?: "completed" | "ongoing" | "hiatus" | "cancelled" | "unknown"
   /**
    * googleBookApi: Metadata scrapped through google book api
    * link: metadata scrapped from the current link

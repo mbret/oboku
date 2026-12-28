@@ -24,7 +24,7 @@ import {
   ListItemButton,
 } from "@mui/material"
 import { useNavigate } from "react-router"
-import { formatBytes, links } from "@oboku/shared"
+import { links } from "@oboku/shared"
 import { useStorageUse } from "../../settings/useStorageUse"
 import { useSignOut } from "../../auth/useSignOut"
 import {
@@ -48,9 +48,10 @@ import { PageContainer } from "../../common/PageContainer"
 import { PageSection } from "../../common/PageSection"
 import { useProxiedDownloadQuota } from "../../quotas/useProxiedDownloadQuota"
 import { InstallAppListItem } from "./InstallAppListItem"
+import { formatFileSize, formatPercent } from "../../i18n/format"
 
 export const ProfileScreen = () => {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const navigate = useNavigate()
   const [isDeleteAccountDialogOpen, setIsDeleteAccountDialogOpen] =
     useState(false)
@@ -96,11 +97,17 @@ export const ProfileScreen = () => {
     [db, signOut, t],
   )
 
-  const usedStorage = formatBytes(usage)
-  const usedStoragePercent = (quotaUsed * 100).toFixed(2)
-  const storageQuota = formatBytes(quota)
-  const usedDownloads = formatBytes(proxiedDownloadQuota?.userUsedBytes)
-  const downloadQuota = formatBytes(proxiedDownloadQuota?.userQuotaBytes)
+  const usedStorage = formatFileSize(usage, i18n)
+  const usedStoragePercent = formatPercent(quotaUsed, i18n)
+  const storageQuota = formatFileSize(quota, i18n)
+  const usedDownloads = formatFileSize(
+    proxiedDownloadQuota?.userUsedBytes,
+    i18n,
+  )
+  const downloadQuota = formatFileSize(
+    proxiedDownloadQuota?.userQuotaBytes,
+    i18n,
+  )
 
   return (
     <Page bottomGutter={false}>
@@ -219,7 +226,7 @@ export const ProfileScreen = () => {
             </ListItemIcon>
             <ListItemText
               primary={t`Storage`}
-              secondary={t`${usedStorage} (${usedStoragePercent}%) used of ${storageQuota}`}
+              secondary={t`${usedStorage} (${usedStoragePercent}) used of ${storageQuota}`}
             />
           </ListItemButton>
           <InstallAppListItem />

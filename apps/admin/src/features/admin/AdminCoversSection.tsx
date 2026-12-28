@@ -70,7 +70,10 @@ export const AdminCoversSection = () => {
               <>
                 <List.Item>
                   Global storage used:{" "}
-                  {formatBytes(coverCleanupStats.data.storedSizeInBytes ?? 0)}
+                  {formatBytes(
+                    coverCleanupStats.data.storedSizeInBytes ?? 0,
+                    "en",
+                  )}
                 </List.Item>
                 <List.Item>
                   Number of covers: {coverCleanupStats.data.storedCovers ?? 0}
@@ -94,7 +97,7 @@ export const AdminCoversSection = () => {
             <Text size="sm" c="dimmed">
               Last deletion: deleted {deleteAllCoversResult.deletedCovers}{" "}
               cover(s), reclaimed{" "}
-              {formatBytes(deleteAllCoversResult.deletedSizeInBytes)}.
+              {formatBytes(deleteAllCoversResult.deletedSizeInBytes, "en")}.
               {deleteAllCoversResult.failedCovers > 0 &&
                 ` ${deleteAllCoversResult.failedCovers} deletion(s) failed.`}
             </Text>

@@ -200,9 +200,13 @@ msgstr "{sourceName} a mis trop de temps à répondre au serveur d'oboku."
 msgid "{unreadCount, plural, one {# unread} other {# unread}}"
 msgstr "{unreadCount, plural, one {# non lue} other {# non lues}}"
 
+#: src/common/UsageProgress.tsx
+msgid "{usedSize} used of {totalSize} ({usedPercent})"
+msgstr "{usedSize} utilisés sur {totalSize} ({usedPercent})"
+
 #: src/pages/profile/ProfileScreen.tsx
-msgid "{usedStorage} ({usedStoragePercent}%) used of {storageQuota}"
-msgstr "{usedStorage} ({usedStoragePercent} %) utilisés sur {storageQuota}"
+msgid "{usedStorage} ({usedStoragePercent}) used of {storageQuota}"
+msgstr "{usedStorage} ({usedStoragePercent}) utilisés sur {storageQuota}"
 
 #: src/librarySyncs/reports/ReportSummary.tsx
 msgid "<0>Duration:</0> {duration}"
@@ -578,6 +582,11 @@ msgstr "Annuler"
 msgid "Cancel selection"
 msgstr "Annuler la sélection"
 
+#: src/shelves/series/StatusChip.tsx
+msgctxt "status of a series"
+msgid "Cancelled"
+msgstr "Annulée"
+
 #: src/books/details/metadataProvider/CatalogProviderContent.tsx
 msgid "Catalog"
 msgstr "Catalogue"
@@ -673,6 +682,11 @@ msgstr "ComicInfo.xml"
 #: src/auth/CompleteSignUpForm.tsx
 msgid "Complete sign up"
 msgstr "Terminer l'inscription"
+
+#: src/shelves/series/StatusChip.tsx
+msgctxt "status of a series"
+msgid "Completed"
+msgstr "Terminée"
 
 #: src/books/optimize/content/ImageCompressionOption.tsx
 msgid "Compress images"
@@ -1462,6 +1476,11 @@ msgstr "Contient des erreurs"
 #: src/integrations/plugins/uri/WebAddressDialog.tsx
 msgid "Here are some examples of valid URIs:"
 msgstr "Voici quelques exemples d'URI valides :"
+
+#: src/shelves/series/StatusChip.tsx
+msgctxt "status of a series"
+msgid "Hiatus"
+msgstr "En pause"
 
 #: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
 msgid "Hide details"
@@ -2312,6 +2331,11 @@ msgid "OneDrive picker"
 msgstr "Sélecteur OneDrive"
 
 #: src/library/shelves/filters/ReadingStateFilterDialog.tsx
+msgid "Ongoing"
+msgstr "En cours"
+
+#: src/shelves/series/StatusChip.tsx
+msgctxt "status of a series"
 msgid "Ongoing"
 msgstr "En cours"
 
@@ -3677,6 +3701,11 @@ msgstr "titre inconnu"
 #: src/books/details/MetadataItemList.tsx
 #: src/books/lists/BookListItemHorizontal.tsx
 #: src/books/lists/BookListItemVertical.tsx
+msgid "Unknown"
+msgstr "Inconnu"
+
+#: src/shelves/series/StatusChip.tsx
+msgctxt "status of a series"
 msgid "Unknown"
 msgstr "Inconnu"
 

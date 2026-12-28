@@ -1,4 +1,3 @@
-import { formatBytes } from "@oboku/shared"
 import { useLingui } from "@lingui/react/macro"
 import { Box, List, ListItem, ListItemText, Stack } from "@mui/material"
 import { TagsRow } from "./TagsRow"
@@ -10,13 +9,15 @@ import {
   formatBookMetadataDate,
   formatList,
 } from "./metadataProvider/formatters"
+import { formatFileSize } from "../../i18n/format"
 
 export const MetadataPane = ({ bookId }: { bookId?: string }) => {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const { data: book } = useBook({ id: bookId })
 
   const metadata = getMetadataFromBook(book)
   const unknownValue = t`unknown`
+  const size = formatFileSize(metadata.size, i18n)
 
   return (
     <Box>
@@ -50,7 +51,9 @@ export const MetadataPane = ({ bookId }: { bookId?: string }) => {
           <ListItem disableGutters disablePadding>
             <ListItemText
               primary={t`Published date`}
-              secondary={formatBookMetadataDate(metadata.date) ?? unknownValue}
+              secondary={
+                formatBookMetadataDate(metadata.date, i18n) ?? unknownValue
+              }
             />
           </ListItem>
           <ListItem disableGutters disablePadding>
@@ -74,7 +77,7 @@ export const MetadataPane = ({ bookId }: { bookId?: string }) => {
           <ListItem disableGutters disablePadding>
             <ListItemText
               primary={t`File size`}
-              secondary={formatBytes(metadata.size) ?? unknownValue}
+              secondary={size ?? unknownValue}
             />
           </ListItem>
         </List>

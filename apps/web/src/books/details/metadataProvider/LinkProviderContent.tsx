@@ -1,5 +1,5 @@
 import { ListItem, ListItemText } from "@mui/material"
-import { type LinkMetadata, directives, formatBytes } from "@oboku/shared"
+import { type LinkMetadata, directives } from "@oboku/shared"
 import { useMemo } from "react"
 import type { I18n, MessageDescriptor } from "@lingui/core"
 import { msg } from "@lingui/core/macro"
@@ -9,7 +9,7 @@ import { PageSection } from "../../../common/PageSection"
 import { MetadataFieldRow } from "./MetadataFieldRow"
 import { BOOK_METADATA_FIELD_LABELS } from "./fieldLabels"
 import { shortDateTimeFormat } from "../../../common/date/dateTimeFormat"
-import { formatDate } from "../../../i18n/format"
+import { formatDate, formatFileSize } from "../../../i18n/format"
 
 type Props = {
   metadata: DeepReadonlyObject<LinkMetadata> | undefined
@@ -102,6 +102,7 @@ const DirectivesSection = ({
  */
 export const LinkProviderContent = ({ metadata }: Props) => {
   const { t, i18n } = useLingui()
+  const size = formatFileSize(metadata?.size, i18n)
   const rawTitle = metadata?.title
   const cleanTitle = rawTitle
     ? directives.removeDirectiveFromString(rawTitle)
@@ -121,7 +122,7 @@ export const LinkProviderContent = ({ metadata }: Props) => {
         />
         <MetadataFieldRow
           label={i18n._(BOOK_METADATA_FIELD_LABELS.size)}
-          value={formatBytes(metadata?.size) ?? metadata?.size}
+          value={size ?? metadata?.size}
         />
         <MetadataFieldRow
           label={i18n._(BOOK_METADATA_FIELD_LABELS.modifiedAt)}

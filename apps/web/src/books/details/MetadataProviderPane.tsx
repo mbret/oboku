@@ -421,7 +421,7 @@ export function MetadataProviderPane({ bookId }: { bookId: string }) {
         const sampleValues = [
           ...new Set([
             ...BOOK_METADATA_FIELDS_BY_PROVIDER[provider].map((field) =>
-              formatBookMetadataField(fields, field),
+              formatBookMetadataField(fields, field, i18n),
             ),
             ...identifiers.map(({ value }) => value),
           ]),

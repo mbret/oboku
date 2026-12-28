@@ -200,9 +200,13 @@ msgstr "{sourceName} took too long to answer oboku's server."
 msgid "{unreadCount, plural, one {# unread} other {# unread}}"
 msgstr "{unreadCount, plural, one {# unread} other {# unread}}"
 
+#: src/common/UsageProgress.tsx
+msgid "{usedSize} used of {totalSize} ({usedPercent})"
+msgstr "{usedSize} used of {totalSize} ({usedPercent})"
+
 #: src/pages/profile/ProfileScreen.tsx
-msgid "{usedStorage} ({usedStoragePercent}%) used of {storageQuota}"
-msgstr "{usedStorage} ({usedStoragePercent}%) used of {storageQuota}"
+msgid "{usedStorage} ({usedStoragePercent}) used of {storageQuota}"
+msgstr "{usedStorage} ({usedStoragePercent}) used of {storageQuota}"
 
 #: src/librarySyncs/reports/ReportSummary.tsx
 msgid "<0>Duration:</0> {duration}"
@@ -578,6 +582,11 @@ msgstr "Cancel"
 msgid "Cancel selection"
 msgstr "Cancel selection"
 
+#: src/shelves/series/StatusChip.tsx
+msgctxt "status of a series"
+msgid "Cancelled"
+msgstr "Cancelled"
+
 #: src/books/details/metadataProvider/CatalogProviderContent.tsx
 msgid "Catalog"
 msgstr "Catalog"
@@ -673,6 +682,11 @@ msgstr "ComicInfo.xml"
 #: src/auth/CompleteSignUpForm.tsx
 msgid "Complete sign up"
 msgstr "Complete sign up"
+
+#: src/shelves/series/StatusChip.tsx
+msgctxt "status of a series"
+msgid "Completed"
+msgstr "Completed"
 
 #: src/books/optimize/content/ImageCompressionOption.tsx
 msgid "Compress images"
@@ -1462,6 +1476,11 @@ msgstr "Has errors"
 #: src/integrations/plugins/uri/WebAddressDialog.tsx
 msgid "Here are some examples of valid URIs:"
 msgstr "Here are some examples of valid URIs:"
+
+#: src/shelves/series/StatusChip.tsx
+msgctxt "status of a series"
+msgid "Hiatus"
+msgstr "Hiatus"
 
 #: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
 msgid "Hide details"
@@ -2312,6 +2331,11 @@ msgid "OneDrive picker"
 msgstr "OneDrive picker"
 
 #: src/library/shelves/filters/ReadingStateFilterDialog.tsx
+msgid "Ongoing"
+msgstr "Ongoing"
+
+#: src/shelves/series/StatusChip.tsx
+msgctxt "status of a series"
 msgid "Ongoing"
 msgstr "Ongoing"
 
@@ -3677,6 +3701,11 @@ msgstr "unknown"
 #: src/books/details/MetadataItemList.tsx
 #: src/books/lists/BookListItemHorizontal.tsx
 #: src/books/lists/BookListItemVertical.tsx
+msgid "Unknown"
+msgstr "Unknown"
+
+#: src/shelves/series/StatusChip.tsx
+msgctxt "status of a series"
 msgid "Unknown"
 msgstr "Unknown"
 

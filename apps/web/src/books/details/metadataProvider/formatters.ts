@@ -1,12 +1,12 @@
-import type { MessageDescriptor } from "@lingui/core"
+import type { I18n, MessageDescriptor } from "@lingui/core"
 import { msg } from "@lingui/core/macro"
 import {
   type BookMetadataFields,
   type BOOK_METADATA_FIELDS_BY_PROVIDER,
   type ReadonlyBookMetadataFields,
   assertNever,
-  formatBytes,
 } from "@oboku/shared"
+import { formatDate, formatFileSize } from "../../../i18n/format"
 
 export const formatList = (
   values: readonly string[] | undefined,
@@ -14,14 +14,26 @@ export const formatList = (
 
 export const formatBookMetadataDate = (
   date: ReadonlyBookMetadataFields["date"],
+  i18n: I18n,
 ): string | undefined => {
   if (!date) return undefined
   const { year, month, day } = date
   if (year !== undefined && month !== undefined && day !== undefined) {
-    return new Date(`${year} ${month} ${day}`).toDateString()
+    return formatDate(
+      new Date(year, month - 1, day),
+      { dateStyle: "medium" },
+      i18n,
+    )
   }
   if (year !== undefined && month !== undefined) {
-    return `${year} ${month}`
+    return formatDate(
+      new Date(year, month - 1),
+      {
+        year: "numeric",
+        month: "long",
+      },
+      i18n,
+    )
   }
   if (year !== undefined) {
     return `${year}`
@@ -67,6 +79,7 @@ export const coverConfidenceLabels: Record<
 export const formatBookMetadataField = (
   fields: ReadonlyBookMetadataFields | undefined,
   field: BookMetadataFieldKey,
+  i18n: I18n,
 ): string | undefined => {
   if (!fields) return undefined
 
@@ -76,11 +89,11 @@ export const formatBookMetadataField = (
     case "subjects":
       return formatList(fields[field])
     case "date":
-      return formatBookMetadataDate(fields[field])
+      return formatBookMetadataDate(fields[field], i18n)
     case "size":
-      // `LinkMetadata.size` is stored as a string; formatBytes also
+      // `LinkMetadata.size` is stored as a string; formatFileSize also
       // tolerates numbers in case a future provider widens that.
-      return formatBytes(fields[field])
+      return formatFileSize(fields[field], i18n)
     case "title":
     case "description":
     case "rating":
