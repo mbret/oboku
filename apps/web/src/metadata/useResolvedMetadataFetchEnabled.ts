@@ -92,40 +92,18 @@ export const formatMetadataFetchSecondary = (
   return i18n._(msg`${policy} — ${currentFetching}`)
 }
 
-const getDefaultDescriptionMessage = (
-  resolved: boolean,
-  isProtected: boolean,
+/**
+ * Description used under the "Default" radio inside the policy dialog: what
+ * the default policy does, whatever policy is selected.
+ */
+export const getMetadataFetchDefaultDescription = (
+  isProtected: boolean | undefined,
 ): MessageDescriptor => {
-  if (resolved) {
-    return isProtected
-      ? msg`Currently fetching because this item is protected.`
-      : msg`Currently fetching because this item is not protected.`
-  }
+  if (isProtected === undefined) return msg`Decide based on protection.`
 
   return isProtected
-    ? msg`Currently not fetching because this item is protected.`
-    : msg`Currently not fetching because this item is not protected.`
-}
-
-/**
- * Description used under the "Default" radio inside the policy dialog. Mirrors
- * the resolved behaviour without repeating the policy name.
- */
-export const formatMetadataFetchDefaultDescription = (
-  {
-    isProtected,
-    resolved,
-  }: {
-    isProtected: boolean | undefined
-    resolved: boolean | undefined
-  },
-  i18n: I18n,
-): string => {
-  if (isProtected === undefined || resolved === undefined) {
-    return i18n._(msg`Decide based on protection.`)
-  }
-
-  return i18n._(getDefaultDescriptionMessage(resolved, isProtected))
+    ? msg`Skip external metadata, because this item is protected.`
+    : msg`Fetch external metadata, because this item is not protected.`
 }
 
 /**

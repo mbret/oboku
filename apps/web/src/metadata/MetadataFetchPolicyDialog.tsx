@@ -13,7 +13,10 @@ import {
 import { RadioButtonUnchecked, RadioButtonChecked } from "@mui/icons-material"
 import { memo } from "react"
 import type { MetadataFetchOverride } from "@oboku/shared"
-import { formatMetadataFetchDefaultDescription } from "./useResolvedMetadataFetchEnabled"
+import {
+  formatMetadataFetchOverride,
+  getMetadataFetchDefaultDescription,
+} from "./useResolvedMetadataFetchEnabled"
 
 const HeaderDialogContent = styled(DialogContent)({
   paddingBottom: 0,
@@ -38,7 +41,6 @@ type Props = {
   onClose: () => void
   override: MetadataFetchOverride
   isProtected: boolean | undefined
-  resolved: boolean | undefined
   onChange: (override: MetadataFetchOverride) => void
 }
 
@@ -48,7 +50,6 @@ export const MetadataFetchPolicyDialog = memo(
     onClose,
     override,
     isProtected,
-    resolved,
     onChange,
   }: Props) {
     const { t, i18n } = useLingui()
@@ -83,13 +84,9 @@ export const MetadataFetchPolicyDialog = memo(
               )}
             </ListItemIcon>
             <ListItemText
-              primary={t({
-                message: "Default",
-                context: "metadata fetching policy",
-              })}
-              secondary={formatMetadataFetchDefaultDescription(
-                { isProtected, resolved },
-                i18n,
+              primary={formatMetadataFetchOverride(null, i18n)}
+              secondary={i18n._(
+                getMetadataFetchDefaultDescription(isProtected),
               )}
             />
           </ListItemButton>
@@ -102,7 +99,7 @@ export const MetadataFetchPolicyDialog = memo(
               )}
             </ListItemIcon>
             <ListItemText
-              primary={t`Always`}
+              primary={formatMetadataFetchOverride(true, i18n)}
               secondary={t`Fetch external metadata even when this item is protected.`}
             />
           </ListItemButton>
@@ -115,7 +112,7 @@ export const MetadataFetchPolicyDialog = memo(
               )}
             </ListItemIcon>
             <ListItemText
-              primary={t`Never`}
+              primary={formatMetadataFetchOverride(false, i18n)}
               secondary={t`Skip external metadata for this item.`}
             />
           </ListItemButton>

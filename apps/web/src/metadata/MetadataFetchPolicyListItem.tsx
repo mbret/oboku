@@ -47,7 +47,6 @@ export const MetadataFetchPolicyListItem = memo(
           onClose={() => setDialogOpen(false)}
           override={override}
           isProtected={isProtected}
-          resolved={resolved}
           onChange={onChange}
         />
       </>
