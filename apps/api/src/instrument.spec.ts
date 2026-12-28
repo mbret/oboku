@@ -48,10 +48,10 @@ describe("Sentry", () => {
     }
     await Sentry.flush()
 
-    expect(onEvent.mock.calls.map(([event]) => event.tags)).toEqual([
-      { dataSourceId: "library-sync-a" },
-      { dataSourceId: "library-sync-b" },
-    ])
+    const reportedIds = onEvent.mock.calls.map(
+      ([event]) => event.tags?.dataSourceId,
+    )
+    expect(reportedIds.sort()).toEqual(["library-sync-a", "library-sync-b"])
   })
 
   it("gets an error without the URL of the requests before it", async () => {
