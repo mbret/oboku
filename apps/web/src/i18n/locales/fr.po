@@ -998,6 +998,10 @@ msgstr "Voici quelques exemples d'URI valides :"
 msgid "Hide details"
 msgstr "Masquer les détails"
 
+#: src/librarySyncs/LibrarySyncActionsDrawer.tsx
+msgid "Hides this sync from the Sync screen while your library is locked. Its books stay visible"
+msgstr "Masque cette synchronisation de l'écran Synchronisation tant que votre bibliothèque est verrouillée. Ses livres restent visibles"
+
 #: src/common/dialogs/presets.ts
 msgid "Hold on a minute!"
 msgstr "Un instant !"
@@ -2394,11 +2398,6 @@ msgstr "Cette étiquette est protégée"
 #: src/tags/TagActionsDrawer.tsx
 msgid "This will lock and hide books behind it. Use unlock features to display them"
 msgstr "Verrouille et masque les livres qui portent cette étiquette. Déverrouillez la bibliothèque pour les afficher"
-
-#: src/librarySyncs/LibrarySyncActionsDrawer.tsx
-msgctxt "library sync"
-msgid "This will lock and hide books behind it. Use unlock features to display them"
-msgstr "Verrouille et masque les livres de cette synchronisation. Déverrouillez la bibliothèque pour les afficher"
 
 #: src/auth/DeleteAccountDialog.tsx
 msgid "This will permanently delete your account ({email}) and all associated data including books, shelves, tags, reading progress, and library syncs. This action cannot be undone."
