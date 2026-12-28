@@ -1,9 +1,12 @@
+import { useLingui } from "@lingui/react/macro"
 import type { UseLinkInfo } from "../types"
 
 export const useLinkInfo: UseLinkInfo = ({ enabled }) => {
+  const { t } = useLingui()
+
   return {
     data: {
-      label: enabled ? "On this device" : undefined,
+      label: enabled ? t`On this device` : undefined,
     },
   }
 }

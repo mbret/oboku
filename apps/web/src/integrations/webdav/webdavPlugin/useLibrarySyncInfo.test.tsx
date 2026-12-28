@@ -1,9 +1,13 @@
+import type { ReactNode } from "react"
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
 import { renderHook } from "@testing-library/react"
 import type {
   LibrarySyncDocTypeFor,
   WebdavConnectorDocType,
 } from "@oboku/shared"
-import { describe, expect, it, vi } from "vitest"
+import { beforeAll, describe, expect, it, vi } from "vitest"
+import { activateLocale } from "../../../i18n/activateLocale"
 
 const { useConnector } = vi.hoisted(function createConnectorMocks() {
   return { useConnector: vi.fn() }
@@ -35,7 +39,15 @@ const connectorWithoutUrl: Omit<WebdavConnectorDocType, "url"> = {
   passwordAsSecretId: "secret",
 }
 
+function EnglishI18nProvider({ children }: { children: ReactNode }) {
+  return <I18nProvider i18n={i18n}>{children}</I18nProvider>
+}
+
 describe("useLibrarySyncInfo", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   it.each([
     {
       form: "has a scheme",
@@ -57,9 +69,12 @@ describe("useLibrarySyncInfo", () => {
     ({ url, label }) => {
       useConnector.mockReturnValue({ data: { ...connectorWithoutUrl, url } })
 
-      const { result } = renderHook(function renderWebdavSourceInfo() {
-        return useLibrarySyncInfo({ librarySync, enabled: true })
-      })
+      const { result } = renderHook(
+        function renderWebdavSourceInfo() {
+          return useLibrarySyncInfo({ librarySync, enabled: true })
+        },
+        { wrapper: EnglishI18nProvider },
+      )
 
       expect(result.current.name).toBe(label)
     },

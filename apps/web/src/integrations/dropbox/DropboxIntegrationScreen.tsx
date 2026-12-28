@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { Alert, IconButton, ListItem, ListItemText, Stack } from "@mui/material"
 import { SIGNAL_RESET, useSignalValue } from "reactjrx"
 import { DeleteRounded } from "@mui/icons-material"
@@ -9,6 +10,7 @@ import { PageSection } from "../../common/PageSection"
 import { TopBarNavigation } from "../../navigation/TopBarNavigation"
 
 export function DropboxIntegrationScreen() {
+  const { t } = useLingui()
   const dropboxAuth = useSignalValue(dropboxAuthSignal)
   const [accessToken, setAccessToken] = useState<string | undefined>(undefined)
   const [accessTokenExpiresAt, setAccessTokenExpiresAt] = useState<
@@ -33,14 +35,18 @@ export function DropboxIntegrationScreen() {
     [dropboxAuth],
   )
 
+  const expiresAt = accessTokenExpiresAt?.toLocaleString()
+
   return (
     <Page bottomGutter={false}>
       <TopBarNavigation title="Dropbox" showBack />
       <PageContainer disableGutters>
         <Stack>
           <Alert severity="warning" sx={{ mx: 2, mt: 2 }}>
-            Due to Dropbox API limitations, the picker authentication will not
-            be reset when switching accounts.
+            <Trans>
+              Due to Dropbox API limitations, the picker authentication will not
+              be reset when switching accounts.
+            </Trans>
           </Alert>
           <PageSection>
             <ListItem
@@ -48,7 +54,7 @@ export function DropboxIntegrationScreen() {
                 !accessToken ? undefined : (
                   <IconButton
                     edge="end"
-                    aria-label="delete"
+                    aria-label={t`Delete`}
                     onClick={function clearDropboxAuth() {
                       dropboxAuthSignal.update(SIGNAL_RESET)
                     }}
@@ -59,11 +65,11 @@ export function DropboxIntegrationScreen() {
               }
             >
               <ListItemText
-                primary="Auth token"
+                primary={t`Auth token`}
                 secondary={
                   accessTokenExpiresAt && accessToken
-                    ? `Expires at ${accessTokenExpiresAt.toLocaleString()}`
-                    : "No access token active"
+                    ? t`Expires at ${expiresAt}`
+                    : t`No access token active`
                 }
               />
             </ListItem>

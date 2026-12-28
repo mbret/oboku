@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import type { UseLibrarySyncInfo } from "../../plugins/types"
 import { useConnector } from "../../../connectors/useConnector"
 import {
@@ -9,6 +10,7 @@ export const useLibrarySyncInfo: UseLibrarySyncInfo<"webdav"> = ({
   librarySync,
   enabled,
 }) => {
+  const { i18n } = useLingui()
   const { data: connector } = useConnector({
     id: librarySync?.data_v2?.connectorId,
     enabled,
@@ -28,6 +30,6 @@ export const useLibrarySyncInfo: UseLibrarySyncInfo<"webdav"> = ({
       : "webdav://?"
 
   return {
-    name: getLabelWithLocations(label, librarySync.data_v2 ?? {}),
+    name: getLabelWithLocations(label, librarySync.data_v2 ?? {}, i18n),
   }
 }
