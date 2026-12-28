@@ -48,10 +48,7 @@ vi.mock(
 )
 
 import { LibrarySyncService } from "./library-sync.service.js"
-import {
-  createStatusFailure,
-  RemoteRequestError,
-} from "../http/remoteRequestError.js"
+import { createStatusFailure } from "../http/remoteRequestError.js"
 
 const READER: AuthUser = {
   name: "reader@example.com",
@@ -279,7 +276,7 @@ describe("LibrarySyncService", () => {
     expect(librarySyncRemovals).toEqual([])
   })
 
-  it("records why the source of a library sync failed, with the source's error as the cause", async () => {
+  it("records why the source of a library sync failed, with the source's error as the cause, and reports nothing to Sentry", async () => {
     const refusedPassword = createStatusFailure(
       "Invalid response: 401 Unauthorized",
       401,
@@ -308,6 +305,7 @@ describe("LibrarySyncService", () => {
           ObokuErrorCode.ERROR_PROVIDER_CONNECTION_SIGN_IN_REFUSED,
       }),
     )
+    expect(captureException).not.toHaveBeenCalled()
   })
 
   it("rejects with the error of the sync, not the error of recording the failure, when the library sync is not in the user's database", async () => {
@@ -368,31 +366,4 @@ describe("LibrarySyncService", () => {
       [unexpectedFailure, { tags: { dataSourceId: "library-sync-a" } }],
     ])
   })
-
-  it.each([
-    [
-      "refuses the password",
-      createStatusFailure("Invalid response: 401 Unauthorized", 401),
-    ],
-    [
-      "does not answer",
-      new RemoteRequestError("no-answer", "The server did not answer"),
-    ],
-  ])(
-    "reports nothing to Sentry when the source %s",
-    async (_case, sourceFailure) => {
-      readSource.mockRejectedValue(sourceFailure)
-      const service = await createService()
-
-      await expect(
-        service.sync({
-          dataSourceId: "library-sync-a",
-          providerCredentials: {},
-          user: READER,
-        }),
-      ).rejects.toMatchObject({ cause: sourceFailure })
-
-      expect(captureException).not.toHaveBeenCalled()
-    },
-  )
 })

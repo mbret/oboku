@@ -24,11 +24,20 @@ try {
 // Loaded with `node --import`, before the application's modules.
 Sentry.init({
   dsn: process.env.SENTRY_DSN,
-  integrations,
 
-  // Request bodies hold passwords and access tokens, and Sentry collects them
-  // by default.
+  // Dedupe drops an error that equals the one before it, even when their tags
+  // differ.
+  integrations: (defaultIntegrations) => [
+    ...defaultIntegrations.filter(({ name }) => name !== "Dedupe"),
+    ...integrations,
+  ],
+
+  // Request bodies hold passwords and access tokens.
   dataCollection: { httpBodies: [] },
+
+  // Breadcrumbs hold the URL of each outgoing request, and the URL of an OPDS
+  // catalog can hold the user's key.
+  maxBreadcrumbs: 0,
 
   // Add Tracing by setting tracesSampleRate
   // We recommend adjusting this value in production
