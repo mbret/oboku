@@ -1,4 +1,4 @@
-import type { I18n } from "@lingui/core"
+import type { MessageDescriptor } from "@lingui/core"
 import { msg } from "@lingui/core/macro"
 import { Trans, useLingui } from "@lingui/react/macro"
 import {
@@ -45,27 +45,24 @@ const toPercent = (value: number): number =>
 
 const getApplyLocallyProgressLabel = (
   progress: ApplyLocallyProgress,
-  i18n: I18n,
-): string => {
-  if (progress.phase === "preparing") return i18n._(msg`Preparing book…`)
+): MessageDescriptor => {
+  if (progress.phase === "preparing") return msg`Preparing book…`
 
   if (progress.phase === "optimizing-images") {
-    if (progress.progress === undefined) {
-      return i18n._(msg`Optimizing images…`)
-    }
+    if (progress.progress === undefined) return msg`Optimizing images…`
 
     const percent = toPercent(progress.progress)
 
-    return i18n._(msg`Optimizing images… ${percent}%`)
+    return msg`Optimizing images… ${percent}%`
   }
 
   if (progress.phase === "rebuilding-book-file") {
-    return i18n._(msg`Rebuilding book file…`)
+    return msg`Rebuilding book file…`
   }
 
-  if (progress.phase === "saving-locally") return i18n._(msg`Saving locally…`)
+  if (progress.phase === "saving-locally") return msg`Saving locally…`
 
-  return i18n._(msg`Refreshing report…`)
+  return msg`Refreshing report…`
 }
 
 const getApplyCurrentValuesLocallyMutationKey = (bookId: string) => [
@@ -138,9 +135,8 @@ export function BookOptimizeActionBar() {
     applyLocallyProgress.progress !== undefined
       ? toPercent(applyLocallyProgress.progress)
       : undefined
-  const applyLocallyProgressLabel = getApplyLocallyProgressLabel(
-    applyLocallyProgress,
-    i18n,
+  const applyLocallyProgressLabel = i18n._(
+    getApplyLocallyProgressLabel(applyLocallyProgress),
   )
   const uploadPercent = toPercent(uploadProgress)
 

@@ -74,7 +74,7 @@ const fakePlugin: LocationsTreePlugin<FakeSession, string, FakeItem> = {
     locations.map(function toRoot({ location, item }) {
       return item
         ? toFolderNode(location)
-        : { ...toFolderNode(location), label: `Not found: ${location}` }
+        : { ...toFolderNode(location), isNotFound: true }
     }),
   toNodeId: (id) => id,
   isSessionError: (error) => error instanceof SessionEndedError,
