@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import { generatePath, useNavigate } from "react-router"
 import { map } from "rxjs"
 import { useMutation$ } from "reactjrx"
@@ -8,15 +9,19 @@ export const useCreateBackToBookDialog = () => {
   const navigate = useNavigate()
 
   return useMutation$({
-    mutationFn: ({ bookId, title }: { bookId: string; title?: string }) =>
-      fromCreateDialog({
-        title: `Take me back to my book`,
-        message: `You were reading "${title ?? `unknown`}" the last time you used this device. Do you want to go back to reading?`,
+    mutationFn: ({ bookId, title }: { bookId: string; title?: string }) => {
+      const bookTitle =
+        title ?? t({ message: "unknown", context: "book title" })
+
+      return fromCreateDialog({
+        title: t`Take me back to my book`,
+        message: t`You were reading "${bookTitle}" the last time you used this device. Do you want to go back to reading?`,
         cancellable: true,
       }).pipe(
         map(() => {
           navigate(generatePath(ROUTES.READER, { id: bookId }))
         }),
-      ),
+      )
+    },
   })
 }

@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { useState } from "react"
 import {
   Button,
@@ -20,6 +21,7 @@ export function RenameOpdsServerDialog({
   server: OpdsServerDto
   onClose: () => void
 }) {
+  const { t } = useLingui()
   const [name, setName] = useState(server.name)
   const { mutate: rename, isPending } = useRenameOpdsServer()
   const trimmedName = name.trim()
@@ -33,11 +35,13 @@ export function RenameOpdsServerDialog({
           rename({ id: server.id, name: trimmedName }, { onSuccess: onClose })
         }}
       >
-        <DialogTitle>Rename the server</DialogTitle>
+        <DialogTitle>
+          <Trans>Rename the server</Trans>
+        </DialogTitle>
         <DialogContent>
           <TextField
             autoFocus
-            label="Name"
+            label={t`Name`}
             margin="normal"
             fullWidth
             value={name}
@@ -52,7 +56,7 @@ export function RenameOpdsServerDialog({
         <DialogActions>
           <CancelButton onClick={onClose} />
           <Button type="submit" loading={isPending} disabled={!isNameAccepted}>
-            Save
+            <Trans>Save</Trans>
           </Button>
         </DialogActions>
       </form>
