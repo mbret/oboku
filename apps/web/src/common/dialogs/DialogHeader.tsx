@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { type ReactNode, memo } from "react"
 import { DialogTitle, IconButton, styled } from "@mui/material"
 import { CloseRounded } from "@mui/icons-material"
@@ -16,10 +17,12 @@ export const DialogHeader = memo(function DialogHeader({
   title: ReactNode
   onClose: () => void
 }) {
+  const { t } = useLingui()
+
   return (
     <StyledDialogTitle>
       {title}
-      <IconButton onClick={onClose} aria-label="close" edge="end">
+      <IconButton onClick={onClose} aria-label={t`Close`} edge="end">
         <CloseRounded />
       </IconButton>
     </StyledDialogTitle>

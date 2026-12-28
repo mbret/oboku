@@ -1,4 +1,10 @@
-import { type ConnectorConnectionDto, ObokuErrorCode } from "@oboku/shared"
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import {
+  type ConnectableConnectorType,
+  type ConnectorConnectionDto,
+  ObokuErrorCode,
+} from "@oboku/shared"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
   cleanup,
@@ -9,13 +15,22 @@ import {
   within,
 } from "@testing-library/react"
 import { SIGNAL_RESET } from "reactjrx"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest"
 import { DialogProvider } from "../../common/dialogs/DialogProvider"
 import { dialogSignal } from "../../common/dialogs/state"
 import { CancelError } from "../../errors/errors.shared"
 import { HttpClientApiContext } from "../../http"
 import type { HttpApiClientWeb } from "../../http/HttpClientApi.web"
 import { HttpClientError } from "../../http/httpClient.shared"
+import { activateLocale } from "../../i18n/activateLocale"
 import {
   clearActiveProfileId,
   setActiveProfileId,
@@ -74,9 +89,11 @@ const createApiError = (code: ObokuErrorCode) =>
 const renderSection = ({
   connections,
   loadError,
+  connectorType = "webdav",
 }: {
   connections: ConnectorConnectionDto[]
   loadError?: Error
+  connectorType?: ConnectableConnectorType
 }) => {
   const api = {
     get: loadError
@@ -92,17 +109,19 @@ const renderSection = ({
   })
 
   render(
-    <QueryClientProvider client={queryClient}>
-      <HttpClientApiContext.Provider value={client}>
-        <DialogProvider>
-          <ConnectorConnectionSection
-            connectorId={CONNECTOR_ID}
-            connectorType="webdav"
-          />
-          <DisconnectConnectorListItem connectorId={CONNECTOR_ID} />
-        </DialogProvider>
-      </HttpClientApiContext.Provider>
-    </QueryClientProvider>,
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider client={queryClient}>
+        <HttpClientApiContext.Provider value={client}>
+          <DialogProvider>
+            <ConnectorConnectionSection
+              connectorId={CONNECTOR_ID}
+              connectorType={connectorType}
+            />
+            <DisconnectConnectorListItem connectorId={CONNECTOR_ID} />
+          </DialogProvider>
+        </HttpClientApiContext.Provider>
+      </QueryClientProvider>
+    </I18nProvider>,
   )
 
   return api
@@ -161,6 +180,10 @@ const clickConnectThenConsent = async () => {
 }
 
 describe("ConnectorConnectionSection", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   beforeEach(() => {
     setActiveProfileId("profile")
     extractConnectorData.mockResolvedValue({
@@ -341,6 +364,19 @@ describe("ConnectorConnectionSection", () => {
         /The connector's server refused this username and password/,
       ),
     ).toBeTruthy()
+  })
+
+  it("names Koofr when Koofr does not answer oboku's server", async () => {
+    const api = renderSection({ connections: [], connectorType: "koofr" })
+    api.put.mockRejectedValue(
+      createApiError(ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN),
+    )
+
+    await clickConnectThenConsent()
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Koofr did not answer oboku's server, or answered with an error. Try again later.",
+    )
   })
 
   it("shows no error when the user cancels the master password", async () => {

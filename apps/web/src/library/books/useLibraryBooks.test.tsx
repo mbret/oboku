@@ -15,7 +15,6 @@ import {
   vi,
 } from "vitest"
 import { useBooks } from "../../books/states"
-import { DownloadState } from "../../download/states"
 import type { StoredDownload } from "../../download/useStoredDownloads"
 import { dexieDb } from "../../rxdb/dexie"
 import { libraryStateSignal } from "./states"
@@ -179,7 +178,7 @@ describe("useLibraryBooks", () => {
 
   it("lists the stored books under the downloaded filter", async () => {
     libraryStateSignal.update(function filterDownloadedBooks(state) {
-      return { ...state, downloadState: DownloadState.Downloaded }
+      return { ...state, downloadState: "downloaded" }
     })
     await storeDownload("older")
 
@@ -207,9 +206,33 @@ describe("useLibraryBooks", () => {
     })
   })
 
+  it("lists the books with no stored download under the not downloaded filter", async () => {
+    libraryStateSignal.update(function filterNotDownloadedBooks(state) {
+      return { ...state, downloadState: "notDownloaded" }
+    })
+    await storeDownload("older")
+
+    const { result } = renderHook(
+      function useRenderedLibraryBooks() {
+        return useLibraryBooks()
+      },
+      { wrapper: QueryClientWrapper },
+    )
+
+    await waitFor(function waitForNewerBook() {
+      expect(result.current).toEqual(["newer"])
+    })
+
+    await dexieDb.downloads.delete("older")
+
+    await waitFor(function waitForBothBooks() {
+      expect(result.current).toEqual(["newer", "older"])
+    })
+  })
+
   it("lists no book while the stored books load under the downloaded filter", async () => {
     libraryStateSignal.update(function filterDownloadedBooks(state) {
-      return { ...state, downloadState: DownloadState.Downloaded }
+      return { ...state, downloadState: "downloaded" }
     })
     const storedDownloads = Promise.withResolvers<StoredDownload[]>()
     vi.spyOn(dexieDb.downloads, "toArray").mockReturnValueOnce(

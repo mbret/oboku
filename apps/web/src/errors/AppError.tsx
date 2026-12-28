@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import {
   Box,
   Button,
@@ -38,35 +39,44 @@ const DetailTypography = styled(Typography)(({ theme }) => ({
 }))
 
 export const AppError = memo(function AppError({ error }: { error?: unknown }) {
+  const { i18n } = useLingui()
   const { online } = useNetworkState()
   const isOffline = online === false
   const detailMessage =
-    error === undefined || error === null ? undefined : errorToMessage(error)
+    error === undefined || error === null
+      ? undefined
+      : errorToMessage(error, { i18n })
 
   return (
     <StyledEngineProvider injectFirst>
       <ThemeProvider theme={theme}>
         <RootBox>
           <ContentBox>
-            <Typography variant="h6">Oups!</Typography>
+            <Typography variant="h6">
+              <Trans>Oups!</Trans>
+            </Typography>
             {isOffline ? (
               <Typography>
-                You appear to be offline, so oboku couldn't finish loading.
-                Reconnect to the internet, then reload.
+                <Trans>
+                  You appear to be offline, so oboku couldn't finish loading.
+                  Reconnect to the internet, then reload.
+                </Trans>
               </Typography>
             ) : (
               <>
                 <Typography>
-                  Something went wrong while loading oboku. Please reload the
-                  page. If the problem persists,{" "}
-                  <Link
-                    href={links.documentationSupport}
-                    target="_blank"
-                    rel="noopener"
-                  >
-                    contact us
-                  </Link>
-                  .
+                  <Trans>
+                    Something went wrong while loading oboku. Please reload the
+                    page. If the problem persists,{" "}
+                    <Link
+                      href={links.documentationSupport}
+                      target="_blank"
+                      rel="noopener"
+                    >
+                      contact us
+                    </Link>
+                    .
+                  </Trans>
                 </Typography>
                 {detailMessage ? (
                   <DetailTypography variant="body2">
@@ -76,7 +86,7 @@ export const AppError = memo(function AppError({ error }: { error?: unknown }) {
               </>
             )}
             <Button variant="contained" color="primary" onClick={reloadPage}>
-              Reload
+              <Trans>Reload</Trans>
             </Button>
           </ContentBox>
         </RootBox>

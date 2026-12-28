@@ -1,7 +1,9 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
 import type { SynologyFileStationConnectorDocType } from "@oboku/shared"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, cleanup, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
 vi.mock("../../../queries/persister", function mockPersister() {
   return {
@@ -19,6 +21,7 @@ vi.mock("../../../queries/persister", function mockPersister() {
 import { resetSessionQueries } from "../../../queries/resetSessionQueries"
 import { SynologySessionChip } from "./SynologySessionChip"
 import { createSynologySessionQueryOptions } from "./synologySessionQueryOptions"
+import { activateLocale } from "../../../i18n/activateLocale"
 
 const nasConnector: SynologyFileStationConnectorDocType = {
   id: "nas",
@@ -36,13 +39,19 @@ const nasSession = {
 
 const renderChip = (queryClient: QueryClient) => {
   render(
-    <QueryClientProvider client={queryClient}>
-      <SynologySessionChip connector={nasConnector} />
-    </QueryClientProvider>,
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider client={queryClient}>
+        <SynologySessionChip connector={nasConnector} />
+      </QueryClientProvider>
+    </I18nProvider>,
   )
 }
 
 describe("SynologySessionChip", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   afterEach(() => {
     cleanup()
     vi.clearAllMocks()

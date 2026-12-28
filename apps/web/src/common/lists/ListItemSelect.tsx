@@ -22,14 +22,19 @@ export const ListItemSelect = <Value extends string>({
   onChange,
 }: {
   value: Value
-  choices: { value: Value; label: MessageDescriptor }[]
+  choices: {
+    value: Value
+    /** A message to translate, or a text to show as it is. */
+    label: MessageDescriptor | string
+  }[]
   onChange: (value: Value) => void
 } & Pick<ListItemTextProps, "primary">) => {
   const { i18n } = useLingui()
   const [isDrawerOpened, setIsDrawerOpened] = useState(false)
   const translatedChoices = choices.map((choice) => ({
     value: choice.value,
-    label: i18n._(choice.label),
+    label:
+      typeof choice.label === "string" ? choice.label : i18n._(choice.label),
   }))
   const selectedLabel = translatedChoices.find(
     (choice) => choice.value === value,

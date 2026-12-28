@@ -492,7 +492,7 @@ describe("LibrarySyncForm (Synology Drive)", () => {
       expect(screen.queryByRole("dialog")).toBeNull()
     })
     expect(ownChipsOf(await findTreeViewItem(/^Books/))).toEqual(["Shelf"])
-    expect(screen.getByText("You picked 1 location(s)")).toBeTruthy()
+    expect(screen.getByText("You picked 1 location")).toBeTruthy()
 
     await save(onSubmit)
 
@@ -629,7 +629,7 @@ describe("LibrarySyncForm (Synology Drive)", () => {
     fireEvent.click(within(sciFiItem).getByRole("checkbox", { hidden: true }))
     fireEvent.click(within(dialog).getByRole("button", { name: "Pick" }))
 
-    expect(await screen.findByText("You picked 1 location(s)")).toBeTruthy()
+    expect(await screen.findByText("You picked 1 location")).toBeTruthy()
 
     await save(onSubmit)
 
@@ -676,14 +676,14 @@ describe("LibrarySyncForm (Synology Drive)", () => {
     const booksItem = await findTreeViewItem(/^Books/)
 
     expect(screen.getAllByRole("treeitem", { name: /^Books/ })).toHaveLength(1)
-    expect(screen.getByText("You picked 1 location(s)")).toBeTruthy()
+    expect(screen.getByText("You picked 1 location")).toBeTruthy()
 
     fireEvent.click(within(booksItem).getByRole("checkbox", { hidden: true }))
     fireEvent.click(
       screen.getByRole("button", { name: "Remove the selected locations" }),
     )
 
-    expect(await screen.findByText("You picked 0 location(s)")).toBeTruthy()
+    expect(await screen.findByText("You picked 0 locations")).toBeTruthy()
   })
 
   it("shows a pick inside another pick only at the root when Synology Drive refuses to read it", async () => {
@@ -898,7 +898,7 @@ describe("LibrarySyncForm (Synology Drive)", () => {
       screen.getByRole("button", { name: "Remove the selected locations" }),
     )
 
-    expect(await screen.findByText("You picked 1 location(s)")).toBeTruthy()
+    expect(await screen.findByText("You picked 1 location")).toBeTruthy()
 
     await save(onSubmit)
 

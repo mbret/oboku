@@ -5,7 +5,7 @@ import { firstValueFrom } from "rxjs"
 import { isPluginType } from "../../integrations/plugins/configure"
 import { PluginDownloadBook } from "../../integrations/plugins/PluginDownloadBook"
 import type { DownloadBookResult } from "../../integrations/plugins/types"
-import { CancelError, ERROR_NO_LINK_MESSAGE } from "../../errors/errors.shared"
+import { CancelError } from "../../errors/errors.shared"
 import { getLatestDatabase } from "../../rxdb/RxDbProvider"
 import { getLinkStateAsync } from "../../links/states"
 import { dexieDb } from "../../rxdb/dexie"
@@ -119,10 +119,7 @@ export const DownloadFlowRequestItem = memo(function DownloadFlowRequestItem({
           })
 
           if (!resolvedLink) {
-            throw new ObokuSharedError(
-              ObokuErrorCode.ERROR_NO_LINK,
-              new Error(ERROR_NO_LINK_MESSAGE),
-            )
+            throw new ObokuSharedError(ObokuErrorCode.ERROR_NO_LINK)
           }
 
           const fileExist = await dexieDb.downloads.get({

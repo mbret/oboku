@@ -1,7 +1,8 @@
-import { useLingui } from "@lingui/react/macro"
+import { Trans, useLingui } from "@lingui/react/macro"
 import { TopBarNavigation } from "../../../navigation/TopBarNavigation"
 import {
   Box,
+  Button,
   Stack,
   type SxProps,
   Tab,
@@ -33,6 +34,11 @@ import { useShelfIncrementalModify } from "../../../shelves/useShelfIncrementalM
 import type { ROUTES } from "../../../navigation/routes"
 import { useHistorySelection } from "../../../common/selection"
 import { shelfDetailsScreenListControlsStateSignal } from "./states"
+import {
+  ShelfFiltersDrawer,
+  shelfFiltersDrawerOverlay,
+} from "./ShelfFiltersDrawer"
+import { useMatchesDownloadState } from "../../../download/useMatchesDownloadState"
 import {
   useGoBackWhenRemoved,
   useHistoryOverlay,
@@ -96,9 +102,10 @@ const EMPTY_BOOK_IDS: string[] = []
 export const ShelfDetailsScreen = () => {
   const { t } = useLingui()
   const { id } = useParams<PathParam<typeof ROUTES.SHELF_DETAILS>>()
-  const { viewMode, sorting } = useSignalValue(
+  const { viewMode, sorting, downloadState } = useSignalValue(
     shelfDetailsScreenListControlsStateSignal,
   )
+  const matchesDownloadState = useMatchesDownloadState(downloadState)
   const { data: config } = useConfig()
   const { data: shelf } = useShelf({
     id,
@@ -106,11 +113,13 @@ export const ShelfDetailsScreen = () => {
   useGoBackWhenRemoved(id, shelf)
   const shelfBookIds = shelf?.books
   const { data: sortedBookIds } = useBooks({
-    select: function selectSortedShelfBookIds(books) {
-      if (!shelfBookIds) return undefined
+    select: function selectVisibleShelfBookIds(books) {
+      if (!shelfBookIds || !matchesDownloadState) return undefined
 
       const shelfBookIdSet = new Set(shelfBookIds)
-      const shelfBooks = books.filter((book) => shelfBookIdSet.has(book._id))
+      const shelfBooks = books.filter(function isVisibleShelfBook(book) {
+        return shelfBookIdSet.has(book._id) && matchesDownloadState(book._id)
+      })
 
       return sortBooksBy(shelfBooks, sorting).map(({ _id }) => _id)
     },
@@ -130,6 +139,11 @@ export const ShelfDetailsScreen = () => {
   const { open: openActionDrawer } = useHistoryOverlay(
     shelfActionsDrawerOverlay,
   )
+  const { open: openFiltersDrawer } = useHistoryOverlay(
+    shelfFiltersDrawerOverlay,
+  )
+  const isFilteringBooks = downloadState !== undefined
+  const numberOfFiltersApplied = isFilteringBooks ? 1 : 0
   const [tab, setTab] = useState<ShelfDetailsTab>("books")
   const [scrollerEl, setScrollerEl] = useState<HTMLDivElement | null>(null)
   const isEmptyShelf = id === config?.SHELF_EMPTY_ID
@@ -215,11 +229,33 @@ export const ShelfDetailsScreen = () => {
                 sorting: value,
               }))
             }}
+            ListActionsToolbarProps={{
+              numberOfFiltersApplied,
+              onFilterClick: function showShelfFilters() {
+                openFiltersDrawer(true)
+              },
+            }}
             renderEmptyList={
-              <EmptyList
-                image={{ src: EmptyLibraryAsset, alt: t`Empty library` }}
-                description={t`It looks like your library is empty for the moment. Maybe it's time to add a new book`}
-              />
+              isFilteringBooks ? (
+                <EmptyList
+                  description={t`No book on this shelf matches the filters`}
+                >
+                  <Button
+                    onClick={function clearShelfFilters() {
+                      shelfDetailsScreenListControlsStateSignal.update(
+                        (state) => ({ ...state, downloadState: undefined }),
+                      )
+                    }}
+                  >
+                    <Trans>Clear filters</Trans>
+                  </Button>
+                </EmptyList>
+              ) : (
+                <EmptyList
+                  image={{ src: EmptyLibraryAsset, alt: t`Empty library` }}
+                  description={t`It looks like your library is empty for the moment. Maybe it's time to add a new book`}
+                />
+              )
             }
           />
         )}
@@ -238,6 +274,7 @@ export const ShelfDetailsScreen = () => {
           />
         )}
       </ScrollFrameBox>
+      <ShelfFiltersDrawer />
     </ScrollContainer>
   )
 }

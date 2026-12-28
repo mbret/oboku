@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
   getMimeTypeEssence,
   isFileSupported,
+  isKindleFile,
   isPotentialZipFile,
 } from "./contentType"
 
@@ -33,6 +34,30 @@ describe("isPotentialZipFile", () => {
   })
 })
 
+describe("isKindleFile", () => {
+  it.each(["book.mobi", "book.AZW3", "book.azw", "book.prc"])(
+    "recognises %s by its extension",
+    (name) => {
+      expect(isKindleFile({ name })).toBe(true)
+    },
+  )
+
+  it.each([
+    "application/x-mobipocket-ebook",
+    "application/vnd.amazon.ebook",
+    "application/vnd.amazon.mobi8-ebook",
+    "application/x-mobi8-ebook",
+  ])("recognises a book of type %s", (mimeType) => {
+    expect(isKindleFile({ name: "no-extension", mimeType })).toBe(true)
+  })
+
+  it("does not take an EPUB for a Kindle book", () => {
+    expect(
+      isKindleFile({ name: "book.epub", mimeType: "application/epub+zip" }),
+    ).toBe(false)
+  })
+})
+
 describe("isFileSupported", () => {
   it("should accept supported extensions regardless of case", () => {
     expect(isFileSupported({ name: "MyBook.EPUB" })).toBe(true)
@@ -45,6 +70,19 @@ describe("isFileSupported", () => {
     expect(isFileSupported({ name: "comic.cbz" })).toBe(true)
     expect(isFileSupported({ name: "archive.zip" })).toBe(true)
     expect(isFileSupported({ name: "archive.rar" })).toBe(true)
+  })
+
+  it("should accept Kindle books", () => {
+    expect(isFileSupported({ name: "book.mobi" })).toBe(true)
+    expect(isFileSupported({ name: "book.azw3" })).toBe(true)
+    expect(isFileSupported({ name: "book.azw" })).toBe(true)
+    expect(isFileSupported({ name: "book.prc" })).toBe(true)
+    expect(
+      isFileSupported({
+        name: "no-extension",
+        mimeType: "application/x-mobipocket-ebook",
+      }),
+    ).toBe(true)
   })
 
   it("should accept a supported extension after a # or a ? in the name", () => {

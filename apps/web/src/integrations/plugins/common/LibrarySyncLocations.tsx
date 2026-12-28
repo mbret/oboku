@@ -1,4 +1,5 @@
-import type { StoredDirectives } from "@oboku/shared"
+import { useLingui } from "@lingui/react/macro"
+import type { ShelfFolders, StoredDirectives } from "@oboku/shared"
 import {
   keepPreviousData,
   queryOptions,
@@ -111,6 +112,7 @@ export function LibrarySyncLocations<Session, Location, Item>({
   onLocationsChange,
   everything,
   directives,
+  shelfFolders,
   error,
 }: {
   plugin: LocationsTreePlugin<Session, Location, Item>
@@ -122,9 +124,11 @@ export function LibrarySyncLocations<Session, Location, Item>({
     stored: ReadonlyArray<StoredDirectives>
     onChange: (directives: StoredDirectives[]) => void
   }
+  shelfFolders: ShelfFolders
   error?: string
 }) {
   const { browsing } = plugin
+  const { i18n } = useLingui()
   const queryClient = useQueryClient()
   const formId = useId()
   const [isTreePickerOpen, setIsTreePickerOpen] = useState(false)
@@ -258,7 +262,7 @@ export function LibrarySyncLocations<Session, Location, Item>({
           },
           childrenLoader: undefined,
           isPending: pickInSourceMutation.isPending,
-          helperText: SOURCE_PICKER_HELPER_TEXT,
+          helperText: i18n._(SOURCE_PICKER_HELPER_TEXT),
         }
   const grantAccess =
     browsing.type === "source-picker" && session && notFoundLocations.length > 0
@@ -304,7 +308,11 @@ export function LibrarySyncLocations<Session, Location, Item>({
             librarySyncSession.isConnecting || locationsQuery.isFetching,
           isDisabled: isConnectionMissing,
           ...(connectError
-            ? { error: errorToMessage(plugin.toUserError(connectError)) }
+            ? {
+                error: errorToMessage(plugin.toUserError(connectError), {
+                  i18n,
+                }),
+              }
             : {}),
         }}
         grantAccess={grantAccess}
@@ -315,6 +323,7 @@ export function LibrarySyncLocations<Session, Location, Item>({
                 roots,
                 childrenLoader,
                 locationIds: nodeIds,
+                shelfFolders,
                 directives: directives &&
                   directivesMapping && {
                     entries: directives.stored.flatMap(function toEntry({

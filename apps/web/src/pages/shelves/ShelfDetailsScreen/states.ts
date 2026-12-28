@@ -1,4 +1,5 @@
 import { signal } from "reactjrx"
+import type { DownloadStateFilter } from "../../../download/states"
 import type {
   ListActionSorting,
   ListActionViewMode,
@@ -7,8 +8,9 @@ import type {
 export const shelfDetailsScreenListControlsStateSignal = signal<{
   viewMode?: ListActionViewMode
   sorting?: ListActionSorting
+  downloadState?: DownloadStateFilter
 }>({
-  // Stored under this key: a new key drops the view mode and sorting that each user saved.
+  // Stored under this key: a new key drops the list controls that each user saved.
   key: "collectionDetailsScreenListControlsStateSignal",
   default: {
     viewMode: "grid",

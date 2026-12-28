@@ -19,6 +19,7 @@ import {
   NoEncryptionOutlined,
   ThumbDownOutlined,
 } from "@mui/icons-material"
+import { useLingui } from "@lingui/react/macro"
 import { Cover } from "./Cover"
 import { useBook, useIsBookProtected } from "./states"
 import {
@@ -78,6 +79,7 @@ export const BookCoverCard = memo(function BookCoverCard({
   showBottomBar?: boolean
   size?: "small" | "large" | "medium"
 } & CardProps) {
+  const { t } = useLingui()
   const { data: item } = useBook({ id: bookId })
   const { data: link } = useLink({ id: item?.links?.[0] })
   const linkPlugin = link?.type ? pluginsByType[link?.type] : undefined
@@ -172,7 +174,10 @@ export const BookCoverCard = memo(function BookCoverCard({
             icon={
               <LoopRounded color="primary" className="oboku-infinite-spin" />
             }
-            label="metadata..."
+            label={t({
+              message: "metadata...",
+              context: "metadata fetch in progress",
+            })}
           />
         )}
         {withBadges &&
@@ -182,7 +187,10 @@ export const BookCoverCard = memo(function BookCoverCard({
               color="primary"
               size="small"
               icon={<ErrorRounded color="primary" />}
-              label="metadata"
+              label={t({
+                message: "metadata",
+                context: "metadata fetch failed",
+              })}
             />
           )}
 

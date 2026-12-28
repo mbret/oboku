@@ -1,5 +1,6 @@
 import { ListItem, ListItemIcon, ListItemText, Switch } from "@mui/material"
 import { FileDownloadOutlined } from "@mui/icons-material"
+import { useLingui } from "@lingui/react/macro"
 import { memo } from "react"
 import type { MetadataFileDownloadOverride } from "@oboku/shared"
 import { PageSection } from "../../common/PageSection"
@@ -22,10 +23,11 @@ export const LibrarySyncMetadataPolicyPane = memo(
     fileDownloadOverride,
     onFileDownloadChange,
   }: Props) {
+    const { t } = useLingui()
     const fileDownloadEnabled = fileDownloadOverride !== false
 
     return (
-      <PageSection title="Metadata fetching" dense>
+      <PageSection title={t`Metadata fetching`} dense>
         <ListItem
           secondaryAction={
             <Switch
@@ -41,8 +43,12 @@ export const LibrarySyncMetadataPolicyPane = memo(
             <FileDownloadOutlined />
           </ListItemIcon>
           <ListItemText
-            primary="File download for new books"
-            secondary={fileDownloadEnabled ? "Default — Allow" : "Disabled"}
+            primary={t`File download for new books`}
+            secondary={
+              fileDownloadEnabled
+                ? t`Default — Allow`
+                : t({ message: "Disabled", context: "file download" })
+            }
           />
         </ListItem>
       </PageSection>

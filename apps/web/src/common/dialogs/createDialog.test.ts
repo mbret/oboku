@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { activateLocale } from "../../i18n/activateLocale"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { CancelError } from "../../errors/errors.shared"
 import { createDialog } from "./createDialog"
 import { dialogSignal } from "./state"
@@ -20,6 +21,10 @@ const getOnlyTemplateDialog = () => {
 }
 
 describe("createDialog", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   afterEach(() => {
     dialogSignal.update([])
   })

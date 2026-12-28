@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import { Alert } from "@mui/material"
 import { memo } from "react"
 import { ConnectorForm as GenericConnectorForm } from "../../../../connectors/ConnectorForm"
@@ -18,7 +19,7 @@ export const ConnectorForm = memo(function ConnectorForm({
       onSubmitSuccess={onSubmitSuccess}
       topAlert={
         <Alert severity="info">
-          Use the credentials provided on the admin panel.
+          <Trans>Use the credentials provided on the admin panel.</Trans>
         </Alert>
       }
     >

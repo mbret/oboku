@@ -39,7 +39,7 @@ export default function Home() {
         },
         sameAs: [links.github, links.reddit],
         featureList: [
-          "EPUB, CBZ, CBR, PDF and TXT support",
+          "EPUB, MOBI, AZW3, CBZ, CBR, PDF and TXT support",
           "Offline reading",
           "Read aloud (text-to-speech)",
           "Google Drive sync",

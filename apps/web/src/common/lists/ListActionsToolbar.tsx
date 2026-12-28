@@ -120,6 +120,8 @@ export const ListActionsToolbar = memo(function ListActionsToolbar({
         <Box
           sx={{
             flexGrow: 1,
+            display: "flex",
+            alignItems: "center",
           }}
         >
           {!!onFilterClick && (

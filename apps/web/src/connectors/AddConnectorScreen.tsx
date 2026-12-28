@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { memo } from "react"
 import { type PathParam, useParams } from "react-router"
 import { useGoBackOrReplaceWith } from "../navigation/goBackOrReplaceWith"
@@ -12,15 +13,16 @@ export const AddConnectorScreen = memo(function AddConnectorScreen() {
   const { type } =
     useParams<PathParam<typeof ROUTES.INTEGRATION_CONNECTORS_NEW>>()
   const { goBackOrReplaceWith } = useGoBackOrReplaceWith()
+  const { t } = useLingui()
 
   if (!isSettingsConnectorType(type)) return null
 
-  const details = CONNECTOR_DETAILS[type]
+  const { label } = CONNECTOR_DETAILS[type]
   const { ConnectorForm } = getPluginByType(type)
 
   return (
     <Page>
-      <TopBarNavigation title={`${details.label}: New connector`} />
+      <TopBarNavigation title={t`${label}: New connector`} />
       <ConnectorForm
         onSubmitSuccess={() =>
           goBackOrReplaceWith(getSourceIntegrationPath(type))

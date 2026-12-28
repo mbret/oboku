@@ -29,6 +29,7 @@ import {
   getReadingStateReachedProgress,
   ReadingStateState,
 } from "@oboku/shared"
+import { useLingui } from "@lingui/react/macro"
 import { memo, useCallback } from "react"
 import { useBookDownloadState } from "../../download/states"
 import { useLink } from "../../links/states"
@@ -99,6 +100,7 @@ function BookMetadataStatus({
   bookId: string
   variant: BookListItemHorizontalVariant
 } & BoxProps) {
+  const { t } = useLingui()
   const { data: book } = useBook({
     id: bookId,
   })
@@ -171,7 +173,10 @@ function BookMetadataStatus({
           <Chip
             size="small"
             avatar={<LoopRounded className="oboku-infinite-spin" />}
-            label="metadata..."
+            label={t({
+              message: "metadata...",
+              context: "metadata fetch in progress",
+            })}
           />
         )}
         {book?.metadataUpdateStatus !== "fetching" &&
@@ -180,7 +185,10 @@ function BookMetadataStatus({
               size="small"
               icon={<ErrorRounded color="primary" />}
               color="primary"
-              label="metadata"
+              label={t({
+                message: "metadata",
+                context: "metadata fetch failed",
+              })}
             />
           )}
       </Box>
@@ -211,6 +219,7 @@ export const BookListItemHorizontal = memo(function BookListItemHorizontal({
   onSelectionStart?: () => void
   onSelectionToggle?: () => void
 } & ListItemProps) {
+  const { t } = useLingui()
   const theme = useTheme()
   const { data: book } = useBook({
     id: bookId,
@@ -250,7 +259,7 @@ export const BookListItemHorizontal = memo(function BookListItemHorizontal({
       secondaryAction={
         withDrawerActions ? (
           <IconButton
-            aria-label="More actions"
+            aria-label={t`More actions`}
             edge="end"
             size="large"
             onClick={(event) => {
@@ -293,8 +302,8 @@ export const BookListItemHorizontal = memo(function BookListItemHorizontal({
               slotProps={{
                 input: {
                   "aria-label": selected
-                    ? "Unselect this book"
-                    : "Select this book",
+                    ? t`Unselect this book`
+                    : t`Select this book`,
                 },
               }}
             />
@@ -333,11 +342,11 @@ export const BookListItemHorizontal = memo(function BookListItemHorizontal({
               display: "block",
             }}
           >
-            {metadata?.title || "Unknown"}
+            {metadata?.title || t`Unknown`}
           </Typography>
           {!isCompact && (
             <Typography noWrap color="textSecondary" variant="body2">
-              {(metadata?.authors ?? [])[0] || "Unknown"}
+              {(metadata?.authors ?? [])[0] || t`Unknown`}
             </Typography>
           )}
           {!isCompact && metadata.description && (

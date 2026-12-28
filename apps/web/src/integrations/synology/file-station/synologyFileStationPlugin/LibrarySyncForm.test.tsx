@@ -309,7 +309,7 @@ describe("LibrarySyncForm (Synology File Station)", () => {
     fireEvent.click(within(comicsItem).getByRole("checkbox", { hidden: true }))
     fireEvent.click(within(dialog).getByRole("button", { name: "Pick" }))
 
-    expect(await screen.findByText("You picked 2 location(s)")).toBeTruthy()
+    expect(await screen.findByText("You picked 2 locations")).toBeTruthy()
 
     await save(onSubmit)
 

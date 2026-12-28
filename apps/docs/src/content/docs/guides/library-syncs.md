@@ -105,11 +105,15 @@ A sync creates and updates books, shelves and tags. It never removes them:
 
 ## Shelves
 
-oboku gives each folder of a library sync one of these roles:
+The **Shelves** option of a library sync sets which folders become shelves:
 
-- A folder with no shelf above it becomes a shelf.
-- A folder inside a shelf is not a shelf by default. Its books join the shelf above it. The [`shelf`](/guides/directives#shelf) directive makes it a shelf too.
-- A folder marked with the [`not-shelf`](/guides/directives#not-shelf) directive is not a shelf. The folders directly under it are shelves by default.
+- **Every folder**: each folder becomes a shelf.
+- **Top folders only**: a folder with no shelf above it becomes a shelf. A folder inside a shelf is not a shelf by default. The [`shelf`](/guides/directives#shelf) directive makes it a shelf too.
+
+With both options:
+
+- A book joins only the nearest shelf above it.
+- A folder marked with the [`not-shelf`](/guides/directives#not-shelf) directive is not a shelf. With **Top folders only**, the folders directly under it are shelves by default.
 - A file or folder marked with the [`ignore`](/guides/directives#ignore) directive is left out, with everything inside it.
 
 The folders at the top of a library sync depend on its source:
@@ -119,15 +123,25 @@ The folders at the top of a library sync depend on its source:
 - **Server files**: the folders inside the folder that the library sync starts from. That folder is not a shelf.
 - **OPDS catalog**: see [Which feed to sync](/sources/opds#which-feed-to-sync).
 
-For example, a library sync whose top folder is `Comics`:
+For example, a library sync whose top folder is `Comics`, with **Every folder**:
 
 ```
 Comics/                         shelf "Comics"
+  Watchmen.cbz                  book in "Comics"
+  Batman/                       shelf "Batman"
+    Batman 01.cbz               book in "Batman"
+```
+
+The same folder, with **Top folders only**:
+
+```
+Comics/                         shelf "Comics"
+  Watchmen.cbz                  book in "Comics"
   Batman/                       folder, its books join "Comics"
     Batman 01.cbz               book in "Comics"
 ```
 
-The same folder, marked `not-shelf`:
+With **Top folders only** and `Comics` marked `not-shelf`:
 
 ```
 Comics [oboku~not-shelf]/       not a shelf
@@ -141,6 +155,7 @@ Each library sync has these options, on its creation form and on its details pag
 
 - **Name**: the name that the **Sync** screen shows. If you leave it empty, the screen shows a label made from the source and the locations of the library sync.
 - **Tags**: the tags that oboku gives to the books of the library sync.
+- **Shelves**: the folders that become shelves. See [Shelves](#shelves).
 - **File download for new books**, under **Metadata fetching**: if you turn it off, oboku does not download the files of new books to read their metadata. The books that the library sync already added keep their setting.
 
 ## Manage a library sync

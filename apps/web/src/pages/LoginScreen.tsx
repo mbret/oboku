@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import { Alert, Button, Box, Stack } from "@mui/material"
 import { PersonAdd, MarkEmailRead } from "@mui/icons-material"
 import { useSignIn } from "../auth/useSignIn"
@@ -62,8 +63,10 @@ export const LoginScreen = () => {
           }}
         >
           <Alert severity="success">
-            Check your inbox for a magic link to verify this account and sign
-            in.
+            <Trans>
+              Check your inbox for a magic link to verify this account and sign
+              in.
+            </Trans>
           </Alert>
         </Box>
       ) : null}
@@ -90,14 +93,14 @@ export const LoginScreen = () => {
             startIcon={<MarkEmailRead />}
             disabled={isPending || isRequestMagicLinkPending}
           >
-            Email me a magic link
+            <Trans>Email me a magic link</Trans>
           </Button>
         ) : null}
         <Button variant="text" disabled>
-          I forgot my password
+          <Trans>I forgot my password</Trans>
         </Button>
       </Stack>
-      <OrDivider title="or" />
+      <OrDivider />
       <Stack
         sx={{
           gap: 1,
@@ -114,7 +117,7 @@ export const LoginScreen = () => {
           size="large"
           startIcon={<PersonAdd />}
         >
-          Sign up
+          <Trans>Sign up</Trans>
         </Button>
       </Stack>
     </AuthPage>

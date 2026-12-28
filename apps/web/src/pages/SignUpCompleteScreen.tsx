@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import { Box, Button, Stack } from "@mui/material"
 import { Login } from "@mui/icons-material"
 import { Link, useSearchParams } from "react-router"
@@ -64,7 +65,7 @@ export const SignUpCompleteScreen = () => {
             size="large"
             startIcon={<Login />}
           >
-            Back to sign in
+            <Trans>Back to sign in</Trans>
           </Button>
         </Stack>
       </AuthPage>

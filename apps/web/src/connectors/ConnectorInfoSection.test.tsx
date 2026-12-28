@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
 import type {
   SettingsConnectorDocType,
   SettingsConnectorType,
@@ -6,7 +8,15 @@ import type {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { cleanup, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest"
 import { createConnectorConnectionsQueryOptions } from "./connection/connectorConnectionsQueryOptions"
 import {
   ARCHIVE,
@@ -22,6 +32,7 @@ import {
   setActiveProfileId,
 } from "../profiles/active/activeProfileId"
 import { ConnectorInfoSection } from "./ConnectorInfoSection"
+import { activateLocale } from "../i18n/activateLocale"
 
 const mocks = vi.hoisted(function createConnectorInfoSectionMocks() {
   return { useSettings: vi.fn() }
@@ -65,13 +76,15 @@ const renderSection = ({
 
   setActiveProfileId("profile")
   render(
-    <QueryClientProvider client={queryClient}>
-      <HttpClientApiContext.Provider value={client}>
-        <MemoryRouter>
-          <ConnectorInfoSection connectorType={connectorType} />
-        </MemoryRouter>
-      </HttpClientApiContext.Provider>
-    </QueryClientProvider>,
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider client={queryClient}>
+        <HttpClientApiContext.Provider value={client}>
+          <MemoryRouter>
+            <ConnectorInfoSection connectorType={connectorType} />
+          </MemoryRouter>
+        </HttpClientApiContext.Provider>
+      </QueryClientProvider>
+    </I18nProvider>,
   )
 
   return { get, client, queryClient }
@@ -81,6 +94,10 @@ const findConnectorRow = (host: RegExp) =>
   screen.findByRole("button", { name: host })
 
 describe("ConnectorInfoSection", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   beforeEach(() => {
     mocks.useSettings.mockReset()
   })

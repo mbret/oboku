@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro"
 import { memo, useEffect } from "react"
 import { notify } from "../notifications/toasts"
 import { useActiveProfile } from "../profiles"
@@ -10,9 +11,8 @@ export const NotifyExpiredSession = memo(function NotifyExpiredSession() {
       if (!needsReLogin) return
 
       notify({
-        title: "Session expired",
-        description:
-          "Your session has expired. Please check your notifications and sign in again to continue.",
+        title: t`Session expired`,
+        description: t`Your session has expired. Please check your notifications and sign in again to continue.`,
         severity: "warning",
       })
     },

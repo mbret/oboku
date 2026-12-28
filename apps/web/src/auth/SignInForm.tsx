@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { Button, Stack } from "@mui/material"
 import type { Control, UseFormHandleSubmit } from "react-hook-form"
 import { ControlledTextField } from "../common/forms/ControlledTextField"
@@ -21,6 +22,8 @@ export const SignInForm = ({
   // TODO: drop this opt-out once React Compiler handles react-hook-form, and verify the form still tracks state correctly.
   "use no memo"
 
+  const { t } = useLingui()
+
   return (
     <Stack
       component="form"
@@ -34,7 +37,7 @@ export const SignInForm = ({
         name="email"
         control={control}
         rules={{ required: true }}
-        label="Email"
+        label={t`Email`}
         type="email"
         fullWidth
         autoComplete="email"
@@ -43,7 +46,7 @@ export const SignInForm = ({
         name="password"
         control={control}
         rules={{ required: true }}
-        label="Password"
+        label={t`Password`}
         type="password"
         fullWidth
         autoComplete="current-password"
@@ -55,7 +58,7 @@ export const SignInForm = ({
         startIcon={<Login />}
         disabled={disabled}
       >
-        Sign in
+        <Trans>Sign in</Trans>
       </Button>
     </Stack>
   )

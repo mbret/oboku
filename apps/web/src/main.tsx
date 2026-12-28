@@ -13,12 +13,11 @@ import { ErrorBoundary } from "@sentry/react"
 import { purgeStagedFiles } from "@oboku/archive-metadata/web"
 import { i18n } from "@lingui/core"
 import { I18nProvider } from "@lingui/react"
-import { activateLocale } from "./i18n/activateLocale"
-import { pickSupportedLocale } from "./i18n/supportedLocales"
+import { followLanguageSetting } from "./i18n/languageSetting"
 
 void purgeStagedFiles()
 
-await activateLocale(pickSupportedLocale(navigator.languages))
+await followLanguageSetting()
 
 const rootElm = document.getElementById("root")
 

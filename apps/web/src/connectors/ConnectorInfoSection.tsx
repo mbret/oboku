@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import { LinkRounded } from "@mui/icons-material"
 import {
   Alert,
@@ -95,17 +96,19 @@ export const ConnectorInfoSection = memo(function ConnectorInfoSection({
             color: "text.secondary",
           }}
         >
-          Connectors
+          <Trans>Connectors</Trans>
         </Typography>
         <Alert severity="info" variant="standard">
-          Learn more about connectors{" "}
-          <MuiLink
-            href={links.documentationConnectors}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            here
-          </MuiLink>
+          <Trans>
+            Learn more about connectors{" "}
+            <MuiLink
+              href={links.documentationConnectors}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              here
+            </MuiLink>
+          </Trans>
         </Alert>
       </Stack>
       {canAdd && (
@@ -125,7 +128,7 @@ export const ConnectorInfoSection = memo(function ConnectorInfoSection({
             })}
             variant="contained"
           >
-            Add a connector
+            <Trans>Add a connector</Trans>
           </Button>
         </Box>
       )}

@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import { Button, Box, Stack } from "@mui/material"
 import { Alert } from "@mui/material"
 import { Login } from "@mui/icons-material"
@@ -22,7 +23,9 @@ export const SignUpScreen = () => {
           }}
         >
           <Alert severity="success">
-            Check your inbox for a link to finish creating your account.
+            <Trans>
+              Check your inbox for a link to finish creating your account.
+            </Trans>
           </Alert>
         </Box>
       ) : null}
@@ -36,7 +39,7 @@ export const SignUpScreen = () => {
         </Box>
       ) : null}
       <SignUpForm onSubmit={mutate} />
-      <OrDivider title="or" />
+      <OrDivider />
       <Stack
         sx={{
           gap: 1,
@@ -48,7 +51,7 @@ export const SignUpScreen = () => {
           size="large"
           startIcon={<Login />}
         >
-          Sign in
+          <Trans>Sign in</Trans>
         </Button>
       </Stack>
     </AuthPage>

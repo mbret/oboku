@@ -3,7 +3,7 @@ import type {
   GoogleDriveLibrarySyncDocType,
   StoredDirectives,
 } from "@oboku/shared"
-import { useController, useForm } from "react-hook-form"
+import { useController, useForm, useWatch } from "react-hook-form"
 import { LibrarySyncFormLayout } from "../../plugins/common/LibrarySyncFormLayout"
 import {
   buildLibrarySyncSubmitPayload,
@@ -58,6 +58,7 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
     control,
     name: "directives",
   })
+  const shelfFolders = useWatch({ control, name: "shelfFolders" })
 
   return (
     <LibrarySyncFormLayout
@@ -81,6 +82,7 @@ export const LibrarySyncForm = memo(function LibrarySyncForm({
           stored: directivesField.value,
           onChange: directivesField.onChange,
         }}
+        shelfFolders={shelfFolders}
       />
     </LibrarySyncFormLayout>
   )

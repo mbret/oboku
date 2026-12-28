@@ -29,7 +29,7 @@ export const createOrUpdateBook = async ({
 }: {
   ctx: Context
   parents: SynchronizeAbleItem[]
-  /** The folders above the book that are shelves, which it joins. */
+  /** The folders above the book whose shelves it joins. */
   shelfParents: SynchronizeAbleItem[]
   item: SynchronizeAbleItem
   coversService: CoversService

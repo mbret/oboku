@@ -1,6 +1,7 @@
 import { memo, useCallback } from "react"
 import { MoreVert } from "@mui/icons-material"
 import { Box, styled, Typography, type BoxProps } from "@mui/material"
+import { useLingui } from "@lingui/react/macro"
 import {
   SelectableCardOverlay,
   useSelectableItemInteractions,
@@ -54,6 +55,7 @@ export const BookListItemVertical = memo(function BookListItemVertical({
   onSelectionStart?: () => void
   onSelectionToggle?: () => void
 } & BoxProps) {
+  const { t } = useLingui()
   const { data: book } = useBook({ id: bookId })
   const metadata = getMetadataFromBook(book)
   const onDefaultItemClick = useDefaultListItemClickHandler()
@@ -87,7 +89,8 @@ export const BookListItemVertical = memo(function BookListItemVertical({
         selectionMode={selectionMode}
         selectionEnabled={selectionEnabled}
         controlProps={controlProps}
-        itemLabel="book"
+        selectLabel={t`Select this book`}
+        unselectLabel={t`Unselect this book`}
         sx={{
           flex: 1,
           display: "flex",
@@ -138,7 +141,7 @@ export const BookListItemVertical = memo(function BookListItemVertical({
               textOverflow: "ellipsis",
             }}
           >
-            {metadata?.title || "Unknown"}
+            {metadata?.title || t`Unknown`}
           </Typography>
           <Typography
             variant="caption"
@@ -147,7 +150,7 @@ export const BookListItemVertical = memo(function BookListItemVertical({
               display: "block",
             }}
           >
-            {(metadata?.authors ?? [])[0] || "Unknown"}
+            {(metadata?.authors ?? [])[0] || t`Unknown`}
           </Typography>
         </div>
         {withDrawerActions && (

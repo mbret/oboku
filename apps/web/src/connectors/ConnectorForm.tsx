@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { memo, type ReactNode } from "react"
 import { Button, Stack, styled } from "@mui/material"
 import {
@@ -44,13 +45,8 @@ const FormActionsStack = styled(Stack)(function styleFormActionsStack({
   }
 })
 
-const URL_PATTERN = {
-  value: /^(https?:\/\/)?([\w-]+\.)*[\w-]+(:\d{1,5})?(\/[\w- ./?%&=]*)?$/,
-  message: "Invalid URL",
-}
-
-const validateHttpScheme = (url: string) =>
-  isHttpUrl(url) || "Enter the full address, starting with http:// or https://"
+const URL_REGEX =
+  /^(https?:\/\/)?([\w-]+\.)*[\w-]+(:\d{1,5})?(\/[\w- ./?%&=]*)?$/
 
 export type FormData = {
   urlValue: string
@@ -115,8 +111,8 @@ export const ConnectorForm = memo(function ConnectorForm({
   children,
   urlHelperText,
   topAlert,
-  usernameFieldLabel = "Username",
-  passwordFieldLabel = "Password secret",
+  usernameFieldLabel,
+  passwordFieldLabel,
   testConnection,
   renderExtraActions,
 }: ConnectorFormConfig) {
@@ -124,6 +120,7 @@ export const ConnectorForm = memo(function ConnectorForm({
   // TODO: drop this opt-out once React Compiler handles react-hook-form, and verify the form still tracks state correctly.
   "use no memo"
 
+  const { t } = useLingui()
   const { data: connector } = useConnector({
     id: connectorId,
     type: connectorType,
@@ -200,22 +197,27 @@ export const ConnectorForm = memo(function ConnectorForm({
                 helperText={urlHelperText}
                 rules={{
                   required: true,
-                  pattern: URL_PATTERN,
-                  validate: validateHttpScheme,
+                  pattern: { value: URL_REGEX, message: t`Invalid URL` },
+                  validate: function validateHttpScheme(url) {
+                    return (
+                      isHttpUrl(url) ||
+                      t`Enter the full address, starting with http:// or https://`
+                    )
+                  },
                 }}
               />
             )}
             <ControlledTextField
               control={control}
               fullWidth
-              label={usernameFieldLabel}
+              label={usernameFieldLabel ?? t`Username`}
               name="username"
               rules={{ required: true }}
             />
             <ControlledSecretSelect
               control={control}
               fullWidth
-              label={passwordFieldLabel}
+              label={passwordFieldLabel ?? t`Password secret`}
               name="passwordAsSecretId"
               rules={{ required: true }}
             />
@@ -223,16 +225,16 @@ export const ConnectorForm = memo(function ConnectorForm({
               <ControlledCheckboxField
                 control={control}
                 name="allowSelfSigned"
-                label="Allow self-signed certificate"
-                caption="Used by API sync, metadata, and download requests. Browser connection tests may still require trusting the certificate in your browser."
+                label={t`Allow self-signed certificate`}
+                caption={t`Used by API sync, metadata, and download requests. Browser connection tests may still require trusting the certificate in your browser.`}
               />
             )}
             {canProxyThroughServer && (
               <ControlledCheckboxField
                 control={control}
                 name="proxyThroughServer"
-                label="Use oboku's server as a proxy"
-                caption="oboku's server sends some requests for you, such as the connection test or book downloads, for a server that refuses requests from the browser (CORS). The books it downloads count towards your monthly download quota."
+                label={t`Use oboku's server as a proxy`}
+                caption={t`oboku's server sends some requests for you, such as the connection test or book downloads, for a server that refuses requests from the browser (CORS). The books it downloads count towards your monthly download quota.`}
               />
             )}
             {!!errors.root && <ErrorAlert error={errors.root.message} />}
@@ -259,7 +261,7 @@ export const ConnectorForm = memo(function ConnectorForm({
             type="submit"
             variant="contained"
           >
-            Confirm
+            <Trans>Confirm</Trans>
           </Button>
         </FormActionsStack>
         {children}

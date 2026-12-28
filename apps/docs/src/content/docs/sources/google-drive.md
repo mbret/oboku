@@ -15,8 +15,7 @@ A Google Drive library sync covers the folders and files that you pick in the Go
 
 Below the picker, the form shows a tree of what the sync covers, as your library will hold it:
 
-- A pick shows inside its folder when you picked that folder too. The other picks are at the top of the tree. A folder at the top of the tree becomes a shelf, and the books of the folders inside it join it.
-- To make the folders inside a picked folder the shelves, mark the picked folder as **Not a shelf**. Select the directives button next to its name, then set **Shelf** to **Not a shelf**. See the [`not-shelf` directive](/guides/directives#not-shelf).
+- A pick shows inside its folder when you picked that folder too. The other picks are at the top of the tree. See [Shelves](/guides/library-syncs#shelves) for the folders that become shelves.
 - The directives button next to each folder and file also sets its other [directives](/guides/directives#set-directives-without-renaming), such as **Ignore**. You do not need to rename a folder or a file for oboku.
 - The [directives](/guides/directives) in the names of your folders and files apply too. The tree view cannot change them.
 

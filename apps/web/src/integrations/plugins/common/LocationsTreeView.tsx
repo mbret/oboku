@@ -1,9 +1,13 @@
+import type { MessageDescriptor } from "@lingui/core"
+import { msg } from "@lingui/core/macro"
+import { useLingui } from "@lingui/react/macro"
 import { LockRounded } from "@mui/icons-material"
 import { Chip, type ChipProps, styled } from "@mui/material"
 import {
   createStoredEntryFinder,
   directives as directiveParser,
   type LibrarySyncItemRole,
+  type ShelfFolders,
   toLibrarySyncItemRoles,
 } from "@oboku/shared"
 import { useState } from "react"
@@ -21,17 +25,26 @@ const RoleChip = styled(Chip)(function styleRoleChip({ theme }) {
   return { marginLeft: theme.spacing(1) }
 })
 
-type RoleChipContent = Pick<ChipProps, "label" | "color">
+type RoleChipContent = {
+  label: MessageDescriptor
+  color: ChipProps["color"]
+}
 
 const ROLE_CHIPS: Record<LibrarySyncItemRole, RoleChipContent | undefined> = {
-  shelf: { label: "Shelf", color: "primary" },
+  shelf: {
+    label: msg({ message: "Shelf", context: "role of a folder" }),
+    color: "primary",
+  },
   folder: undefined,
   book: undefined,
-  ignored: { label: "Ignored", color: "default" },
+  ignored: {
+    label: msg({ message: "Ignored", context: "role of a folder or file" }),
+    color: "default",
+  },
 }
 
 const NOT_A_SHELF_CHIP: RoleChipContent = {
-  label: "Not a shelf",
+  label: msg({ message: "Not a shelf", context: "role of a folder" }),
   color: "default",
 }
 
@@ -74,15 +87,18 @@ export function LocationsTreeView({
   childrenLoader,
   removal,
   directives,
+  shelfFolders,
 }: {
   roots: TreeNode[]
   childrenLoader?: ChildrenLoader
+  shelfFolders: ShelfFolders
   removal?: {
     locationIds: ReadonlyArray<string>
     onRemoveLocations: (locationIds: string[]) => void
   }
   directives?: LocationsTreeViewDirectives
 }) {
+  const { i18n } = useLingui()
   const lazyTree = useLazyTree({
     items: roots,
     defaultExpandedItems: toFolderIdsWithChildren(roots),
@@ -100,14 +116,18 @@ export function LocationsTreeView({
     item.isGroup ? DIRECTIVES_OF_GROUP : findStoredEntry(item.id)?.directives
   const rolesById = new Map(
     Array.from(
-      toLibrarySyncItemRoles(tree, function toTreeItem(node) {
-        return {
-          name: node.label,
-          type: node.type ?? "file",
-          directives: toDirectivesOf(node),
-          children: node.children,
-        }
-      }),
+      toLibrarySyncItemRoles(
+        tree,
+        function toTreeItem(node) {
+          return {
+            name: node.label,
+            type: node.type ?? "file",
+            directives: toDirectivesOf(node),
+            children: node.children,
+          }
+        },
+        { shelfFolders },
+      ),
       ([node, role]) => [node.id, role],
     ),
   )
@@ -165,7 +185,7 @@ export function LocationsTreeView({
             {roleChip ? (
               <RoleChip
                 size="small"
-                label={roleChip.label}
+                label={i18n._(roleChip.label)}
                 color={roleChip.color}
                 icon={isRoleLocked ? <LockRounded /> : undefined}
               />

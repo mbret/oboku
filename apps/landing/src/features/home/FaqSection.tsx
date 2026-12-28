@@ -22,7 +22,7 @@ const questions: { question: string; answer: ReactNode }[] = [
   {
     question: "Which formats can I read?",
     answer:
-      "EPUB ebooks, comics and manga in CBZ or CBR, PDF documents, plain text, and ZIP or RAR archives of images or audio.",
+      "EPUB ebooks, Kindle books without DRM (MOBI, AZW3), comics and manga in CBZ or CBR, PDF documents, plain text, and ZIP or RAR archives of images or audio.",
   },
   {
     question: "Can oboku read a book aloud?",

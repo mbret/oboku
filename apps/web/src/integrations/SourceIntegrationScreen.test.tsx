@@ -1,6 +1,8 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
 import { cleanup, render, screen } from "@testing-library/react"
 import { MemoryRouter, Route, Routes } from "react-router"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
 vi.mock("./google/GoogleIntegrationScreen", () => ({
   GoogleIntegrationScreen: function FakeGoogleIntegrationScreen() {
@@ -22,22 +24,32 @@ import { ROUTES } from "../navigation/routes"
 import { plugins } from "./plugins/configure"
 import { toSourceUrlSegment } from "./plugins/sourceUrlSegment"
 import { SourceIntegrationScreen } from "./SourceIntegrationScreen"
+import { activateLocale } from "../i18n/activateLocale"
 
 function renderAt(path: string) {
   render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path={ROUTES.INTEGRATIONS} element={<p>Integrations list</p>} />
-        <Route
-          path={ROUTES.INTEGRATION}
-          element={<SourceIntegrationScreen />}
-        />
-      </Routes>
-    </MemoryRouter>,
+    <I18nProvider i18n={i18n}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route
+            path={ROUTES.INTEGRATIONS}
+            element={<p>Integrations list</p>}
+          />
+          <Route
+            path={ROUTES.INTEGRATION}
+            element={<SourceIntegrationScreen />}
+          />
+        </Routes>
+      </MemoryRouter>
+    </I18nProvider>,
   )
 }
 
 describe("SourceIntegrationScreen", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   afterEach(() => {
     cleanup()
   })

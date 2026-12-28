@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import {
   Button,
   Checkbox,
@@ -99,6 +100,7 @@ export const AuthorizeActionDialog = () => {
   // TODO: move that state out of module scope, then drop this opt-out.
   "use no memo"
 
+  const { t } = useLingui()
   const { action, onCancel = () => {} } = useSignalValue(actionSignal) ?? {}
   const open = !!action
   const { control, handleSubmit, setFocus, setError, reset } = useForm<Inputs>({
@@ -126,7 +128,7 @@ export const AuthorizeActionDialog = () => {
       },
       onError: () => {
         setError("password", {
-          message: "Invalid",
+          message: t({ message: "Invalid", context: "wrong password" }),
         })
       },
     })
@@ -160,14 +162,14 @@ export const AuthorizeActionDialog = () => {
     >
       <DialogTitle>
         {hasNotSetPassword
-          ? "Master Password required"
-          : "Authorization required"}
+          ? t`Master Password required`
+          : t`Authorization required`}
       </DialogTitle>
       <DialogContent>
         <DialogContentText>
           {hasNotSetPassword
-            ? "To continue with this action, please initialize your Master Password first"
-            : "This action requires explicit authorization. Please enter your Master Password to continue."}
+            ? t`To continue with this action, please initialize your Master Password first`
+            : t`This action requires explicit authorization. Please enter your Master Password to continue.`}
         </DialogContentText>
         {!hasNotSetPassword && (
           <form
@@ -184,7 +186,7 @@ export const AuthorizeActionDialog = () => {
               name="password"
               control={control}
               rules={{ required: true }}
-              label="Password"
+              label={t`Password`}
               type="password"
               fullWidth
               margin="normal"
@@ -198,7 +200,7 @@ export const AuthorizeActionDialog = () => {
                   control={
                     <Checkbox checked={field.value} onChange={field.onChange} />
                   }
-                  label={`Remember for ${TEMP_AUTH_DURATION_MINUTES} minutes`}
+                  label={t`Remember for ${TEMP_AUTH_DURATION_MINUTES} minutes`}
                 />
               )}
             />
@@ -214,7 +216,7 @@ export const AuthorizeActionDialog = () => {
             type="submit"
             form={FORM_ID}
           >
-            Authorize
+            <Trans>Authorize</Trans>
           </Button>
         )}
       </DialogActions>

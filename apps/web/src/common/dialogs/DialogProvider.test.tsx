@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../i18n/activateLocale"
 import {
   act,
   cleanup,
@@ -6,7 +9,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react"
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { createCustomDialog } from "./createCustomDialog"
 import { createDialog } from "./createDialog"
 import { DialogProvider } from "./DialogProvider"
@@ -15,13 +18,19 @@ import { dialogSignal } from "./state"
 
 const renderDialogProvider = () => {
   render(
-    <DialogProvider>
-      <div>Application content</div>
-    </DialogProvider>,
+    <I18nProvider i18n={i18n}>
+      <DialogProvider>
+        <div>Application content</div>
+      </DialogProvider>
+    </I18nProvider>,
   )
 }
 
 describe("DialogProvider", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   beforeEach(() => {
     dialogSignal.update([])
   })

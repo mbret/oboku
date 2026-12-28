@@ -6,6 +6,7 @@ import type {
   LinkDataForSource,
   LinkDocTypeForSource,
   MetadataFileDownloadOverride,
+  ShelfFolders,
   StoredDirectives,
   SettingsConnectorType,
   SourceApiCredentials,
@@ -155,6 +156,7 @@ export type LibrarySyncFormData<PluginFields extends Record<string, unknown>> =
     name: string
     tags: string[]
     metadataFileDownloadEnabled: MetadataFileDownloadOverride
+    shelfFolders: ShelfFolders
   } & PluginFields
 
 export type LibrarySyncFormInternalProps<
@@ -170,6 +172,7 @@ export type LibrarySyncSubmitPayload = {
   tags: string[]
   data_v2: Record<string, unknown>
   metadataFileDownloadEnabled: MetadataFileDownloadOverride
+  shelfFolders: ShelfFolders
   /**
    * The whole list of directives, from a form that edits them. The screen
    * writes it as the library sync's directives. Without it, the stored list

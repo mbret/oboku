@@ -47,8 +47,7 @@ A sync that lists your Koofr files for more than 10 minutes fails, and does not 
 Below the picker, the form shows a tree of what the sync covers, as your library will hold it:
 
 - Each pick stays under the folders that lead to it from its place. If you pick `Books/Sci-Fi`, the tree shows `Koofr`, then `Books`, then `Sci-Fi`.
-- A folder at the top of the tree becomes a shelf, and the books of the folders inside it join it. Since each pick stays under its place, the place is the shelf: if you pick `Books/Sci-Fi`, `Koofr` becomes the shelf and `Sci-Fi` is a folder inside it. With Everything, each place is a shelf too.
-- To make the folders inside a folder the shelves, mark that folder and each folder above it, such as its place, as **Not a shelf**. Select the directives button next to its name, then set **Shelf** to **Not a shelf**. For example, mark `Koofr` and `Books` to get one shelf per folder in `Books`. See the [`not-shelf` directive](/guides/directives#not-shelf).
+- The places are at the top of the tree, so each place becomes a shelf. If you pick `Books/Sci-Fi` with **Top folders only**, `Koofr` is the only shelf, and the books of `Sci-Fi` join it. See [Shelves](/guides/library-syncs#shelves) for the folders that become shelves.
 - The directives button next to each folder and file also sets its other [directives](/guides/directives#set-directives-without-renaming), such as **Ignore**. You do not need to rename a folder or a file for oboku.
 - The [directives](/guides/directives) in the names of your folders and files apply too. The tree view cannot change them.
 

@@ -38,7 +38,7 @@ Your [OPDS servers](/guides/opds-servers) can serve the books of a WebDAV connec
 A WebDAV library sync covers either **Everything**, which is each folder and file at the address of the connector, or the folders and files that you pick. Each sync lists them again, so it also takes what you add later.
 
 - A folder that you pick comes with everything inside it.
-- A picked folder becomes a shelf, and the books of the folders inside it join it. With Everything, each folder at the address of the connector becomes a shelf. To make the folders inside a picked folder the shelves instead, give the picked folder the [`not-shelf` directive](/guides/directives#not-shelf).
+- The picked folders are at the top of the library sync. With Everything, the folders at the address of the connector are. See [Shelves](/guides/library-syncs#shelves) for the folders that become shelves.
 - You can set the [directives](/guides/directives#set-directives-without-renaming) of each folder and file in the form, without renaming them. If you move or rename a folder or a file, set its directives again.
 
 A WebDAV library sync that you created before picks now picks the directory that you typed, with the `not-shelf` directive, so its shelves stay the folders inside it. One with no directory covers Everything.

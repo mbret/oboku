@@ -20,6 +20,8 @@ import {
   formatSeriesList,
 } from "./formatters"
 
+const checkedDateFormat: Intl.DateTimeFormatOptions = { dateStyle: "medium" }
+
 type Props = {
   entry:
     | DeepReadonlyObject<CatalogMetadata | LegacyGoogleBookApiMetadata>
@@ -32,7 +34,9 @@ export const CatalogProviderContent = ({ entry }: Props) => {
   const fields = entry ? getBookMetadataEntryFields(entry) : undefined
   const identifiers = entry ? getBookMetadataEntryIdentifiers(entry) : []
   const catalogName = entry ? getCatalogProviderName(entry) : undefined
-  const recordUrl = entry?.type === "catalog" ? entry.url : undefined
+  const catalogMatch = entry?.type === "catalog" ? entry : undefined
+  const recordUrl = catalogMatch?.url
+  const checkedAt = catalogMatch?.checkedAt
 
   return (
     <PageSection title={t`Fields`} dense>
@@ -53,6 +57,12 @@ export const CatalogProviderContent = ({ entry }: Props) => {
           )
         }
       />
+      {checkedAt !== undefined && (
+        <MetadataFieldRow
+          label={t`Checked on`}
+          value={i18n.date(checkedAt, checkedDateFormat)}
+        />
+      )}
       <MetadataFieldRow
         label={i18n._(L.title)}
         value={fields?.title?.toString()}

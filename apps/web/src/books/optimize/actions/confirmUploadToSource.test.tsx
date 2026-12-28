@@ -1,14 +1,19 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../../i18n/activateLocale"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { DialogProvider } from "../../../common/dialogs/DialogProvider"
 import { dialogSignal } from "../../../common/dialogs/state"
 import { confirmUploadToSource } from "./confirmUploadToSource"
 
 function renderDialogProvider() {
   render(
-    <DialogProvider>
-      <div>Application content</div>
-    </DialogProvider>,
+    <I18nProvider i18n={i18n}>
+      <DialogProvider>
+        <div>Application content</div>
+      </DialogProvider>
+    </I18nProvider>,
   )
 }
 
@@ -30,6 +35,10 @@ function openConfirmation(prunesVersionHistory: boolean): Promise<boolean> {
 }
 
 describe("confirmUploadToSource", function testConfirmUploadToSource() {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   beforeEach(function resetDialogs() {
     dialogSignal.update([])
   })

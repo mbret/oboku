@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro"
 import { Container, styled, Typography } from "@mui/material"
 import { TopBarNavigation } from "../navigation/TopBarNavigation"
 import { Page } from "./Page"
@@ -29,7 +30,7 @@ export const NotFoundPage = () => {
             textAlign: "center",
           }}
         >
-          Oups!
+          <Trans>Oups!</Trans>
         </Typography>
         <StyledNotFoundImage src={NotFoundImage} alt="404" />
         <Typography
@@ -38,7 +39,10 @@ export const NotFoundPage = () => {
             textAlign: "center",
           }}
         >
-          It appears what you were looking for is either gone or never existed.
+          <Trans>
+            It appears what you were looking for is either gone or never
+            existed.
+          </Trans>
         </Typography>
       </Container>
     </Page>

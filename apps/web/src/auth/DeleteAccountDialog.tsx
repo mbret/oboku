@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { memo, useEffect, useState } from "react"
 import {
   Button,
@@ -14,8 +15,6 @@ import { ReportProblemOutlined } from "@mui/icons-material"
 import { CancelButton } from "../common/forms/CancelButton"
 import { ErrorAlert } from "../errors/ErrorMessage"
 
-const CONFIRMATION_PHRASE = "delete my account"
-
 type DeleteAccountDialogProps = {
   open: boolean
   onClose: () => void
@@ -25,12 +24,17 @@ export const DeleteAccountDialog = memo(function DeleteAccountDialog({
   onClose,
   open,
 }: DeleteAccountDialogProps) {
+  const { t } = useLingui()
   const { data: auth } = useActiveProfile()
   const email = auth?.email ?? ""
   const [confirmationInput, setConfirmationInput] = useState("")
   const { mutate, isPending, isError, error } = useDeleteAccount()
+  const confirmationPhrase = t({
+    message: "delete my account",
+    context: "typed to confirm the account deletion",
+  })
   const isConfirmed =
-    confirmationInput.trim().toLowerCase() === CONFIRMATION_PHRASE
+    confirmationInput.trim().toLowerCase() === confirmationPhrase
 
   useEffect(() => {
     if (open) {
@@ -49,18 +53,18 @@ export const DeleteAccountDialog = memo(function DeleteAccountDialog({
         }}
       >
         <ReportProblemOutlined color="error" fontSize="large" />
-        Delete my account
+        <Trans>Delete my account</Trans>
       </DialogTitle>
       <DialogContent>
         <DialogContentText sx={{ color: "error.main" }}>
-          {`This will permanently delete your account (${email}) and all associated data including books, shelves, tags, reading progress, and library syncs. This action cannot be undone.`}
+          {t`This will permanently delete your account (${email}) and all associated data including books, shelves, tags, reading progress, and library syncs. This action cannot be undone.`}
         </DialogContentText>
         <DialogContentText
           sx={{
             mt: 2,
           }}
         >
-          {`Type "${CONFIRMATION_PHRASE}" to confirm.`}
+          {t`Type "${confirmationPhrase}" to confirm.`}
         </DialogContentText>
         <TextField
           autoFocus
@@ -69,7 +73,7 @@ export const DeleteAccountDialog = memo(function DeleteAccountDialog({
           value={confirmationInput}
           onChange={(e) => setConfirmationInput(e.target.value)}
           disabled={isPending}
-          placeholder={CONFIRMATION_PHRASE}
+          placeholder={confirmationPhrase}
         />
         {isError && (
           <DialogContentText
@@ -89,7 +93,7 @@ export const DeleteAccountDialog = memo(function DeleteAccountDialog({
           color="error"
           disabled={!isConfirmed || isPending}
         >
-          {isPending ? "Deleting..." : "Delete my account"}
+          {isPending ? t`Deleting...` : t`Delete my account`}
         </Button>
       </DialogActions>
     </Dialog>

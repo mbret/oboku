@@ -1,13 +1,12 @@
+import { Trans } from "@lingui/react/macro"
 import { Alert, Button } from "@mui/material"
 import { memo } from "react"
 
 export const ResolveLocationsAccessAlert = memo(
   function ResolveLocationsAccessAlert({
-    actionLabel = "Grant",
     isLoading = false,
     onAction,
   }: {
-    actionLabel?: string
     isLoading?: boolean
     onAction: () => void
   }) {
@@ -16,11 +15,13 @@ export const ResolveLocationsAccessAlert = memo(
         severity="warning"
         action={
           <Button loading={isLoading} size="small" onClick={onAction}>
-            {actionLabel}
+            <Trans>Grant</Trans>
           </Button>
         }
       >
-        oboku cannot open some saved locations. Grant access to try again.
+        <Trans>
+          oboku cannot open some saved locations. Grant access to try again.
+        </Trans>
       </Alert>
     )
   },

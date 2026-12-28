@@ -24,24 +24,6 @@ const reportZeroSecondsFormatter = new Intl.NumberFormat(undefined, {
 
 type ReportRxModel = SyncReportEntryDto["rx_model"]
 
-const rxModelNouns: Record<ReportRxModel, { one: string; other: string }> = {
-  obokucollection: { one: "shelf", other: "shelves" },
-  book: { one: "book", other: "books" },
-  tag: { one: "tag", other: "tags" },
-  link: { one: "book file", other: "book files" },
-  datasource: { one: "library sync", other: "library syncs" },
-}
-
-export const getRxModelLabelFromValue = (rxModel: ReportRxModel) =>
-  rxModelNouns[rxModel].one
-
-/** "1 shelf", "3 shelves". */
-export const formatRxModelCount = (rxModel: ReportRxModel, count: number) => {
-  const nouns = rxModelNouns[rxModel]
-
-  return `${count} ${count === 1 ? nouns.one : nouns.other}`
-}
-
 export const getRxModelIconFromValue = (rxModel: ReportRxModel) => {
   switch (rxModel) {
     case "obokucollection":

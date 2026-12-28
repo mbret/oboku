@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { useQuery } from "@tanstack/react-query"
 import { ConnectorStatusChip } from "../../../connectors/ConnectorStatusChip"
 import {
@@ -14,8 +15,12 @@ export function SynologySessionChip({
   const { isSuccess: isSignedIn } = useQuery(
     createSynologySessionQueryOptions({ connector }),
   )
+  const { t } = useLingui()
 
   return isSignedIn ? (
-    <ConnectorStatusChip size="small" label="Signed in" />
+    <ConnectorStatusChip
+      size="small"
+      label={t({ message: "Signed in", context: "status of a connector" })}
+    />
   ) : null
 }

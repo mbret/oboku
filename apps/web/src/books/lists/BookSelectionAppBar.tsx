@@ -1,5 +1,6 @@
 import { DeleteRounded, PlaylistRemoveRounded } from "@mui/icons-material"
 import { IconButton, Tooltip } from "@mui/material"
+import { useLingui } from "@lingui/react/macro"
 import { useMutation } from "@tanstack/react-query"
 import { SelectionAppBar } from "../../common/selection"
 import { MarkAsReadsIcon, UnreadIcon } from "../../common/icon"
@@ -23,6 +24,7 @@ export function BookSelectionAppBar({
   /** Adds an action that takes the selected books off this shelf. */
   shelfId?: string
 }) {
+  const { t } = useLingui()
   const {
     mutate: markBooksAsFinished,
     isPending: isMarkBooksAsFinishedPending,
@@ -64,6 +66,10 @@ export function BookSelectionAppBar({
     isMarkBooksAsUnreadPending ||
     isRemoveBooksPending ||
     isRemoveBooksFromShelfPending
+  const markAsUnreadLabel = t`Mark as unread`
+  const markAsReadLabel = t`Mark as read`
+  const removeFromShelfLabel = t`Remove from shelf`
+  const deleteLabel = t`Delete`
 
   return (
     <SelectionAppBar
@@ -75,10 +81,10 @@ export function BookSelectionAppBar({
       onSelectAll={onSelectAll}
       actions={
         <>
-          <Tooltip title="Mark as unread">
+          <Tooltip title={markAsUnreadLabel}>
             <span>
               <IconButton
-                aria-label="Mark as unread"
+                aria-label={markAsUnreadLabel}
                 onClick={function markSelectedBooksAsUnread() {
                   markBooksAsUnread({ bookIds: selectedBookIds })
                 }}
@@ -89,10 +95,10 @@ export function BookSelectionAppBar({
               </IconButton>
             </span>
           </Tooltip>
-          <Tooltip title="Mark as read">
+          <Tooltip title={markAsReadLabel}>
             <span>
               <IconButton
-                aria-label="Mark as read"
+                aria-label={markAsReadLabel}
                 onClick={function markSelectedBooksAsFinished() {
                   markBooksAsFinished({ bookIds: selectedBookIds })
                 }}
@@ -104,10 +110,10 @@ export function BookSelectionAppBar({
             </span>
           </Tooltip>
           {shelfId && (
-            <Tooltip title="Remove from shelf">
+            <Tooltip title={removeFromShelfLabel}>
               <span>
                 <IconButton
-                  aria-label="Remove from shelf"
+                  aria-label={removeFromShelfLabel}
                   onClick={function removeSelectedBooksFromShelf() {
                     removeBooksFromShelf({
                       bookIds: selectedBookIds,
@@ -122,10 +128,10 @@ export function BookSelectionAppBar({
               </span>
             </Tooltip>
           )}
-          <Tooltip title="Delete">
+          <Tooltip title={deleteLabel}>
             <span>
               <IconButton
-                aria-label="Delete"
+                aria-label={deleteLabel}
                 onClick={function removeSelectedBooks() {
                   removeBooks({ bookIds: selectedBookIds })
                 }}

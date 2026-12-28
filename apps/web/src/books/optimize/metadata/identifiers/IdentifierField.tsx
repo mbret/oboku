@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro"
 import { Delete } from "@mui/icons-material"
 import {
   Button,
@@ -56,6 +57,7 @@ export function IdentifierField({
   // TODO: drop this opt-out once React Compiler handles react-hook-form, and verify the form still tracks state correctly.
   "use no memo"
 
+  const { i18n } = useLingui()
   const valueName = `identifiers.${index}.value` as const
   const schemeName = `identifiers.${index}.scheme` as const
 
@@ -120,7 +122,7 @@ export function IdentifierField({
           onChange={changeScheme}
           error={schemeInvalid}
           helperText={
-            schemeInvalid ? errorToHelperText(schemeError) : undefined
+            schemeInvalid ? errorToHelperText(schemeError, { i18n }) : undefined
           }
         />
       )}

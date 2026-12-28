@@ -14,8 +14,7 @@ Once your books are downloaded you can click again on the cover to read them.
 
 A downloaded book stays in your library, among your other books. It is a copy of the book's file on your device, not another book, and each device has its own downloads.
 
-- To list only the downloaded books, open the filters of **Library > Books**, then select **Only show downloaded**.
-- To see how much space they take and to remove them, open **Profile > Manage storage**. See [Storage](/guides/storage).
+To see how much space they take and to remove them, open **Profile > Manage storage**. See [Storage](/guides/storage).
 
 Removing a download frees space on the device. The book stays in your library, and you can download it again from its source.
 
@@ -51,13 +50,11 @@ Text documents format, oboku will let you open it and scroll through the content
 
 Regular PDF documents will work as expected and be displayed as pre-paginated books.
 
-## Unsupported formats
+### Kindle books: `.mobi`, `.azw3`, `.azw`, `.prc` { #kindle-books }
 
-### `.mobi`
+oboku reads Kindle books that have no DRM, such as the ones Calibre writes or the free books of Project Gutenberg. A book bought on the Kindle store has DRM, and oboku cannot open it. oboku does not read KFX books (`.kfx`).
 
-mobi is an old and closed format from amazon and we will not provide support for it. It requires a lot of effort and is very limited compared to epub. When possible convert your mobi files to epub. [See more](https://wiki.mobileread.com/wiki/MOBI)
-
-### Need a format not listed here ? { #need-a-format-not-listed-here }
+## Need a format not listed here ? { #need-a-format-not-listed-here }
 
 We try to support as many open standard as possible but if your format is not available yet please contact us and we will work on it if possible
 

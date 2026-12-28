@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../i18n/activateLocale"
 import {
   cleanup,
   fireEvent,
@@ -8,7 +11,7 @@ import {
 } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
 import { NEVER } from "rxjs"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { FileInspection } from "./useFileInspection"
 import { book, link } from "./bookLink.fixture"
 import { hasWritableMetadataTarget } from "./metadata/identifiers/containers"
@@ -107,13 +110,15 @@ function TestOptimizeStep({
   const tabSearch = new URLSearchParams({ [BOOK_OPTIMIZE_TAB_PARAM]: openTab })
 
   return (
-    <MemoryRouter initialEntries={[`/?${tabSearch.toString()}`]}>
-      <OptimizeStep
-        book={bookToOptimize}
-        link={link}
-        canUploadToSource={false}
-      />
-    </MemoryRouter>
+    <I18nProvider i18n={i18n}>
+      <MemoryRouter initialEntries={[`/?${tabSearch.toString()}`]}>
+        <OptimizeStep
+          book={bookToOptimize}
+          link={link}
+          canUploadToSource={false}
+        />
+      </MemoryRouter>
+    </I18nProvider>
   )
 }
 
@@ -129,6 +134,10 @@ const queryTabErrorMarker = (label: string): HTMLElement | null =>
   within(getTab(label)).queryByRole("img", { name: "Has errors" })
 
 describe("OptimizeStep", function testOptimizeStep() {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   afterEach(function cleanUpOptimizeStep() {
     cleanup()
     mocks.inspectionsByBookId.clear()

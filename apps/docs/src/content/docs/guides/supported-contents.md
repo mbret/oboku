@@ -8,7 +8,8 @@ Oboku use [https://prose-reader.com/](https://prose-reader.com/) which is a flex
 
 - `.zip` archives (comics, audiobooks, etc)
 - `.cbz` archives (this is a zip archive)
-- `.rar` archives (same support as zip)
+- `.rar` and `.cbr` archives (same support as zip)
 - `.epub` files (they are zip archives, commonly used for regular books)
 - `.pdf` files
+- Kindle books without DRM: `.mobi`, `.azw3`, `.azw` and `.prc` files. See [Kindle books](/guides/books#kindle-books).
 - `.txt` files

@@ -1,5 +1,6 @@
+import { useLingui } from "@lingui/react/macro"
 import type { ConnectorLibrarySyncData } from "@oboku/shared"
-import { useController, useForm } from "react-hook-form"
+import { useController, useForm, useWatch } from "react-hook-form"
 import { errorToHelperText } from "../../../common/forms/errorToHelperText"
 import type { ConnectorSelectorProps } from "../../../connectors/ConnectorSelector"
 import type {
@@ -46,6 +47,7 @@ export function useConnectorLibrarySyncForm<Session, Location>({
   // TODO: drop this opt-out once React Compiler handles react-hook-form, and verify the form still tracks state correctly.
   "use no memo"
 
+  const { i18n } = useLingui()
   const { control, handleSubmit } = useForm<
     ConnectorLibrarySyncFormData<Location>
   >({
@@ -73,6 +75,7 @@ export function useConnectorLibrarySyncForm<Session, Location>({
       name: "locations",
       rules: { validate: validateEverythingOrPicked },
     })
+  const shelfFolders = useWatch({ control, name: "shelfFolders" })
   const connectorSelector: Omit<ConnectorSelectorProps, "connectorType"> = {
     ...connectorField,
     onChange: function selectConnector(event) {
@@ -81,7 +84,7 @@ export function useConnectorLibrarySyncForm<Session, Location>({
       connectorField.onChange(event)
     },
     helperText: connectorFieldState.invalid
-      ? errorToHelperText(connectorFieldState.error)
+      ? errorToHelperText(connectorFieldState.error, { i18n })
       : undefined,
     error: connectorFieldState.invalid,
   }
@@ -113,6 +116,7 @@ export function useConnectorLibrarySyncForm<Session, Location>({
         stored: directivesField.value,
         onChange: directivesField.onChange,
       },
+      shelfFolders,
       error: locationsFieldState.error?.message,
     },
   }

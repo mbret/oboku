@@ -11,6 +11,7 @@ import {
   within,
 } from "@testing-library/react"
 import { generatePath, Link, Route, Routes } from "react-router"
+import { SIGNAL_RESET } from "reactjrx"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { userEvent } from "vitest/browser"
 import { DialogProvider } from "../../../common/dialogs/DialogProvider"
@@ -19,9 +20,11 @@ import { activateLocale } from "../../../i18n/activateLocale"
 import { NavigationRouter } from "@oboku/react-router-navigation"
 import { ROUTES } from "../../../navigation/routes"
 import { openAppTestDatabase } from "../../../rxdb/appDatabase.fixture"
+import { dexieDb } from "../../../rxdb/dexie"
 import { ShelfActionsDrawer } from "../../../shelves/ShelfActionsDrawer/ShelfActionsDrawer"
 import { ThemeProvider } from "../../../theme/ThemeProvider"
 import { ShelfDetailsScreen } from "./ShelfDetailsScreen"
+import { shelfDetailsScreenListControlsStateSignal } from "./states"
 
 // A relative cover address reaches the Vite server, whose HTML fallback makes
 // Vite optimize the app's dependencies and reload the tests that are running.
@@ -131,6 +134,27 @@ async function openShelfActions() {
   await screen.findByText("Rename")
 }
 
+async function storeDownload(bookId: string) {
+  await dexieDb.downloads.put({
+    id: bookId,
+    data: new Blob(["book"]),
+    filename: `${bookId}.epub`,
+  })
+}
+
+async function filterByDownloadState(downloadStateLabel: string) {
+  fireEvent.click(screen.getByText("Download state"))
+  const dialog = await screen.findByRole("dialog", { name: "Download state" })
+
+  fireEvent.click(
+    within(dialog).getByRole("radio", { name: downloadStateLabel }),
+  )
+
+  await vi.waitFor(function expectDialogClosed() {
+    expect(screen.queryByRole("dialog", { name: "Download state" })).toBeNull()
+  })
+}
+
 async function expectPathname(pathname: string) {
   await vi.waitFor(function expectPathnameShown() {
     expect(window.location.pathname).toBe(pathname)
@@ -139,6 +163,11 @@ async function expectPathname(pathname: string) {
 
 describe("ShelfDetailsScreen", () => {
   afterEach(cleanup)
+
+  afterEach(async function clearDownloadsAndShelfFilters() {
+    shelfDetailsScreenListControlsStateSignal.update(SIGNAL_RESET)
+    await dexieDb.downloads.clear()
+  })
 
   it("marks the books the user selects on the shelf as read", async () => {
     const { database, dune, emma } = await renderShelfWithDuneSelected()
@@ -211,6 +240,62 @@ describe("ShelfDetailsScreen", () => {
     await shelf.incrementalUpdate({ $push: { books: ulysses._id } })
 
     await screen.findByText("Ulysses")
+  })
+
+  it("lists the books of the shelf that match the download state the user picks", async () => {
+    const { dune } = await renderShelfWithDuneAndEmma()
+    await storeDownload(dune._id)
+
+    fireEvent.click(screen.getByRole("button", { name: "Show filters" }))
+    await filterByDownloadState("Not downloaded")
+
+    await vi.waitFor(function expectDuneHidden() {
+      expect(screen.queryByText("Dune")).toBeNull()
+    })
+    expect(screen.getByText("Emma")).toBeTruthy()
+
+    await filterByDownloadState("Downloaded")
+
+    await screen.findByText("Dune")
+    await vi.waitFor(function expectEmmaHidden() {
+      expect(screen.queryByText("Emma")).toBeNull()
+    })
+
+    window.history.back()
+
+    await screen.findByRole("button", { name: "Show filters, 1 applied" })
+  })
+
+  it("lists every book of the shelf again when the user picks any download state", async () => {
+    const { dune } = await renderShelfWithDuneAndEmma()
+    await storeDownload(dune._id)
+
+    fireEvent.click(screen.getByRole("button", { name: "Show filters" }))
+    await filterByDownloadState("Downloaded")
+    await vi.waitFor(function expectEmmaHidden() {
+      expect(screen.queryByText("Emma")).toBeNull()
+    })
+
+    await filterByDownloadState("Any")
+
+    await screen.findByText("Emma")
+    expect(screen.getByText("Dune")).toBeTruthy()
+  })
+
+  it("offers to clear the filters when they hide every book of the shelf", async () => {
+    await renderShelfWithDuneAndEmma()
+
+    fireEvent.click(screen.getByRole("button", { name: "Show filters" }))
+    await filterByDownloadState("Downloaded")
+    window.history.back()
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Clear filters" }),
+    )
+
+    await screen.findByText("Dune")
+    expect(screen.getByText("Emma")).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Show filters" })).toBeTruthy()
   })
 
   it("keeps the list and the selection when another book leaves the shelf", async () => {

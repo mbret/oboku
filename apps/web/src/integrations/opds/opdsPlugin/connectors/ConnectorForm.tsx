@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { Alert, Link } from "@mui/material"
 import { links } from "@oboku/shared"
 import { memo, type ReactNode } from "react"
@@ -12,22 +13,26 @@ export const ConnectorForm = memo(function ConnectorForm({
   children?: ReactNode
   connectorId?: string
 }) {
+  const { t } = useLingui()
+
   return (
     <GenericConnectorForm
       connectorId={connectorId}
       connectorType="opds"
       onSubmitSuccess={onSubmitSuccess}
-      urlHelperText="Your password goes to this address only, never to another server the catalog links to. Enter the address your catalog uses itself, such as https:// if it redirects there."
+      urlHelperText={t`Your password goes to this address only, never to another server the catalog links to. Enter the address your catalog uses itself, such as https:// if it redirects there.`}
       topAlert={
         <Alert severity="info">
-          OPDS connectors store the address of your catalog server, your
-          username, and a reference to a secret containing your password. Books
-          download from your browser, so your catalog has to allow it, unless
-          the connector uses oboku's server as a proxy. Make sure to{" "}
-          <Link href={links.documentationOpds} target="_blank">
-            read this
-          </Link>{" "}
-          before proceeding.
+          <Trans>
+            OPDS connectors store the address of your catalog server, your
+            username, and a reference to a secret containing your password.
+            Books download from your browser, so your catalog has to allow it,
+            unless the connector uses oboku's server as a proxy. Make sure to{" "}
+            <Link href={links.documentationOpds} target="_blank">
+              read this
+            </Link>{" "}
+            before proceeding.
+          </Trans>
         </Alert>
       }
     >

@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import {
   Button,
   ListItem,
@@ -19,13 +20,15 @@ export function ConnectSection({
   title,
   children,
   error,
+  sourceName,
   isPending,
-  connectLabel = "Connect",
+  connectLabel,
   onConnect,
 }: {
   title: string
   children: ReactNode
   error: unknown
+  sourceName?: string
   isPending: boolean
   connectLabel?: string
   onConnect: () => void
@@ -35,10 +38,14 @@ export function ConnectSection({
   return (
     <PageSection title={title} variant="stack">
       {children}
-      {hasConnectionFailed && <ErrorAlert error={error} />}
+      {hasConnectionFailed && (
+        <ErrorAlert error={error} sourceName={sourceName} />
+      )}
       <Stack sx={{ alignItems: "flex-start" }}>
         <Button variant="contained" loading={isPending} onClick={onConnect}>
-          {connectLabel}
+          {connectLabel ?? (
+            <Trans context="give oboku's server access">Connect</Trans>
+          )}
         </Button>
       </Stack>
     </PageSection>
@@ -68,16 +75,21 @@ export function ConnectionDetailsSection({
   accountName?: string
   connectedAt: string
 }) {
+  const { t } = useLingui()
+
   return (
     <PageSection title={title}>
       {accountName !== undefined && (
         <ListItem>
-          <ListItemText primary="Connected as" secondary={accountName} />
+          <ListItemText primary={t`Connected as`} secondary={accountName} />
         </ListItem>
       )}
       <ListItem>
         <ListItemText
-          primary="Connected"
+          primary={t({
+            message: "Connected",
+            context: "when oboku's server got access",
+          })}
           secondary={new Date(connectedAt).toLocaleString()}
         />
       </ListItem>
@@ -97,10 +109,11 @@ export function DisconnectListItem({
   confirmation: { title: string; message: string }
   onDisconnect: () => void
 }) {
+  const { t } = useLingui()
   const confirmThenDisconnect = async () => {
     const confirmed = await showConfirmDialog({
       ...confirmation,
-      actions: [{ title: "Disconnect" }],
+      actions: [{ title: t`Disconnect` }],
     })
 
     if (!confirmed) return

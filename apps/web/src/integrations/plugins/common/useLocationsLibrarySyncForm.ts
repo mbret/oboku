@@ -1,4 +1,4 @@
-import { useController, useForm } from "react-hook-form"
+import { useController, useForm, useWatch } from "react-hook-form"
 import type {
   LibrarySyncFormData,
   LibrarySyncFormInternalProps,
@@ -59,6 +59,7 @@ export function useLocationsLibrarySyncForm<Session, Location>({
       name: "locations",
       rules: { validate: validateEverythingOrPicked },
     })
+  const shelfFolders = useWatch({ control, name: "shelfFolders" })
 
   return {
     control,
@@ -83,6 +84,7 @@ export function useLocationsLibrarySyncForm<Session, Location>({
         stored: directivesField.value,
         onChange: directivesField.onChange,
       },
+      shelfFolders,
       error: locationsFieldState.error?.message,
     },
   }

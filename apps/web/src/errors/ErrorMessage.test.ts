@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest"
+import { i18n } from "@lingui/core"
+import { beforeAll, describe, expect, it } from "vitest"
 import { ObokuErrorCode } from "@oboku/shared"
+import { activateLocale } from "../i18n/activateLocale"
 import { HttpClientError } from "../http/httpClient.shared"
 import { errorToMessage } from "./ErrorMessage"
 
@@ -17,6 +19,10 @@ const createApiError = (status: number, data: unknown) =>
   )
 
 describe("errorToMessage", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   it.each([
     {
       code: ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN,
@@ -39,13 +45,16 @@ describe("errorToMessage", () => {
   ])(
     "names the source of $code, which the source caused",
     ({ code, message }) => {
-      expect(errorToMessage(code, { sourceName: "Google Drive" })).toBe(message)
+      expect(errorToMessage(code, { i18n, sourceName: "Google Drive" })).toBe(
+        message,
+      )
     },
   )
 
   it("keeps the message of an internal error when the source is known", () => {
     expect(
       errorToMessage(ObokuErrorCode.ERROR_LIBRARY_SYNC_INTERNAL, {
+        i18n,
         sourceName: "Google Drive",
       }),
     ).toBe(
@@ -60,7 +69,7 @@ describe("errorToMessage", () => {
       ],
     })
 
-    expect(errorToMessage(error)).toBe(
+    expect(errorToMessage(error, { i18n })).toBe(
       "The sync server did not accept this username and password.",
     )
   })
@@ -70,7 +79,7 @@ describe("errorToMessage", () => {
       errors: [{ code: ObokuErrorCode.ERROR_SIGNIN_NO_EMAIL }],
     })
 
-    expect(errorToMessage(error)).toBe(
+    expect(errorToMessage(error, { i18n })).toBe(
       "Please make your email address accessible with this provider",
     )
   })
@@ -80,7 +89,7 @@ describe("errorToMessage", () => {
       errors: [{ code: ObokuErrorCode.ERROR_PROXIED_DOWNLOAD_QUOTA_REACHED }],
     })
 
-    expect(errorToMessage(error)).toBe(
+    expect(errorToMessage(error, { i18n })).toBe(
       "This download would pass your monthly download quota, or the quota of all users. Downloads through oboku's server start again next month. Profile > Quotas shows your usage.",
     )
   })
@@ -90,7 +99,7 @@ describe("errorToMessage", () => {
       errors: [{ code: ObokuErrorCode.ERROR_SEND_TO_KINDLE_ADDRESS_INVALID }],
     })
 
-    expect(errorToMessage(error)).toBe(
+    expect(errorToMessage(error, { i18n })).toBe(
       "Save your Send to Kindle address first, in Integrations > Send to Kindle. It ends with @kindle.com.",
     )
   })
@@ -102,7 +111,7 @@ describe("errorToMessage", () => {
       ],
     })
 
-    expect(errorToMessage(error)).toBe(
+    expect(errorToMessage(error, { i18n })).toBe(
       "The connector's server refused this username and password, or denied them access. Check the connector.",
     )
   })
@@ -110,6 +119,6 @@ describe("errorToMessage", () => {
   it("ignores a code oboku does not define", () => {
     const error = createApiError(400, { errors: [{ code: "not-a-code" }] })
 
-    expect(errorToMessage(error)).toBe(error.message)
+    expect(errorToMessage(error, { i18n })).toBe(error.message)
   })
 })

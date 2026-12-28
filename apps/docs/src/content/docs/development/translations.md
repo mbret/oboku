@@ -20,6 +20,8 @@ During render, translate through `useLingui()`. Do not use the `i18n` object tha
 
 Outside render, for example in a stream or a mutation callback, use `t` from `@lingui/core/macro`. It reads the language that is active when the code runs.
 
+A function that both render and other code call takes the `i18n` to translate with, as `errorToMessage` does: the one from `useLingui()` during render, the one that `@lingui/core` exports elsewhere.
+
 Lingui makes each message's id from its English text, so the same English text in two places is one message with one translation. If the same English text needs two translations, give each one a context: `t({ message: "Light", context: "theme" })`.
 
 ## Updating the catalogs
@@ -45,7 +47,9 @@ If a translation is empty, the app shows the English text.
 
 ## Choosing the language
 
-The app uses the first language in the browser's language list that oboku supports. If the list has none, the app uses English. The app loads the catalog of that language before its first render, and sets the page's `lang` attribute to it.
+The user chooses the language in Settings, under Language. The first choice, "Default", uses the first language in the browser's language list that oboku supports. If the list has none, it uses English. The other choices are the supported languages, each shown in its own language.
+
+`apps/web/src/i18n/languageSetting.ts` keeps the choice in the device's local storage, for every profile of the device. The account does not store it. The app loads the catalog of the chosen language before its first render, and sets the page's `lang` attribute to it.
 
 ## Testing a translated component
 
