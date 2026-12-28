@@ -20,6 +20,7 @@ export function ConnectSection({
   title,
   children,
   error,
+  sourceName,
   isPending,
   connectLabel,
   onConnect,
@@ -27,6 +28,7 @@ export function ConnectSection({
   title: string
   children: ReactNode
   error: unknown
+  sourceName?: string
   isPending: boolean
   connectLabel?: string
   onConnect: () => void
@@ -36,7 +38,9 @@ export function ConnectSection({
   return (
     <PageSection title={title} variant="stack">
       {children}
-      {hasConnectionFailed && <ErrorAlert error={error} />}
+      {hasConnectionFailed && (
+        <ErrorAlert error={error} sourceName={sourceName} />
+      )}
       <Stack sx={{ alignItems: "flex-start" }}>
         <Button variant="contained" loading={isPending} onClick={onConnect}>
           {connectLabel ?? (

@@ -7,8 +7,10 @@ import {
   type FetchedMetadata,
   type MetadataMatch,
 } from "@prose-reader/metadata-fetcher"
-import { describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { nextCatalogEntry } from "./nextCatalogEntry.js"
+
+const NOW = "2026-12-22T10:00:00.000Z"
 
 const titleMatch: MetadataMatch = {
   providerId: "openLibrary",
@@ -62,8 +64,17 @@ const previousLegacyEntry: LegacyGoogleBookApiMetadata = {
 const previousCatalogEntry: CatalogMetadata = {
   type: "catalog",
   version: FETCHED_METADATA_VERSION,
+  checkedAt: "2026-11-10T10:00:00.000Z",
   ...isbnMatch,
 }
+
+beforeEach(function stopTheClock() {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(NOW) })
+})
+
+afterEach(function restoreTheClock() {
+  vi.useRealTimers()
+})
 
 describe("nextCatalogEntry", () => {
   it("stores the first accepted match with the version it was fetched in", () => {
@@ -75,8 +86,15 @@ describe("nextCatalogEntry", () => {
     ).toEqual({
       type: "catalog",
       version: FETCHED_METADATA_VERSION,
+      checkedAt: NOW,
       ...titleMatch,
     })
+  })
+
+  it("dates the entry again when the catalogs answer with the same match", () => {
+    expect(
+      nextCatalogEntry(fetchedWith([isbnMatch]), previousCatalogEntry),
+    ).toEqual({ ...previousCatalogEntry, checkedAt: NOW })
   })
 
   it("leaves out the provider's raw record", () => {
@@ -121,6 +139,7 @@ describe("nextCatalogEntry", () => {
     ).toEqual({
       type: "catalog",
       version: FETCHED_METADATA_VERSION,
+      checkedAt: NOW,
       ...isbnMatch,
     })
   })
@@ -146,6 +165,7 @@ describe("nextCatalogEntry", () => {
     ).toEqual({
       type: "catalog",
       version: FETCHED_METADATA_VERSION,
+      checkedAt: NOW,
       ...titleMatch,
     })
   })
@@ -159,6 +179,7 @@ describe("nextCatalogEntry", () => {
     ).toEqual({
       type: "catalog",
       version: FETCHED_METADATA_VERSION,
+      checkedAt: NOW,
       ...titleMatch,
     })
   })

@@ -1,6 +1,10 @@
 import { i18n } from "@lingui/core"
 import { I18nProvider } from "@lingui/react"
-import { type ConnectorConnectionDto, ObokuErrorCode } from "@oboku/shared"
+import {
+  type ConnectableConnectorType,
+  type ConnectorConnectionDto,
+  ObokuErrorCode,
+} from "@oboku/shared"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
   cleanup,
@@ -85,9 +89,11 @@ const createApiError = (code: ObokuErrorCode) =>
 const renderSection = ({
   connections,
   loadError,
+  connectorType = "webdav",
 }: {
   connections: ConnectorConnectionDto[]
   loadError?: Error
+  connectorType?: ConnectableConnectorType
 }) => {
   const api = {
     get: loadError
@@ -109,7 +115,7 @@ const renderSection = ({
           <DialogProvider>
             <ConnectorConnectionSection
               connectorId={CONNECTOR_ID}
-              connectorType="webdav"
+              connectorType={connectorType}
             />
             <DisconnectConnectorListItem connectorId={CONNECTOR_ID} />
           </DialogProvider>
@@ -358,6 +364,19 @@ describe("ConnectorConnectionSection", () => {
         /The connector's server refused this username and password/,
       ),
     ).toBeTruthy()
+  })
+
+  it("names Koofr when Koofr does not answer oboku's server", async () => {
+    const api = renderSection({ connections: [], connectorType: "koofr" })
+    api.put.mockRejectedValue(
+      createApiError(ObokuErrorCode.ERROR_DATASOURCE_UNKNOWN),
+    )
+
+    await clickConnectThenConsent()
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Koofr did not answer oboku's server, or answered with an error. Try again later.",
+    )
   })
 
   it("shows no error when the user cancels the master password", async () => {
