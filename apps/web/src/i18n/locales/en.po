@@ -627,6 +627,10 @@ msgstr "Check your inbox for a link to finish creating your account."
 msgid "Check your inbox for a magic link to verify this account and sign in."
 msgstr "Check your inbox for a magic link to verify this account and sign in."
 
+#: src/books/details/metadataProvider/CatalogProviderContent.tsx
+msgid "Checked on"
+msgstr "Checked on"
+
 #: src/reader/BookLoading.tsx
 msgid "Checking your KOReader position..."
 msgstr "Checking your KOReader position..."
@@ -1472,6 +1476,10 @@ msgstr "Here are some examples of valid URIs:"
 #: src/librarySyncs/reports/LibrarySyncsReportsScreen.tsx
 msgid "Hide details"
 msgstr "Hide details"
+
+#: src/librarySyncs/LibrarySyncActionsDrawer.tsx
+msgid "Hides this sync from the Sync screen while your library is locked. Its books stay visible"
+msgstr "Hides this sync from the Sync screen while your library is locked. Its books stay visible"
 
 #: src/common/dialogs/presets.ts
 msgid "Hold on a minute!"
@@ -3549,11 +3557,6 @@ msgid "This will discard your local changes and re-download the original file fr
 msgstr "This will discard your local changes and re-download the original file from its source."
 
 #: src/tags/TagActionsDrawer.tsx
-msgid "This will lock and hide books behind it. Use unlock features to display them"
-msgstr "This will lock and hide books behind it. Use unlock features to display them"
-
-#: src/librarySyncs/LibrarySyncActionsDrawer.tsx
-msgctxt "library sync"
 msgid "This will lock and hide books behind it. Use unlock features to display them"
 msgstr "This will lock and hide books behind it. Use unlock features to display them"
 

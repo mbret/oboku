@@ -2,11 +2,7 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { Readable } from "node:stream"
-import {
-  type BookDocType,
-  type LinkDocType,
-  ReadingStateState,
-} from "@oboku/shared"
+import type { LinkDocType } from "@oboku/shared"
 import { PluginsService } from "./plugins.service.js"
 import { FileDownloadSizeLimitExceededError } from "./sourceFile.js"
 
@@ -22,26 +18,6 @@ describe("PluginsService downloadLinkToTmp", () => {
         ),
     )
   })
-
-  const book: BookDocType = {
-    _id: "book-1",
-    _rev: "1-a",
-    rxdbMeta: { lwt: 0 },
-    createdAt: 0,
-    lastMetadataUpdatedAt: null,
-    metadataUpdateStatus: null,
-    lastMetadataUpdateError: null,
-    readingStateCurrentBookmarkLocation: null,
-    readingStateCurrentBookmarkProgressPercent: 0,
-    readingStateUpdatedAt: null,
-    readingStateCurrentState: ReadingStateState.NotStarted,
-    tags: [],
-    links: ["link-1"],
-    collections: [],
-    rx_model: "book",
-    modifiedAt: null,
-    isAttachedToDataSource: false,
-  }
 
   const link: LinkDocType = {
     _id: "link-1",
@@ -79,13 +55,12 @@ describe("PluginsService downloadLinkToTmp", () => {
     mockDownloadStream(service, [Buffer.alloc(1024, 1), Buffer.alloc(1024, 2)])
 
     const { filepath } = await service.downloadLinkToTmp({
-      book,
       link,
       providerCredentials: {},
       maxSizeBytes: 4096,
     })
 
-    expect(filepath).toBe(path.join(tmpDirBooks, "book-1"))
+    expect(path.dirname(filepath)).toBe(tmpDirBooks)
     expect((await fs.promises.stat(filepath)).size).toBe(2048)
   })
 
@@ -96,13 +71,32 @@ describe("PluginsService downloadLinkToTmp", () => {
 
     await expect(
       service.downloadLinkToTmp({
-        book,
         link,
         providerCredentials: {},
         maxSizeBytes: 1500,
       }),
     ).rejects.toBeInstanceOf(FileDownloadSizeLimitExceededError)
 
-    expect(fs.existsSync(path.join(tmpDirBooks, "book-1"))).toBe(false)
+    expect(await fs.promises.readdir(tmpDirBooks)).toEqual([])
+  })
+
+  it("gives each download its own file in the tmp folder", async () => {
+    const { service, tmpDirBooks } = await createService()
+    const downloadToTmp = () => {
+      mockDownloadStream(service, [Buffer.alloc(1)])
+
+      return service.downloadLinkToTmp({
+        link,
+        providerCredentials: {},
+        maxSizeBytes: 4096,
+      })
+    }
+
+    const first = await downloadToTmp()
+    const second = await downloadToTmp()
+
+    expect(first.filepath).not.toBe(second.filepath)
+    expect(path.dirname(first.filepath)).toBe(tmpDirBooks)
+    expect(path.dirname(second.filepath)).toBe(tmpDirBooks)
   })
 })
