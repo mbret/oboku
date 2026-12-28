@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { Add } from "@mui/icons-material"
 import {
   Button,
@@ -28,6 +29,7 @@ export function MetadataForm() {
   // TODO: drop this opt-out once React Compiler handles react-hook-form, and verify the form still tracks state correctly.
   "use no memo"
 
+  const { t } = useLingui()
   const { bookId, control, inspection, isUploading } = useBookOptimize()
   const isApplyingLocally = useIsApplyingLocally(bookId)
   const isApplying = isApplyingLocally || isUploading
@@ -41,12 +43,12 @@ export function MetadataForm() {
   return (
     <FormControl component="fieldset" disabled={isDisabled}>
       <FormLabel component="legend">
-        Identifiers (e.g. ISBN, Google Books id)
+        <Trans>Identifiers (e.g. ISBN, Google Books id)</Trans>
       </FormLabel>
       <IdentifiersFormHelperText>
         {isStorable
-          ? "Pick a known scheme or name your own. Saving makes the book carry exactly these identifiers."
-          : "This book has nowhere to store identifiers, so they cannot be edited."}
+          ? t`Pick a known scheme or name your own. Saving makes the book carry exactly these identifiers.`
+          : t`This book has nowhere to store identifiers, so they cannot be edited.`}
       </IdentifiersFormHelperText>
       <Stack spacing={2}>
         {fields.map(function renderIdentifier(field, index) {
@@ -76,7 +78,7 @@ export function MetadataForm() {
           })
         }}
       >
-        Add identifier
+        <Trans>Add identifier</Trans>
       </AddIdentifierButton>
     </FormControl>
   )

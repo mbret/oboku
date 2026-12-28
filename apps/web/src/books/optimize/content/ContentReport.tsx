@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import { formatBytes } from "@oboku/shared"
 import { Chip, Divider, Stack, Typography, styled } from "@mui/material"
 import { useBookOptimize } from "../BookOptimizeProvider"
@@ -22,6 +23,7 @@ const formatResolution = ({
 }): string => `${width} × ${height} px (${(width / height).toFixed(2)}:1)`
 
 export function ContentReport() {
+  const { t } = useLingui()
   const { inspection } = useBookOptimize()
   const {
     fileSize,
@@ -34,30 +36,30 @@ export function ContentReport() {
   const averageImageBytes = imageCount > 0 ? imageBytes / imageCount : undefined
 
   return (
-    <Report title="Content report">
-      <ReportRow label="File size" value={formatBytes(fileSize) ?? "—"} />
-      <ReportRow label="Files" value={String(fileCount)} />
-      <ReportRow label="Images" value={String(imageCount)} />
+    <Report title={t`Content report`}>
+      <ReportRow label={t`File size`} value={formatBytes(fileSize) ?? "—"} />
+      <ReportRow label={t`Files`} value={String(fileCount)} />
+      <ReportRow label={t`Images`} value={String(imageCount)} />
       {imageBytes > 0 && (
         <ReportRow
-          label="Images total size"
+          label={t`Images total size`}
           value={formatBytes(imageBytes) ?? "—"}
         />
       )}
       <ReportRow
-        label="Average image size"
+        label={t`Average image size`}
         value={formatBytes(averageImageBytes) ?? "—"}
       />
       {averageImageResolution && (
         <ReportRow
-          label="Average resolution"
+          label={t`Average resolution`}
           value={formatResolution(averageImageResolution)}
         />
       )}
       <Divider />
       <FileFormatsSectionStack>
         <Typography variant="body2" color="text.secondary">
-          File formats
+          <Trans>File formats</Trans>
         </Typography>
         <FileFormatChipsStack>
           {fileExtensions.length > 0 ? (

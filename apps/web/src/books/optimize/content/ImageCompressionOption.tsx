@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro"
 import {
   Checkbox,
   FormControl,
@@ -63,6 +64,7 @@ export function ImageCompressionOption() {
   // TODO: drop this opt-out once React Compiler handles react-hook-form, and verify the form still tracks state correctly.
   "use no memo"
 
+  const { t } = useLingui()
   const { bookId, control, isUploading } = useBookOptimize()
   const isApplyingLocally = useIsApplyingLocally(bookId)
   const isApplying = isApplyingLocally || isUploading
@@ -76,7 +78,7 @@ export function ImageCompressionOption() {
       validate: (compressImages, values) =>
         !compressImages ||
         hasImageCompressionOperation(values) ||
-        "Set a maximum width or height when keeping the original format.",
+        t`Set a maximum width or height when keeping the original format.`,
       deps: ["maxWidth", "maxHeight", "imageOutputMode"],
     },
   })
@@ -87,6 +89,8 @@ export function ImageCompressionOption() {
     name: "imageOutputMode",
     rules: { deps: ["compressImages"] },
   })
+
+  const screenResolution = getScreenResolution()
 
   return (
     <OptionStack>
@@ -100,16 +104,20 @@ export function ImageCompressionOption() {
             }}
           />
         }
-        label="Compress images"
+        label={t`Compress images`}
       />
       <Typography variant="body2" color="text.secondary">
-        Choose how eligible images are written and whether they should be
-        resized.
+        <Trans>
+          Choose how eligible images are written and whether they should be
+          resized.
+        </Trans>
       </Typography>
       {enabled && (
         <>
           <FormControl component="fieldset" disabled={isApplying}>
-            <FormLabel component="legend">Output format</FormLabel>
+            <FormLabel component="legend">
+              <Trans>Output format</Trans>
+            </FormLabel>
             <RadioGroup
               value={outputMode}
               onChange={function selectImageOutputMode(_event, value) {
@@ -126,13 +134,15 @@ export function ImageCompressionOption() {
                 <FormControlLabel
                   value="original"
                   control={<Radio />}
-                  label="Keep original format"
+                  label={t`Keep original format`}
                 />
                 {outputMode === "original" && (
                   <OutputFormatFormHelperText>
-                    {preservableFormats} images are resized in their original
-                    format. All other image formats, including BMP, are left
-                    unchanged.
+                    <Trans>
+                      {preservableFormats} images are resized in their original
+                      format. All other image formats, including BMP, are left
+                      unchanged.
+                    </Trans>
                   </OutputFormatFormHelperText>
                 )}
               </Stack>
@@ -140,13 +150,15 @@ export function ImageCompressionOption() {
                 <FormControlLabel
                   value="webp"
                   control={<Radio />}
-                  label="Convert to WebP"
+                  label={t`Convert to WebP`}
                 />
                 {outputMode === "webp" && (
                   <OutputFormatFormHelperText>
-                    {convertibleFormats} images are converted to WebP, even
-                    without resize dimensions. References are updated, and all
-                    other image formats are left unchanged.
+                    <Trans>
+                      {convertibleFormats} images are converted to WebP, even
+                      without resize dimensions. References are updated, and all
+                      other image formats are left unchanged.
+                    </Trans>
                   </OutputFormatFormHelperText>
                 )}
               </Stack>
@@ -154,18 +166,21 @@ export function ImageCompressionOption() {
                 <FormControlLabel
                   value="avif"
                   control={<Radio />}
-                  label="Convert to AVIF"
+                  label={t`Convert to AVIF`}
                 />
                 {outputMode === "avif" && (
                   <OutputFormatFormHelperText component="div">
-                    {convertibleFormats} images are converted to AVIF with{" "}
-                    <KeyChip label="Lossy compression" />,{" "}
-                    <KeyChip label="Quality 50/100" />,{" "}
-                    <KeyChip label="8-bit" /> and <KeyChip label="YUV 4:2:0" />.
-                    Original dimensions are preserved unless resize limits are
-                    set. Source colors are normalized to sRGB. The original ICC
-                    profile, EXIF, and XMP metadata are not copied. References
-                    are updated, and all other image formats are left unchanged.
+                    <Trans>
+                      {convertibleFormats} images are converted to AVIF with{" "}
+                      <KeyChip label={t`Lossy compression`} />,{" "}
+                      <KeyChip label={t`Quality 50/100`} />,{" "}
+                      <KeyChip label={t`8-bit`} /> and{" "}
+                      <KeyChip label="YUV 4:2:0" />. Original dimensions are
+                      preserved unless resize limits are set. Source colors are
+                      normalized to sRGB. The original ICC profile, EXIF, and
+                      XMP metadata are not copied. References are updated, and
+                      all other image formats are left unchanged.
+                    </Trans>
                   </OutputFormatFormHelperText>
                 )}
               </Stack>
@@ -176,17 +191,21 @@ export function ImageCompressionOption() {
             disabled={isApplying}
             error={Boolean(error)}
           >
-            <FormLabel component="legend">Resize dimensions</FormLabel>
+            <FormLabel component="legend">
+              <Trans>Resize dimensions</Trans>
+            </FormLabel>
             <ResizeDimensionsFormHelperText>
-              Aspect ratio is preserved; leave either field empty to constrain
-              only the other dimension.
+              <Trans>
+                Aspect ratio is preserved; leave either field empty to constrain
+                only the other dimension.
+              </Trans>
             </ResizeDimensionsFormHelperText>
             <DimensionsStack>
               <ControlledTextField<BookOptimizeFormValues>
                 control={control}
                 name="maxWidth"
                 rules={{ deps: ["compressImages"] }}
-                label="Max width (px)"
+                label={t`Max width (px)`}
                 type="number"
                 size="small"
                 fullWidth
@@ -196,7 +215,7 @@ export function ImageCompressionOption() {
                 control={control}
                 name="maxHeight"
                 rules={{ deps: ["compressImages"] }}
-                label="Max height (px)"
+                label={t`Max height (px)`}
                 type="number"
                 size="small"
                 fullWidth
@@ -204,8 +223,11 @@ export function ImageCompressionOption() {
               />
             </DimensionsStack>
             <ResizeDimensionsFormHelperText>
-              This device&apos;s screen has {getScreenResolution()} physical
-              pixels. Images larger than this won&apos;t look any sharper here.
+              <Trans>
+                This device&apos;s screen has {screenResolution} physical
+                pixels. Images larger than this won&apos;t look any sharper
+                here.
+              </Trans>
             </ResizeDimensionsFormHelperText>
             {error && <FormHelperText>{error.message}</FormHelperText>}
           </FormControl>

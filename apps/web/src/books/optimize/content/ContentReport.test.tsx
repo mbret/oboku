@@ -1,5 +1,8 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../../i18n/activateLocale"
 import { cleanup, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { ContentReport } from "./ContentReport"
 
 const mocks = vi.hoisted(function createMocks() {
@@ -11,6 +14,10 @@ vi.mock("../BookOptimizeProvider", function mockBookOptimizeProvider() {
 })
 
 describe("ContentReport", function testContentReport() {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   afterEach(function cleanUpContentReport() {
     cleanup()
     vi.clearAllMocks()
@@ -28,7 +35,11 @@ describe("ContentReport", function testContentReport() {
       },
     })
 
-    render(<ContentReport />)
+    render(
+      <I18nProvider i18n={i18n}>
+        <ContentReport />
+      </I18nProvider>,
+    )
 
     expect(screen.getByText("2143 × 3056 px (0.70:1)")).not.toBeNull()
   })

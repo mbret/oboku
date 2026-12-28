@@ -1,3 +1,5 @@
+import type { I18n, MessageDescriptor } from "@lingui/core"
+import { msg, t } from "@lingui/core/macro"
 import {
   catalogUrlFromIdentifier,
   inferIdentifierScheme,
@@ -14,7 +16,7 @@ export const CUSTOM_SCHEME_OPTION = "custom"
 export const DEFAULT_IDENTIFIER_SCHEME = "ISBN"
 
 type IdentifierSchemeTemplate = {
-  label: string
+  label: MessageDescriptor
   placeholder?: string
   validate?: (value: string) => true | string
 }
@@ -37,86 +39,86 @@ const IDENTIFIER_SCHEME_TEMPLATES: Record<
   IdentifierSchemeTemplate
 > = {
   ISBN: {
-    label: "ISBN",
+    label: msg`ISBN`,
     placeholder: "9783161484100",
     validate: function validateIsbn(value) {
       return normalizeIsbn(value) !== undefined
         ? true
-        : "Not a recognizable ISBN-10 or ISBN-13"
+        : t`Not a recognizable ISBN-10 or ISBN-13`
     },
   },
   GoogleBooks: {
-    label: "Google Books id",
+    label: msg`Google Books id`,
     placeholder: "zyTCAlFPjgYC",
     validate: function validateGoogleBooksId(value) {
       return isCatalogAddressable("GoogleBooks", value)
         ? true
-        : "Not a Google Books volume id"
+        : t`Not a Google Books volume id`
     },
   },
   GTIN: {
-    label: "GTIN / barcode",
+    label: msg`GTIN / barcode`,
     placeholder: "9783161484100",
     validate: function validateGtin(value) {
       return normalizeGtin(value) !== undefined
         ? true
-        : "Not a recognizable 8, 12, 13 or 14 digit GTIN"
+        : t`Not a recognizable 8, 12, 13 or 14 digit GTIN`
     },
   },
   OpenLibrary: {
-    label: "Open Library",
+    label: msg`Open Library`,
     placeholder: "/books/OL7353617M",
     validate: function validateOpenLibraryKey(value) {
       return isCatalogAddressable("OpenLibrary", value)
         ? true
-        : "Not an Open Library id, e.g. /books/OL7353617M or OL7353617M"
+        : t`Not an Open Library id, e.g. /books/OL7353617M or OL7353617M`
     },
   },
   ProjectGutenberg: {
-    label: "Project Gutenberg",
+    label: msg`Project Gutenberg`,
     placeholder: "2701",
     validate: function validateProjectGutenbergId(value) {
       return isCatalogAddressable("ProjectGutenberg", value)
         ? true
-        : "Not a Project Gutenberg ebook number"
+        : t`Not a Project Gutenberg ebook number`
     },
   },
   DOI: {
-    label: "DOI",
+    label: msg`DOI`,
     placeholder: "10.1000/182",
     validate: function validateDoi(value) {
       return isCatalogAddressable("DOI", value)
         ? true
-        : "Not a DOI, e.g. 10.1000/182"
+        : t`Not a DOI, e.g. 10.1000/182`
     },
   },
   UUID: {
-    label: "UUID",
+    label: msg`UUID`,
     placeholder: "urn:uuid:f81d4fae-7dec-11d0-a765-00a0c91e6bf6",
     validate: function validateUuid(value) {
       return inferIdentifierScheme(value) === "UUID"
         ? true
-        : "Not a UUID, e.g. urn:uuid:f81d4fae-7dec-11d0-a765-00a0c91e6bf6"
+        : t`Not a UUID, e.g. urn:uuid:f81d4fae-7dec-11d0-a765-00a0c91e6bf6`
     },
   },
   URN: {
-    label: "URN",
+    label: msg`URN`,
     placeholder: "urn:nbn:de:101:1-2011",
     validate: function validateUrn(value) {
       return parseUrn(value) !== undefined
         ? true
-        : "Not a URN, e.g. urn:nbn:de:101:1-2011"
+        : t`Not a URN, e.g. urn:nbn:de:101:1-2011`
     },
   },
   URL: {
-    label: "URL",
+    label: msg`URL`,
     placeholder: "https://example.com/book",
     validate: function validateUrl(value) {
-      return isHttpUrl(value) ? true : "Not an http(s) URL"
+      return isHttpUrl(value) ? true : t`Not an http(s) URL`
     },
   },
   Unknown: {
-    label: "No scheme",
+    label: msg`No scheme`,
   },
 }
 
@@ -138,15 +140,18 @@ const templateFor = (scheme: string): IdentifierSchemeTemplate | undefined =>
 export const isPredefinedIdentifierScheme = (scheme: string): boolean =>
   templateFor(scheme) !== undefined
 
-export const identifierSchemeLabel = (scheme: string): string =>
-  templateFor(scheme)?.label ?? scheme
+export const identifierSchemeLabel = (scheme: string, i18n: I18n): string => {
+  const label = templateFor(scheme)?.label
+
+  return label ? i18n._(label) : scheme
+}
 
 export const identifierValuePlaceholder = (
   scheme: string,
 ): string | undefined => templateFor(scheme)?.placeholder
 
 export const validateIdentifierScheme = (scheme: string): true | string =>
-  scheme.trim() === "" ? "Required" : true
+  scheme.trim() === "" ? t`Required` : true
 
 export const validateIdentifierValue = (
   scheme: string,
@@ -154,7 +159,7 @@ export const validateIdentifierValue = (
 ): true | string => {
   const trimmed = value.trim()
 
-  if (trimmed === "") return "Required"
+  if (trimmed === "") return t`Required`
 
   return templateFor(scheme)?.validate?.(trimmed) ?? true
 }

@@ -1,4 +1,4 @@
-import { useLingui } from "@lingui/react/macro"
+import { Trans, useLingui } from "@lingui/react/macro"
 import { Delete } from "@mui/icons-material"
 import {
   Button,
@@ -57,7 +57,7 @@ export function IdentifierField({
   // TODO: drop this opt-out once React Compiler handles react-hook-form, and verify the form still tracks state correctly.
   "use no memo"
 
-  const { i18n } = useLingui()
+  const { i18n, t } = useLingui()
   const valueName = `identifiers.${index}.value` as const
   const schemeName = `identifiers.${index}.scheme` as const
 
@@ -82,12 +82,14 @@ export function IdentifierField({
   )
 
   return (
-    <IdentifierGroupStack role="group" aria-label="Identifier">
+    <IdentifierGroupStack role="group" aria-label={t`Identifier`}>
       <FormControl size="small" fullWidth disabled={disabled}>
-        <InputLabel>Scheme</InputLabel>
+        <InputLabel>
+          <Trans>Scheme</Trans>
+        </InputLabel>
         <Select
           name={schemeName}
-          label="Scheme"
+          label={t`Scheme`}
           value={isCustomScheme ? CUSTOM_SCHEME_OPTION : scheme}
           onBlur={blurScheme}
           onChange={function selectScheme(event) {
@@ -101,18 +103,20 @@ export function IdentifierField({
           {IDENTIFIER_SCHEME_OPTIONS.map(function renderSchemeOption(option) {
             return (
               <MenuItem key={option.scheme} value={option.scheme}>
-                {option.label}
+                {i18n._(option.label)}
               </MenuItem>
             )
           })}
-          <MenuItem value={CUSTOM_SCHEME_OPTION}>Custom…</MenuItem>
+          <MenuItem value={CUSTOM_SCHEME_OPTION}>
+            <Trans>Custom…</Trans>
+          </MenuItem>
         </Select>
       </FormControl>
       {isCustomScheme && (
         <TextField
           name={schemeName}
           inputRef={ref}
-          label="Custom scheme"
+          label={t`Custom scheme`}
           placeholder="AcmeCatalog"
           size="small"
           fullWidth
@@ -139,7 +143,7 @@ export function IdentifierField({
             )
           },
         }}
-        label="Value"
+        label={t`Value`}
         placeholder={identifierValuePlaceholder(scheme)}
         size="small"
         fullWidth
@@ -149,20 +153,20 @@ export function IdentifierField({
         <Tooltip
           title={
             unique
-              ? "This is the book's unique identifier and cannot be removed"
+              ? t`This is the book's unique identifier and cannot be removed`
               : ""
           }
         >
           <span>
             <Button
-              aria-label="Remove identifier"
+              aria-label={t`Remove identifier`}
               size="small"
               color="inherit"
               startIcon={<Delete />}
               disabled={disabled || unique}
               onClick={onRemove}
             >
-              Remove
+              <Trans>Remove</Trans>
             </Button>
           </span>
         </Tooltip>
