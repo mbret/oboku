@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest"
 import { useConnectors } from "../../connectors/useConnectors"
 import { openAppTestDatabase } from "../appDatabase.fixture"
 import { openTestDatabase } from "../databases.fixture"
+import type { Database } from "../databases.shared"
 import { settingsSchema } from "./settings"
 
 const webdavConnector: WebdavConnectorDocType = {
@@ -20,8 +21,7 @@ const webdavConnector: WebdavConnectorDocType = {
   passwordAsSecretId: "password-secret",
 }
 
-// The cast stands for a connector that a newer version of the app stored: its
-// type is not in this version's union.
+// Cast needed: the type is outside this version's union, as a newer app can store.
 const connectorOfUnknownType = {
   ...webdavConnector,
   id: "connector-of-unknown-type",
@@ -42,8 +42,13 @@ const storeSettingsOfSchemaVersionZero = async (name: string) => {
   await database.close()
 }
 
+const storeConnectors = (
+  database: Database,
+  connectors: SettingsConnectorDocType[],
+) => database.settings.incrementalUpsert({ _id: "settings", connectors })
+
 describe("settings collection", () => {
-  it("keeps the connectors stored with the schema before OPDS", async () => {
+  it("keeps the connectors stored with the first version of the schema", async () => {
     const name = `settings-${crypto.randomUUID()}`
     await storeSettingsOfSchemaVersionZero(name)
 
@@ -69,8 +74,7 @@ describe("settings collection", () => {
 
   it("lists the connectors of a known type next to one of an unknown type", async () => {
     const { database, wrapper } = await openAppTestDatabase()
-    await database.settings.postConnector(connectorOfUnknownType)
-    await database.settings.postConnector(webdavConnector)
+    await storeConnectors(database, [connectorOfUnknownType, webdavConnector])
 
     const { result } = renderHook(() => useConnectors({ type: "webdav" }), {
       wrapper,
@@ -81,14 +85,19 @@ describe("settings collection", () => {
 
   it("keeps a connector of an unknown type when another one is edited and deleted", async () => {
     const database = await openTestDatabase()
-    await database.settings.postConnector(connectorOfUnknownType)
-    await database.settings.postConnector(webdavConnector)
+    await storeConnectors(database, [connectorOfUnknownType, webdavConnector])
 
-    await database.settings.patchConnector(webdavConnector.id, {
+    const edited = await database.settings.patchConnector(webdavConnector.id, {
       username: "new-reader",
     })
-    const settings = await database.settings.deleteConnector(webdavConnector.id)
+    expect(edited.connectors).toEqual([
+      connectorOfUnknownType,
+      { ...webdavConnector, username: "new-reader" },
+    ])
 
-    expect(settings.connectors).toEqual([connectorOfUnknownType])
+    const remaining = await database.settings.deleteConnector(
+      webdavConnector.id,
+    )
+    expect(remaining.connectors).toEqual([connectorOfUnknownType])
   })
 })
