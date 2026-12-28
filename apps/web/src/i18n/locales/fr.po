@@ -1505,8 +1505,8 @@ msgid "oboku's server could not reach the server, or the server answered with an
 msgstr "Le serveur d'oboku n'a pas pu joindre le serveur, ou le serveur a répondu par une erreur. Vérifiez l'adresse. Sur la version cloud d'oboku, le serveur doit être accessible depuis Internet."
 
 #: src/errors/ErrorMessage.tsx
-msgid "oboku's server could not send the email. Try again later."
-msgstr "Le serveur d'oboku n'a pas pu envoyer l'e-mail. Réessayez plus tard."
+msgid "oboku's server could not send the email. Try again later. If the problem persists, contact an admin of this server."
+msgstr "Le serveur d'oboku n'a pas pu envoyer l'e-mail. Réessayez plus tard. Si le problème persiste, contactez un administrateur de ce serveur."
 
 #: src/integrations/google/connection/GoogleConnectionSection.tsx
 msgid "oboku's server forgets its access to your Drive"

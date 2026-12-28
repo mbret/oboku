@@ -1,4 +1,9 @@
-import { t } from "@lingui/core/macro"
+import {
+  type I18n,
+  i18n as activeI18n,
+  type MessageDescriptor,
+} from "@lingui/core"
+import { msg } from "@lingui/core/macro"
 import { isFileSupported } from "@oboku/shared"
 import {
   isSynologyDriveRootNodeId,
@@ -10,8 +15,10 @@ import type { TreeNode } from "../../../../../common/FileTreeView"
 import type { SynologyFolderLoader } from "../../../common/useConnectSynology"
 import { browseSynologyDrive } from "../client"
 
-const toSynologyDriveRootLabel = (rootNodeId: SynologyDriveRootNodeId) =>
-  rootNodeId === "root:my-drive" ? t`My Drive` : t`Team Folders`
+const rootLabels: Record<SynologyDriveRootNodeId, MessageDescriptor> = {
+  "root:my-drive": msg`My Drive`,
+  "root:team-folders": msg`Team Folders`,
+}
 
 /**
  * A node's id is the file id of its item, because a library sync stores its
@@ -20,6 +27,7 @@ const toSynologyDriveRootLabel = (rootNodeId: SynologyDriveRootNodeId) =>
  */
 export const toSynologyDriveNodes = (
   items: ReadonlyArray<SynologyDriveBrowseItem>,
+  { i18n }: { i18n: I18n },
 ): TreeNode[] =>
   items
     .filter(function isFolderOrSupportedFile(item) {
@@ -35,7 +43,7 @@ export const toSynologyDriveNodes = (
             {
               ...node,
               id: item.id,
-              label: toSynologyDriveRootLabel(item.id),
+              label: i18n._(rootLabels[item.id]),
               isGroup: true,
             },
           ]
@@ -53,5 +61,6 @@ export const loadSynologyDriveFolder: SynologyFolderLoader =
         nodeId: toBrowseNodeId(nodeId),
         session,
       }),
+      { i18n: activeI18n },
     )
   }

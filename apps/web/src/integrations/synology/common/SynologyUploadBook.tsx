@@ -1,3 +1,5 @@
+import type { I18n } from "@lingui/core"
+import { useLingui } from "@lingui/react/macro"
 import type { SourceType } from "@oboku/shared"
 import { useState } from "react"
 import type { TreeNode } from "../../../common/FileTreeView"
@@ -26,7 +28,7 @@ type SynologyBrowseProps<T extends SourceType, TItem> = {
     connectorId: string,
     nodeId: string,
   ) => UploadBookToAddPayload<T>["link"]
-  toNodes: (items: ReadonlyArray<TItem>) => TreeNode[]
+  toNodes: (items: ReadonlyArray<TItem>, options: { i18n: I18n }) => TreeNode[]
 }
 
 function SynologyUploadBrowseStep<T extends SourceType, TItem>({
@@ -41,6 +43,7 @@ function SynologyUploadBrowseStep<T extends SourceType, TItem>({
     authResult: SynologyAuthResult<TItem>
     onAccountChange: () => void
   }) {
+  const { i18n } = useLingui()
   const httpClientApi = useHttpClientApi()
 
   function addBooks(selectedFiles: TreeNode[]) {
@@ -61,7 +64,7 @@ function SynologyUploadBrowseStep<T extends SourceType, TItem>({
   return (
     <AddBookFileBrowseStep
       headerSubtitle={session.auth.baseUrl}
-      initialItems={toNodes(items)}
+      initialItems={toNodes(items, { i18n })}
       onAddBooks={addBooks}
       onBack={onAccountChange}
       onCancel={closeWithoutBooks}

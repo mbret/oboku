@@ -931,6 +931,7 @@ export type AuthRequestSignUpData = {
 
 export type AuthRequestSignUpErrors = {
     400: ObokuErrorResponseDto | HttpErrorResponseDto;
+    502: ObokuErrorResponseDto;
     /**
      * The request failed
      */
@@ -976,6 +977,8 @@ export type AuthRequestMagicLinkData = {
 };
 
 export type AuthRequestMagicLinkErrors = {
+    400: ObokuErrorResponseDto | HttpErrorResponseDto;
+    502: ObokuErrorResponseDto;
     /**
      * The request failed
      */

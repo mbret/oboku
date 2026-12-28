@@ -274,13 +274,16 @@ describe("AuthService", () => {
         authService.requestMagicLink({ email: "reader@example.com" }),
     },
   ] as const)(
-    "answers with the code of an unsent email when the $flow email cannot be sent",
+    "answers with the code of an unsent email, and its cause, when the $flow email cannot be sent",
     async ({ send, user, request }) => {
       userPostgresService.findByEmail.mockResolvedValue(user)
-      emailService[send].mockRejectedValue(new Error("SMTP refused the email"))
+      const smtpError = new Error("SMTP refused the email")
+
+      emailService[send].mockRejectedValue(smtpError)
 
       await expect(request(service)).rejects.toMatchObject({
         code: ObokuErrorCode.ERROR_AUTH_EMAIL_NOT_SENT,
+        cause: smtpError,
       })
     },
   )

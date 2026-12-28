@@ -19,8 +19,7 @@ export const NotificationCardBase = memo(function NotificationCardBase({
   cta,
 }: {
   notification: NotificationsListResponse[number]
-  /** The title to show in place of the one the API stored. */
-  title?: string
+  title: string
   cta?: ReactNode
 }) {
   const markAsSeen = useMarkNotificationAsSeen()
@@ -45,7 +44,7 @@ export const NotificationCardBase = memo(function NotificationCardBase({
         </IconButton>
       }
     >
-      <AlertTitle>{title ?? notification.title}</AlertTitle>
+      <AlertTitle>{title}</AlertTitle>
       <Stack
         sx={{
           gap: 1,

@@ -8,6 +8,11 @@ export const AdminBroadcastNotificationCard = memo(
   }: {
     notification: AdminBroadcastNotificationDto
   }) {
-    return <NotificationCardBase notification={notification} />
+    return (
+      <NotificationCardBase
+        notification={notification}
+        title={notification.title}
+      />
+    )
   },
 )
