@@ -7,6 +7,7 @@ import {
 import {
   type ShelfCollection,
   shelfCollectionMethods,
+  shelfConflictHandler,
   shelfSchema,
   shelfMigrationStrategies,
 } from "./collections/shelf"
@@ -14,6 +15,7 @@ import { applyHooks } from "./middleware"
 import {
   librarySyncSchema,
   librarySyncCollectionMethods,
+  librarySyncConflictHandler,
   type LibrarySyncCollection,
   migrationStrategies as librarySyncMigrationStrategies,
 } from "./collections/librarySync"
@@ -26,6 +28,7 @@ import { getRxStorageDexie } from "rxdb/plugins/storage-dexie"
 import {
   type BookCollection,
   bookCollectionMethods,
+  bookConflictHandler,
   bookSchema,
   bookSchemaMigrationStrategies,
 } from "./collections/book"
@@ -35,6 +38,7 @@ import {
   initializeSettings,
   type SettingsCollection,
   settingsCollectionMethods,
+  settingsConflictHandler,
   settingsSchema,
   settingsSchemaMigrationStrategies,
 } from "./collections/settings"
@@ -152,6 +156,7 @@ export const createDatabase = (
             schema: bookSchema,
             statics: bookCollectionMethods,
             migrationStrategies: bookSchemaMigrationStrategies,
+            conflictHandler: bookConflictHandler,
           },
           link,
           tag,
@@ -159,16 +164,19 @@ export const createDatabase = (
             schema: settingsSchema,
             migrationStrategies: settingsSchemaMigrationStrategies,
             statics: settingsCollectionMethods,
+            conflictHandler: settingsConflictHandler,
           },
           obokucollection: {
             schema: shelfSchema,
             statics: shelfCollectionMethods,
             migrationStrategies: shelfMigrationStrategies,
+            conflictHandler: shelfConflictHandler,
           },
           datasource: {
             schema: librarySyncSchema,
             statics: librarySyncCollectionMethods,
             migrationStrategies: librarySyncMigrationStrategies,
+            conflictHandler: librarySyncConflictHandler,
           },
           secret: secretCollection,
           koreaderpush: koreaderPushCollection,

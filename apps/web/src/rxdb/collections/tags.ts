@@ -5,6 +5,10 @@ import type {
   RxDocument,
   RxJsonSchema,
 } from "rxdb"
+import {
+  createMergingConflictHandler,
+  mergeIds,
+} from "../replication/createMergingConflictHandler"
 import { getReplicationProperties } from "../replication/getReplicationProperties"
 import { generateId } from "./utils"
 
@@ -48,4 +52,7 @@ export const tag = {
   schema: schema,
   statics: collectionMethods,
   migrationStrategies: migrationStrategies,
+  conflictHandler: createMergingConflictHandler<TagsDocType>({
+    fields: { books: mergeIds },
+  }),
 }

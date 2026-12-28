@@ -6,6 +6,7 @@ import type {
   RxDocument,
   RxJsonSchema,
 } from "rxdb"
+import { createMergingConflictHandler } from "../replication/createMergingConflictHandler"
 import { getReplicationProperties } from "../replication/getReplicationProperties"
 import { from, type Observable, switchMap } from "rxjs"
 import { throwIfNotDefined } from "../../common/rxjs/operators"
@@ -83,4 +84,5 @@ export const secretCollection: RxCollectionCreator<RxdbSecretDocType> = {
   schema: schema,
   statics,
   migrationStrategies: migrationStrategies,
+  conflictHandler: createMergingConflictHandler<RxdbSecretDocType>(),
 }

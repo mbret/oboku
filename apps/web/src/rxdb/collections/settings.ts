@@ -1,5 +1,9 @@
 import type { MigrationStrategies, RxCollection, RxJsonSchema } from "rxdb"
 import type { Database } from "../databases.shared"
+import {
+  createMergingConflictHandler,
+  mergeListBy,
+} from "../replication/createMergingConflictHandler"
 import { getReplicationProperties } from "../replication/getReplicationProperties"
 import { generateId } from "./utils"
 import type {
@@ -105,6 +109,14 @@ export const settingsSchema: RxJsonSchema<
     ...getReplicationProperties(`settings`),
   },
 }
+
+export const settingsConflictHandler =
+  createMergingConflictHandler<SettingsDocType>({
+    fields: {
+      catalogs: mergeListBy(({ id }) => id),
+      connectors: mergeListBy(({ id }) => id),
+    },
+  })
 
 export const isConnectorOfType = <T extends SettingsConnectorType>(
   connector: SettingsConnectorDocType,

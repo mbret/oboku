@@ -76,7 +76,7 @@ export const useBackgroundReplication = () => {
 
     return () => {
       states.forEach((state) => {
-        state.remove()
+        state.cancel()
       })
     }
   }, [database, replicate, dbName, config])
