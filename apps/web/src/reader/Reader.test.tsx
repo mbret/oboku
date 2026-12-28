@@ -70,9 +70,14 @@ const STORED_BOOK: BookDocType = {
   rxdbMeta: { lwt: 1 },
 }
 
+const BOOK_BOOKMARKED_IN_CHAPTER_2: BookDocType = {
+  ...STORED_BOOK,
+  readingStateCurrentBookmarkLocation: "epubcfi(/6/4!/4/2/1:0)",
+}
+
 type ReaderOpening = {
   manifest: Manifest | undefined
-  bookToOpen: null | undefined
+  bookToOpen: BookDocType | null | undefined
 }
 
 type AccountSettings = { readerGlobalFontScale?: number }
@@ -215,7 +220,7 @@ vi.mock("./useBookToOpen", async function mockBookToOpen() {
 
   return {
     useBookToOpen: function useMockBookToOpen(options: {
-      usesReadingData: boolean
+      opensAtBookmark: boolean
     }) {
       mocks.useBookToOpen(options)
 
@@ -269,14 +274,24 @@ beforeAll(function activateEnglish() {
   return activateLocale("en")
 })
 
-function TestReader({ usesReadingData = true }: { usesReadingData?: boolean }) {
+function TestReader({
+  usesReadingData = true,
+  opensAtBookmark = true,
+}: {
+  usesReadingData?: boolean
+  opensAtBookmark?: boolean
+}) {
   return (
     <I18nProvider i18n={i18n}>
       <MemoryRouter>
         <ThemeProvider>
           <SignalContextProvider>
             <div style={{ width: 600, height: 800 }}>
-              <Reader bookId={BOOK_ID} usesReadingData={usesReadingData} />
+              <Reader
+                bookId={BOOK_ID}
+                usesReadingData={usesReadingData}
+                opensAtBookmark={opensAtBookmark}
+              />
             </div>
           </SignalContextProvider>
         </ThemeProvider>
@@ -313,6 +328,21 @@ const waitForFoundPositionInSpineItem = (
       }),
     ),
   )
+
+const expectReadingDataFeaturesOff = () => {
+  expect(mocks.useKoreaderPositionCheck).toHaveBeenCalled()
+  expect(mocks.useKoreaderPositionCheck).not.toHaveBeenCalledWith(
+    expect.objectContaining({ enabled: true }),
+  )
+  expect(mocks.useShowBookFinishedDialog).toHaveBeenCalled()
+  expect(mocks.useShowBookFinishedDialog).not.toHaveBeenCalledWith(
+    expect.objectContaining({ enabled: true }),
+  )
+  expect(mocks.useReaderAnnotations).toHaveBeenCalled()
+  expect(mocks.useReaderAnnotations).not.toHaveBeenCalledWith(
+    expect.objectContaining({ enabled: true }),
+  )
+}
 
 describe("Reader", () => {
   beforeEach(function resetReaderAndSettings() {
@@ -405,7 +435,9 @@ describe("Reader", () => {
 
   it("in preview, writes nothing to the book and turns off every feature that uses reading data", async () => {
     mocks.opening.bookToOpen = null
-    const { unmount } = render(<TestReader usesReadingData={false} />)
+    const { unmount } = render(
+      <TestReader usesReadingData={false} opensAtBookmark={false} />,
+    )
     const reader = await waitForFirstReader()
     await waitForFoundPositionInSpineItem(reader, 0)
 
@@ -416,20 +448,27 @@ describe("Reader", () => {
     expect(mocks.state.book).toEqual(STORED_BOOK)
     expect(mocks.useBookToOpen).toHaveBeenCalled()
     expect(mocks.useBookToOpen).not.toHaveBeenCalledWith(
-      expect.objectContaining({ usesReadingData: true }),
+      expect.objectContaining({ opensAtBookmark: true }),
     )
-    expect(mocks.useKoreaderPositionCheck).toHaveBeenCalled()
-    expect(mocks.useKoreaderPositionCheck).not.toHaveBeenCalledWith(
-      expect.objectContaining({ enabled: true }),
+    expectReadingDataFeaturesOff()
+  })
+
+  it("incognito, opens at the bookmark, leaves it there when the user moves and turns off every feature that uses reading data", async () => {
+    mocks.state.book = BOOK_BOOKMARKED_IN_CHAPTER_2
+    mocks.opening.bookToOpen = BOOK_BOOKMARKED_IN_CHAPTER_2
+    const { unmount } = render(<TestReader usesReadingData={false} />)
+    const reader = await waitForFirstReader()
+    await waitForFoundPositionInSpineItem(reader, 1)
+
+    reader.navigation.goToSpineItem({ indexOrId: 0 })
+    await waitForFoundPositionInSpineItem(reader, 0)
+    unmount()
+
+    expect(mocks.useBookToOpen).toHaveBeenCalledWith(
+      expect.objectContaining({ opensAtBookmark: true }),
     )
-    expect(mocks.useShowBookFinishedDialog).toHaveBeenCalled()
-    expect(mocks.useShowBookFinishedDialog).not.toHaveBeenCalledWith(
-      expect.objectContaining({ enabled: true }),
-    )
-    expect(mocks.useReaderAnnotations).toHaveBeenCalled()
-    expect(mocks.useReaderAnnotations).not.toHaveBeenCalledWith(
-      expect.objectContaining({ enabled: true }),
-    )
+    expect(mocks.state.book).toEqual(BOOK_BOOKMARKED_IN_CHAPTER_2)
+    expectReadingDataFeaturesOff()
   })
 
   it("reads the text of the book aloud with a voice of the browser", async () => {

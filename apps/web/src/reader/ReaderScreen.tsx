@@ -9,16 +9,23 @@ import { isMenuShownStateSignal } from "./states"
 import { SIGNAL_RESET, SignalContextProvider } from "reactjrx"
 import { useLocalSettings } from "../settings/useLocalSettings"
 import type { ROUTES } from "../navigation/routes"
-import { getUsesReadingData } from "./mode"
+import { getOpensAtBookmark, getUsesReadingData } from "./mode"
 
 export const ReaderScreen = memo(function ReaderScreen() {
   const { id: bookId } = useParams<PathParam<typeof ROUTES.READER>>()
   const [searchParams] = useSearchParams()
   const usesReadingData = getUsesReadingData(searchParams)
+  const opensAtBookmark = getOpensAtBookmark(searchParams)
 
   return (
     <SignalContextProvider>
-      {bookId && <Reader bookId={bookId} usesReadingData={usesReadingData} />}
+      {bookId && (
+        <Reader
+          bookId={bookId}
+          usesReadingData={usesReadingData}
+          opensAtBookmark={opensAtBookmark}
+        />
+      )}
       <MoreDialog />
       <Effects bookId={bookId} usesReadingData={usesReadingData} />
     </SignalContextProvider>

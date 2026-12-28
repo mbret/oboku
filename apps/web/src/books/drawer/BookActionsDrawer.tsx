@@ -10,6 +10,7 @@ import {
   LocalOfferRounded,
   ThumbUpOutlined,
   ThumbDownOutlined,
+  VisibilityOffRounded,
 } from "@mui/icons-material"
 import { generatePath, useNavigate } from "react-router"
 import { z } from "zod"
@@ -37,6 +38,7 @@ import { useRefreshBookMetadata } from "../useRefreshBookMetadata"
 import { useIncrementalBookPatch } from "../useIncrementalBookPatch"
 import { useLink } from "../../links/states"
 import { ROUTES } from "../../navigation/routes"
+import { getReaderIncognitoRoute } from "../../reader/mode"
 import { useMarkBooksAsFinished, useMarkBooksAsUnread } from "../useMarkBookAs"
 import { MarkAsReadIcon, UnreadIcon } from "../../common/icon"
 import { useResolvedMetadataFetchEnabled } from "../../metadata/useResolvedMetadataFetchEnabled"
@@ -152,6 +154,21 @@ export const BookActionsDrawer = memo(function BookActionsDrawer() {
                 }}
               >
                 <ListItemText primary={t`Go to details`} />
+              </ListItemButton>
+            )}
+            {!actions && downloadState?.downloadState === "downloaded" && (
+              <ListItemButton
+                onClick={function openIncognito() {
+                  navigate(getReaderIncognitoRoute(book._id))
+                }}
+              >
+                <ListItemIcon>
+                  <VisibilityOffRounded />
+                </ListItemIcon>
+                <ListItemText
+                  primary={t`Open incognito`}
+                  secondary={t`Does not save your progress`}
+                />
               </ListItemButton>
             )}
             {!actions &&

@@ -66,10 +66,10 @@ const deliverQueryUpdates = () =>
   })
 
 const renderBookToOpen = ({
-  usesReadingData = true,
+  opensAtBookmark = true,
   mayOpen,
 }: {
-  usesReadingData?: boolean
+  opensAtBookmark?: boolean
   mayOpen: boolean
 }) => {
   const queryClient = new QueryClient({
@@ -82,7 +82,7 @@ const renderBookToOpen = ({
 
   const rendered = renderHook(
     function renderUseBookToOpen(props: { mayOpen: boolean }) {
-      return useBookToOpen({ bookId: BOOK_ID, usesReadingData, ...props })
+      return useBookToOpen({ bookId: BOOK_ID, opensAtBookmark, ...props })
     },
     { wrapper, initialProps: { mayOpen } },
   )
@@ -143,7 +143,7 @@ describe("useBookToOpen", () => {
 
   it("opens at the start in preview, without reading the book", async () => {
     const { result } = renderBookToOpen({
-      usesReadingData: false,
+      opensAtBookmark: false,
       mayOpen: true,
     })
 

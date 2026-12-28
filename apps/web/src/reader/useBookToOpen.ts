@@ -6,23 +6,24 @@ import { useDatabase } from "../rxdb/RxDbProvider"
 
 /**
  * The book the reader opens at its bookmark, read from the database once the
- * book may open, so its bookmark holds a position the KOReader position check
- * took from the server. `undefined` until then. `null` when the reader uses no
- * reading data, as in preview: the book then opens at the start.
+ * book may open. In a reading session, its bookmark then holds any position the
+ * KOReader position check took from the server. `undefined` until the book may
+ * open. `null` when the book does not open at its bookmark, as in preview: it
+ * then opens at the start.
  */
 export const useBookToOpen = ({
   bookId,
-  usesReadingData,
+  opensAtBookmark,
   mayOpen,
 }: {
   bookId: string
-  usesReadingData: boolean
+  opensAtBookmark: boolean
   mayOpen: boolean
 }): DeepReadonly<BookDocType> | null | undefined => {
   const { db } = useDatabase()
   const { queryKey, queryFn } = createBookQueryOptions({
     db,
-    id: usesReadingData && mayOpen ? bookId : undefined,
+    id: opensAtBookmark && mayOpen ? bookId : undefined,
   })
   const { data: book } = useEnsureQueryData$({
     // Its own key, so the book is read from the database: the live book
@@ -31,7 +32,7 @@ export const useBookToOpen = ({
     queryFn,
   })
 
-  if (!usesReadingData) return null
+  if (!opensAtBookmark) return null
 
   const isBookMissing = book === null
 

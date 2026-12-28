@@ -37,9 +37,11 @@ declare global {
 export const Reader = memo(function Reader({
   bookId,
   usesReadingData,
+  opensAtBookmark,
 }: {
   bookId: string
   usesReadingData: boolean
+  opensAtBookmark: boolean
 }) {
   useEffect(function releaseBookArchivesOnLeave() {
     return function pruneWebStreamer() {
@@ -62,7 +64,7 @@ export const Reader = memo(function Reader({
     : { status: "loadingFile" }
   const bookToOpen = useBookToOpen({
     bookId,
-    usesReadingData,
+    opensAtBookmark,
     mayOpen: opening.status === "done",
   })
   const createReader = useCreateReader({

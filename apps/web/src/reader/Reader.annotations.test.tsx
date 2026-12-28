@@ -152,7 +152,11 @@ const renderReader = ({
           <ThemeProvider>
             <SignalContextProvider>
               <div style={{ width: 600, height: 800 }}>
-                <Reader bookId={bookId} usesReadingData={usesReadingData} />
+                <Reader
+                  bookId={bookId}
+                  usesReadingData={usesReadingData}
+                  opensAtBookmark={usesReadingData}
+                />
               </div>
             </SignalContextProvider>
           </ThemeProvider>
