@@ -1,3 +1,5 @@
+import { msg } from "@lingui/core/macro"
+import type { MessageDescriptor } from "@lingui/core"
 import type {
   SettingsConnectorDocType,
   SettingsConnectorType,
@@ -6,39 +8,42 @@ import type {
 export const CONNECTOR_DETAILS: Record<
   SettingsConnectorType,
   {
-    label: string
+    label: MessageDescriptor
     /** False for a connector type whose server address is fixed: its connectors store no URL. */
     hasUrl: boolean
     canProxyThroughServer: boolean
   }
 > = {
   "synology-drive": {
-    label: "Synology Drive",
+    label: msg`Synology Drive`,
     hasUrl: true,
     canProxyThroughServer: true,
   },
   "synology-file-station": {
-    label: "Synology File Station",
+    label: msg`Synology File Station`,
     hasUrl: true,
     canProxyThroughServer: true,
   },
   koofr: {
-    label: "Koofr",
+    label: msg`Koofr`,
     hasUrl: false,
     canProxyThroughServer: false,
   },
   webdav: {
-    label: "WebDAV",
+    label: msg`WebDAV`,
     hasUrl: true,
     canProxyThroughServer: true,
   },
   server: {
-    label: "Server",
+    label: msg({
+      message: "Server",
+      context: "oboku's server as a connector type",
+    }),
     hasUrl: false,
     canProxyThroughServer: false,
   },
   opds: {
-    label: "OPDS",
+    label: msg`OPDS`,
     hasUrl: true,
     canProxyThroughServer: true,
   },

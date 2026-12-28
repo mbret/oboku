@@ -26,11 +26,11 @@ export const EditConnectorScreen = memo(function EditConnectorScreen() {
   const { goBackOrReplaceWith } = useGoBackOrReplaceWith()
   const activeProfileId = useActiveProfileId()
   const { mutate: deleteConnector } = useDeleteConnector()
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
 
   if (!isSettingsConnectorType(type)) return null
 
-  const { label } = CONNECTOR_DETAILS[type]
+  const label = i18n._(CONNECTOR_DETAILS[type].label)
   const { ConnectorForm } = getPluginByType(type)
 
   const isConnectableConnector = isConnectableConnectorType(type)

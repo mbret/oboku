@@ -1,5 +1,8 @@
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { activateLocale } from "../../i18n/activateLocale"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(function createCatalogsSectionMocks() {
   return {
@@ -36,6 +39,10 @@ const switchOf = (name: string) => {
 }
 
 describe("CatalogsSection", () => {
+  beforeAll(function activateEnglish() {
+    return activateLocale("en")
+  })
+
   afterEach(() => {
     cleanup()
     mocks.setCatalogEnabled.mockReset()
@@ -50,7 +57,11 @@ describe("CatalogsSection", () => {
       },
     })
 
-    render(<CatalogsSection />)
+    render(
+      <I18nProvider i18n={i18n}>
+        <CatalogsSection />
+      </I18nProvider>,
+    )
 
     expect(switchOf("Open Library").checked).toBe(false)
     expect(switchOf("Google Books").checked).toBe(true)
@@ -61,7 +72,11 @@ describe("CatalogsSection", () => {
     mocks.useSettings.mockReturnValue({ data: { _id: "settings" } })
     mocks.config.FEATURE_GOOGLE_BOOKS_ENABLED = false
 
-    render(<CatalogsSection />)
+    render(
+      <I18nProvider i18n={i18n}>
+        <CatalogsSection />
+      </I18nProvider>,
+    )
 
     expect(screen.queryByLabelText("Google Books")).toBeNull()
     expect(switchOf("Open Library").checked).toBe(true)
@@ -71,7 +86,11 @@ describe("CatalogsSection", () => {
   it("turns a catalog off", () => {
     mocks.useSettings.mockReturnValue({ data: { _id: "settings" } })
 
-    render(<CatalogsSection />)
+    render(
+      <I18nProvider i18n={i18n}>
+        <CatalogsSection />
+      </I18nProvider>,
+    )
     fireEvent.click(switchOf("Google Books"))
 
     expect(mocks.setCatalogEnabled).toHaveBeenCalledWith({

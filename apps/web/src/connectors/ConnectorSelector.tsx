@@ -26,8 +26,8 @@ export const ConnectorSelector = memo(function ConnectorSelector({
     type: connectorType,
   })
   const connectors = connectorsProp ?? connectorsFromHook
-  const { t } = useLingui()
-  const { label } = CONNECTOR_DETAILS[connectorType]
+  const { t, i18n } = useLingui()
+  const label = i18n._(CONNECTOR_DETAILS[connectorType].label)
 
   if (connectors.length === 0) {
     return (

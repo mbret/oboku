@@ -86,7 +86,7 @@ function ConnectConnector({
     <ConnectSection
       title={i18n._(SECTION_TITLE)}
       error={error}
-      sourceName={CONNECTOR_DETAILS[connectorType].label}
+      sourceName={i18n._(CONNECTOR_DETAILS[connectorType].label)}
       isPending={isPending}
       connectLabel={isConnectorChanged ? t`Connect again` : undefined}
       onConnect={confirmThenConnect}

@@ -13,11 +13,11 @@ export const AddConnectorScreen = memo(function AddConnectorScreen() {
   const { type } =
     useParams<PathParam<typeof ROUTES.INTEGRATION_CONNECTORS_NEW>>()
   const { goBackOrReplaceWith } = useGoBackOrReplaceWith()
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
 
   if (!isSettingsConnectorType(type)) return null
 
-  const { label } = CONNECTOR_DETAILS[type]
+  const label = i18n._(CONNECTOR_DETAILS[type].label)
   const { ConnectorForm } = getPluginByType(type)
 
   return (
